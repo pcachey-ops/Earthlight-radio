@@ -131,6 +131,46 @@ body.night .card{background:rgba(4,7,15,.42)}
 .msg.old{opacity:0}
 #chatLabel{font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);text-align:right}
 @keyframes msgIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ---------- portrait phones: a 720px-wide stage, stacked ---------- */
+body.portrait #stage{width:720px;height:var(--ph,1280px);display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:0 30px 26px}
+body.portrait #brand{left:30px;top:34px;gap:10px}
+body.portrait .logo{font-size:30px;gap:12px;letter-spacing:.3em}
+body.portrait .logo b{letter-spacing:.3em}
+body.portrait .orb{width:34px;height:34px}
+body.portrait .live{font-size:17px;letter-spacing:.12em;max-width:470px;align-items:flex-start;line-height:1.4}
+body.portrait .live i{margin-top:6px;flex:none}
+body.portrait #clock{right:30px;top:34px;font-size:16px;letter-spacing:.08em;line-height:1.5}
+body.portrait #clock b{font-size:24px}
+body.portrait #upnext{left:30px;right:30px;top:140px;transform:none;white-space:normal;flex-wrap:wrap;justify-content:center;gap:6px 14px;border-radius:22px;font-size:22px;padding:12px 18px}
+body.portrait #upnext .sep{display:none}
+body.portrait #upnext small{width:100%;text-align:center}
+body.portrait #feature{position:relative;left:auto;right:auto;top:auto;width:auto;padding:26px 28px;display:none;order:2;flex:none}
+body.portrait #feature.show{display:block;animation:msgIn 1.2s ease both}
+body.portrait #feature h3{font-size:32px}
+body.portrait #feature p{font-size:26px}
+body.portrait #feature img{width:170px;height:170px}
+body.portrait #feature .src{font-size:18px}
+body.portrait small.k{font-size:16px;letter-spacing:.2em}
+body.portrait #now,body.portrait #iss,body.portrait #chat,body.portrait #credit{position:relative;left:auto;right:auto;bottom:auto;top:auto;width:auto;flex:none}
+body.portrait #now{padding:24px 28px 22px;order:3}
+body.portrait #iss{order:4}
+body.portrait #credit{order:5}
+body.portrait #chat{order:1}
+body.portrait #pieceTitle{font-size:34px}
+body.portrait #pieceSub{font-size:22px}
+body.portrait #block{font-size:19px}
+body.portrait #iss{padding:20px 24px}
+body.portrait #map{width:100%;height:auto}
+body.portrait #issOver{font-size:28px}
+body.portrait #issStats{font-size:20px;gap:8px 18px}
+body.portrait #chat{height:auto;max-height:230px;transition:opacity 1s}
+body.portrait .msg{font-size:21px}
+body.portrait #credit{flex-direction:column;gap:6px;font-size:15px}
+body.portrait.short #chat{max-height:150px}
+body.portrait.featureOn #chat,body.portrait.featureOn.short #now{display:none}
+body.portrait #ctrl{top:200px;left:30px;right:30px;transform:none;flex-wrap:wrap;justify-content:center;border-radius:24px}
+body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12px 18px}
 </style>
 </head>
 <body>
@@ -219,7 +259,14 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 if (STREAM) document.body.classList.add("stream");
 
 /* ---------- stage scaling ---------- */
-function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080); document.documentElement.style.setProperty("--s", s); }
+function fit(){
+  const w = innerWidth, h = innerHeight, portrait = h > w * 1.15 && !STREAM, de = document.documentElement;
+  document.body.classList.toggle("portrait", portrait);
+  if (portrait) { // a 720px-wide stage as tall as the screen, so nothing is letterboxed
+    const ph = Math.round(720 * h / w); de.style.setProperty("--ph", ph + "px"); de.style.setProperty("--s", w / 720);
+    document.body.classList.toggle("short", ph < 1450);
+  } else de.style.setProperty("--s", Math.min(w/1920, h/1080));
+}
 addEventListener("resize", fit); fit();
 
 /* ---------- programs (time-of-day blocks) ---------- */
@@ -609,8 +656,8 @@ const IDS = [
 ];
 const F = { factBag:[], last:0, idx:0 };
 function showFeature(html, secs){
-  const el = $("feature"); el.innerHTML = html; el.classList.add("show"); F.shownAt = Date.now();
-  clearTimeout(F.hide); F.hide = setTimeout(()=>el.classList.remove("show"), secs*1000);
+  const el = $("feature"); el.innerHTML = html; el.classList.add("show"); F.shownAt = Date.now(); document.body.classList.add("featureOn");
+  clearTimeout(F.hide); F.hide = setTimeout(()=>{ el.classList.remove("show"); document.body.classList.remove("featureOn"); }, secs*1000);
 }
 function factCard(f){ return `<small class="k">Space fact</small><h3>${f[0]}</h3><p>${f[1]}</p><div class="src">Source: ${f[2]}</div>`; }
 function nextFact(){ if (!F.factBag.length) F.factBag = FACTS.map((_,i)=>i).sort(()=>Math.random()-.5); return FACTS[F.factBag.pop()]; }
@@ -884,7 +931,8 @@ addEventListener("keydown", e => {
   if (k === "n") newPiece("skip"); else if (k === "v") nextView(); else if (k === "i") document.body.classList.toggle("clean");
   else if (k === "f") $("bFull").onclick(); else if (k === "m" || k === " ") { e.preventDefault(); M.on ? soundOff() : soundOn(); }
 });
-let wakeT; addEventListener("mousemove", () => { document.body.classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(()=>document.body.classList.remove("awake"), 3000); });
+let wakeT; const wake = () => { document.body.classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(()=>document.body.classList.remove("awake"), 4000); };
+addEventListener("mousemove", wake); addEventListener("touchstart", wake, { passive:true });
 if (Q.has("clean")) document.body.classList.add("clean");
 
 /* ============================================================
