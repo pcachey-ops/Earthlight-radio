@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Earthlight Radio · Space ambient, live 24/7</title>
-<meta name="description" content="Earthlight Radio: 24/7 space ambient music for sleep, study and focus, over real NASA footage of Earth from the International Space Station, with the station's live position.">
+<title>Earthlight Radio · Earth from the ISS, live</title>
+<meta name="description" content="Earthlight Radio: NASA footage of Earth from the International Space Station, the station's live position from orbit data, and ambient music generated live in the browser.">
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2305070d'/%3E%3Ccircle cx='32' cy='38' r='20' fill='%23123a6b'/%3E%3Cpath d='M12 38a20 20 0 0 1 40 0' fill='none' stroke='%23ffd9a0' stroke-width='3'/%3E%3C/svg%3E">
 <style>
@@ -140,14 +140,14 @@ body.night .card{background:rgba(4,7,15,.42)}
 
   <header id="brand" class="ui">
     <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>RADIO</b></div>
-    <div class="live"><i></i>Live · space ambient for sleep, study &amp; focus</div>
+    <div class="live"><i></i>Live · Earth from the ISS · generated ambient music</div>
   </header>
 
   <div id="clock" class="ui">Station time<br><b id="utc">--:--</b> UTC<br><span id="local"></span></div>
 
   <section id="now" class="card ui">
-    <small class="k">Now playing</small>
-    <h2 id="pieceTitle">Tuning in…</h2>
+    <small class="k">Music</small>
+    <h2 id="pieceTitle">Ambient music, generated live</h2>
     <p id="pieceSub"></p>
     <div class="meter" id="meter"></div>
     <div class="prog"><div id="pieceBar"></div></div>
@@ -157,7 +157,7 @@ body.night .card{background:rgba(4,7,15,.42)}
   <section id="iss" class="card ui">
     <small class="k">International Space Station · live position</small>
     <canvas id="map" width="1024" height="512"></canvas>
-    <div id="issOver">Finding the station…</div>
+    <div id="issOver">Loading position…</div>
     <div id="issStats"></div>
   </section>
 
@@ -179,10 +179,10 @@ body.night .card{background:rgba(4,7,15,.42)}
     <button id="bView" title="Next view (V)">Next view</button>
     <select id="selProg" title="Program">
       <option value="auto">Auto schedule</option>
-      <option value="sunrise">Sunrise Orbit</option>
-      <option value="focus">Deep Focus</option>
-      <option value="golden">Golden Hour</option>
-      <option value="night">Night Orbit</option>
+      <option value="sunrise">Morning (5–9 AM)</option>
+      <option value="focus">Daytime (9 AM–5 PM)</option>
+      <option value="golden">Evening (5–9 PM)</option>
+      <option value="night">Night (9 PM–5 AM)</option>
     </select>
     <button id="bClean" title="Hide overlays (I)">Hide info</button>
     <button id="bFull" title="Full screen (F)">Full screen</button>
@@ -191,9 +191,8 @@ body.night .card{background:rgba(4,7,15,.42)}
 
   <div id="gate">
     <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>RADIO</b></div>
-    <p>Real views of Earth from the International Space Station, its live position, and slow ambient music made live for sleep, study and focus.</p>
-    <button id="tune">Tune in</button>
-    <div class="fine">Best on a big screen. Headphones welcome.</div>
+    <p>Video: NASA footage of Earth from the International Space Station. Map: the station's live position, calculated from public orbit data. Audio: ambient music generated live in this browser.</p>
+    <button id="tune">Start</button>
   </div>
 </div></div>
 
@@ -227,20 +226,21 @@ const MODES = {
   mixolydian:[0,2,4,5,7,9,10], aeolian:[0,2,3,5,7,8,10]
 };
 const PROGRAMS = {
-  sunrise:{ name:"Sunrise Orbit", from:5, to:9, about:"Slow light for the first hours of the day",
+  sunrise:{ name:"Morning schedule", from:5, to:9, about:"5 to 9 AM",
     root:50, mode:"lydian", progs:[[0,1,5,4],[0,4,1,5],[0,2,1,4],[0,5,1,4]], chord:[15,21], cut:[900,2300],
     bell:[4,9], bellVol:.05, hum:.010, video:1.0 },
-  focus:{ name:"Deep Focus", from:9, to:17, about:"Steady, wordless sound for work and study",
+  focus:{ name:"Daytime schedule", from:9, to:17, about:"9 AM to 5 PM",
     root:45, mode:"dorian", progs:[[0,3,4,0],[0,6,3,4],[0,3,1,4],[0,4,3,6]], chord:[18,26], cut:[650,1600],
     bell:[7,15], bellVol:.038, hum:.012, video:.95 },
-  golden:{ name:"Golden Hour", from:17, to:21, about:"Warm and unhurried, for winding down",
+  golden:{ name:"Evening schedule", from:17, to:21, about:"5 to 9 PM",
     root:41, mode:"mixolydian", progs:[[0,6,3,0],[0,4,6,3],[0,3,6,4],[0,5,6,3]], chord:[17,24], cut:[750,1800],
     bell:[6,13], bellVol:.042, hum:.012, video:.9 },
-  night:{ name:"Night Orbit", from:21, to:5, about:"Low, dark and slow, made for sleep",
+  night:{ name:"Night schedule", from:21, to:5, about:"9 PM to 5 AM",
     root:40, mode:"aeolian", progs:[[0,5,2,6],[0,3,5,4],[0,6,5,3],[0,2,5,6]], chord:[24,34], cut:[380,950],
     bell:[14,30], bellVol:.026, hum:.022, video:.62 }
 };
 let progOverride = Q.get("program") || "auto";
+function tzAbbr(){ const p = new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"short"}).formatToParts(new Date()).find(x=>x.type==="timeZoneName"); return p ? p.value : ""; }
 function hourIn(tz){ return +new Intl.DateTimeFormat("en-US",{hour:"numeric",hourCycle:"h23",timeZone:tz}).format(new Date()); }
 function currentProgramKey(){
   if (progOverride !== "auto" && PROGRAMS[progOverride]) return progOverride;
@@ -302,20 +302,17 @@ function initAudio(){
 }
 
 /* a piece = one key, one progression, 6–10 minutes */
-const ADJ = ["Quiet","Slow","Silver","Long","Soft","Far","Low","Still","Pale","Blue","Gentle","Distant","Weightless","Velvet","Amber"];
-const NOUN = ["Drift","Orbit","Pass","Horizon","Terminator","Aurora","Signal","Window","Night Side","Daylight","Glow","Current","Ground Track","Approach","Airglow","Limb"];
 const P = { key:null, prog:null, root:0, title:"", start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0, voices:[] };
-function pieceNumber(){ const d=new Date(); const doy=Math.floor((d - new Date(d.getFullYear(),0,0))/864e5); return String(doy*10 + (P.n%10)).padStart(4,"0"); }
 function newPiece(reason){
   const key = currentProgramKey(), pr = PROGRAMS[key];
   P.key = key; P.prog = pick(pr.progs); P.root = pr.root + pick([0,0,2,-2,3,-3,5]);
   P.n++; P.chordIdx = 0; P.start = Date.now(); P.len = rand(6,10)*60*1000;
-  const where = ISS.overShort ? " over " + ISS.overShort : "";
-  P.title = pick(ADJ) + " " + pick(NOUN) + where;
+  P.title = "Ambient music, generated live";
   const keyName = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"][(P.root%12+12)%12];
   $("pieceTitle").textContent = P.title;
-  $("pieceSub").textContent = "Transmission " + pieceNumber() + " · " + keyName + " " + pr.mode;
-  $("block").textContent = pr.name + " — " + pr.about;
+  const started = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(new Date());
+  $("pieceSub").textContent = "Key of " + keyName + " " + pr.mode + " · started " + started;
+  $("block").textContent = pr.name + " · " + pr.about + " " + tzAbbr();
   document.body.classList.toggle("night", key==="night");
   if (M.ctx) {
     const t = M.ctx.currentTime;
@@ -579,53 +576,41 @@ function tickClock(){
 /* ============================================================
    FEATURE CARDS: facts, station IDs, Earth today, crew, call-ins
    ============================================================ */
+// Each fact: [heading, text, source]. Only checkable facts, each with its source.
 const FACTS = [
-  ["Sixteen sunrises a day","The space station circles Earth about every 92 minutes, so the crew sees roughly 16 sunrises and 16 sunsets every day."],
-  ["Eight kilometres a second","The station moves at about 28,000 km/h, or 17,500 mph. That is fast enough to cross the United States in about ten minutes."],
-  ["Home since 2000","People have lived aboard the International Space Station without a break since November 2000."],
-  ["As big as a football field","End to end, the station is about the length of an American football field, including the end zones."],
-  ["The station keeps UTC","Life aboard the ISS runs on Coordinated Universal Time, the clock you see in the corner of this screen."],
-  ["A window called the Cupola","The station's seven-window observatory, the Cupola, was added in 2010. Much of the footage of Earth you see is shot through it."],
-  ["You can see it from your yard","After the Moon and Venus, the space station is often the brightest thing in the night sky. It looks like a steady, fast-moving star."],
-  ["2,300 kilometres to the horizon","From the station's height of about 420 km, the horizon is roughly 2,300 km away in every direction."],
-  ["A tilted orbit","The station's orbit is tilted 51.6° to the equator, so over time it passes above most of the places where people live."],
-  ["A third of every orbit in shadow","On each lap the station spends about 35 minutes in Earth's shadow. Watch the map: the dot goes dark when it crosses the night side."],
-  ["Why the aurora glows","Auroras appear when particles from the Sun strike the upper atmosphere. Oxygen glows green and red; nitrogen adds blue and purple."],
-  ["The thin blue line","The glowing band on the horizon is our atmosphere. Compared to the size of Earth, it is thinner than the skin of an apple."],
-  ["Eight minutes of sunlight","Light from the Sun takes about 8 minutes and 20 seconds to reach Earth."],
-  ["The Moon is drifting away","The Moon moves about 3.8 centimetres farther from Earth every year, about as fast as your fingernails grow."],
-  ["Mostly ocean","Water covers about 71 percent of Earth's surface, which is why so much of the view from orbit is blue."],
-  ["Taller in orbit","Without gravity compressing the spine, astronauts can grow up to about 3 percent taller during a long mission."],
-  ["Two hours of exercise","Crew members exercise about two hours a day to protect their bones and muscles in weightlessness."],
-  ["Recycled water","The station's life support system recovers about 98 percent of the water the crew uses, including sweat and urine."],
-  ["A million miles away","NASA's EPIC camera, on the DSCOVR spacecraft about 1.5 million km away, photographs the whole sunlit side of Earth every day."],
-  ["Lightning, everywhere","Lightning strikes somewhere on Earth around 40 to 50 times every second. From orbit, storms flicker like camera flashes."],
-  ["Desert dust, rainforest food","Dust blown from the Sahara crosses the Atlantic and helps fertilise the Amazon rainforest."],
-  ["A day longer than a year","On Venus, one day lasts longer than one year: it spins once every 243 Earth days but orbits the Sun in 225."],
-  ["A storm bigger than Earth","Jupiter's Great Red Spot is a storm wider than our entire planet, and it has been raging for centuries."],
-  ["The farthest traveller","Voyager 1, launched in 1977, is the most distant human-made object, more than 24 billion km from home."],
-  ["Hundreds of billions of suns","Our Milky Way galaxy holds somewhere between 100 and 400 billion stars."],
-  ["Rings of ice","Saturn's rings are made mostly of water ice, in pieces from specks of dust to chunks the size of a house."],
-  ["Days are getting longer","Tides from the Moon are slowly braking Earth's spin, so each day is a tiny fraction of a second longer than it used to be."],
-  ["City lights","At night, the clearest sign of people from orbit is light: coastlines, rivers and highways traced in gold."],
-  ["Wingspan of a jumbo jet, and then some","The station's solar arrays stretch about 109 metres tip to tip, wider than the wingspan of the largest passenger jet."],
-  ["Sunrise in seconds","From orbit, sunrise arrives in seconds: the horizon flares blue, then orange, then white as the station races into daylight."]
+  ["About 16 orbits a day","The International Space Station circles Earth about every 90 minutes, about 16 times a day.","NASA"],
+  ["About 28,000 km/h","The space station travels at about 28,000 km/h (17,500 mph).","NASA"],
+  ["Crewed since November 2000","People have lived aboard the International Space Station continuously since November 2, 2000.","NASA"],
+  ["The station runs on UTC","Daily schedules aboard the ISS use Coordinated Universal Time (UTC).","NASA"],
+  ["The Cupola","The Cupola, a module with seven windows for viewing Earth, was installed on the ISS in February 2010.","NASA"],
+  ["Visible from the ground","The ISS is the third brightest object in the night sky, after the Moon and Venus.","NASA Spot the Station"],
+  ["Orbit inclination: 51.6°","The station's orbit is tilted 51.6 degrees to the equator.","NASA"],
+  ["Aurora colours","In auroras, oxygen gives off green and red light; nitrogen gives off blue and purple light.","NASA"],
+  ["Sunlight travel time","Light from the Sun takes about 8 minutes and 20 seconds to reach Earth.","NASA"],
+  ["The Moon is moving away","The Moon moves about 3.8 cm farther from Earth each year.","NASA"],
+  ["About 71% water","About 71 percent of Earth's surface is covered by water.","USGS"],
+  ["Height change in space","Astronauts can grow up to 3 percent taller in microgravity as the spine expands.","NASA"],
+  ["About 2 hours of exercise a day","ISS crew members exercise about two hours a day to limit bone and muscle loss.","NASA"],
+  ["98% water recovery","The ISS life support system recovers about 98 percent of the water brought aboard.","NASA (2023)"],
+  ["EPIC camera","NASA's EPIC camera, on the DSCOVR spacecraft about 1.5 million km from Earth, photographs the sunlit side of Earth every day.","NASA"],
+  ["Lightning rate","Satellite data show about 44 lightning flashes per second worldwide, on average.","NASA"],
+  ["Sahara dust and the Amazon","Dust carried from the Sahara across the Atlantic delivers phosphorus that fertilises the Amazon rainforest.","NASA (2015)"],
+  ["Venus: day longer than year","Venus rotates once every 243 Earth days and orbits the Sun every 225 Earth days.","NASA"],
+  ["Jupiter's Great Red Spot","Jupiter's Great Red Spot is a storm wider than Earth.","NASA"],
+  ["Voyager 1","Voyager 1, launched in 1977, is the most distant human-made object, more than 24 billion km from Earth.","NASA JPL"],
+  ["Stars in the Milky Way","The Milky Way contains an estimated 100 to 400 billion stars.","NASA"],
+  ["Saturn's rings","Saturn's rings are made mostly of water ice.","NASA"],
+  ["Earth's days are lengthening","Tidal friction from the Moon is slowly lengthening Earth's day.","NASA"]
 ];
 const IDS = [
-  ["You're tuned to Earthlight Radio","Real views of Earth from the International Space Station, live position on the map, and slow ambient music made fresh every hour. Stay as long as you like."],
-  ["Earthlight Radio, live and on orbit","Music for sleep, study and focus, playing all day and all night, as the station circles the planet every 92 minutes."],
-  ["Welcome aboard","If this is keeping you company, subscribe so you can find the station again. We never stop broadcasting."]
-];
-const CALLINS = [
-  ["Where are you listening from?","Tell us your city in the chat. We'll watch for the station passing over you."],
-  ["What are you working on tonight?","Studying, writing, coding, or trying to sleep? Say hi in the chat; you're not up alone."],
-  ["Look up tonight","The station is visible from the ground on clear nights near dawn and dusk. Ask in chat and we'll help you spot it."]
+  ["Earthlight Radio","Video: NASA footage of Earth from the ISS. Map: live ISS position calculated from public orbit data (CelesTrak). Audio: ambient music generated live in the browser."]
 ];
 const F = { factBag:[], last:0, idx:0 };
 function showFeature(html, secs){
   const el = $("feature"); el.innerHTML = html; el.classList.add("show"); F.shownAt = Date.now();
   clearTimeout(F.hide); F.hide = setTimeout(()=>el.classList.remove("show"), secs*1000);
 }
+function factCard(f){ return `<small class="k">Space fact</small><h3>${f[0]}</h3><p>${f[1]}</p><div class="src">Source: ${f[2]}</div>`; }
 function nextFact(){ if (!F.factBag.length) F.factBag = FACTS.map((_,i)=>i).sort(()=>Math.random()-.5); return FACTS[F.factBag.pop()]; }
 async function earthToday(){
   try {
@@ -637,18 +622,17 @@ async function earthToday(){
 async function rotateFeature(){
   if (document.body.classList.contains("clean")) return;
   const k = F.idx++ % 8, night = P.key === "night";
-  if (k === 0) { const [h,p] = pick(IDS); showFeature(`<small class="k">Earthlight Radio</small><h3>${h}</h3><p>${p}</p>`, 26); }
+  if (k === 0) { const [h,p] = IDS[0]; showFeature(`<small class="k">Station ID</small><h3>${h}</h3><p>${p}</p>`, 26); }
   else if (k === 3) {
     const e = await earthToday();
-    if (e) showFeature(`<small class="k">Earth today</small><div class="row"><img src="${e.src}" alt="Earth from DSCOVR"><div><h3>The whole planet, today</h3><p>Taken ${e.when.toLocaleDateString("en-US",{month:"long",day:"numeric"})} from about 1.5 million km away by NASA's EPIC camera.</p></div></div><div class="src">Image: NASA EPIC team / NOAA DSCOVR</div>`, 30);
-    else { const [h,p] = nextFact(); showFeature(`<small class="k">From orbit</small><h3>${h}</h3><p>${p}</p>`, 26); }
+    if (e) showFeature(`<small class="k">Earth today</small><div class="row"><img src="${e.src}" alt="Earth from DSCOVR"><div><h3>Earth, ${e.when.toLocaleDateString("en-US",{month:"long",day:"numeric"})}</h3><p>Taken by NASA's EPIC camera on the DSCOVR spacecraft, about 1.5 million km from Earth.</p></div></div><div class="src">Image: NASA EPIC team / NOAA DSCOVR</div>`, 30);
+    else showFeature(factCard(nextFact()), 26);
   }
   else if (k === 5 && ISS.people) {
     const names = (ISS.crew||[]).slice(0,10).join(", ");
-    showFeature(`<small class="k">Right now</small><h3>${ISS.people} people are in orbit</h3><p>${names ? "On board the space station: " + names + "." : "Living and working above us as you listen."}</p>`, 26);
+    showFeature(`<small class="k">People in space</small><h3>${ISS.people} people are in space now</h3>${names ? `<p>On the ISS: ${names}.</p>` : ""}<div class="src">Source: people-in-space list, corquaid/international-space-station-APIs</div>`, 26);
   }
-  else if (k === 6 && !night) { const [h,p] = pick(CALLINS); showFeature(`<small class="k">Call-in</small><h3>${h}</h3><p>${p}</p>`, 24); }
-  else { const [h,p] = nextFact(); showFeature(`<small class="k">From orbit</small><h3>${h}</h3><p>${p}</p>`, 26); }
+  else showFeature(factCard(nextFact()), 26);
 }
 
 /* ============================================================
@@ -659,7 +643,7 @@ function inShadow(eci, date){ // cylindrical shadow model
   return d < 0 && Math.hypot(eci.x - d*s.x, eci.y - d*s.y, eci.z - d*s.z) < 6371;
 }
 const UP = { place:null, sun:null };
-const fmtMin = m => m < 1 ? "any moment now" : "in " + Math.round(m) + " min";
+const fmtMin = m => m < 1 ? "in under 1 min" : "in " + Math.round(m) + " min";
 function computeUpNext(){
   if (!ISS.rec || !window.satellite) return;
   const now = Date.now(), p0 = issAt(new Date(now)); if (!p0) return;
@@ -680,14 +664,14 @@ function computeUpNext(){
 function renderUpNext(){
   const el = $("upnext"), now = Date.now(), parts = [];
   if (UP.place && UP.place.at > now - 5000) {
-    const what = UP.place.sea ? "Heading out over " + UP.place.name : "Crossing into " + UP.place.name;
+    const what = "Over " + UP.place.name.replace(/^the /, "");
     parts.push(`<span>${what} · <b>${fmtMin((UP.place.at-now)/60000)}</b></span>`);
   }
   if (UP.sun && UP.sun.at > now - 5000) {
-    parts.push(`<span class="${UP.sun.rise?"rise":"set"}">Orbital ${UP.sun.rise?"sunrise":"sunset"} · <b>${fmtMin((UP.sun.at-now)/60000)}</b></span>`);
+    parts.push(`<span class="${UP.sun.rise?"rise":"set"}">ISS ${UP.sun.rise?"sunrise":"sunset"} · <b>${fmtMin((UP.sun.at-now)/60000)}</b></span>`);
   }
   if (!parts.length) { el.classList.remove("show"); return; }
-  el.innerHTML = `<small>Up next</small>` + parts.join(`<i class="sep"></i>`);
+  el.innerHTML = `<small>Next</small>` + parts.join(`<i class="sep"></i>`);
   el.classList.add("show");
 }
 
@@ -724,13 +708,12 @@ function sunMoment(rise){
   chime(rise);
   const glow = $("sunglow"); glow.className = rise ? "rise on" : "set on";
   setTimeout(() => glow.classList.remove("on"), 14000);
-  const n = countToday(rise), where = ISS.over ? ISS.over.replace(/^Over/, "over") : "";
-  const h = rise ? "Orbital sunrise" : "Orbital sunset";
-  const p = rise
-    ? `The station just flew out of Earth's shadow ${where}. Sunrise number ${n} of about 16 today for the crew.`
-    : `The station just slipped into Earth's shadow ${where}. Sunset number ${n} of about 16 today. About 35 minutes of night ahead.`;
+  const n = countToday(rise), where = ISS.overShort ? " over " + ISS.overShort : "";
+  const at = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(new Date());
+  const h = rise ? "ISS sunrise" : "ISS sunset";
+  const p = `The ISS ${rise ? "left" : "entered"} Earth's shadow${where} at ${at}. ${rise ? "Sunrise" : "Sunset"} ${n} of today (UTC) for the station.`;
   if (!document.body.classList.contains("clean"))
-    showFeature(`<small class="k">${rise?"Sunrise":"Sunset"} from orbit</small><h3>${h}</h3><p>${p}</p>`, 24);
+    showFeature(`<small class="k">${rise?"Sunrise":"Sunset"}</small><h3>${h}</h3><p>${p}</p><div class="src">Calculated from ISS orbit data (CelesTrak)</div>`, 24);
 }
 function checkSun(){
   if (!ISS.rec) return;
@@ -791,7 +774,7 @@ async function onChat(user, text, coords){
   if (!CHAT.seen.has(user)) {
     CHAT.seen.add(user);
     const km = ISS.rec ? Math.round(kmBetween(ISS.lat, ISS.lon, place.lat, place.lon)) : null;
-    shoutCard(`<small class="k">Shout-out</small><h3>Hi ${esc(user)} in ${esc(place.name)}</h3><p>Thanks for tuning in. ${km !== null ? `Right now the station is about ${km.toLocaleString()} km (${Math.round(km*0.621371).toLocaleString()} mi) from you.` : ""} You're on the map.</p>`, 20);
+    shoutCard(`<small class="k">Chat check-in</small><h3>${esc(user)} · ${esc(place.name)}</h3>${km !== null ? `<p>Distance from the ISS now: about ${km.toLocaleString()} km (${Math.round(km*0.621371).toLocaleString()} mi).</p>` : ""}`, 20);
   }
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -803,8 +786,8 @@ function checkFlyovers(){ // the station passes near someone who said hi
     const km = kmBetween(ISS.lat, ISS.lon, p.lat, p.lon);
     if (km < 1500) {
       p.greeted = now;
-      chatLine("sys", "", `The station is passing near ${p.name} right now. Wave, ${p.user}!`);
-      shoutCard(`<small class="k">Flyover</small><h3>Passing near ${esc(p.name)}</h3><p>Hi ${esc(p.user)}! The station is about ${Math.round(km).toLocaleString()} km from you, ${ISS.sunlit ? "in sunlight" : "in Earth's shadow"}, moving at 28,000 km/h.</p>`, 20);
+      chatLine("sys", "", `The ISS is about ${Math.round(km).toLocaleString()} km from ${p.name} (${p.user}).`);
+      shoutCard(`<small class="k">Flyover</small><h3>ISS near ${esc(p.name)}</h3><p>Checked in by ${esc(p.user)}. Distance now: about ${Math.round(km).toLocaleString()} km. ${ISS.sunlit ? "In sunlight" : "In Earth's shadow"}, ${Math.round(ISS.vel).toLocaleString()} km/h.</p>`, 20);
       break;
     }
   }
@@ -872,7 +855,7 @@ function demoChat(){
 function startChat(){
   if (!CHAT.mode) { $("chat").remove(); return; }
   const lab = document.createElement("div"); lab.id = "chatLabel";
-  lab.textContent = CHAT.mode === "demo" ? "Live chat · demo · say hi from your city" : "Live chat · say hi from your city";
+  lab.textContent = CHAT.mode === "demo" ? "Chat · demo · \"from\" + city adds a map pin" : "Live chat · \"from\" + city adds a map pin";
   $("chat").appendChild(lab);
   if (CHAT.mode === "live") liveChat(); else demoChat();
   setInterval(checkFlyovers, 5000);
@@ -935,7 +918,7 @@ if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpda
    ============================================================ */
 (async function boot(){
   tickClock(); setInterval(tickClock, 1000);
-  P.key = currentProgramKey(); $("block").textContent = PROGRAMS[P.key].name + " — " + PROGRAMS[P.key].about;
+  P.key = currentProgramKey(); $("block").textContent = PROGRAMS[P.key].name + " · " + PROGRAMS[P.key].about + " " + tzAbbr();
   setVideoBrightness(PROGRAMS[P.key].video);
   await Promise.all([loadTLE(), loadMap(), loadPeople()]);
   computeTrack(); tickISS(); drawMap();
