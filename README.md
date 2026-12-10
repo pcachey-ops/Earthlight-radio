@@ -17,6 +17,7 @@ Only factual, checkable words on screen: live position and timing calculated fro
   - Night schedule, 9 PM to 5 AM (slower music, dimmed video)
 - **ISS card:** the live position is computed from the station's public orbit data (CelesTrak). The card shows the past and next 45 minutes of ground track, day and night on the map, what the station is flying over, its speed and height, whether it is in sunlight, and how many people are in orbit.
 - **Feature cards, every 3 minutes:** space facts, station IDs, chat prompts, the crew in orbit, and NASA EPIC's photo of the whole Earth today.
+- **Below the station now:** the country or ocean the ISS is over. Countries show capital, population, area and local time from REST Countries (restcountries.com); oceans show NOAA Ocean Service facts. Each card shows its source.
 - **Up next banner:** what the station crosses next ("Crossing into Brazil · in 4 min") and the next orbital sunrise or sunset.
 - **Sunrise and sunset moments:** each time the station leaves or enters Earth's shadow, a soft chime (in the key of the current piece), a warm or cool glow, and a card ("Sunrise number 9 of about 16 today").
 - **Live chat (optional):** YouTube live chat messages on screen. Anyone who says "hi from <city>" (or types `!city <city>`) gets a pin on the map and a shout-out card, and a flyover card when the station passes within about 1,500 km of them.
