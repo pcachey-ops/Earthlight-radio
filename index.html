@@ -98,6 +98,37 @@ body.stream #ctrl{display:none}
 #ctrl input[type=range]{width:140px;accent-color:var(--glow)}
 #hint{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font-size:20px;color:var(--dim);background:rgba(0,0,0,.6);padding:12px 22px;border-radius:999px;display:none;z-index:15;cursor:pointer}
 body.night .card{background:rgba(4,7,15,.42)}
+
+/* up next banner */
+#upnext{position:absolute;left:50%;top:150px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;white-space:nowrap;
+  padding:12px 26px;border-radius:999px;background:rgba(6,10,22,.5);border:1px solid var(--edge);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:20px;color:var(--dim);opacity:0;transition:opacity 1.2s}
+#upnext.show{opacity:1}
+#upnext small{font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint)}
+#upnext b{color:var(--ink);font-weight:600}
+#upnext .sep{width:1px;height:20px;background:var(--edge)}
+#upnext .rise{color:var(--glow)} #upnext .set{color:var(--sea)}
+
+/* orbital sunrise / sunset glow */
+#sunglow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 5s ease;mix-blend-mode:screen}
+#sunglow.rise{background:radial-gradient(90% 60% at 50% 100%,rgba(255,170,90,.38),rgba(255,120,60,.12) 45%,transparent 75%)}
+#sunglow.set{background:radial-gradient(90% 60% at 50% 100%,rgba(90,130,255,.32),rgba(150,80,200,.12) 45%,transparent 75%)}
+#sunglow.on{opacity:1}
+
+/* live chat */
+#chat{position:absolute;right:72px;top:190px;width:560px;height:300px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%);mask-image:linear-gradient(to bottom,transparent,#000 22%)}
+#chat .tag{position:absolute;right:0;bottom:0;display:none}
+.msg{align-self:flex-end;max-width:100%;padding:11px 18px;border-radius:18px;background:rgba(6,10,22,.55);border:1px solid var(--edge);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:19px;line-height:1.35;color:#dfe7fb;
+  animation:msgIn .8s ease both;transition:opacity 1.5s}
+.msg b{color:var(--glow);font-weight:600;margin-right:8px}
+.msg.pin{border-color:rgba(127,240,220,.45)}
+.msg.pin b{color:#7ff0dc}
+.msg.sys{background:rgba(255,217,160,.1);border-color:rgba(255,217,160,.35)}
+.msg.old{opacity:0}
+#chatLabel{font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);text-align:right}
+@keyframes msgIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -129,6 +160,10 @@ body.night .card{background:rgba(4,7,15,.42)}
     <div id="issOver">Finding the station…</div>
     <div id="issStats"></div>
   </section>
+
+  <div id="sunglow"></div>
+  <div id="upnext" class="ui"></div>
+  <section id="chat" class="ui" aria-live="polite"></section>
 
   <section id="feature" class="card"></section>
 
@@ -504,6 +539,7 @@ function drawMap(){
   g.beginPath(); g.arc(x,y,10+t*22,0,Math.PI*2); g.strokeStyle=`rgba(255,217,160,${.6*(1-t)})`; g.lineWidth=3; g.stroke();
   g.beginPath(); g.arc(x,y,9,0,Math.PI*2); g.fillStyle="#ffd9a0"; g.fill();
   g.beginPath(); g.arc(x,y,9,0,Math.PI*2); g.strokeStyle="#101522"; g.lineWidth=3; g.stroke();
+  drawPins(g);
 }
 function tickISS(){
   if (!ISS.rec || !window.satellite) return;
@@ -514,6 +550,7 @@ function tickISS(){
   const s = sunEci(now), r = p.eci, d = r.x*s.x + r.y*s.y + r.z*s.z;
   const perp = Math.hypot(r.x - d*s.x, r.y - d*s.y, r.z - d*s.z);
   ISS.sunlit = !(d < 0 && perp < 6371);
+  checkSun();
   const pl = placeName(p.lat, p.lon); ISS.over = pl.long; ISS.overShort = pl.short;
   $("issOver").textContent = ISS.over;
   const mph = Math.round(ISS.vel*0.621371).toLocaleString(), kmh = Math.round(ISS.vel).toLocaleString();
@@ -586,7 +623,7 @@ const CALLINS = [
 ];
 const F = { factBag:[], last:0, idx:0 };
 function showFeature(html, secs){
-  const el = $("feature"); el.innerHTML = html; el.classList.add("show");
+  const el = $("feature"); el.innerHTML = html; el.classList.add("show"); F.shownAt = Date.now();
   clearTimeout(F.hide); F.hide = setTimeout(()=>el.classList.remove("show"), secs*1000);
 }
 function nextFact(){ if (!F.factBag.length) F.factBag = FACTS.map((_,i)=>i).sort(()=>Math.random()-.5); return FACTS[F.factBag.pop()]; }
@@ -612,6 +649,233 @@ async function rotateFeature(){
   }
   else if (k === 6 && !night) { const [h,p] = pick(CALLINS); showFeature(`<small class="k">Call-in</small><h3>${h}</h3><p>${p}</p>`, 24); }
   else { const [h,p] = nextFact(); showFeature(`<small class="k">From orbit</small><h3>${h}</h3><p>${p}</p>`, 26); }
+}
+
+/* ============================================================
+   UP NEXT: where the station is heading, and the next sunrise or sunset
+   ============================================================ */
+function inShadow(eci, date){ // cylindrical shadow model
+  const s = sunEci(date), d = eci.x*s.x + eci.y*s.y + eci.z*s.z;
+  return d < 0 && Math.hypot(eci.x - d*s.x, eci.y - d*s.y, eci.z - d*s.z) < 6371;
+}
+const UP = { place:null, sun:null };
+const fmtMin = m => m < 1 ? "any moment now" : "in " + Math.round(m) + " min";
+function computeUpNext(){
+  if (!ISS.rec || !window.satellite) return;
+  const now = Date.now(), p0 = issAt(new Date(now)); if (!p0) return;
+  const here = placeName(p0.lat, p0.lon).short;
+  UP.place = null;
+  for (let s = 30; s <= 45*60; s += 30) {
+    const p = issAt(new Date(now + s*1000)); if (!p) break;
+    const pl = placeName(p.lat, p.lon);
+    if (pl.short !== here) { UP.place = { name: pl.short, sea: pl.short.startsWith("the "), at: now + s*1000 }; break; }
+  }
+  UP.sun = null; const lit0 = !inShadow(p0.eci, new Date(now));
+  for (let s = 15; s <= 95*60; s += 15) {
+    const d = new Date(now + s*1000), p = issAt(d); if (!p) break;
+    if (!inShadow(p.eci, d) !== lit0) { UP.sun = { rise: !lit0, at: now + s*1000 }; break; }
+  }
+  renderUpNext();
+}
+function renderUpNext(){
+  const el = $("upnext"), now = Date.now(), parts = [];
+  if (UP.place && UP.place.at > now - 5000) {
+    const what = UP.place.sea ? "Heading out over " + UP.place.name : "Crossing into " + UP.place.name;
+    parts.push(`<span>${what} · <b>${fmtMin((UP.place.at-now)/60000)}</b></span>`);
+  }
+  if (UP.sun && UP.sun.at > now - 5000) {
+    parts.push(`<span class="${UP.sun.rise?"rise":"set"}">Orbital ${UP.sun.rise?"sunrise":"sunset"} · <b>${fmtMin((UP.sun.at-now)/60000)}</b></span>`);
+  }
+  if (!parts.length) { el.classList.remove("show"); return; }
+  el.innerHTML = `<small>Up next</small>` + parts.join(`<i class="sep"></i>`);
+  el.classList.add("show");
+}
+
+/* ============================================================
+   ORBITAL SUNRISE AND SUNSET MOMENTS
+   ============================================================ */
+const SUNEV = { last:null };
+function countToday(rise){ // how many sunrises (or sunsets) so far today, UTC
+  const now = new Date(), t0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  let n = 0, prev = null;
+  for (let t = t0; t <= now.getTime(); t += 20000) {
+    const d = new Date(t), p = issAt(d); if (!p) continue;
+    const lit = !inShadow(p.eci, d);
+    if (prev !== null && lit !== prev && lit === rise) n++;
+    prev = lit;
+  }
+  return Math.max(1, n);
+}
+function chime(rise){
+  if (!M.ctx || !M.on) return;
+  const ctx = M.ctx, sc = MODES[PROGRAMS[P.key].mode], t0 = ctx.currentTime + .05;
+  const notes = [P.root+36+sc[0], P.root+36+sc[2], P.root+36+sc[4], P.root+48+sc[0]];
+  if (!rise) notes.reverse();
+  notes.forEach((m, i) => {
+    const t = t0 + i*.42, g = ctx.createGain();
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.09,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+5);
+    const o1 = ctx.createOscillator(); o1.type="sine"; o1.frequency.value = mhz(m);
+    const o2 = ctx.createOscillator(); o2.type="sine"; o2.frequency.value = mhz(m)*2.756; const g2 = ctx.createGain(); g2.gain.value=.08;
+    o1.connect(g); o2.connect(g2).connect(g); g.connect(M.bell);
+    [o1,o2].forEach(o => { o.start(t); o.stop(t+5.5); });
+  });
+}
+function sunMoment(rise){
+  chime(rise);
+  const glow = $("sunglow"); glow.className = rise ? "rise on" : "set on";
+  setTimeout(() => glow.classList.remove("on"), 14000);
+  const n = countToday(rise), where = ISS.over ? ISS.over.replace(/^Over/, "over") : "";
+  const h = rise ? "Orbital sunrise" : "Orbital sunset";
+  const p = rise
+    ? `The station just flew out of Earth's shadow ${where}. Sunrise number ${n} of about 16 today for the crew.`
+    : `The station just slipped into Earth's shadow ${where}. Sunset number ${n} of about 16 today. About 35 minutes of night ahead.`;
+  if (!document.body.classList.contains("clean"))
+    showFeature(`<small class="k">${rise?"Sunrise":"Sunset"} from orbit</small><h3>${h}</h3><p>${p}</p>`, 24);
+}
+function checkSun(){
+  if (!ISS.rec) return;
+  if (SUNEV.last !== null && ISS.sunlit !== SUNEV.last) { sunMoment(ISS.sunlit); setTimeout(computeUpNext, 2000); }
+  SUNEV.last = ISS.sunlit;
+}
+
+/* ============================================================
+   LIVE CHAT: YouTube live chat on screen, shout-outs, city pins
+   ?yt=VIDEO_ID&key=API_KEY  live chat of a YouTube live stream
+   ?chat=demo                  pretend chat, to preview the look
+   ============================================================ */
+const CHAT = { mode: Q.get("yt") && Q.get("key") ? "live" : (Q.get("chat") === "demo" ? "demo" : null),
+  pins: [], geo: {}, seen: new Set(), queue: [], lastCard: 0 };
+const kmBetween = (la1, lo1, la2, lo2) => { const r = Math.PI/180, a = Math.sin((la2-la1)*r/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2; return 12742*Math.asin(Math.sqrt(a)); };
+function chatLine(cls, who, text){
+  const box = $("chat"), el = document.createElement("div"); el.className = "msg " + cls;
+  if (who) { const b = document.createElement("b"); b.textContent = who; el.appendChild(b); }
+  el.appendChild(document.createTextNode(text));
+  box.insertBefore(el, $("chatLabel"));
+  const msgs = box.querySelectorAll(".msg"); if (msgs.length > 7) msgs[0].remove();
+  setTimeout(() => { el.classList.add("old"); setTimeout(() => el.remove(), 1600); }, 150000);
+}
+function cityFrom(text){
+  let m = text.match(/^!city\s+(.{2,40})$/i) || text.match(/\b(?:from|in)\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]{1,38}?)(?=\s*[,!.?)]|\s+(?:and|with|here|today|tonight)\b|\s*$)/i);
+  if (!m) return null;
+  const c = m[1].trim(); if (/^(the|a|my|bed|work|school|home|class|space|orbit|here|there|chat)$/i.test(c)) return null;
+  return c;
+}
+async function geocode(city){
+  const k = city.toLowerCase(); if (k in CHAT.geo) return CHAT.geo[k];
+  CHAT.geo[k] = null;
+  try {
+    const j = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(city))).json();
+    const r = j.results && j.results[0];
+    if (r) CHAT.geo[k] = { name: r.name, lat: r.latitude, lon: r.longitude, country: r.country_code };
+  } catch(e) {}
+  return CHAT.geo[k];
+}
+function addPin(user, place){
+  CHAT.pins = CHAT.pins.filter(p => p.user !== user);
+  CHAT.pins.push({ user, name: place.name, lat: place.lat, lon: place.lon, t: Date.now(), greeted: 0 });
+  if (CHAT.pins.length > 40) CHAT.pins.shift();
+}
+function shoutCard(html, secs){
+  CHAT.queue.push([html, secs]);
+}
+setInterval(() => { // at most one chat card a minute, so facts still get a turn
+  if (!CHAT.queue.length || Date.now() - CHAT.lastCard < 60000 || Date.now() - (F.shownAt||0) < 30000 || document.body.classList.contains("clean")) return;
+  const [html, secs] = CHAT.queue.shift(); CHAT.lastCard = Date.now(); showFeature(html, secs);
+}, 3000);
+async function onChat(user, text, coords){
+  const city = cityFrom(text);
+  if (!city) { chatLine("", user, text); return; }
+  const place = coords || await geocode(city);
+  if (!place) { chatLine("", user, text); return; }
+  chatLine("pin", user, text); addPin(user, place);
+  if (!CHAT.seen.has(user)) {
+    CHAT.seen.add(user);
+    const km = ISS.rec ? Math.round(kmBetween(ISS.lat, ISS.lon, place.lat, place.lon)) : null;
+    shoutCard(`<small class="k">Shout-out</small><h3>Hi ${esc(user)} in ${esc(place.name)}</h3><p>Thanks for tuning in. ${km !== null ? `Right now the station is about ${km.toLocaleString()} km (${Math.round(km*0.621371).toLocaleString()} mi) from you.` : ""} You're on the map.</p>`, 20);
+  }
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function checkFlyovers(){ // the station passes near someone who said hi
+  if (!ISS.rec) return; const now = Date.now();
+  CHAT.pins = CHAT.pins.filter(p => now - p.t < 12*3600*1000);
+  for (const p of CHAT.pins) {
+    if (now - p.greeted < 90*60000) continue;
+    const km = kmBetween(ISS.lat, ISS.lon, p.lat, p.lon);
+    if (km < 1500) {
+      p.greeted = now;
+      chatLine("sys", "", `The station is passing near ${p.name} right now. Wave, ${p.user}!`);
+      shoutCard(`<small class="k">Flyover</small><h3>Passing near ${esc(p.name)}</h3><p>Hi ${esc(p.user)}! The station is about ${Math.round(km).toLocaleString()} km from you, ${ISS.sunlit ? "in sunlight" : "in Earth's shadow"}, moving at 28,000 km/h.</p>`, 20);
+      break;
+    }
+  }
+}
+function drawPins(g){
+  if (!CHAT.pins.length || !MAP.proj) return;
+  const recent = CHAT.pins.slice(-4);
+  for (const p of CHAT.pins) {
+    const [x, y] = MAP.proj([p.lon, p.lat]);
+    g.beginPath(); g.arc(x, y, 6, 0, Math.PI*2); g.fillStyle = "#7ff0dc"; g.fill();
+    g.lineWidth = 2; g.strokeStyle = "#062a2a"; g.stroke();
+    if (recent.includes(p)) {
+      g.font = "600 20px Inter, -apple-system, sans-serif"; g.textBaseline = "middle";
+      const label = p.name, w = g.measureText(label).width, lx = x + w + 16 > 1024 ? x - w - 12 : x + 12;
+      g.lineWidth = 4; g.strokeStyle = "rgba(2,6,16,.85)"; g.strokeText(label, lx, y); g.fillStyle = "#d9fff8"; g.fillText(label, lx, y);
+    }
+  }
+}
+async function liveChat(){
+  const vid = Q.get("yt"), key = Q.get("key");
+  let chatId = null, page = null, first = true;
+  const findChat = async () => {
+    try {
+      const j = await (await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${encodeURIComponent(vid)}&key=${encodeURIComponent(key)}`)).json();
+      chatId = j.items && j.items[0] && j.items[0].liveStreamingDetails && j.items[0].liveStreamingDetails.activeLiveChatId || null;
+    } catch(e) {}
+  };
+  const poll = async () => {
+    let wait = 45000; // about 1,900 calls a day, inside YouTube's free daily quota
+    if (!chatId) { await findChat(); if (!chatId) return setTimeout(poll, 120000); }
+    try {
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${encodeURIComponent(chatId)}&part=snippet,authorDetails&maxResults=200&key=${encodeURIComponent(key)}` + (page ? "&pageToken=" + encodeURIComponent(page) : ""));
+      const j = await r.json();
+      if (j.error) { if (r.status === 403 || r.status === 404) chatId = null; wait = 120000; }
+      else {
+        page = j.nextPageToken; wait = Math.max(wait, j.pollingIntervalMillis || 0);
+        let items = (j.items || []).filter(m => m.snippet && m.snippet.type === "textMessageEvent");
+        if (first) items = items.slice(-4); first = false;
+        items.forEach((m, i) => setTimeout(() => onChat(m.authorDetails.displayName.replace(/^@/, ""), m.snippet.displayMessage || ""), i * Math.min(4000, wait / Math.max(1, items.length))));
+      }
+    } catch(e) { wait = 90000; }
+    setTimeout(poll, wait);
+  };
+  poll();
+}
+const DEMO_PEOPLE = [
+  ["Maya","Chicago",41.88,-87.63],["Leo","Lisbon",38.72,-9.14],["Aiko","Osaka",34.69,135.5],["Sam","Grand Rapids",42.96,-85.67],
+  ["Priya","Bengaluru",12.97,77.59],["Jonas","Oslo",59.91,10.75],["Ana","Buenos Aires",-34.6,-58.38],["Kofi","Accra",5.6,-0.19],
+  ["Elle","Melbourne",-37.81,144.96],["Diego","Mexico City",19.43,-99.13],["Nora","Reykjavík",64.15,-21.94],["Tom","Cape Town",-33.92,18.42],
+  ["Ivy","Vancouver",49.28,-123.12],["Omar","Cairo",30.04,31.24],["Lena","Berlin",52.52,13.4],["Raj","Singapore",1.35,103.82]
+];
+const DEMO_LINES = ["this is so calming","studying for finals with this on","the music + the earth view is perfect","just saw the sunrise card, beautiful",
+  "night shift, thanks for the company","how fast is it going again?","coding late, this helps","love the map","first time here, subscribed",
+  "can't sleep, this helps a lot","the clouds look unreal","good morning everyone"];
+function demoChat(){
+  const said = new Set();
+  const tick = () => {
+    const [name, city, lat, lon] = pick(DEMO_PEOPLE);
+    if (!said.has(name) || Math.random() < .25) { said.add(name); onChat(name, pick(["hi from ","hello from ","listening from ","tuning in from "]) + city, { name: city, lat, lon }); }
+    else onChat(name, pick(DEMO_LINES));
+    setTimeout(tick, rand(9000, 22000));
+  };
+  setTimeout(tick, 4000);
+}
+function startChat(){
+  if (!CHAT.mode) { $("chat").remove(); return; }
+  const lab = document.createElement("div"); lab.id = "chatLabel";
+  lab.textContent = CHAT.mode === "demo" ? "Live chat · demo · say hi from your city" : "Live chat · say hi from your city";
+  $("chat").appendChild(lab);
+  if (CHAT.mode === "live") liveChat(); else demoChat();
+  setInterval(checkFlyovers, 5000);
 }
 
 /* ============================================================
@@ -649,6 +913,8 @@ if (Q.has("clean")) document.body.classList.add("clean");
   computeTrack(); tickISS(); drawMap();
   setInterval(tickISS, 1000); setInterval(drawMap, 250); setInterval(computeTrack, 30000);
   setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
+  computeUpNext(); setInterval(computeUpNext, 20000); setInterval(renderUpNext, 5000);
+  startChat();
   setTimeout(rotateFeature, 45000); setInterval(rotateFeature, 3*60*1000);
   if (STREAM) {
     $("gate").classList.add("gone"); nextView(); soundOn();
