@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Storm · Live radar, weather satellite and rain sounds, 24/7</title>
+<meta name="description" content="Earthlight Storm: the live U.S. weather radar mosaic, the latest GOES-19 satellite view, National Park Service storm footage, and rain and thunder sounds driven by live National Weather Service observations.">
+<meta name="theme-color" content="#04070c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304070c'/%3E%3Cpath d='M18 34a10 10 0 0 1 4-19 13 13 0 0 1 24 4 8 8 0 0 1 0 15z' fill='%23506a8a'/%3E%3Cpath d='M34 34l-6 10h6l-4 10 10-14h-6l4-6z' fill='%23ffe08a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="../engine/earthlight.js"></script>
+<script>
+"use strict";
+/* Earthlight Storm: rain and weather stream.
+   Footage: National Park Service b-roll (public domain), GOES-19 loops on Wikimedia Commons (NOAA, public domain),
+   and the latest GOES-19 GeoColor image from NOAA NESDIS STAR.
+   Live data: NWS NEXRAD radar mosaic tiles (Iowa Environmental Mesonet), NWS observations and alerts (api.weather.gov).
+   The rain texture follows how many of the listed airports report precipitation; thunder plays when one reports a thunderstorm. */
+
+const NPS = id => ({ src:`https://www.nps.gov/nps-audiovideo/audiovideo/${id}1080p.mp4`,
+  alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`, `https://www.nps.gov/nps-audiovideo/audiovideo/${id}480p.mp4`] });
+const PARK = { GC:"Grand Canyon National Park", JT:"Joshua Tree National Park" };
+const NPS_CLIPS = [
+  ["e83a0c47-003e-4107-acef-095a2910f123","GC","Time-lapse Video of Rain Moving Through Grand Canyon"],
+  ["1087279e-d7f9-4e5b-ac38-96dfb56bade5","GC","Winter Storm Time-lapse from Yaki (Yaqui) Point"],
+  ["456bc1b9-c5b7-4913-8b0b-4df89ecd4d43","GC","Winter Storm Rolls In"],
+  ["3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a","GC","Mt. Hayden in Snowstorm"],
+  ["88cde0d5-f539-443b-9c79-8c91983fd48d","GC","Clouds Sweeping Across Bright Angel Fault - Time-lapse"],
+  ["6587cf6a-eebd-44cb-93b0-e8038e5c23f3","GC","Time-lapse Pan of Summer Clouds"],
+  ["49968ade-360e-4946-bfee-facd5086245d","GC","Pan of Grand Canyon with Summer Clouds"],
+  ["144a7dfb-be84-4037-9e0e-6e1983ddab23","GC","Time-lapse of Clouds over the Canyon - November 20, 2025"],
+  ["049d3565-8694-4964-a6cf-c6871f199241","GC","Grand Canyon Total Cloud Inversion Timelapse - Jan. 28, 2015"],
+  ["d89e5db8-8ad1-4745-b21d-d246b929f6f3","GC","Total Inversion Time-lapse from Yaki Point"],
+  ["c7aaa4dd-5a85-49c9-9f1f-1ccd0b5a2a5c","GC","Inversion Clouds Forming - Time-lapse"],
+  ["ee60de2e-739a-4e54-89cf-5d8a93b63de8","JT","Lightning Over the Joshua Tree National Park Entrance Sign"],
+  ["020d2f3c-1521-4478-9a7c-03aff82c8a07","JT","Fog and Sunrise at the Pinto Basin"],
+  ["e2aa184e-e5b4-4880-9694-a885c4ca5376","JT","Wind and Sunset at Oasis of Mara"],
+  ["36c63a4f-c143-439b-b8c4-b1c927241c9b","JT","Snow at the West Entrance"]
+];
+const CW = "https://upload.wikimedia.org/wikipedia/commons/";
+// [hash path, file name, label]
+const GOES_LOOPS = [
+  ["1/15","2025-06-08–2025-06-18_GOES-19_ABI_SECTOR_NR_GEOCOLOR.webm","GOES-19 GeoColor loop · Northern Rockies sector · June 8 to 18, 2025"],
+  ["4/41","2025-06-26–2025-07-06_GOES-19_ABI_SECTOR_NSA_GEOCOLOR.webm","GOES-19 GeoColor loop · northern South America sector · June 26 to July 6, 2025"],
+  ["4/41","202507_GOES-19_ABI_SECTOR_sp_GeoColor_(July_2025_Central_Texas_floods).webm","GOES-19 GeoColor loop · July 2025 Central Texas floods"],
+  ["8/82","202507_GOES-19_ABI_SECTOR_sp_Sandwich_(July_2025_Central_Texas_floods)_Output5Sandwich.webm","GOES-19 Sandwich product loop · July 2025 Central Texas floods"],
+  ["c/c9","202507_GOES-19_ABI_SECTOR_sp_GLM_EXTENT(July_2025_Central_Texas_floods)_Output5GLM.webm","GOES-19 lightning mapper loop · July 2025 Central Texas floods"],
+  ["2/27","PTC_Priscilla_2025_(GEOCOLOR).webm","GOES-19 GeoColor loop · Priscilla, 2025"],
+  ["4/45","20260161506–2026031126_GOES-19_ABI_CONUS_GEOCOLOR.webm","GOES-19 GeoColor loop · continental United States · January 2026"]
+];
+function goesItem([h, f, label]){
+  const e = encodeURIComponent(f);
+  return { src:`${CW}transcoded/${h}/${e}/${e}.1080p.vp9.webm`, alt:[`${CW}transcoded/${h}/${e}/${e}.720p.vp9.webm`, CW + h + "/" + e],
+    credit:"NOAA GOES-19 via Wikimedia Commons", label };
+}
+async function playlist(){
+  return [
+    ...NPS_CLIPS.map(([id, p, t]) => Object.assign(NPS(id), { credit:"National Park Service", label:`${t} · ${PARK[p]}` })),
+    ...GOES_LOOPS.map(goesItem)
+  ];
+}
+
+/* ---- the latest GOES-19 image, shown every third view ---- */
+const STAR = "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/";
+let viewN = 0;
+async function latestGoes(sector){
+  const dir = STAR + (sector === "FD" ? "FD/GEOCOLOR/" : "CONUS/GEOCOLOR/");
+  const size = sector === "FD" ? "1808x1808" : "2500x1500";
+  let when = null, file = size + ".jpg";
+  try {
+    const html = await (await fetch(dir)).text();
+    const names = [...html.matchAll(new RegExp(`(\\d{11})_GOES19-ABI-${sector}-GEOCOLOR-${size}\\.jpg`, "g"))].map(m => m[1]);
+    const last = names.sort().pop();
+    if (last) { file = `${last}_GOES19-ABI-${sector}-GEOCOLOR-${size}.jpg`;
+      const y = +last.slice(0,4), d = +last.slice(4,7), H = +last.slice(7,9), M = +last.slice(9,11);
+      when = new Date(Date.UTC(y, 0, d, H, M)); }
+  } catch(e) {}
+  return { img:true, src: dir + file, secs: 75, credit:"NOAA GOES-19 (NESDIS STAR)",
+    label: `Latest GeoColor image · ${sector === "FD" ? "full disk" : "continental United States"}${when ? " · captured " + EL.fmtTime(when, "UTC") + " UTC" : ""}` };
+}
+let pending = null;
+function pickNext(){
+  viewN++;
+  if (viewN % 3 === 0 && pending) { const it = pending; pending = null; return it; }
+  if (viewN % 3 === 2) latestGoes(viewN % 6 === 2 ? "CONUS" : "FD").then(it => pending = it);
+  return null;
+}
+
+/* ---- radar map: NWS NEXRAD mosaic tiles from the Iowa Environmental Mesonet, on U.S. state lines ---- */
+const R = { states:null, tiles:[], at:null };
+const proj = () => d3.geoMercator().scale(4096 / (2*Math.PI)).translate([2048 - 2*256, 2048 - 5*256]);
+async function loadStates(){
+  const us = await EL.getJSON("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json");
+  R.states = topojson.mesh(us, us.objects.states); R.nation = topojson.feature(us, us.objects.nation);
+}
+function loadRadar(){
+  const stamp = Math.floor(Date.now() / 300000), imgs = [];
+  for (let x = 2; x <= 5; x++) for (let y = 5; y <= 6; y++) {
+    const im = new Image();
+    im.onload = drawRadar; im.onerror = () => { im.bad = true; };
+    im.src = `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/${x}/${y}.png?_=${stamp}`;
+    imgs.push({ im, x, y });
+  }
+  R.tiles = imgs; R.at = new Date();
+}
+function drawRadar(){
+  const cv = EL.$("map"); if (!cv) return; const g = cv.getContext("2d");
+  g.fillStyle = "#06101d"; g.fillRect(0, 0, cv.width, cv.height);
+  const path = d3.geoPath(proj(), g);
+  if (R.nation) { g.beginPath(); path(R.nation); g.fillStyle = "#0e1d33"; g.fill(); }
+  for (const t of R.tiles) if (t.im.complete && t.im.naturalWidth && !t.im.bad) g.drawImage(t.im, (t.x-2)*256, (t.y-5)*256);
+  if (R.states) { g.beginPath(); path(R.states); g.strokeStyle = "rgba(190,210,240,.35)"; g.lineWidth = 1; g.stroke(); }
+  if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(190,210,240,.55)"; g.lineWidth = 1.4; g.stroke(); }
+  for (const s of OBS.list) if (s.wet) {
+    const [x, y] = proj()([s.lon, s.lat]); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = s.thunder ? "#ffe08a" : "#9fd0ff"; g.fill();
+  }
+}
+
+/* ---- live observations: NWS latest observation at major airports ---- */
+const AIRPORTS = [
+  ["KBOS","Boston",42.36,-71.01],["KJFK","New York",40.64,-73.78],["KPHL","Philadelphia",39.87,-75.24],["KDCA","Washington",38.85,-77.04],
+  ["KRDU","Raleigh-Durham",35.88,-78.79],["KCLT","Charlotte",35.21,-80.94],["KATL","Atlanta",33.64,-84.43],["KJAX","Jacksonville",30.49,-81.69],
+  ["KMIA","Miami",25.79,-80.29],["KTPA","Tampa",27.98,-82.53],["KMSY","New Orleans",29.99,-90.26],["KBNA","Nashville",36.12,-86.68],
+  ["KMEM","Memphis",35.04,-89.98],["KIAH","Houston",29.98,-95.34],["KDFW","Dallas-Fort Worth",32.90,-97.04],["KAUS","Austin",30.19,-97.67],
+  ["KOKC","Oklahoma City",35.39,-97.60],["KMCI","Kansas City",39.30,-94.71],["KSTL","St. Louis",38.75,-90.37],["KORD","Chicago",41.98,-87.90],
+  ["KDTW","Detroit",42.21,-83.35],["KGRR","Grand Rapids",42.88,-85.52],["KCLE","Cleveland",41.41,-81.85],["KPIT","Pittsburgh",40.49,-80.23],
+  ["KMSP","Minneapolis",44.88,-93.22],["KOMA","Omaha",41.30,-95.89],["KDEN","Denver",39.86,-104.67],["KABQ","Albuquerque",35.04,-106.61],
+  ["KPHX","Phoenix",33.43,-112.01],["KLAS","Las Vegas",36.08,-115.15],["KSLC","Salt Lake City",40.79,-111.98],["KBOI","Boise",43.56,-116.22],
+  ["KLAX","Los Angeles",33.94,-118.41],["KSFO","San Francisco",37.62,-122.37],["KPDX","Portland",45.59,-122.60],["KSEA","Seattle",47.45,-122.31]
+];
+const OBS = { list:[], wet:0, ok:0, at:null };
+const WET = /rain|drizzle|shower|thunder|snow|sleet|ice pellets|freezing|hail|precipitation/i;
+async function loadObs(){
+  const res = await Promise.all(AIRPORTS.map(async ([id, city, lat, lon]) => {
+    try {
+      const j = await EL.getJSON(`https://api.weather.gov/stations/${id}/observations/latest`);
+      const p = j.properties, t = new Date(p.timestamp);
+      if (Date.now() - t > 3*3600*1000) return null;
+      const d = p.textDescription || "";
+      return { id, city, lat, lon, d, t, wet: WET.test(d), thunder: /thunder/i.test(d) };
+    } catch(e) { return null; }
+  }));
+  OBS.list = res.filter(Boolean); OBS.ok = OBS.list.length; OBS.wet = OBS.list.filter(s => s.wet).length; OBS.at = new Date();
+  applySound(); drawSide(); drawRadar();
+}
+function applySound(){
+  const frac = OBS.ok ? OBS.wet / OBS.ok : 0;
+  EL.texture("rain", .025 + .16 * Math.min(1, frac * 2.5), 8);
+  OBS.storm = OBS.list.some(s => s.thunder);
+}
+setInterval(() => { if (OBS.storm && Math.random() < 1/9) EL.thunder(EL.rand(.35, .8)); }, 10000);
+function drawSide(){
+  const wet = OBS.list.filter(s => s.wet);
+  EL.$("sideMain").textContent = OBS.ok ? `Precipitation at ${wet.length} of ${OBS.ok} airports` : "Waiting for NWS observations";
+  EL.$("sideStats").innerHTML = wet.length ? `<div class="rows">${wet.slice(0, 4).map(s =>
+    `<div class="${s.thunder ? "hot" : ""}"><span>${EL.esc(s.city)}</span><b>${EL.esc(s.d)}</b></div>`).join("")}</div>` : "";
+  EL.$("sideSrc").textContent = `Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet · observations: National Weather Service${OBS.at ? " · updated " + EL.fmtTime(OBS.at) : ""}`;
+}
+
+/* ---- cards ---- */
+async function alertCard(){
+  const kinds = ["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Winter Storm Warning", "Blizzard Warning", "Hurricane Warning"];
+  const counts = await Promise.all(kinds.map(async k => {
+    try { const j = await EL.getJSON(`https://api.weather.gov/alerts/active?event=${encodeURIComponent(k)}`); return [k, (j.features || []).length]; }
+    catch(e) { return [k, null]; }
+  }));
+  const ok = counts.filter(c => c[1] != null); if (!ok.length) return null;
+  const on = ok.filter(c => c[1] > 0);
+  return `<small class="k">Active warnings · National Weather Service</small><h3>${on.length ? on.map(([k, n]) => `${n} ${k.toLowerCase()}${n === 1 ? "" : "s"}`).join(" · ") : "No active " + kinds.slice(0, 3).map(k => k.toLowerCase() + "s").join(", ")}</h3>` +
+    `<p>Count of active alerts in the United States as of ${EL.fmtTime(new Date())}.</p><div class="src">Source: api.weather.gov</div>`;
+}
+async function obsCard(){
+  if (!OBS.list.length) return null;
+  const s = EL.pick(OBS.list.filter(s => s.wet).length ? OBS.list.filter(s => s.wet) : OBS.list);
+  return `<small class="k">Weather now · ${EL.esc(s.city)} (${s.id})</small><h3>${EL.esc(s.d || "No description reported")}</h3>` +
+    `<p>Observed ${EL.fmtTime(s.t)}.</p><div class="src">Source: National Weather Service</div>`;
+}
+const FACTS = [
+  ["Counting to the storm", "When you see lightning, count the seconds until you hear thunder. Every 5 seconds is about 1 mile.", "National Weather Service"],
+  ["Hotter than the Sun", "Lightning can heat the air around it to about 50,000°F, about five times hotter than the surface of the Sun.", "National Weather Service"],
+  ["What thunder is", "Thunder is the sound caused by lightning, as the air around the lightning channel heats and expands rapidly.", "National Weather Service"],
+  ["The radar network", "The NEXRAD network of WSR-88D Doppler weather radars covers the United States. The map on this station is a mosaic of those radars.", "NOAA National Centers for Environmental Information"],
+  ["GOES East", "GOES-19 became NOAA's operational GOES East satellite on April 7, 2025.", "NOAA NESDIS"],
+  ["Geostationary orbit", "GOES satellites orbit about 22,236 miles (35,786 km) above the equator, matching Earth's rotation, so they watch the same area all the time.", "NOAA NESDIS"],
+  ["Every five minutes", "The GOES-19 Advanced Baseline Imager scans the continental United States every five minutes.", "NOAA NESDIS"],
+  ["The shape of a raindrop", "Raindrops are not shaped like teardrops. Small raindrops are nearly spherical; larger ones flatten on the bottom as they fall.", "U.S. Geological Survey Water Science School"],
+  ["GeoColor", "GeoColor imagery shows daytime areas in approximate true color and nighttime areas with infrared cloud data and city lights.", "NOAA NESDIS STAR"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,6],[0,3,4,0],[0,6,5,3],[0,2,5,4]], chord:[22,32], cut:[400,1000], bell:[24,46], bellVol:.016, hum:.012, video:.8,
+  dim:false, drone:.04, textures:{ wind:.02 } }, extra||{});
+
+EL.start({
+  id:"storm", name:"STORM", tagline:"Live · U.S. weather radar · rain sounds from live observations",
+  gateText:"The live U.S. weather radar mosaic, the latest GOES-19 satellite images, National Park Service storm footage, and rain and thunder sounds that follow live National Weather Service observations, with ambient music generated live.",
+  footageSummary:"National Park Service and NOAA GOES-19, public domain",
+  footer:"Music and rain sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
+  orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
+  liveTextures:["rain"],
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.66, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 41, "dorian"),
+    day:     PROG("Afternoon", 12, 18, 43, "mixolydian", { video:.86 }),
+    evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.76 })
+  },
+  maxView: 5, minView: 45,
+  playlist, pickNext,
+  factLabel:"Weather fact",
+  facts: FACTS,
+  cards: [alertCard, obsCard],
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
+  async boot(){
+    try { await loadStates(); } catch(e) {}
+    loadRadar(); setInterval(loadRadar, 5 * 60 * 1000);
+    await loadObs(); setInterval(loadObs, 10 * 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>

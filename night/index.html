@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Night · ISS night views and sleep music, live 24/7</title>
+<meta name="description" content="Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station's live position, aurora data from NOAA, and quiet music generated live for sleep.">
+<meta name="theme-color" content="#03050b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2303050b'/%3E%3Ccircle cx='32' cy='38' r='20' fill='%230b1f3d'/%3E%3Cpath d='M12 38a20 20 0 0 1 40 0' fill='none' stroke='%239fb6ff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="../engine/earthlight.js"></script>
+<script src="../engine/iss.js"></script>
+<script>
+"use strict";
+/* Earthlight Night: sleep stream.
+   Footage: NASA Crew Earth Observations night time-lapses from the ISS (public domain),
+   listed live from Wikimedia Commons, with a fixed fallback list. */
+const C = "https://upload.wikimedia.org/wikipedia/commons/";
+const FALLBACK = [["7/7d/ISS074-E-853388-855572-20260723-Both_-_2026-07-23_ISS074_2185_Day_and_Night.webm",87],["4/4b/ISS074-E-873824-877321-20260723-Night_-_2026-07-23_ISS074_3498_Night.webm",140],["a/af/ISS074-E-888643-891942-20260719-Night_-_2026-07-19_ISS074_3300_Night.webm",132],["2/2a/ISS074-E-835537-838250-20260715-Night_-_2026-07-15_ISS074_2714_Night.webm",109],["d/dc/ISS074-E-850088-853387-20260717-Night_-_2026-07-17_ISS074_3300_Night.webm",132],["8/87/ISS074-E-763858-766857-20260620-Night_-_2026-06-20_ISS074_3000_Night.webm",120],["f/fe/ISS074-E-772670-774669-20260614-Night_-_2026-06-14_ISS074_2000_Night.webm",80],["8/81/ISS074-E-732189-735475-20260606-Night_-_2026-06-06_ISS074_3287_Night.webm",131],["6/68/ISS074-E-748919-750815-20260611-Night_-_2026-06-11_ISS074_1897_Night.webm",76],["2/2f/ISS074-E-774677-776341-20260614-Night_-_2026-06-14_ISS074_1665_Night.webm",67],["5/57/ISS074-E-729823-732068-20260606-Night_-_2026-06-06_ISS074_2246_Night.webm",90],["3/31/ISS074-E-699457-700991-20260605-Night_-_2026-06-05_ISS074_1535_Night.webm",61],["3/3a/ISS074-E-696799-699456-20260605-Night_-_2026-06-05_ISS074_2658_Night.webm",106],["3/32/ISS074-E-707385-710071-20260605-Night_-_2026-06-05_ISS074_2687_Night.webm",107],["9/99/ISS074-E-693499-695971-20260605-Night_-_2026-06-05_ISS074_2473_Night.webm",99],["9/92/ISS074-E-724073-727572-20260605-Night_-_2026-06-05_ISS074_3500_Night.webm",140],["7/78/ISS074-E-737403-739678-20260605-Night_-_2026-06-05_ISS074_2276_Night.webm",91]];
+
+// "ISS074-E-729823-732068-20260606-Night - 2026-06-06 ISS074 2246 Night.webm" -> factual label
+function describe(name){
+  const m = name.match(/ISS0*(\d+)-E-.*?(\d{4})-?(\d{2})-?(\d{2})-(Night|Day|Both).*?(\d{3,5})\s*(?:Night|Day)/i);
+  if (!m) return { label: name.replace(/\.(webm|ogv)$/,""), when: null };
+  const when = new Date(Date.UTC(+m[2], +m[3]-1, +m[4]));
+  const kind = /both/i.test(m[5]) ? "Day and night time-lapse" : "Night time-lapse";
+  return { label: `${kind} · ISS Expedition ${m[1]} · photographed ${when.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"})} · ${(+m[6]).toLocaleString()} photos`, when, kind };
+}
+function item(url, name){ const d = describe(name); return { src:url, credit:"NASA Crew Earth Observations", label:d.label, kind:d.kind, when:d.when }; }
+
+async function playlist(){
+  let list = [];
+  try {
+    const files = [...await EL.commonsCategory("Time-lapse videos of 2026 from ISS", 3), ...await EL.commonsCategory("Time-lapse videos of 2025 from ISS", 3)];
+    list = files.filter(f => f.type === "VIDEO" && /Night/.test(f.title) && f.dur >= 40 && f.w >= 1000).map(f => item(f.url, f.title));
+  } catch(e) {}
+  if (list.length < 10) list = list.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
+  return list;
+}
+
+/* ---- live cards (all text is data with its source) ---- */
+async function auroraCard(){
+  const kp = await EL.getJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
+  const last = kp[kp.length-1]; if (!last) return null;
+  const k = +last.Kp, t = new Date(last.time_tag + "Z");
+  let ov = null;
+  try { const o = await EL.getJSON("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json");
+    let n = 0, s = 0; for (const [lon, lat, a] of o.coordinates) { if (lat > 0) n = Math.max(n, a); else s = Math.max(s, a); }
+    ov = { n, s, at: new Date(o["Forecast Time"]) }; } catch(e) {}
+  const storm = k >= 9 ? "G5" : k >= 8 ? "G4" : k >= 7 ? "G3" : k >= 6 ? "G2" : k >= 5 ? "G1" : null;
+  return `<small class="k">Aurora data · NOAA</small><h3>Planetary K-index ${k.toFixed(2)}${storm ? " · geomagnetic storm " + storm : ""}</h3>` +
+    `<p>3-hour value for ${EL.fmtTime(t,"UTC")} UTC. ${ov ? `Highest aurora probability in the OVATION forecast for ${EL.fmtTime(ov.at,"UTC")} UTC: ${ov.n}% in the northern hemisphere, ${ov.s}% in the southern.` : ""}</p>` +
+    `<div class="src">Source: NOAA Space Weather Prediction Center</div>`;
+}
+function moonCard(){
+  const m = EL.moonPhase(new Date());
+  return `<small class="k">The Moon now</small><h3>${m.name} · ${Math.round(m.illum*100)}% illuminated</h3><p>Day ${(m.f*29.53).toFixed(1)} of the 29.53-day lunar cycle.</p><div class="src">Computed in this page from the mean synodic month</div>`;
+}
+function crewCard(){
+  const S = ISSMOD.S; if (!S.people) return null;
+  return `<small class="k">In orbit now</small><h3>${S.people} people are in space</h3><p>${S.crew.length ? "On the International Space Station: " + EL.esc(S.crew.join(", ")) + "." : ""}</p><div class="src">Source: people-in-space list (corquaid, International Space Station APIs)</div>`;
+}
+function orbitCard(){
+  if (!ISSMOD.S.rec) return null;
+  const n = ISSMOD.countToday(false);
+  return `<small class="k">Space station today</small><h3>${n} orbital sunset${n===1?"":"s"} so far today (UTC)</h3><p>Currently ${EL.esc(ISSMOD.S.over.replace(/^Over/,"over"))}, ${Math.round(ISSMOD.S.alt)} km up, ${ISSMOD.S.sunlit ? "in sunlight" : "in Earth's shadow"}.</p><div class="src">Computed from the CelesTrak orbit data</div>`;
+}
+
+const FACTS = [
+  ["An orbit about every 90 minutes","The International Space Station circles Earth about every 90 minutes, about 16 times a day.","NASA"],
+  ["17,500 miles per hour","The space station travels at about 17,500 mph (28,000 km/h).","NASA"],
+  ["Lived in since 2000","People have lived on the International Space Station continuously since November 2, 2000.","NASA"],
+  ["About 250 miles up","The space station orbits at an altitude of about 250 miles (400 km).","NASA"],
+  ["A 51.6 degree orbit","The station's orbit is inclined 51.6 degrees to the equator.","NASA"],
+  ["Solar arrays","The station's solar array wingspan is 356 feet (109 meters).","NASA"],
+  ["Seven windows","The Cupola, the station's observation module, has seven windows. It was installed in 2010.","NASA / ESA"],
+  ["How these videos are made","The night videos on this station are sequences of still photos taken by crew members aboard the ISS, played back as time-lapses.","NASA Crew Earth Observations"],
+  ["Aurora colors","In auroras, oxygen gives off green and red light, and nitrogen gives off blue and purple light.","NOAA Space Weather Prediction Center"],
+  ["The K-index","The planetary K-index measures geomagnetic activity on a scale from 0 to 9. A value of 5 or more is a geomagnetic storm.","NOAA Space Weather Prediction Center"],
+  ["Visible from the ground","The space station is often the third brightest object in the night sky, after the Moon and Venus.","NASA Spot the Station"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,2,6],[0,3,5,4],[0,6,5,3],[0,2,5,6]], chord:[26,36], cut:[360,900], bell:[18,36], bellVol:.02, hum:.02, video:.62, dim:true, drone:.045 }, extra||{});
+
+EL.start({
+  id:"night", name:"NIGHT", tagline:"Live · Earth at night from the ISS · music for sleep",
+  gateText:"NASA time-lapses of Earth at night, photographed by crew members aboard the International Space Station, with the station's live position, aurora data from NOAA, and quiet music generated live for sleep.",
+  footageSummary:"NASA Crew Earth Observations, public domain",
+  footer:"Music generated live by Earthlight · footage NASA, public domain · not affiliated with or endorsed by NASA",
+  orb:["#1b3d78","#070f22"], accent:"#c9d6ff",
+  programs:{
+    evening: PROG("Evening", 18, 0, 41, "aeolian", { video:.68 }),
+    deep:    PROG("Deep night", 0, 6, 38, "aeolian", { chord:[30,40], cut:[300,760], bellVol:.014, hum:.024, video:.58 }),
+    day:     PROG("Daytime rest", 6, 18, 43, "dorian", { video:.7, bellVol:.022 })
+  },
+  maxView: 6, minView: 60,
+  playlist,
+  factLabel:"Fact",
+  facts: FACTS,
+  cards: [auroraCard, async () => moonCard(), async () => crewCard(), async () => orbitCard()],
+  cardEvery: 300, firstCard: 60000,
+  sideHTML:`<small class="k">International Space Station · live position</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Finding the station…</div><div id="sideStats"></div><div id="sideSrc">Orbit data: CelesTrak · position computed in this page</div>`,
+  watchFiles:["../engine/iss.js"],
+  onClip(it){ /* label shows in the footer */ },
+  async boot(el){
+    await ISSMOD.init(el, {
+      onSun(rise){
+        const S = ISSMOD.S, n = ISSMOD.countToday(rise);
+        const g = el.$("sunglow"); g.className = rise ? "rise on" : "set on"; setTimeout(() => g.classList.remove("on"), 12000);
+        el.showFeature(`<small class="k">Space station · ${el.fmtTime(new Date())}</small><h3>Orbital ${rise?"sunrise":"sunset"}</h3><p>The station ${rise?"left":"entered"} Earth's shadow ${el.esc(S.over.replace(/^Over/,"over"))}. ${rise?"Sunrise":"Sunset"} ${n} of the day (UTC).</p><div class="src">Computed from the CelesTrak orbit data</div>`, 22);
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>

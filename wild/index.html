@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Wild · National park footage and ambient music, live 24/7</title>
+<meta name="description" content="Earthlight Wild: National Park Service footage from Grand Canyon and Joshua Tree, live park weather, sunrise and sunset times, and ambient music generated live.">
+<meta name="theme-color" content="#07080a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2307080a'/%3E%3Cpath d='M6 46l16-18 10 10 8-8 18 16z' fill='%23c98a55'/%3E%3Ccircle cx='44' cy='20' r='5' fill='%23ffd9a0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="../engine/earthlight.js"></script>
+<script>
+"use strict";
+/* Earthlight Wild: national parks stream.
+   Footage: National Park Service b-roll (public domain; "Courtesy of the National Park Service", no endorsement implied).
+   Live data: National Weather Service observations near each park; sunrise and sunset computed in this page. */
+
+const PARKS = {
+  GC: { name:"Grand Canyon National Park", place:"South Rim, Arizona", lat:36.0544, lon:-112.1401, tz:"America/Phoenix", obs:"KGCN", obsName:"Grand Canyon National Park Airport" },
+  JT: { name:"Joshua Tree National Park", place:"California", lat:33.8734, lon:-115.9010, tz:"America/Los_Angeles", obs:"KTNP", obsName:"Twentynine Palms Airport" }
+};
+const CLIPS = [
+  ["48415e02-695b-45b0-bb91-25a5cb1e7e96","GC","Time-lapse Video from Yaki Point on the South Rim"],
+  ["29899838-9792-4af8-a2b1-f6c08ea57044","GC","Hopi Point - Time-lapse"],
+  ["ff959cde-0c9e-4a25-83c5-7a6bf9e113dd","GC","Sunset Time-lapse from Bright Angel Trailhead"],
+  ["af2374c5-1487-41f2-9bfd-a37e3a8efba4","GC","Light Moves into the Canyon - Time-lapse"],
+  ["59c82f68-0fe5-4dfb-833e-a9083816fd77","GC","Light on Mt. Hayden, Zooming Out"],
+  ["82116db4-f1df-41b8-abf1-0b1fadd5743b","GC","Winter Sunrise at Point Imperial"],
+  ["d2e93252-1ce7-4940-ba01-04870799c13f","GC","Zoom into Saddle Mountain"],
+  ["8f0e83fd-1f48-468b-b958-6ba193d04922","GC","Sunset Double Feature"],
+  ["1dc3f4e4-c65f-4431-a52c-a7ddadc7dc10","GC","Winter Forest Scene"],
+  ["b3ca20fc-cdd5-40b1-a020-45d068ab8e89","GC","North Rim Winter Triptych"],
+  ["84bfd917-8161-4f5b-adb9-5a4ad2927157","GC","Blue Raft in Rapid"],
+  ["94d1d3b6-50fb-4aec-a464-9164d322984e","GC",""],
+  ["bd3ae251-4f03-42b7-bae5-ccd3337bf030","GC","Motor Rig in Lava Falls"],
+  ["9cb7c2cc-ba06-4ed9-a2e6-7f4b93851f42","GC","Flying Downstream"],
+  ["5f1e3145-39b5-46d7-8b0c-fd5309820e8f","GC","Low Angle Over Palisades Creek"],
+  ["3d41e04c-4c6b-4ba0-b044-69558db6bfdc","GC",""],
+  ["bfb0dbb7-362c-478b-bcdd-fb8689bb567d","GC","Little Colorado River Confluence"],
+  ["4cf27085-5a54-4a83-b71e-570fd60c5024","GC","Detail of Inner Gorge, River"],
+  ["663427a0-ec77-45d6-bc4d-4cda087b3686","GC","Straight River Corridor"],
+  ["008a5147-7b14-49a1-9871-13aeb03325aa","GC","River Close Up"],
+  ["c9b8a356-c1b8-4df7-a004-b9c0dcf249d1","GC","Horizon to River and Raft"],
+  ["042a6d87-8b09-416e-8a4d-fa49fbdf7ea2","GC","River Corridor looking at Horizon"],
+  ["56aae63e-4d4b-46fe-a123-c186b6fb8a72","GC","Over River, View of Lava Chuar"],
+  ["fa7cf444-8564-42b0-b617-4d15405cfbc6","GC","Straight Down on Rafts"],
+  ["302c9dbf-f9ad-4964-bbf3-a21b536f36ed","GC","River and Tonto Pivot"],
+  ["237ed336-b101-4a44-81f1-36d692c08a7a","GC","Zoom into the Inner Gorge"],
+  ["ac575923-3e21-43dd-b646-cac88de243b9","GC","Unkar Delta - Overhead"],
+  ["44ce0b69-81e4-491c-896f-d10a744bc5db","GC","Desert View Rim Country"],
+  ["c32a4604-556e-4600-8987-63a713e7cf47","GC","Redwall Limestone Abutment in Sun"],
+  ["44f52145-ee3d-4cca-b5f5-12e6f54a60a1","GC",""],
+  ["0121cbe5-b185-4f9f-94af-e55f3ade4016","GC","Vishnu Temple Close up"],
+  ["4daf0637-78d4-417f-bc3d-63eddd3621aa","GC","Zoroaster, Brahma and Deva Temples"],
+  ["dd173aa9-0077-4e40-9438-8c7c81c169c3","GC","Confucius and Mencius Temples"],
+  ["0b014199-8287-441c-b535-2416d7b04952","GC","Along the Cliffs Leading to the Little Colorado Gorge"],
+  ["1fa42d93-c66f-4e98-a533-e731d1369144","GC","Inner Canyon Flight Across the Tonto Platform to Hermit and Monument Creeks"],
+  ["8a4df399-52b3-47b3-8189-776528c39e4a","GC","Over the Rim, Into the Eastern End of Grand Canyon"],
+  ["490242e0-1997-44d1-bf38-73f205be7564","GC","Over the Saddle between Tower of Ra and Tower of Set"],
+  ["4c311acb-2c22-4b7d-b93a-21b10d38f93c","GC","Wide Sunset (Aerial View) from Tower of Ra to Cheops Pyramid"],
+  ["eeddb7d6-7b34-4eca-b421-cbe483d2b8ff","GC","Downstream in Marble Canyon"],
+  ["46728aa2-a318-4d32-82bd-a394c726fe9f","GC","River Detail: Colorful Reflections"],
+  ["67ab6697-77a5-4aa5-8578-0003a01594aa","GC","Smooth Water in Marble Canyon"],
+  ["268cffa0-05c7-4b7c-8e11-e170644884ef","GC","Rapid in Detail"],
+  ["f6f0f31f-a601-4cde-9ca1-4c9c29b74bbb","GC","Whitewater Boils"],
+  ["a7a63aa1-c522-406e-83d5-b2c5cdf86a7c","GC","Slow Motion Whitewater Triptych"],
+  ["ee219b80-1097-4fe6-9ba8-551c15d91105","GC","Rough Splashy Waters"],
+  ["64194b04-dc67-42f0-8343-d58228638cb4","GC","Nankoweap Granaries"],
+  ["486899dc-3a4f-425e-b2bb-8a909c92863f","GC","From Cliff to River"],
+  ["06e9e5fc-e6ef-49fb-99b3-cb091c520740","GC","Pan Down Falls, Close"],
+  ["f68ae776-d084-4c11-b76d-5fa4b1cf8ba5","GC","Pan up from Creek"],
+  ["f226bf1e-047c-41c0-8d1a-7461216030ff","GC","Pan Down Creek Close Up"],
+  ["d90cd47a-07f7-409d-8b3b-0ff5ba9b2e0c","GC",""],
+  ["82f783e9-f69b-4c5e-b58a-8c500a0b4fa3","GC",""],
+  ["6b4315ed-4ffb-4de6-a752-3d785fb7b7a2","GC","Falls Straight On"],
+  ["2359577f-4d49-493b-ba9f-4934efa5c3fb","GC","Pan down to Creek"],
+  ["46e7e287-d578-4cf5-98ff-112efbfd76e2","GC","Pan Down, Way Wide"],
+  ["8e6b585c-ddba-4553-8eb5-768de23294f6","GC","Patios at Deer Creek"],
+  ["c59c880b-b00e-409f-8c82-de8d5b37a70a","GC","Cacti and Pollinators"],
+  ["a4efd759-c4a8-49b2-9dac-d94be38fb792","GC","Spring Wildflowers Within the Canyon"],
+  ["b4779ff4-dfae-4e66-8c0d-ea3ae6c2d137","GC","Springtime in Grand Canyon"],
+  ["9a40d8ef-3a83-4c79-a87c-29f8d2b72c91","GC","Beavertail Cactus"],
+  ["56c052e8-c218-48b2-b794-659b456a42fb","GC","Skunkbush, Cottonwoods, Western Redbud and Blackbrush"],
+  ["3ce9672f-bf59-403c-9ef0-dd7679c93845","GC","Winter Sunset Pan Bright Angel Trailhead"],
+  ["0b6b4842-f2d0-401d-9a04-45b2c485b9e9","GC","Bright Angel Pan at Sunset, a little closer"],
+  ["ef6005b9-3187-4680-b63b-ff0c398159fd","GC","Winter Sunrise Pan at Yaki Point"],
+  ["d2c266f6-952c-4fa0-ab80-14db8ac34c8c","GC","Ravens Fly By"],
+  ["e9066b26-5750-43d5-966e-4ddb787ed0fe","GC","Tilt Up from Canyon to Rim"],
+  ["effb6612-514f-4259-a205-ff0eab23f4f8","GC","Sunrise at Yaki Point"],
+  ["2968648d-7673-4cd3-85bd-2561d754bf87","GC","Winter Static Shot"],
+  ["a313e92f-650a-40a0-ab8b-3e209a719624","GC","Slow Pan Grand Canyon Winter Sunrise"],
+  ["434ef06e-f3a9-4e80-acc8-14a42e4f3616","GC","Sunset from Mather Point"],
+  ["5226bc75-199a-4249-8f68-c279c8634d3f","GC","Sunset Series 1"],
+  ["bb4d7706-57cc-40d1-b2bb-e37e17d77867","GC","Sunset Series 2"],
+  ["614b9c5f-34ef-4833-b479-306dda2a16eb","GC","Gray Color Raft, Dwarfed by the Landscape"],
+  ["1163390f-691e-45b0-8209-85a7c7cb5690","GC","Motor Rig below Nankoweap"],
+  ["06fbbf73-8e2d-4f3a-baa7-12c8d6eb49fa","GC","North Rim Bison in Meadow"],
+  ["919664dd-b22a-4e77-a318-513dda6de6a3","GC",""],
+  ["f6042ffd-b8f8-45f8-be39-1b252cb3b4a6","GC","Desert Bighorn Sheep Walking by Colorado River"],
+  ["9c03454a-309d-40aa-9938-ff00a86b115c","GC","California Condors at the South Rim"],
+  ["97239aad-2c7a-4b5f-a1d5-7a1ba66addcc","GC","Condors Flying - Grand Canyon Village"],
+  ["5c58979b-e583-4384-a525-bcde8e5e0e23","GC","Young Desert Bighorn Sheep"],
+  ["6f3a5595-da4a-467f-8cf5-c3e3b4b1c87b","GC","Western Patch-nosed Snake"],
+  ["63094803-cb5a-4352-9ffa-6b29b331915a","GC","Desert Bighorn Sheep Foraging"],
+  ["dd86f471-593c-4092-95ba-9a5f774c2e84","GC","Raft on the edge of shadow"],
+  ["6ec335f2-ef33-4569-bb8a-6bf8991f5d61","GC","Blue Raft on Calm Water"],
+  ["b7438c78-ca5b-4ce6-b482-f27cfdd5a9c2","GC","Running Granite Rapid at 4000 CFS"],
+  ["61007bae-49a4-4245-9f01-5a8f9faf446d","GC","Flatwater Ride"],
+  ["6da56162-1457-42bd-8cfe-c6e2327b0718","GC","The Pull into Redwall Cavern"],
+  ["e83a0c47-003e-4107-acef-095a2910f123","GC","Time-lapse Video of Rain Moving Through Grand Canyon"],
+  ["049d3565-8694-4964-a6cf-c6871f199241","GC","Grand Canyon Total Cloud Inversion Timelapse - Jan. 28, 2015"],
+  ["c7aaa4dd-5a85-49c9-9f1f-1ccd0b5a2a5c","GC","Inversion Clouds Forming - Time-lapse"],
+  ["bf403faa-915c-44ea-b9a5-eb6a3cf9bb1a","JT","Clouds and Setting Sun at Contact Mine Timelapse"],
+  ["6f460873-c705-45e0-886b-79700e371f03","JT","Setting Sun Over Fallen Joshua Tree"],
+  ["020d2f3c-1521-4478-9a7c-03aff82c8a07","JT","Fog and Sunrise at the Pinto Basin"],
+  ["e2aa184e-e5b4-4880-9694-a885c4ca5376","JT","Wind and Sunset at Oasis of Mara"],
+  ["36c63a4f-c143-439b-b8c4-b1c927241c9b","JT","Snow at the West Entrance"],
+  ["a156107b-66b8-4b99-bf43-770005ee593f","JT","Snowy Peaks"],
+  ["625ded59-5f0a-43f7-b4b3-8318cea84911","JT","A Winter Wonderland"],
+  ["6fe84a2a-d7f0-49ba-bcd7-26442d118187","JT","Desert Tortoise Clips"]
+];
+const AV = "https://www.nps.gov/nps-audiovideo/audiovideo/";
+async function playlist(){
+  return CLIPS.map(([id, p, t]) => ({ src: AV + id + "1080p.mp4", alt:[AV + id + "720p.mp4", AV + id + "480p.mp4"],
+    credit:"National Park Service", park:p, label: (t ? t + " · " : "") + PARKS[p].name }));
+}
+
+/* ---- live park panel ---- */
+const W = {};
+async function loadWeather(){
+  await Promise.all(Object.entries(PARKS).map(async ([k, p]) => {
+    try {
+      const j = await EL.getJSON(`https://api.weather.gov/stations/${p.obs}/observations/latest`);
+      const o = j.properties; W[k] = { d:o.textDescription || "", c:o.temperature && o.temperature.value, t:new Date(o.timestamp) };
+    } catch(e) {}
+  }));
+  drawSide();
+}
+let curPark = "GC";
+function drawSide(){
+  const p = PARKS[curPark], now = new Date(), s = EL.sunTimes(now, p.lat, p.lon), w = W[curPark];
+  EL.$("sideMain").textContent = p.name;
+  const rows = [["Local time", EL.fmtTime(now, p.tz)], ["Sunrise", s.rise ? EL.fmtTime(s.rise, p.tz) : "none"], ["Sunset", s.set ? EL.fmtTime(s.set, p.tz) : "none"]];
+  if (w && w.c != null) rows.push(["Temperature", `${Math.round(w.c * 9/5 + 32)}°F · ${Math.round(w.c)}°C`]);
+  if (w && w.d) rows.push(["Weather", w.d]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `${p.place} · weather: National Weather Service, ${p.obsName}${w ? " · observed " + EL.fmtTime(w.t, p.tz) : ""} · sun times computed in this page`;
+}
+
+/* sound follows the footage: water for river clips, wind for rims and desert */
+function soundFor(it){
+  const t = it.label || "";
+  const water = /river|rapid|creek|falls|water|raft|kayak|whitewater|lava falls|deer creek|redwall cavern|confluence|motor rig|flatwater/i.test(t);
+  const rain = /rain/i.test(t);
+  EL.texture("water", water ? .05 : 0, 6);
+  EL.texture("wind", water ? .012 : .03, 6);
+  EL.texture("rain", rain ? .06 : 0, 6);
+}
+
+const FACTS = [
+  ["Grand Canyon National Park", "Grand Canyon became a national park on February 26, 1919.", "National Park Service"],
+  ["277 river miles", "The Colorado River runs for 277 miles through Grand Canyon.", "National Park Service"],
+  ["A mile deep", "Grand Canyon is on average about one mile (1,600 meters) deep.", "National Park Service"],
+  ["Two rims", "The North Rim of Grand Canyon is about 1,000 feet higher than the South Rim.", "National Park Service"],
+  ["California condors", "California condors were released in northern Arizona in 1996 and can be seen at Grand Canyon.", "National Park Service"],
+  ["Dark skies", "Grand Canyon National Park was certified as an International Dark Sky Park in 2019.", "National Park Service"],
+  ["Joshua Tree National Park", "Joshua Tree was proclaimed a national monument in 1936 and became a national park on October 31, 1994.", "National Park Service"],
+  ["Two deserts", "Two deserts meet in Joshua Tree National Park: the Mojave and the Colorado.", "National Park Service"],
+  ["What a Joshua tree is", "The Joshua tree (Yucca brevifolia) is a yucca, not a true tree.", "National Park Service"],
+  ["Desert tortoises", "Desert tortoises can spend up to 95 percent of their lives underground.", "National Park Service"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[20,30], cut:[500,1300], bell:[16,32], bellVol:.02, hum:0, video:.92,
+  dim:false, drone:.035 }, extra||{});
+
+EL.start({
+  id:"wild", name:"WILD", tagline:"Live · national park footage from the NPS · ambient music",
+  gateText:"National Park Service footage from Grand Canyon and Joshua Tree, live park weather and sun times, and ambient music generated live.",
+  footageSummary:"National Park Service, public domain",
+  footer:"Music generated live by Earthlight · footage courtesy of the National Park Service, public domain · no NPS endorsement implied",
+  orb:["#8a5a34","#1a1008"], accent:"#ffd9a0",
+  liveTextures:["water","wind","rain"],
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.7, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.84 })
+  },
+  maxView: 4, minView: 40,
+  playlist,
+  factLabel:"Park fact",
+  facts: FACTS,
+  cards: [],
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">In the park now</small><div id="sideMain">Grand Canyon National Park</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  onClip(it){ curPark = it.park || "GC"; drawSide(); soundFor(it); },
+  async boot(){ drawSide(); await loadWeather(); setInterval(loadWeather, 15 * 60 * 1000); setInterval(drawSide, 60 * 1000); }
+});
+</script>
+</body>
+</html>
