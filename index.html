@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earthlight Radio · Space ambient, live 24/7</title>
+<meta name="description" content="Earthlight Radio: 24/7 space ambient music for sleep, study and focus, over real NASA footage of Earth from the International Space Station, with the station's live position.">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2305070d'/%3E%3Ccircle cx='32' cy='38' r='20' fill='%23123a6b'/%3E%3Cpath d='M12 38a20 20 0 0 1 40 0' fill='none' stroke='%23ffd9a0' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#eef3ff; --dim:#a9b6d3; --faint:rgba(238,243,255,.55);
+  --glass:rgba(8,12,24,.46); --edge:rgba(255,255,255,.10);
+  --glow:#ffd9a0; --sea:#7fb8ff; --accent:#ffd9a0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--ink);overflow:hidden;
+  font-family:"Inter","SF Pro Text",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+/* fixed 1920x1080 stage, scaled to fit the window */
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%;
+  transform:translate(-50%,-50%) scale(var(--s,1));overflow:hidden;background:#02040a}
+video.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 6s ease;filter:brightness(var(--vb,1)) saturate(1.05)}
+video.bg.on{opacity:1}
+#stars{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 4s}
+#stars.on{opacity:1}
+.shade{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%),
+  linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,.18) 20%,transparent 32%,transparent 58%,rgba(0,0,0,.7))}
+.ui{transition:opacity 1.2s ease}
+body.clean .ui{opacity:0}
+
+/* brand */
+#brand{position:absolute;left:72px;top:58px;display:flex;flex-direction:column;gap:12px}
+.logo{display:flex;align-items:center;gap:18px;font-weight:300;font-size:40px;letter-spacing:.42em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.logo b{font-weight:700;letter-spacing:.42em;color:var(--glow)}
+.orb{width:46px;height:46px;border-radius:50%;flex:none;position:relative;
+  background:radial-gradient(circle at 50% 120%,#2a6fc0 0 55%,#0c2140 70%);box-shadow:0 0 28px rgba(127,184,255,.35)}
+.orb:after{content:"";position:absolute;inset:-3px;border-radius:50%;border-top:3px solid var(--glow);transform:rotate(-20deg);filter:blur(.3px)}
+.live{text-shadow:0 1px 10px rgba(0,0,0,.8);display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
+.live i{width:11px;height:11px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 12px #ff4d5e;animation:pulse 2.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+#clock{position:absolute;right:72px;top:62px;text-shadow:0 1px 12px rgba(0,0,0,.8);text-align:right;font-size:19px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;line-height:1.7}
+#clock b{color:var(--ink);font-weight:600;font-size:28px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+
+.card{position:absolute;background:var(--glass);border:1px solid var(--edge);border-radius:22px;
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 18px 60px rgba(0,0,0,.35)}
+small.k{display:block;font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+
+/* now playing */
+#now{left:72px;bottom:96px;width:640px;padding:28px 32px 26px}
+#pieceTitle{font-size:38px;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+#pieceSub{margin-top:8px;font-size:20px;color:var(--dim)}
+.meter{display:flex;align-items:flex-end;gap:4px;height:26px;margin-top:20px}
+.meter i{flex:1;background:linear-gradient(to top,rgba(255,217,160,.25),rgba(255,217,160,.85));border-radius:2px;height:10%;transition:height .25s ease}
+.prog{margin-top:14px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.prog div{height:100%;width:0;background:var(--glow);transition:width 1s linear}
+#block{margin-top:14px;font-size:17px;color:var(--faint);letter-spacing:.04em}
+
+/* ISS */
+#iss{right:72px;bottom:96px;width:560px;padding:22px 24px 20px}
+#map{display:block;width:512px;height:256px;border-radius:12px;background:#071226}
+#issOver{margin-top:14px;font-size:24px;font-weight:600}
+#issStats{margin-top:6px;display:flex;gap:22px;flex-wrap:wrap;font-size:17px;color:var(--dim);font-variant-numeric:tabular-nums}
+#issStats b{color:var(--ink);font-weight:600}
+.sun{color:var(--glow)} .shadow{color:var(--sea)}
+
+/* feature card (facts, IDs, Earth today) */
+#feature{position:absolute;left:72px;top:250px;width:720px;padding:30px 34px;opacity:0;transform:translateY(16px);
+  transition:opacity 1.6s ease,transform 1.6s ease;pointer-events:none}
+#feature.show{opacity:1;transform:none}
+#feature h3{font-size:34px;font-weight:600;line-height:1.2;margin-bottom:10px}
+#feature p{font-size:24px;line-height:1.45;color:#dfe7fb}
+#feature .row{display:flex;gap:26px;align-items:center}
+#feature img{width:230px;height:230px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 50px rgba(127,184,255,.35)}
+#feature .src{margin-top:14px;font-size:16px;color:var(--faint)}
+
+#credit{text-shadow:0 1px 8px rgba(0,0,0,.9);position:absolute;left:72px;right:72px;bottom:34px;display:flex;justify-content:space-between;font-size:15px;color:rgba(238,243,255,.5);letter-spacing:.04em}
+
+/* start gate */
+#gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+  background:radial-gradient(80% 80% at 50% 60%,rgba(10,24,52,.55),rgba(0,0,0,.88));z-index:20;text-align:center;transition:opacity 1.5s}
+#gate.gone{opacity:0;pointer-events:none}
+#gate .logo{font-size:64px}
+#gate p{font-size:26px;color:var(--dim);max-width:900px;line-height:1.45}
+#gate button{margin-top:10px;font:600 26px/1 inherit;font-family:inherit;padding:22px 54px;border-radius:999px;border:0;cursor:pointer;
+  color:#101522;background:var(--glow);box-shadow:0 10px 40px rgba(255,217,160,.35)}
+#gate .fine{font-size:17px;color:var(--faint)}
+
+/* controls */
+#ctrl{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:10;
+  padding:10px 14px;border-radius:999px;background:rgba(8,12,24,.7);border:1px solid var(--edge);opacity:0;transition:opacity .6s}
+body.awake #ctrl{opacity:1}
+body.stream #ctrl{display:none}
+#ctrl button,#ctrl select{font:500 17px/1 inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--edge);
+  border-radius:999px;padding:10px 16px;cursor:pointer}
+#ctrl input[type=range]{width:140px;accent-color:var(--glow)}
+#hint{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font-size:20px;color:var(--dim);background:rgba(0,0,0,.6);padding:12px 22px;border-radius:999px;display:none;z-index:15;cursor:pointer}
+body.night .card{background:rgba(4,7,15,.42)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="stars" width="1920" height="1080"></canvas>
+  <video class="bg" id="vA" muted playsinline preload="auto"></video>
+  <video class="bg" id="vB" muted playsinline preload="auto"></video>
+  <div class="shade"></div>
+
+  <header id="brand" class="ui">
+    <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>RADIO</b></div>
+    <div class="live"><i></i>Live · space ambient for sleep, study &amp; focus</div>
+  </header>
+
+  <div id="clock" class="ui">Station time<br><b id="utc">--:--</b> UTC<br><span id="local"></span></div>
+
+  <section id="now" class="card ui">
+    <small class="k">Now playing</small>
+    <h2 id="pieceTitle">Tuning in…</h2>
+    <p id="pieceSub"></p>
+    <div class="meter" id="meter"></div>
+    <div class="prog"><div id="pieceBar"></div></div>
+    <div id="block"></div>
+  </section>
+
+  <section id="iss" class="card ui">
+    <small class="k">International Space Station · live position</small>
+    <canvas id="map" width="1024" height="512"></canvas>
+    <div id="issOver">Finding the station…</div>
+    <div id="issStats"></div>
+  </section>
+
+  <section id="feature" class="card"></section>
+
+  <footer id="credit" class="ui">
+    <span id="footage">Footage: NASA Johnson Space Center, Earth views from the ISS</span>
+    <span>Music generated live by Earthlight Radio · not affiliated with or endorsed by NASA</span>
+  </footer>
+
+  <div id="ctrl">
+    <button id="bSound" title="Sound on/off (M)">Sound</button>
+    <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" title="Volume">
+    <button id="bNext" title="Next piece (N)">Next piece</button>
+    <button id="bView" title="Next view (V)">Next view</button>
+    <select id="selProg" title="Program">
+      <option value="auto">Auto schedule</option>
+      <option value="sunrise">Sunrise Orbit</option>
+      <option value="focus">Deep Focus</option>
+      <option value="golden">Golden Hour</option>
+      <option value="night">Night Orbit</option>
+    </select>
+    <button id="bClean" title="Hide overlays (I)">Hide info</button>
+    <button id="bFull" title="Full screen (F)">Full screen</button>
+  </div>
+  <div id="hint">Click anywhere to turn the sound on</div>
+
+  <div id="gate">
+    <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>RADIO</b></div>
+    <p>Real views of Earth from the International Space Station, its live position, and slow ambient music made live for sleep, study and focus.</p>
+    <button id="tune">Tune in</button>
+    <div class="fine">Best on a big screen. Headphones welcome.</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   Earthlight Radio — one-page 24/7 station
+   Video: NASA JSC "Earth in 4K" / Earth views reels (not copyrighted;
+   NASA asks for credit and no implied endorsement).
+   Music: synthesized live in the browser (original, owned).
+   ISS position: computed from the public orbit (TLE) from CelesTrak.
+   ============================================================ */
+const Q = new URLSearchParams(location.search);
+const STREAM = Q.has("stream");
+const TZ = Q.get("tz") || "America/New_York";
+const $ = id => document.getElementById(id);
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+if (STREAM) document.body.classList.add("stream");
+
+/* ---------- stage scaling ---------- */
+function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080); document.documentElement.style.setProperty("--s", s); }
+addEventListener("resize", fit); fit();
+
+/* ---------- programs (time-of-day blocks) ---------- */
+const MODES = {
+  lydian:[0,2,4,6,7,9,11], ionian:[0,2,4,5,7,9,11], dorian:[0,2,3,5,7,9,10],
+  mixolydian:[0,2,4,5,7,9,10], aeolian:[0,2,3,5,7,8,10]
+};
+const PROGRAMS = {
+  sunrise:{ name:"Sunrise Orbit", from:5, to:9, about:"Slow light for the first hours of the day",
+    root:50, mode:"lydian", progs:[[0,1,5,4],[0,4,1,5],[0,2,1,4],[0,5,1,4]], chord:[15,21], cut:[900,2300],
+    bell:[4,9], bellVol:.05, hum:.010, video:1.0 },
+  focus:{ name:"Deep Focus", from:9, to:17, about:"Steady, wordless sound for work and study",
+    root:45, mode:"dorian", progs:[[0,3,4,0],[0,6,3,4],[0,3,1,4],[0,4,3,6]], chord:[18,26], cut:[650,1600],
+    bell:[7,15], bellVol:.038, hum:.012, video:.95 },
+  golden:{ name:"Golden Hour", from:17, to:21, about:"Warm and unhurried, for winding down",
+    root:41, mode:"mixolydian", progs:[[0,6,3,0],[0,4,6,3],[0,3,6,4],[0,5,6,3]], chord:[17,24], cut:[750,1800],
+    bell:[6,13], bellVol:.042, hum:.012, video:.9 },
+  night:{ name:"Night Orbit", from:21, to:5, about:"Low, dark and slow, made for sleep",
+    root:40, mode:"aeolian", progs:[[0,5,2,6],[0,3,5,4],[0,6,5,3],[0,2,5,6]], chord:[24,34], cut:[380,950],
+    bell:[14,30], bellVol:.026, hum:.022, video:.62 }
+};
+let progOverride = Q.get("program") || "auto";
+function hourIn(tz){ return +new Intl.DateTimeFormat("en-US",{hour:"numeric",hourCycle:"h23",timeZone:tz}).format(new Date()); }
+function currentProgramKey(){
+  if (progOverride !== "auto" && PROGRAMS[progOverride]) return progOverride;
+  const h = hourIn(TZ);
+  for (const [k,p] of Object.entries(PROGRAMS)) {
+    if (p.from < p.to ? (h >= p.from && h < p.to) : (h >= p.from || h < p.to)) return k;
+  }
+  return "focus";
+}
+
+/* ============================================================
+   MUSIC ENGINE (Web Audio): pads + drone + bells + cabin hum
+   ============================================================ */
+const M = { ctx:null, on:false, vol:+(Q.get("vol")||0.8) };
+const mhz = m => 440*Math.pow(2,(m-69)/12);
+function impulse(ctx, secs, decay){
+  const len = Math.floor(ctx.sampleRate*secs), b = ctx.createBuffer(2,len,ctx.sampleRate);
+  for (let c=0;c<2;c++){ const d=b.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay); }
+  return b;
+}
+function brownNoise(ctx, secs){
+  const len = Math.floor(ctx.sampleRate*secs), b = ctx.createBuffer(2,len,ctx.sampleRate);
+  for (let c=0;c<2;c++){ const d=b.getChannelData(c); let last=0; for(let i=0;i<len;i++){ last=(last+0.02*(Math.random()*2-1))/1.02; d[i]=last*3.2; } }
+  return b;
+}
+function initAudio(){
+  const ctx = M.ctx = new (window.AudioContext||window.webkitAudioContext)();
+  M.master = ctx.createGain(); M.master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3; comp.attack.value=.05; comp.release.value=.6;
+  M.analyser = ctx.createAnalyser(); M.analyser.fftSize = 256;
+  M.master.connect(comp); comp.connect(M.analyser); M.analyser.connect(ctx.destination);
+
+  const rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 7, 2.4);
+  const revOut = ctx.createGain(); revOut.gain.value = .62; rev.connect(revOut).connect(M.master);
+  const dry = ctx.createGain(); dry.gain.value = .55; dry.connect(M.master);
+  M.bus = ctx.createGain(); M.bus.connect(dry); M.bus.connect(rev);
+
+  // pads go through one slowly breathing low-pass filter
+  M.padF = ctx.createBiquadFilter(); M.padF.type="lowpass"; M.padF.Q.value=.6; M.padF.frequency.value=900; M.padF.connect(M.bus);
+  const lfo = ctx.createOscillator(); lfo.frequency.value = .03; const lfoG = ctx.createGain(); lfoG.gain.value = 300;
+  lfo.connect(lfoG).connect(M.padF.frequency); lfo.start();
+
+  // bells: dry + echo + reverb
+  M.bell = ctx.createGain(); M.bell.connect(M.bus);
+  const dl = ctx.createDelay(2); dl.delayTime.value = .47; const fb = ctx.createGain(); fb.gain.value=.38;
+  const dlOut = ctx.createGain(); dlOut.gain.value=.5;
+  M.bell.connect(dl); dl.connect(fb).connect(dl); dl.connect(dlOut).connect(M.bus);
+
+  // drone: two sines that glide to each chord's root
+  M.droneG = ctx.createGain(); M.droneG.gain.value = .0; M.droneG.connect(M.bus);
+  M.d1 = ctx.createOscillator(); M.d1.type="sine"; M.d2 = ctx.createOscillator(); M.d2.type="triangle";
+  const d2g = ctx.createGain(); d2g.gain.value=.25;
+  M.d1.connect(M.droneG); M.d2.connect(d2g).connect(M.droneG); M.d1.start(); M.d2.start();
+
+  // cabin hum: brown noise, low-passed (the quiet whir of a spacecraft)
+  const n = ctx.createBufferSource(); n.buffer = brownNoise(ctx, 8); n.loop = true;
+  const nf = ctx.createBiquadFilter(); nf.type="lowpass"; nf.frequency.value=320;
+  M.hum = ctx.createGain(); M.hum.gain.value = 0; n.connect(nf).connect(M.hum).connect(M.master); n.start();
+}
+
+/* a piece = one key, one progression, 6–10 minutes */
+const ADJ = ["Quiet","Slow","Silver","Long","Soft","Far","Low","Still","Pale","Blue","Gentle","Distant","Weightless","Velvet","Amber"];
+const NOUN = ["Drift","Orbit","Pass","Horizon","Terminator","Aurora","Signal","Window","Night Side","Daylight","Glow","Current","Ground Track","Approach","Airglow","Limb"];
+const P = { key:null, prog:null, root:0, title:"", start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0, voices:[] };
+function pieceNumber(){ const d=new Date(); const doy=Math.floor((d - new Date(d.getFullYear(),0,0))/864e5); return String(doy*10 + (P.n%10)).padStart(4,"0"); }
+function newPiece(reason){
+  const key = currentProgramKey(), pr = PROGRAMS[key];
+  P.key = key; P.prog = pick(pr.progs); P.root = pr.root + pick([0,0,2,-2,3,-3,5]);
+  P.n++; P.chordIdx = 0; P.start = Date.now(); P.len = rand(6,10)*60*1000;
+  const where = ISS.overShort ? " over " + ISS.overShort : "";
+  P.title = pick(ADJ) + " " + pick(NOUN) + where;
+  const keyName = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"][(P.root%12+12)%12];
+  $("pieceTitle").textContent = P.title;
+  $("pieceSub").textContent = "Transmission " + pieceNumber() + " · " + keyName + " " + pr.mode;
+  $("block").textContent = pr.name + " — " + pr.about;
+  document.body.classList.toggle("night", key==="night");
+  if (M.ctx) {
+    const t = M.ctx.currentTime;
+    M.hum.gain.setTargetAtTime(pr.hum, t, 4);
+    M.droneG.gain.setTargetAtTime(.05, t, 6);
+    P.nextChord = Math.max(P.nextChord, t + .2);
+  }
+  setVideoBrightness(pr.video);
+}
+function chordNotes(deg){
+  const sc = MODES[PROGRAMS[P.key].mode], out = [];
+  const steps = [0,2,4,6]; if (Math.random()<.45) steps.push(8);
+  for (const s of steps){ const d = deg + s; out.push(P.root + 12 + sc[d%7] + 12*Math.floor(d/7)); }
+  // keep voicing in a warm middle range
+  return out.map(m => { while (m > P.root+30) m -= 12; while (m < P.root+9) m += 12; return m; }).sort((a,b)=>a-b);
+}
+function playChord(t, dur){
+  const ctx = M.ctx, pr = PROGRAMS[P.key], deg = P.prog[P.chordIdx % P.prog.length];
+  const notes = chordNotes(deg), atk = Math.min(7, dur*.35), rel = 10;
+  M.padF.frequency.setTargetAtTime(rand(pr.cut[0], pr.cut[1]), t, 6);
+  // drone follows the chord root, two octaves down
+  const r = notes[0]; M.d1.frequency.setTargetAtTime(mhz(r-24), t, 3); M.d2.frequency.setTargetAtTime(mhz(r-12+7), t, 3);
+  notes.forEach((m, i) => {
+    const g = ctx.createGain(); g.gain.value = 0;
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (pan) { pan.pan.value = (i/(notes.length-1||1) - .5) * .9; g.connect(pan).connect(M.padF); } else g.connect(M.padF);
+    const lvl = .055 / Math.sqrt(notes.length) * (m > P.root+24 ? .8 : 1);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t+atk);
+    g.gain.setValueAtTime(lvl, t+dur); g.gain.linearRampToValueAtTime(0, t+dur+rel);
+    const oscs = [];
+    for (const det of [-7, 6]) { const o = ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=mhz(m); o.detune.value=det+rand(-2,2); o.connect(g); oscs.push(o); }
+    const tri = ctx.createOscillator(); tri.type="triangle"; tri.frequency.value=mhz(m+12); const tg=ctx.createGain(); tg.gain.value=.35; tri.connect(tg).connect(g); oscs.push(tri);
+    oscs.forEach(o => { o.start(t); o.stop(t+dur+rel+.2); });
+  });
+  P.chordIdx++;
+  P.lastNotes = notes;
+}
+function playBell(t){
+  const ctx = M.ctx, pr = PROGRAMS[P.key], sc = MODES[pr.mode];
+  const penta = [0,1,2,4,5].map(i=>sc[i]);
+  const m = P.root + 24 + pick(penta) + pick([0,12,12,24]);
+  const g = ctx.createGain(); const peak = pr.bellVol * rand(.6,1);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+.015); g.gain.exponentialRampToValueAtTime(.0001,t+rand(4,7));
+  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (pan){ pan.pan.value = rand(-.7,.7); g.connect(pan).connect(M.bell);} else g.connect(M.bell);
+  const o1 = ctx.createOscillator(); o1.type="sine"; o1.frequency.value = mhz(m);
+  const o2 = ctx.createOscillator(); o2.type="sine"; o2.frequency.value = mhz(m)*2.756; const g2=ctx.createGain(); g2.gain.value=.12;
+  o1.connect(g); o2.connect(g2).connect(g);
+  [o1,o2].forEach(o=>{o.start(t); o.stop(t+8);});
+}
+function scheduler(){
+  if (!M.ctx) return;
+  const t = M.ctx.currentTime, pr = PROGRAMS[P.key];
+  if (Date.now() - P.start > P.len || (progOverride==="auto" && currentProgramKey() !== P.key)) newPiece("time");
+  if (t + .5 >= P.nextChord) { const dur = rand(pr.chord[0], pr.chord[1]); playChord(P.nextChord, dur); P.nextChord += dur * .82; }
+  if (t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]); }
+  $("pieceBar").style.width = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(1)+"%";
+}
+function soundOn(){
+  if (!M.ctx) initAudio();
+  M.ctx.resume();
+  M.on = true;
+  M.master.gain.setTargetAtTime(M.vol*.9, M.ctx.currentTime, 2.5);
+  $("bSound").textContent = "Sound on";
+  if (!P.key) newPiece("start"); else newPiece("resume");
+}
+function soundOff(){ if (!M.ctx) return; M.on=false; M.master.gain.setTargetAtTime(0, M.ctx.currentTime, .6); $("bSound").textContent = "Sound off"; }
+setInterval(scheduler, 250);
+
+/* level meter in the now-playing card */
+const meter = $("meter"); for (let i=0;i<28;i++) meter.appendChild(document.createElement("i"));
+const bars = [...meter.children]; let fbuf = null;
+setInterval(() => {
+  if (!M.analyser) return; fbuf = fbuf || new Uint8Array(M.analyser.frequencyBinCount);
+  M.analyser.getByteFrequencyData(fbuf);
+  bars.forEach((b,i) => { const v = fbuf[2+i*3]/255; b.style.height = Math.max(8, Math.min(100, v*140))+"%"; });
+}, 200);
+
+/* ============================================================
+   VIDEO: NASA Earth-from-orbit reels, crossfaded every few minutes
+   ============================================================ */
+const NASA = "https://images-assets.nasa.gov/video/";
+const REELS = [
+  { id:"jsc2023m000111_Earth_in_4K_Space_Station_Expedition_67_68_Edition", label:"Earth in 4K, Expeditions 67–68 (NASA/JSC)" },
+  { id:"jsc2022m000172_Earth_in_4K_Expedition_65_Edition", label:"Earth from Space in 4K, Expedition 65 (NASA/JSC)" },
+  { id:"jsc2021m000138_4K_Earth_Views_Extended_Cut_for_Earth_Day_ 2021_210422-4KMP4", label:"4K Earth Views, Earth Day extended cut (NASA/JSC)" },
+  { id:"NHQ_2019_0626_Earth Views from the ISS", label:"Earth Views from the ISS (NASA)" }
+].map(r => ({ ...r, src: NASA + encodeURI(r.id) + "/" + encodeURI(r.id) + "~large.mp4", dur: 0, fails: 0 }));
+const V = { els:[$("vA"),$("vB")], cur:0, reel:-1, timer:null, failed:0 };
+function setVideoBrightness(b){ document.documentElement.style.setProperty("--vb", b); }
+function nextView(){
+  clearTimeout(V.timer);
+  const ok = REELS.map((r,i)=>i).filter(i => i !== V.reel && REELS[i].fails < 3);
+  if (!ok.length) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 60000); return; }
+  const i = pick(ok), r = REELS[i], el = V.els[1 - V.cur], old = V.els[V.cur];
+  let done = false;
+  const fail = () => { if (done) return; done = true; r.fails++; V.failed++; V.timer = setTimeout(nextView, 1500); };
+  el.onerror = fail;
+  el.onloadedmetadata = () => {
+    r.dur = el.duration || 0;
+    const start = r.dur > 900 ? rand(60, r.dur - 480) : 0;
+    try { el.currentTime = start; } catch(e) {}
+  };
+  el.oncanplay = () => {
+    if (done) return; done = true; el.oncanplay = null;
+    el.play().catch(()=>{});
+    el.classList.add("on"); old.classList.remove("on");
+    setTimeout(() => { if (!old.classList.contains("on")) { old.pause(); } }, 7000);
+    V.cur = 1 - V.cur; V.reel = i; r.fails = 0;
+    $("stars").classList.remove("on");
+    $("footage").textContent = "Footage: " + r.label;
+    V.timer = setTimeout(nextView, rand(4, 7) * 60000);
+  };
+  setTimeout(() => { if (!done) fail(); }, 25000);
+  el.src = r.src; el.load();
+}
+// if a reel reaches its end, move on
+V.els.forEach(el => el.addEventListener("ended", () => nextView()));
+
+/* fallback star field (only shown if NASA video can't load) */
+(function stars(){
+  const c = $("stars"), g = c.getContext("2d"), S = [];
+  for (let i=0;i<420;i++) S.push({x:Math.random()*1920,y:Math.random()*1080,z:Math.random()});
+  function draw(){
+    g.fillStyle="#02040a"; g.fillRect(0,0,1920,1080);
+    const grd = g.createRadialGradient(960,1650,300,960,1650,900); grd.addColorStop(0,"#1d5fae"); grd.addColorStop(.62,"#0b2a55"); grd.addColorStop(.66,"rgba(255,217,160,.55)"); grd.addColorStop(.7,"rgba(2,4,10,0)");
+    for (const s of S){ s.x -= .05 + s.z*.25; if (s.x<0) s.x=1920; g.fillStyle=`rgba(255,255,255,${.25+s.z*.6})`; g.fillRect(s.x,s.y,1+s.z*1.4,1+s.z*1.4); }
+    g.fillStyle = grd; g.beginPath(); g.arc(960,1650,900,0,Math.PI*2); g.fill();
+    if (c.classList.contains("on")) requestAnimationFrame(draw); else setTimeout(draw, 1000);
+  }
+  draw();
+})();
+
+/* ============================================================
+   ISS: live position from the public orbit (TLE), drawn on a map
+   ============================================================ */
+const FALLBACK_TLE = ["1 25544U 98067A   26344.55044189  .00007326  00000+0  13703-3 0  9999",
+                      "2 25544  51.6300 147.2492 0007198 114.5231 245.6509 15.49820634599093"];
+const ISS = { rec:null, lat:0, lon:0, alt:0, vel:0, sunlit:true, over:"", overShort:"", track:[], people:null };
+async function loadTLE(){
+  let l = FALLBACK_TLE;
+  try {
+    const t = await (await fetch("https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE",{cache:"no-store"})).text();
+    const lines = t.trim().split(/\r?\n/).map(s=>s.trim()); const i = lines.findIndex(s=>s.startsWith("1 25544"));
+    if (i >= 0 && lines[i+1] && lines[i+1].startsWith("2 25544")) l = [lines[i], lines[i+1]];
+  } catch(e) {}
+  if (window.satellite) ISS.rec = satellite.twoline2satrec(l[0], l[1]);
+}
+function issAt(date){
+  const pv = satellite.propagate(ISS.rec, date); if (!pv || !pv.position) return null;
+  const gmst = satellite.gstime(date), gd = satellite.eciToGeodetic(pv.position, gmst);
+  return { lat: satellite.degreesLat(gd.latitude), lon: satellite.degreesLong(gd.longitude), alt: gd.height, eci: pv.position, vel: pv.velocity, gmst };
+}
+function sunEci(date){ // low-precision solar position
+  const n = date/864e5 + 2440587.5 - 2451545.0, rad = Math.PI/180;
+  const L = (280.460 + .9856474*n)*rad, g = (357.528 + .9856003*n)*rad;
+  const lam = L + (1.915*Math.sin(g) + .020*Math.sin(2*g))*rad, eps = (23.439 - 4e-7*n)*rad;
+  return { x:Math.cos(lam), y:Math.cos(eps)*Math.sin(lam), z:Math.sin(eps)*Math.sin(lam), ra:Math.atan2(Math.cos(eps)*Math.sin(lam), Math.cos(lam)), dec:Math.asin(Math.sin(eps)*Math.sin(lam)) };
+}
+function oceanName(lat, lon){
+  if (lat < -58) return "Southern Ocean";
+  if (lat > 68) return "Arctic Ocean";
+  if (lat > 30 && lat < 46 && lon > -6 && lon < 36) return "Mediterranean Sea";
+  if (lat > 18 && lat < 31 && lon > -98 && lon < -81) return "Gulf of Mexico";
+  if (lat > 9 && lat < 22 && lon > -88 && lon < -60) return "Caribbean Sea";
+  if (lat > 0 && lat < 25 && lon > 50 && lon < 77) return "Arabian Sea";
+  if (lat > 5 && lat < 23 && lon > 80 && lon < 95) return "Bay of Bengal";
+  if (lon > -70 && lon < 20 && !(lat < 10 && lon < -80)) return (lat >= 0 ? "North" : "South") + " Atlantic Ocean";
+  if (lon >= 20 && lon < 120 && lat < 25) return "Indian Ocean";
+  return (lat >= 0 ? "North" : "South") + " Pacific Ocean";
+}
+const MAP = { land:null, countries:null, base:null, proj:null };
+async function loadMap(){
+  try {
+    const world = await (await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")).json();
+    MAP.countries = topojson.feature(world, world.objects.countries).features;
+    MAP.land = topojson.feature(world, world.objects.land);
+  } catch(e) {}
+  const W = 1024, H = 512, base = document.createElement("canvas"); base.width=W; base.height=H;
+  const g = base.getContext("2d"), proj = d3.geoEquirectangular().scale(W/(2*Math.PI)).translate([W/2,H/2]);
+  const path = d3.geoPath(proj, g);
+  g.fillStyle="#071733"; g.fillRect(0,0,W,H);
+  g.strokeStyle="rgba(127,184,255,.12)"; g.lineWidth=1; g.beginPath(); path(d3.geoGraticule10()); g.stroke();
+  if (MAP.land){ g.fillStyle="#2b4a6e"; g.beginPath(); path(MAP.land); g.fill(); g.strokeStyle="rgba(190,220,255,.35)"; g.lineWidth=1; g.stroke(); }
+  MAP.base = base; MAP.proj = proj; MAP.path = path;
+}
+function placeName(lat, lon){
+  if (MAP.countries){
+    for (const f of MAP.countries) if (d3.geoContains(f, [lon, lat])) {
+      let nm = f.properties.name || "land";
+      if (nm === "United States of America") nm = "United States";
+      return { long:"Over " + nm, short:nm };
+    }
+  }
+  const o = oceanName(lat, lon); return { long:"Over the " + o, short:"the " + o };
+}
+function computeTrack(){
+  if (!ISS.rec) return; const now = Date.now(), pts = [];
+  for (let m = -46; m <= 46; m += 1) { const p = issAt(new Date(now + m*60000)); if (p) pts.push([p.lon, p.lat, m]); }
+  ISS.track = pts;
+}
+function drawMap(){
+  const c = $("map"), g = c.getContext("2d"), W = c.width, H = c.height;
+  if (!MAP.base) return;
+  g.drawImage(MAP.base, 0, 0);
+  // night side: circle of radius 90° around the anti-solar point
+  const now = new Date(), sun = sunEci(now), gmst = window.satellite ? satellite.gstime(now) : 0;
+  let slon = (sun.ra - gmst) * 180/Math.PI; slon = ((slon + 540) % 360) - 180; const slat = sun.dec*180/Math.PI;
+  const night = d3.geoCircle().center([slon + 180, -slat]).radius(90)();
+  const path = d3.geoPath(MAP.proj, g);
+  g.fillStyle = "rgba(0,0,10,.48)"; g.beginPath(); path(night); g.fill();
+  const twi = d3.geoCircle().center([slon + 180, -slat]).radius(96)(); g.fillStyle = "rgba(0,0,10,.18)"; g.beginPath(); path(twi); g.fill();
+  // ground track: past solid, future dashed
+  const seg = (pts, dash, col) => { g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); let prev = null;
+    for (const [lo, la] of pts) { const [x,y] = MAP.proj([lo, la]); if (prev && Math.abs(prev[0]-x) > W/2) g.moveTo(x,y); else if (prev) g.lineTo(x,y); else g.moveTo(x,y); prev=[x,y]; } g.stroke(); g.setLineDash([]); };
+  seg(ISS.track.filter(p=>p[2]<=0), [], "rgba(255,217,160,.55)");
+  seg(ISS.track.filter(p=>p[2]>=0), [10,10], "rgba(255,217,160,.32)");
+  // station
+  const [x,y] = MAP.proj([ISS.lon, ISS.lat]);
+  const t = (Date.now()%2000)/2000;
+  g.beginPath(); g.arc(x,y,10+t*22,0,Math.PI*2); g.strokeStyle=`rgba(255,217,160,${.6*(1-t)})`; g.lineWidth=3; g.stroke();
+  g.beginPath(); g.arc(x,y,9,0,Math.PI*2); g.fillStyle="#ffd9a0"; g.fill();
+  g.beginPath(); g.arc(x,y,9,0,Math.PI*2); g.strokeStyle="#101522"; g.lineWidth=3; g.stroke();
+}
+function tickISS(){
+  if (!ISS.rec || !window.satellite) return;
+  const now = new Date(), p = issAt(now); if (!p) return;
+  ISS.lat = p.lat; ISS.lon = p.lon; ISS.alt = p.alt;
+  ISS.vel = Math.hypot(p.vel.x, p.vel.y, p.vel.z) * 3600;
+  // in Earth's shadow? (cylindrical shadow model)
+  const s = sunEci(now), r = p.eci, d = r.x*s.x + r.y*s.y + r.z*s.z;
+  const perp = Math.hypot(r.x - d*s.x, r.y - d*s.y, r.z - d*s.z);
+  ISS.sunlit = !(d < 0 && perp < 6371);
+  const pl = placeName(p.lat, p.lon); ISS.over = pl.long; ISS.overShort = pl.short;
+  $("issOver").textContent = ISS.over;
+  const mph = Math.round(ISS.vel*0.621371).toLocaleString(), kmh = Math.round(ISS.vel).toLocaleString();
+  $("issStats").innerHTML =
+    `<span><b>${Math.abs(p.lat).toFixed(1)}°${p.lat>=0?"N":"S"}</b> <b>${Math.abs(p.lon).toFixed(1)}°${p.lon>=0?"E":"W"}</b></span>` +
+    `<span><b>${Math.round(p.alt)}</b> km up</span>` +
+    `<span><b>${kmh}</b> km/h · ${mph} mph</span>` +
+    `<span class="${ISS.sunlit?"sun":"shadow"}">${ISS.sunlit?"In sunlight":"In Earth's shadow"}</span>` +
+    (ISS.people ? `<span><b>${ISS.people}</b> people in orbit</span>` : "");
+}
+async function loadPeople(){
+  try { const j = await (await fetch("https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json")).json();
+    ISS.people = j.number; ISS.crew = (j.people||[]).filter(p=>p.iss).map(p=>p.name); } catch(e) {}
+}
+
+/* ============================================================
+   CLOCK
+   ============================================================ */
+function tickClock(){
+  const d = new Date();
+  $("utc").textContent = d.toISOString().slice(11,16);
+  const loc = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(d);
+  $("local").textContent = loc;
+}
+
+/* ============================================================
+   FEATURE CARDS: facts, station IDs, Earth today, crew, call-ins
+   ============================================================ */
+const FACTS = [
+  ["Sixteen sunrises a day","The space station circles Earth about every 92 minutes, so the crew sees roughly 16 sunrises and 16 sunsets every day."],
+  ["Eight kilometres a second","The station moves at about 28,000 km/h, or 17,500 mph. That is fast enough to cross the United States in about ten minutes."],
+  ["Home since 2000","People have lived aboard the International Space Station without a break since November 2000."],
+  ["As big as a football field","End to end, the station is about the length of an American football field, including the end zones."],
+  ["The station keeps UTC","Life aboard the ISS runs on Coordinated Universal Time, the clock you see in the corner of this screen."],
+  ["A window called the Cupola","The station's seven-window observatory, the Cupola, was added in 2010. Much of the footage of Earth you see is shot through it."],
+  ["You can see it from your yard","After the Moon and Venus, the space station is often the brightest thing in the night sky. It looks like a steady, fast-moving star."],
+  ["2,300 kilometres to the horizon","From the station's height of about 420 km, the horizon is roughly 2,300 km away in every direction."],
+  ["A tilted orbit","The station's orbit is tilted 51.6° to the equator, so over time it passes above most of the places where people live."],
+  ["A third of every orbit in shadow","On each lap the station spends about 35 minutes in Earth's shadow. Watch the map: the dot goes dark when it crosses the night side."],
+  ["Why the aurora glows","Auroras appear when particles from the Sun strike the upper atmosphere. Oxygen glows green and red; nitrogen adds blue and purple."],
+  ["The thin blue line","The glowing band on the horizon is our atmosphere. Compared to the size of Earth, it is thinner than the skin of an apple."],
+  ["Eight minutes of sunlight","Light from the Sun takes about 8 minutes and 20 seconds to reach Earth."],
+  ["The Moon is drifting away","The Moon moves about 3.8 centimetres farther from Earth every year, about as fast as your fingernails grow."],
+  ["Mostly ocean","Water covers about 71 percent of Earth's surface, which is why so much of the view from orbit is blue."],
+  ["Taller in orbit","Without gravity compressing the spine, astronauts can grow up to about 3 percent taller during a long mission."],
+  ["Two hours of exercise","Crew members exercise about two hours a day to protect their bones and muscles in weightlessness."],
+  ["Recycled water","The station's life support system recovers about 98 percent of the water the crew uses, including sweat and urine."],
+  ["A million miles away","NASA's EPIC camera, on the DSCOVR spacecraft about 1.5 million km away, photographs the whole sunlit side of Earth every day."],
+  ["Lightning, everywhere","Lightning strikes somewhere on Earth around 40 to 50 times every second. From orbit, storms flicker like camera flashes."],
+  ["Desert dust, rainforest food","Dust blown from the Sahara crosses the Atlantic and helps fertilise the Amazon rainforest."],
+  ["A day longer than a year","On Venus, one day lasts longer than one year: it spins once every 243 Earth days but orbits the Sun in 225."],
+  ["A storm bigger than Earth","Jupiter's Great Red Spot is a storm wider than our entire planet, and it has been raging for centuries."],
+  ["The farthest traveller","Voyager 1, launched in 1977, is the most distant human-made object, more than 24 billion km from home."],
+  ["Hundreds of billions of suns","Our Milky Way galaxy holds somewhere between 100 and 400 billion stars."],
+  ["Rings of ice","Saturn's rings are made mostly of water ice, in pieces from specks of dust to chunks the size of a house."],
+  ["Days are getting longer","Tides from the Moon are slowly braking Earth's spin, so each day is a tiny fraction of a second longer than it used to be."],
+  ["City lights","At night, the clearest sign of people from orbit is light: coastlines, rivers and highways traced in gold."],
+  ["Wingspan of a jumbo jet, and then some","The station's solar arrays stretch about 109 metres tip to tip, wider than the wingspan of the largest passenger jet."],
+  ["Sunrise in seconds","From orbit, sunrise arrives in seconds: the horizon flares blue, then orange, then white as the station races into daylight."]
+];
+const IDS = [
+  ["You're tuned to Earthlight Radio","Real views of Earth from the International Space Station, live position on the map, and slow ambient music made fresh every hour. Stay as long as you like."],
+  ["Earthlight Radio, live and on orbit","Music for sleep, study and focus, playing all day and all night, as the station circles the planet every 92 minutes."],
+  ["Welcome aboard","If this is keeping you company, subscribe so you can find the station again. We never stop broadcasting."]
+];
+const CALLINS = [
+  ["Where are you listening from?","Tell us your city in the chat. We'll watch for the station passing over you."],
+  ["What are you working on tonight?","Studying, writing, coding, or trying to sleep? Say hi in the chat; you're not up alone."],
+  ["Look up tonight","The station is visible from the ground on clear nights near dawn and dusk. Ask in chat and we'll help you spot it."]
+];
+const F = { factBag:[], last:0, idx:0 };
+function showFeature(html, secs){
+  const el = $("feature"); el.innerHTML = html; el.classList.add("show");
+  clearTimeout(F.hide); F.hide = setTimeout(()=>el.classList.remove("show"), secs*1000);
+}
+function nextFact(){ if (!F.factBag.length) F.factBag = FACTS.map((_,i)=>i).sort(()=>Math.random()-.5); return FACTS[F.factBag.pop()]; }
+async function earthToday(){
+  try {
+    const a = await (await fetch("https://epic.gsfc.nasa.gov/api/natural")).json(); if (!a.length) return null;
+    const im = a[Math.floor(a.length/2)], d = im.date.slice(0,10).replace(/-/g,"/");
+    return { src:`https://epic.gsfc.nasa.gov/archive/natural/${d}/jpg/${im.image}.jpg`, when: new Date(im.date.replace(" ","T")+"Z") };
+  } catch(e) { return null; }
+}
+async function rotateFeature(){
+  if (document.body.classList.contains("clean")) return;
+  const k = F.idx++ % 8, night = P.key === "night";
+  if (k === 0) { const [h,p] = pick(IDS); showFeature(`<small class="k">Earthlight Radio</small><h3>${h}</h3><p>${p}</p>`, 26); }
+  else if (k === 3) {
+    const e = await earthToday();
+    if (e) showFeature(`<small class="k">Earth today</small><div class="row"><img src="${e.src}" alt="Earth from DSCOVR"><div><h3>The whole planet, today</h3><p>Taken ${e.when.toLocaleDateString("en-US",{month:"long",day:"numeric"})} from about 1.5 million km away by NASA's EPIC camera.</p></div></div><div class="src">Image: NASA EPIC team / NOAA DSCOVR</div>`, 30);
+    else { const [h,p] = nextFact(); showFeature(`<small class="k">From orbit</small><h3>${h}</h3><p>${p}</p>`, 26); }
+  }
+  else if (k === 5 && ISS.people) {
+    const names = (ISS.crew||[]).slice(0,10).join(", ");
+    showFeature(`<small class="k">Right now</small><h3>${ISS.people} people are in orbit</h3><p>${names ? "On board the space station: " + names + "." : "Living and working above us as you listen."}</p>`, 26);
+  }
+  else if (k === 6 && !night) { const [h,p] = pick(CALLINS); showFeature(`<small class="k">Call-in</small><h3>${h}</h3><p>${p}</p>`, 24); }
+  else { const [h,p] = nextFact(); showFeature(`<small class="k">From orbit</small><h3>${h}</h3><p>${p}</p>`, 26); }
+}
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+function start(){
+  $("gate").classList.add("gone");
+  soundOn();
+  if (V.reel < 0) nextView();
+}
+$("tune").onclick = start;
+$("bSound").onclick = () => M.on ? soundOff() : soundOn();
+$("vol").oninput = e => { M.vol = +e.target.value; if (M.on && M.ctx) M.master.gain.setTargetAtTime(M.vol*.9, M.ctx.currentTime, .3); };
+$("bNext").onclick = () => newPiece("skip");
+$("bView").onclick = () => nextView();
+$("selProg").onchange = e => { progOverride = e.target.value; newPiece("program"); };
+$("bClean").onclick = () => document.body.classList.toggle("clean");
+$("bFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{});
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === "n") newPiece("skip"); else if (k === "v") nextView(); else if (k === "i") document.body.classList.toggle("clean");
+  else if (k === "f") $("bFull").onclick(); else if (k === "m" || k === " ") { e.preventDefault(); M.on ? soundOff() : soundOn(); }
+});
+let wakeT; addEventListener("mousemove", () => { document.body.classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(()=>document.body.classList.remove("awake"), 3000); });
+if (Q.has("clean")) document.body.classList.add("clean");
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot(){
+  tickClock(); setInterval(tickClock, 1000);
+  P.key = currentProgramKey(); $("block").textContent = PROGRAMS[P.key].name + " — " + PROGRAMS[P.key].about;
+  setVideoBrightness(PROGRAMS[P.key].video);
+  await Promise.all([loadTLE(), loadMap(), loadPeople()]);
+  computeTrack(); tickISS(); drawMap();
+  setInterval(tickISS, 1000); setInterval(drawMap, 250); setInterval(computeTrack, 30000);
+  setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
+  setTimeout(rotateFeature, 45000); setInterval(rotateFeature, 3*60*1000);
+  if (STREAM) {
+    $("gate").classList.add("gone"); nextView(); soundOn();
+    setTimeout(() => { if (M.ctx && M.ctx.state !== "running") { $("hint").style.display="block"; } }, 1500);
+    addEventListener("click", () => { if (M.ctx) M.ctx.resume(); $("hint").style.display="none"; }, { once:true });
+  } else {
+    nextView(); // footage plays behind the gate
+  }
+})();
+</script>
+</body>
+</html>
