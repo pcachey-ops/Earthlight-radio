@@ -4,14 +4,17 @@ A 24/7 space ambient station on one web page: real NASA footage of Earth from th
 
 Live at https://earthlightradio.com (served by GitHub Pages from `index.html`; the `CNAME` file sets the domain).
 
+## On-screen wording rule
+Only factual, checkable words on screen: live position and timing calculated from orbit data, NASA's own footage titles, and space facts that each show their source. No made-up titles or slogans.
+
 ## What's on screen
 - **Background:** four NASA Johnson Space Center "Earth from the ISS" reels (about 3 hours in total). The station crossfades to a new view, at a random point, every 4 to 7 minutes. The video is muted.
 - **Music:** original and generated live by the page (pads, a low drone, soft bells and a quiet cabin hum). A new piece starts every 6 to 10 minutes. No outside music is used, so there is nothing to license.
 - **Programs by time of day** (station time zone, default New York):
-  - Sunrise Orbit, 5 to 9 AM: bright
-  - Deep Focus, 9 AM to 5 PM: steady
-  - Golden Hour, 5 to 9 PM: warm
-  - Night Orbit, 9 PM to 5 AM: dark and slow, with dimmed video
+  - Morning schedule, 5 to 9 AM
+  - Daytime schedule, 9 AM to 5 PM
+  - Evening schedule, 5 to 9 PM
+  - Night schedule, 9 PM to 5 AM (slower music, dimmed video)
 - **ISS card:** the live position is computed from the station's public orbit data (CelesTrak). The card shows the past and next 45 minutes of ground track, day and night on the map, what the station is flying over, its speed and height, whether it is in sunlight, and how many people are in orbit.
 - **Feature cards, every 3 minutes:** space facts, station IDs, chat prompts, the crew in orbit, and NASA EPIC's photo of the whole Earth today.
 - **Up next banner:** what the station crosses next ("Crossing into Brazil · in 4 min") and the next orbital sunrise or sunset.
