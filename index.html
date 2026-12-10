@@ -903,6 +903,34 @@ let wakeT; addEventListener("mousemove", () => { document.body.classList.add("aw
 if (Q.has("clean")) document.body.classList.add("clean");
 
 /* ============================================================
+   AUTO-UPDATE: pick up a new version after a merge
+   Every 5 minutes the page re-reads itself from the server. In ?stream
+   mode (OBS) it fades the sound and reloads on its own; elsewhere it
+   offers a tap to refresh, so nobody's listening gets cut off.
+   ============================================================ */
+const UPD = { base:null };
+async function pageText(){
+  const r = await fetch(location.pathname + "?check=" + Date.now(), { cache:"no-store" });
+  return r.ok ? r.text() : null;
+}
+async function checkUpdate(){
+  try {
+    const t = await pageText(); if (!t) return;
+    if (UPD.base === null) { UPD.base = t; return; }
+    if (t === UPD.base) { UPD.pending = null; return; }
+    if (UPD.pending !== t) { UPD.pending = t; setTimeout(checkUpdate, 60000); return; } // confirm a minute later
+    if (STREAM) {
+      if (M.ctx && M.on) M.master.gain.setTargetAtTime(0, M.ctx.currentTime, .5);
+      setTimeout(() => location.reload(), 2500);
+    } else {
+      const h = $("hint"); h.textContent = "A new version of the station is ready. Tap to refresh.";
+      h.style.display = "block"; h.onclick = () => location.reload();
+    }
+  } catch(e) {}
+}
+if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
+
+/* ============================================================
    BOOT
    ============================================================ */
 (async function boot(){

@@ -28,6 +28,8 @@ Open `index.html` (on GitHub Pages: `https://pcachey-ops.github.io/Earthlight-ra
 - `?chat=demo`: pretend chat, to preview the live chat look.
 - `?yt=VIDEO_ID&key=API_KEY`: show the live chat of a YouTube live stream. The key is a YouTube Data API v3 key from Google Cloud (free; restrict it to that API). Put it only in the OBS address, never in this repo. The page checks chat every 45 seconds to stay inside YouTube's free daily quota.
 
+Updates: every 5 minutes the page checks for a newer version. In `?stream` mode it fades the sound and reloads itself (a second or two of silence on the stream, which keeps running), so OBS picks up merges on its own within about 15 minutes. Elsewhere it shows a "tap to refresh" note instead of cutting you off.
+
 Keys: **N** next piece, **V** next view, **I** hide info, **F** full screen, **M** or **Space** sound on/off.
 
 ## Streaming it to YouTube (later, once approved)
