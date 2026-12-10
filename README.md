@@ -14,6 +14,9 @@ Open `index.html` (on GitHub Pages: `https://pcachey-ops.github.io/Earthlight-ra
   - Night Orbit, 9 PM to 5 AM: dark and slow, with dimmed video
 - **ISS card:** the live position is computed from the station's public orbit data (CelesTrak). The card shows the past and next 45 minutes of ground track, day and night on the map, what the station is flying over, its speed and height, whether it is in sunlight, and how many people are in orbit.
 - **Feature cards, every 3 minutes:** space facts, station IDs, chat prompts, the crew in orbit, and NASA EPIC's photo of the whole Earth today.
+- **Up next banner:** what the station crosses next ("Crossing into Brazil · in 4 min") and the next orbital sunrise or sunset.
+- **Sunrise and sunset moments:** each time the station leaves or enters Earth's shadow, a soft chime (in the key of the current piece), a warm or cool glow, and a card ("Sunrise number 9 of about 16 today").
+- **Live chat (optional):** YouTube live chat messages on screen. Anyone who says "hi from <city>" (or types `!city <city>`) gets a pin on the map and a shout-out card, and a flyover card when the station passes within about 1,500 km of them.
 - **Credit line:** NASA footage is credited, with "not affiliated with or endorsed by NASA" (NASA's media guidelines ask for both).
 
 ## Address options
@@ -22,6 +25,8 @@ Open `index.html` (on GitHub Pages: `https://pcachey-ops.github.io/Earthlight-ra
 - `?tz=America/Chicago`: the time zone used for the schedule.
 - `?clean`: hide all overlays.
 - `?vol=0.6`: starting volume.
+- `?chat=demo`: pretend chat, to preview the live chat look.
+- `?yt=VIDEO_ID&key=API_KEY`: show the live chat of a YouTube live stream. The key is a YouTube Data API v3 key from Google Cloud (free; restrict it to that API). Put it only in the OBS address, never in this repo. The page checks chat every 45 seconds to stay inside YouTube's free daily quota.
 
 Keys: **N** next piece, **V** next view, **I** hide info, **F** full screen, **M** or **Space** sound on/off.
 
