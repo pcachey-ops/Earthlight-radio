@@ -1,0 +1,29 @@
+# Earthlight Radio
+
+A 24/7 space ambient station on one web page: real NASA footage of Earth from the International Space Station, the station's live position on a map, and slow ambient music generated live in the browser.
+
+Open `index.html` (on GitHub Pages: `https://pcachey-ops.github.io/Earthlight-radio/`).
+
+## What's on screen
+- **Background:** four NASA Johnson Space Center "Earth from the ISS" reels (about 3 hours in total). The station crossfades to a new view, at a random point, every 4 to 7 minutes. The video is muted.
+- **Music:** original and generated live by the page (pads, a low drone, soft bells and a quiet cabin hum). A new piece starts every 6 to 10 minutes. No outside music is used, so there is nothing to license.
+- **Programs by time of day** (station time zone, default New York):
+  - Sunrise Orbit, 5 to 9 AM: bright
+  - Deep Focus, 9 AM to 5 PM: steady
+  - Golden Hour, 5 to 9 PM: warm
+  - Night Orbit, 9 PM to 5 AM: dark and slow, with dimmed video
+- **ISS card:** the live position is computed from the station's public orbit data (CelesTrak). The card shows the past and next 45 minutes of ground track, day and night on the map, what the station is flying over, its speed and height, whether it is in sunlight, and how many people are in orbit.
+- **Feature cards, every 3 minutes:** space facts, station IDs, chat prompts, the crew in orbit, and NASA EPIC's photo of the whole Earth today.
+- **Credit line:** NASA footage is credited, with "not affiliated with or endorsed by NASA" (NASA's media guidelines ask for both).
+
+## Address options
+- `?stream`: streaming mode. Starts on its own, no Tune in screen, no controls.
+- `?program=night` (also `sunrise`, `focus` or `golden`): lock one program.
+- `?tz=America/Chicago`: the time zone used for the schedule.
+- `?clean`: hide all overlays.
+- `?vol=0.6`: starting volume.
+
+Keys: **N** next piece, **V** next view, **I** hide info, **F** full screen, **M** or **Space** sound on/off.
+
+## Streaming it to YouTube (later, once approved)
+Set OBS (or a cloud streaming box) to a **1920×1080 Browser Source** at `https://pcachey-ops.github.io/Earthlight-radio/?stream`, and turn on "Control audio via OBS". Restart the stream about every 12 hours so YouTube saves each replay and the watch hours count.
