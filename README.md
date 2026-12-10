@@ -2,7 +2,7 @@
 
 A 24/7 space ambient station on one web page: real NASA footage of Earth from the International Space Station, the station's live position on a map, and slow ambient music generated live in the browser.
 
-Open `index.html` (on GitHub Pages: `https://pcachey-ops.github.io/Earthlight-radio/`).
+Live at https://earthlightradio.com (served by GitHub Pages from `index.html`; the `CNAME` file sets the domain).
 
 ## What's on screen
 - **Background:** four NASA Johnson Space Center "Earth from the ISS" reels (about 3 hours in total). The station crossfades to a new view, at a random point, every 4 to 7 minutes. The video is muted.
@@ -33,4 +33,4 @@ Updates: every 5 minutes the page checks for a newer version. In `?stream` mode 
 Keys: **N** next piece, **V** next view, **I** hide info, **F** full screen, **M** or **Space** sound on/off.
 
 ## Streaming it to YouTube (later, once approved)
-Set OBS (or a cloud streaming box) to a **1920×1080 Browser Source** at `https://pcachey-ops.github.io/Earthlight-radio/?stream`, and turn on "Control audio via OBS". Restart the stream about every 12 hours so YouTube saves each replay and the watch hours count.
+Set OBS (or a cloud streaming box) to a **1920×1080 Browser Source** at `https://earthlightradio.com/?stream`, and turn on "Control audio via OBS". Restart the stream about every 12 hours so YouTube saves each replay and the watch hours count.
