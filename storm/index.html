@@ -110,6 +110,7 @@ function loadRadar(){
 function drawRadar(){
   const cv = EL.$("map"); if (!cv) return; const g = cv.getContext("2d");
   g.fillStyle = "#06101d"; g.fillRect(0, 0, cv.width, cv.height);
+  g.save(); g.translate(-95, -151); g.scale(1.35, 1.35); // zoom to the lower 48
   const path = d3.geoPath(proj(), g);
   if (R.nation) { g.beginPath(); path(R.nation); g.fillStyle = "#0e1d33"; g.fill(); }
   for (const t of R.tiles) if (t.im.complete && t.im.naturalWidth && !t.im.bad) g.drawImage(t.im, (t.x-2)*256, (t.y-5)*256);
@@ -118,6 +119,7 @@ function drawRadar(){
   for (const s of OBS.list) if (s.wet) {
     const [x, y] = proj()([s.lon, s.lat]); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = s.thunder ? "#ffe08a" : "#9fd0ff"; g.fill();
   }
+  g.restore();
 }
 
 /* ---- live observations: NWS latest observation at major airports ---- */

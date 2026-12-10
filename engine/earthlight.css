@@ -58,7 +58,7 @@ small.k{display:block;font-size:15px;letter-spacing:.3em;text-transform:uppercas
 #sideStats b{color:var(--ink);font-weight:600}
 #sideSrc{margin-top:10px;font-size:14px;color:var(--faint);letter-spacing:.02em}
 .sun{color:var(--glow)} .shadow{color:var(--sea)}
-.rows{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.rows{display:flex;flex-direction:column;gap:9px;margin-top:4px;flex:1 1 100%}
 .rows div{display:flex;justify-content:space-between;gap:16px;font-size:19px;color:var(--dim);font-variant-numeric:tabular-nums}
 .rows div b{color:var(--ink);font-weight:600}
 .rows div.hot b{color:var(--glow)}
