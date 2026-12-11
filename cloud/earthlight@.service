@@ -1,0 +1,26 @@
+# One Earthlight station = one copy of this service:
+#   systemctl enable --now earthlight@iss      (reads /etc/earthlight/iss.env)
+[Unit]
+Description=Earthlight Radio stream: %i
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=earthlight
+Group=earthlight
+EnvironmentFile=/etc/earthlight/%i.env
+ExecStart=/opt/earthlight/earthlight-stream.sh %i
+Restart=always
+RestartSec=5
+# YouTube only keeps a replay of streams up to 12 hours long, so the station
+# restarts itself a little before that. Each restart = a new saved replay.
+RuntimeMaxSec=11h55min
+KillMode=control-group
+TimeoutStopSec=15
+Nice=-5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
