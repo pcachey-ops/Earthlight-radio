@@ -1,12 +1,45 @@
 {
+ "id": "/",
  "name": "Earthlight Radio",
  "short_name": "Earthlight",
  "description": "Live Earth and space stations with live data and ambient music, around the clock.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",
+ "orientation": "any",
  "background_color": "#05070d",
  "theme_color": "#05070d",
+ "categories": [
+  "entertainment",
+  "music",
+  "education"
+ ],
+ "shortcuts": [
+  {
+   "name": "Space Station",
+   "url": "/iss/"
+  },
+  {
+   "name": "Night",
+   "url": "/night/"
+  },
+  {
+   "name": "Abyss",
+   "url": "/abyss/"
+  },
+  {
+   "name": "Storm",
+   "url": "/storm/"
+  },
+  {
+   "name": "Aurora",
+   "url": "/aurora/"
+  },
+  {
+   "name": "Deep Space",
+   "url": "/deepspace/"
+  }
+ ],
  "icons": [
   {
    "src": "/icons/icon-192.png",
