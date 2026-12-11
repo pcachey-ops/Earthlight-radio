@@ -6,7 +6,7 @@
     { id:"iss", name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
     { id:"night", name:"Night", path:"/night/", line:"The night side of Earth live: city lights wherever the Sun is down, night skies and slow music for sleep", src:"Computed in the page · Wikimedia Commons · NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
     { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
-    { id:"storm", name:"Storm", path:"/storm/", line:"Storm footage, live radar, airport weather and warnings", src:"NPS · NOAA · National Weather Service", c:["#5c6f86","#0b0f15"] },
+    { id:"storm", name:"Weather", path:"/storm/", line:"Live U.S. weather: radar loop, satellite color loops, warnings, hurricanes, rivers and snow on one map with a key", src:"NWS · NOAA · NHC · NPS", c:["#5c6f86","#0b0f15"] },
     { id:"wild", name:"Wild", path:"/wild/", line:"Grand Canyon and Joshua Tree, with live park weather", src:"National Park Service · National Weather Service", c:["#c98a55","#1a0f07"] },
     { id:"sun", name:"Sun", path:"/sun/", line:"The latest images of the Sun in ten wavelengths, live solar data", src:"NASA SDO · NOAA SWPC", c:["#ff9b3d","#3a1404"] },
     { id:"aurora", name:"Aurora", path:"/aurora/", line:"The live aurora forecast for both poles and the K-index", src:"NOAA SWPC · NASA", c:["#1f8f63","#031510"] },
