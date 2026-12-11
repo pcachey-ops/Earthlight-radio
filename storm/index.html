@@ -244,6 +244,44 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
   progs:[[0,5,3,6],[0,3,4,0],[0,6,5,3],[0,2,5,4]], chord:[22,32], cut:[400,1000], bell:[24,46], bellVol:.016, hum:.012, video:.8,
   dim:false, drone:.04, textures:{ wind:.01 } }, extra||{});
 
+/* ---- tornadoes and floods: a card each, only while the National Weather Service has those warnings in effect ---- */
+async function warnCard(events, label){ let l = [];
+  for (const e of events) { try { l = l.concat(await FEEDS.nwsAlerts(`event=${encodeURIComponent(e)}&status=actual&message_type=alert`)); } catch(x) {} }
+  if (!l.length) return null; l.sort((a, b) => new Date(b.sent) - new Date(a.sent));
+  const by = {}; for (const a of l) by[a.event] = (by[a.event] || 0) + 1;
+  return `<small class="k">${label} · National Weather Service</small><h3>${Object.entries(by).map(([k, n]) => `${n} ${k.toLowerCase()}${n === 1 ? "" : "s"}`).join(" · ")}</h3>` +
+    `<table>${l.slice(0, 4).map(a => `<tr><td>${EL.esc((a.areaDesc || "").split(";").slice(0, 2).join(";"))}</td><td style="white-space:nowrap">${EL.esc(a.event)}${a.expires ? " until " + EL.fmtTime(new Date(a.expires)) + " " + zone(new Date(a.expires)) : ""}</td></tr>`).join("")}</table>` +
+    `<div class="src">Newest first · source: api.weather.gov · follow local officials</div>`; }
+const tornadoCard = () => warnCard(["Tornado Warning", "Tornado Watch"], "Tornadoes");
+const floodCard = () => warnCard(["Flash Flood Emergency", "Flash Flood Warning", "Flood Warning"], "Floods");
+function floodWatch(el){ // a new flash flood emergency gets a large card
+  const run = async () => { try {
+    const a = (await FEEDS.nwsAlerts("event=Flash%20Flood%20Emergency&status=actual&message_type=alert")).sort((x, y) => new Date(y.sent) - new Date(x.sent))[0]; if (!a || Date.now() - new Date(a.sent) > 60 * 60000) return;
+    const area = (a.areaDesc || "").split(";").slice(0, 3).join(";");
+    el.takeover({ id:`ffe-${a.id}`, kind:"Flash flood emergency · National Weather Service", title: area, sound:"none", secs:30,
+      html:`<h3>Flash Flood Emergency</h3><p>${EL.esc(area)}. Issued ${EL.fmtTime(new Date(a.sent))} ${zone(new Date(a.sent))}${a.expires ? `, until ${EL.fmtTime(new Date(a.expires))} ${zone(new Date(a.expires))}` : ""}.</p><div class="src">Source: National Weather Service · follow local officials and weather.gov</div>` });
+  } catch(e) {} };
+  run(); setInterval(run, 5 * 60000);
+}
+
+/* ---- hurricanes: NHC cards and a map, only while NHC lists active tropical cyclones (Storm carries hurricanes in the 24/7 lineup) ---- */
+const TROP = { list: [], at: 0 };
+async function loadTropics(){ try { TROP.list = (await FEEDS.cyclones()).filter(c => isFinite(c.lat) && isFinite(c.lon)).sort((a, b) => (b.kt || 0) - (a.kt || 0)); TROP.at = Date.now(); } catch(e) {}
+  tropView.off = !TROP.list.length; }
+async function cycloneCard(){ if (!TROP.list.length) return null; return PANELS.cyclones(); }
+const CATCOL = c => ["#7fd0ff", "#ffe14a", "#ffb030", "#ff7a30", "#ff3b3b", "#ff3bd0"][c || 0];
+const tropView = { off:true, secs:50, credit:"NOAA National Hurricane Center · map drawn in this page", label:"Active tropical cyclones",
+  draw(g, W, H, t){ const L = TROP.list; if (!L.length) return false;
+    const lo = L.map(c => c.lon), la = L.map(c => c.lat), box = [Math.min(...lo) - 25, Math.max(-10, Math.min(...la) - 15), Math.max(...lo) + 25, Math.min(65, Math.max(...la) + 15)];
+    const proj = EL.mapProj(W, H, box); EL.drawLand(g, W, H, proj, "#14202c", "rgba(150,200,230,.22)");
+    g.font = "20px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    for (const c of L) { const [x, y] = proj(c.lon, c.lat), r = 10 + c.cat * 3;
+      g.save(); g.translate(x, y); g.rotate(-t * (1.2 + c.cat * .3)); g.strokeStyle = CATCOL(c.cat); g.lineWidth = 4;
+      for (const a of [0, Math.PI]) { g.beginPath(); g.arc(Math.cos(a) * r * .6, Math.sin(a) * r * .6, r, a + Math.PI * .1, a + Math.PI * .85); g.stroke(); }
+      g.beginPath(); g.arc(0, 0, r * .45, 0, 7); g.fillStyle = CATCOL(c.cat); g.fill(); g.restore();
+      g.fillStyle = "rgba(238,243,255,.92)"; EL.mapLabel(g, W, H, `${FEEDS.cycloneTitle(c)} · ${isFinite(c.mph) ? c.mph + " mph" : ""}`, x + r + 14, y + 7); }
+    EL.mapTitle(g, W, H, `${L.length} active tropical cyclone${L.length === 1 ? "" : "s"}`, `Positions and winds: NOAA National Hurricane Center${TROP.at ? " · updated " + EL.fmtTime(new Date(TROP.at)) : ""} · not an official warning source`); } };
+
 EL.start({
   id:"storm", name:"STORM", tagline:"Live · U.S. weather radar · rain sounds from live observations",
   gateLines:["The live U.S. weather radar, with rain and thunder that follow real weather reports."],
@@ -262,7 +300,8 @@ EL.start({
   factLabel:"Weather fact",
   facts: FACTS,
   cards: [],
-  panels: [alertCard, countCard, skyCard, thunderCard, () => PANELS.cyclones(), () => PANELS.extreme()], panelEvery: 22,
+  panels: [alertCard, countCard, skyCard, thunderCard, tornadoCard, floodCard, cycloneCard, () => PANELS.extreme()], panelEvery: 22,
+  views:[tropView], viewEvery:4,
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
@@ -277,7 +316,8 @@ EL.start({
     return a.length ? `Active National Weather Service alerts there: ${a.slice(0, 2).map(x => EL.esc(x.event)).join(", ")}.` : `No active National Weather Service alerts for ${EL.esc(p.name)}.`; },
   async boot(el){
     window.EL_MAP_ONCE = () => drawRadar();
-    tornadoWatch(el); FEEDS.watch.cyclones(el); FEEDS.watch.extreme(el);
+    tornadoWatch(el); floodWatch(el); FEEDS.watch.cyclones(el); FEEDS.watch.extreme(el);
+    loadTropics(); setInterval(loadTropics, 10 * 60 * 1000);
     try { await loadStates(); } catch(e) {}
     loadRadar(); setInterval(loadRadar, 5 * 60 * 1000);
     await loadObs(); setInterval(loadObs, 10 * 60 * 1000);
