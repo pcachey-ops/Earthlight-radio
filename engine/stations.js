@@ -19,6 +19,9 @@
     { id:"sunrise", name:"Sunrise", path:"/sunrise/", line:"Sunrise and sunset footage, and where the Sun is rising and setting right now", src:"NASA · Wikimedia Commons · computed in the page", c:["#ff8f5a","#1f0b10"] },
     { id:"sky", name:"Sky", path:"/sky/", line:"Meteor showers and eclipses: countdowns, and where the radiant is up right now", src:"International Meteor Organization · NASA · computed in the page", c:["#7fa8ff","#040814"] },
     { id:"deepspace", name:"Deep Space", path:"/deepspace/", line:"Hubble and Webb images, the Deep Space Network live, and how far Voyager is", src:"NASA · ESA · STScI · JPL", c:["#8a6cff","#0a0620"] },
+    { id:"satellite", name:"Satellite", path:"/satellite/", line:"The whole Earth from GOES East and GOES West, new images every 10 minutes", src:"NOAA GOES · NASA EPIC", c:["#2f7fd0","#04101f"] },
+    { id:"wildfire", name:"Wildfire", path:"/wildfire/", line:"Fires seen from space, U.S. wildfires and red flag warnings, live", src:"NASA FIRMS · NIFC · National Weather Service", c:["#e0662a","#1d0a04"] },
+    { id:"rivers", name:"Rivers", path:"/rivers/", line:"River flow right now at famous U.S. rivers and waterfalls", src:"USGS · Wikimedia Commons", c:["#2c8fc4","#031420"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
   const isHome = !!document.getElementById("homeGrid");
