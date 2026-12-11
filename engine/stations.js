@@ -27,6 +27,13 @@
     { id:"solarsystem", name:"Solar System", path:"/solarsystem/", line:"Where the planets are right now, their distance and light time, the next oppositions", src:"NASA JPL · computed in the page", c:["#e8c79a","#0a0716"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
+  /* Installable app: register the service worker (offline shell). Not in ?stream (OBS) or the Mac screensaver. */
+  try {
+    const q = new URLSearchParams(location.search);
+    if ("serviceWorker" in navigator && location.protocol === "https:" && !q.has("stream"))
+    { const reg = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
+      if (document.readyState === "complete") reg(); else addEventListener("load", reg); }
+  } catch(e) {}
   const isHome = !!document.getElementById("homeGrid");
   if (new URLSearchParams(location.search).has("stream") || isHome) return;
   const here = location.pathname.replace(/index\.html$/, "");
