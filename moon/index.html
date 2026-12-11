@@ -158,7 +158,7 @@ EL.start({
     day:     PROG("Afternoon", 12, 18, 43, "dorian"),
     evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.86 })
   },
-  maxView: 4, minView: 40,
+  maxView: 4, minView: 40, minVideoWidth: 1280, // HD 720p or better only (most Apollo film transfers are not 1080p)
   playlist,
   factLabel:"Moon fact", facts: FACTS,
   cards: [phasesCard, distanceCard], cardEvery: 240, firstCard: 60000,

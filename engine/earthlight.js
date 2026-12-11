@@ -302,6 +302,8 @@ function nextView(){
     done = true; item.fails = (item.fails||0)+1; if (item.fails >= 2) item.dead = true; V.timer = setTimeout(nextView, 1500); };
   el.onerror = fail;
   el.onloadedmetadata = () => {
+    const minW = item.minWidth || CFG.minVideoWidth || 0; // skip clips below the station's minimum resolution
+    if (minW && el.videoWidth && el.videoWidth < minW) { done = true; item.dead = true; el.removeAttribute("src"); el.load(); V.timer = setTimeout(nextView, 500); return; }
     const d = el.duration || 0; item.dur = d;
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
     if (d > maxV + 120) { try { el.currentTime = rand(30, d - maxV - 30); } catch(e){} }
