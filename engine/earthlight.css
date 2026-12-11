@@ -374,3 +374,16 @@ body.land #musicLine{display:none!important}   /* landscape phones: no room besi
 /* start screen: one short line, an optional small second line */
 #gate p{max-width:680px;font-weight:300;letter-spacing:.01em;text-wrap:balance}
 #gate p+p{font-size:.72em;opacity:.6;letter-spacing:.08em;text-transform:uppercase;margin-top:-14px}
+
+/* ---- pinned live event: one line under the station title while a real event is on (EL.pinEvent) ---- */
+#pin{position:absolute;left:72px;top:172px;max-width:1100px;display:none;align-items:baseline;gap:14px;padding:10px 18px;border-radius:14px;
+  background:rgba(40,8,8,.62);border:1px solid rgba(255,120,100,.45);box-shadow:0 6px 30px rgba(0,0,0,.35);z-index:8}
+#pin.on{display:flex}
+#pin b{flex:none;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:#d8281e;border-radius:6px;padding:4px 9px}
+#pin .t{font-size:24px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#pin .s{flex:none;font-size:16px;color:rgba(255,225,220,.8)}
+body.portrait #pin{left:30px;right:30px;top:auto;bottom:auto;position:relative;max-width:none;flex-wrap:wrap;order:1;margin:0 0 4px}
+body.portrait #pin .t{white-space:normal;font-size:26px;flex-basis:100%}
+body.portrait #pin .s{font-size:18px}
+body.land #pin{display:none!important}
+body.pinOn:not(.portrait) #below,body.pinOn:not(.portrait) #feature:not(.takeover){margin-top:44px}

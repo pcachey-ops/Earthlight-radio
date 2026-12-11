@@ -27,11 +27,11 @@
 <link rel="icon" href="/brand/icons/png/abyss-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#01060a">
-<link rel="stylesheet" href="../engine/earthlight.css?v=45">
+<link rel="stylesheet" href="../engine/earthlight.css?v=46">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=45"></script>
-<script src="../engine/feeds.js?v=45"></script>
+<script src="../engine/earthlight.js?v=46"></script>
+<script src="../engine/feeds.js?v=46"></script>
 <script src="clips.js"></script>
 <script>
 "use strict";
@@ -185,6 +185,8 @@ EL.start({
     if (!it.caption) return;
     EL.showFeature(`<small class="k">On screen now · NOAA Ocean Exploration</small><h3>${EL.esc(it.title || "Deep sea footage")}</h3><p>${EL.esc(it.caption)}</p><div class="src">Caption: NOAA Ocean Exploration</div>`, 26);
   },
+  async stat(){ const rows = Object.values(OCEAN.temps).filter(x => x.f > 0 && Date.now() - x.t < 6 * 36e5); if (!rows.length) return null;   // the number on the YouTube thumbnail
+    const w = rows.sort((a, b) => b.f - a.f)[0]; return { big: w.f.toFixed(1) + "°F", label: `Water at ${w.name} now · NOAA` }; },
   async mood(){ const t = Object.values(OCEAN.temps).map(x => x.f).filter(x => x > 0); if (t.length < 3) return null;
     const avg = t.reduce((a, b) => a + b, 0) / t.length; return { level: (avg - 40) / 45, label: `coastal water temperature (average ${avg.toFixed(1)}°F)` }; },
   async countdowns(){ // the next high tide at three stations, and the next new or full moon (spring tides)

@@ -9,10 +9,13 @@
   earthlight-content longform <station> [hours]   start a long recording now
   earthlight-content go-live                (root) let the pipeline write to YouTube: titles, restarts, playlists
   earthlight-content review-mode            (root) back to review only
+  earthlight-content chat-key [stations]    (root) on-screen live chat: paste a YouTube Data API key; stations
+                                            default to iss (comma list, or all). Then restart those streams.
+  earthlight-content chat-off               (root) no on-screen chat
   earthlight-content uploads on|hold        (root) Shorts / long videos / recaps uploads; leave on hold until the API audit passes
   earthlight-content run                    the service itself (systemd runs this)
 """
-import os, sys, json, getpass, subprocess, datetime as dt
+import os, re, sys, json, getpass, subprocess, datetime as dt
 from . import youtube as YT, titles as T, media, events as EV
 from .util import (SETTINGS_FILE, SECRETS, CONTENT, load_json, save_json, settings, catalog, tz, now, iso, UTC)
 
@@ -24,6 +27,17 @@ def need_root():
 def set_setting(k, v):
     cur = load_json(SETTINGS_FILE, {}) or {}
     cur[k] = v; save_json(SETTINGS_FILE, cur, 0o644)
+
+CHAT_ENV = "/etc/earthlight/chat.env"
+
+def chat_every(n, cfg):
+    """Seconds between chat reads per page: each read costs 5 units, and n pages share the chat budget."""
+    reads = max(1, int(cfg.get("chat_units_per_day", 4000)) // 5)
+    return max(30, -(-86400 * n // reads))
+
+def active_stations_cli():
+    import glob
+    return [os.path.basename(p)[:-4] for p in glob.glob("/etc/earthlight/*.env") if not p.endswith(("chat.env", "-test.env"))]
 
 def restart_service():
     subprocess.run(["systemctl", "restart", "earthlight-content"], check=False)
@@ -61,6 +75,27 @@ def main(argv=None):
         subprocess.run(["systemctl", "daemon-reload"]); set_setting("mode", "live"); restart_service()
         print("Live mode on. Titles, 12-hour restarts, event retitles, thumbnails and playlists now go to YouTube.")
         print("Uploads are", settings()["uploads"] + ".", "Turn them on after the API audit passes: earthlight-content uploads on")
+        return
+    if cmd in ("chat-key", "chat-off"):
+        need_root()
+        if cmd == "chat-off":
+            if os.path.exists(CHAT_ENV): os.remove(CHAT_ENV)
+            print("On-screen chat off. Restart the streams to apply: sudo systemctl restart 'earthlight@*'"); return
+        stations = (a[1] if len(a) > 1 else "iss").strip().lower()
+        if not re.fullmatch(r"all|[a-z0-9-]+(,[a-z0-9-]+)*", stations): sys.exit("stations: a comma list like iss,night, or all")
+        key = getpass.getpass("Paste the API key (nothing shows while you paste), then press Enter: ").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{30,60}", key): sys.exit("That doesn't look like an API key (it starts with AIza).")
+        n = len(active_stations_cli()) if stations == "all" else len(stations.split(","))
+        every = chat_every(max(1, n), settings())
+        with open(CHAT_ENV, "w") as f:
+            f.write(f"# Written by earthlight-content chat-key. The page reads the live chat with this key.\n"
+                    f"YT_API_KEY={key}\nCHAT_STATIONS={stations}\nCHAT_EVERY={every}\n")
+        os.chmod(CHAT_ENV, 0o640)
+        try: import grp; os.chown(CHAT_ENV, 0, grp.getgrnam("earthlight").gr_gid)
+        except (KeyError, ImportError, OSError): pass
+        print(f"On-screen chat on for: {stations}. Each page reads the chat every {every} s "
+              f"({n} station(s), {settings()['chat_units_per_day']} of the key's daily units).")
+        print("Restart those streams to apply, e.g.: sudo systemctl restart earthlight@iss")
         return
     if cmd == "review-mode":
         need_root()

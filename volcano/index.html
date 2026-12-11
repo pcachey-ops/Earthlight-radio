@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/volcano-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0c0503">
-<link rel="stylesheet" href="../engine/earthlight.css?v=45">
+<link rel="stylesheet" href="../engine/earthlight.css?v=46">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=45"></script>
-<script src="../engine/feeds.js?v=45"></script>
-<script src="../engine/commons.js?v=45"></script>
+<script src="../engine/earthlight.js?v=46"></script>
+<script src="../engine/feeds.js?v=46"></script>
+<script src="../engine/commons.js?v=46"></script>
 <script>
 "use strict";
 /* Earthlight Volcano.
@@ -104,7 +104,7 @@ async function loadVolcanoes(){
   drawSide();
 }
 function changed(v, old){
-  EL.takeover({ id:`alert-${v.volcano_name}-${v.alert_level}-${v.color_code}`, kind:"USGS volcano alert level", title:`${v.volcano_name}: ${v.alert_level}`, sound:"thunder", strength:.4, secs:30,
+  EL.takeover({ id:`alert-${v.volcano_name}-${v.alert_level}-${v.color_code}`, kind:"USGS volcano alert level", title:`${v.volcano_name}: ${v.alert_level}`, sound:"thunder", strength:.4, secs:30, hold:12, rank:3,
     html:`<h3>${EL.esc(v.volcano_name)}: ${EL.esc(v.alert_level)}${v.color_code ? " / " + EL.esc(v.color_code) : ""}</h3>` +
       `<p>${old ? `Was ${EL.esc(old.alert_level)}${old.color_code ? " / " + EL.esc(old.color_code) : ""}.` : "Newly above normal."}</p><div class="src">Source: USGS Volcano Hazards Program</div>` });
 }

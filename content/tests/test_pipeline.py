@@ -29,6 +29,9 @@ class Pipeline(unittest.TestCase):
             f.write("[1:1:INFO:CONSOLE(1)] noise\n")
             f.write(f'[1:1:1211/000000.0:INFO:CONSOLE:575] "EL_MARK {json.dumps(m, ensure_ascii=False)}", source: https://earthlightradio.com/engine/earthlight.js (575)\n')
             f.write('[1:1:INFO:CONSOLE:400] "EL_CLIP {"at":"%s","credit":"USGS","label":"Kilauea 2018"}", source: x (400)\n' % util.iso(at))
+            st = {"at": util.iso(util.now()), "station": "pulse", "big": "12", "label": "earthquakes of M4.5 or more today · USGS"}
+            f.write(f'[1:1:INFO:CONSOLE:700] "EL_STAT {json.dumps(st)}", source: x (700)\n')
+            f.write('[1:1:INFO:CONSOLE:701] "EL_PIN {"at":"%s","station":"pulse","id":"quake-x","kind":"Earthquake · USGS","title":"M6.4"}", source: x (701)\n' % util.iso(at))
         cls.p = daemon.Pipeline()
         cls.p.read_logs()
 
@@ -75,6 +78,19 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(len(r), 1); self.assertTrue(os.path.exists(r[0]["file"]))
         self.assertIn("Earthlight Radio Week of", r[0]["title"])
         self.assertGreater(media.duration(r[0]["file"]), 100)
+
+    def test_7_live_number_for_the_thumbnail(self):
+        self.assertEqual(self.p.live_stat("pulse"), ("12", "earthquakes of M4.5 or more today · USGS"))
+        self.assertEqual(self.p.live_stat("night"), ("", ""))
+        out = self.p.thumb("pulse", "VIDEOID0000", "Earthquakes as USGS reports them", "")
+        self.assertTrue(out and os.path.exists(out))
+        w = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", out], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(w, "1280,720")
+        with open(os.path.join(util.CONTENT, "review.jsonl")) as f: self.assertIn('"number": "12"', f.read())
+
+    def test_8_live_id_for_the_chat(self):
+        daemon.write_live_id("pulse", "abcDEF12345")
+        with open(os.path.join(util.CONTENT, "yt", "pulse")) as f: self.assertEqual(f.read(), "abcDEF12345")
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
 class Rotation(unittest.TestCase):

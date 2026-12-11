@@ -112,13 +112,13 @@ small.k{display:block;font-size:15px;letter-spacing:.3em;text-transform:uppercas
 #gate .fine{font-size:17px;color:var(--faint)}
 
 /* controls */
-#ctrl{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:10;
+#ctrl{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;z-index:10;
   padding:10px 14px;border-radius:999px;background:rgba(8,12,24,.7);border:1px solid var(--edge);opacity:0;transition:opacity .6s}
 body.awake #ctrl{opacity:1}
 body.stream #ctrl{display:none}
-#ctrl button,#ctrl select{font:500 17px/1 inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--edge);
-  border-radius:999px;padding:10px 16px;cursor:pointer}
-#ctrl input[type=range]{width:140px;accent-color:var(--glow)}
+#ctrl button,#ctrl select{font:500 16px/1 inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--edge);
+  border-radius:999px;padding:10px 14px;cursor:pointer;white-space:nowrap}
+#ctrl input[type=range]{width:110px;accent-color:var(--glow)}
 #hint{position:fixed;left:50%;bottom:clamp(24px,8vh,140px);transform:translateX(-50%);font-size:clamp(17px,4vw,22px);max-width:90vw;text-align:center;color:var(--dim);background:rgba(0,0,0,.6);padding:12px 22px;border-radius:999px;display:none;z-index:15;cursor:pointer}
 body.night .card{background:rgba(4,7,15,.42)}
 
@@ -353,10 +353,11 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=45"></script>
-<script src="../engine/stations.js?v=45"></script>
-<script src="../engine/mapzoom.js?v=45"></script>
-<script src="../engine/extras.js?v=45"></script>
+<script src="../engine/swipe.js?v=46"></script>
+<script src="../engine/stations.js?v=46"></script>
+<script src="../engine/mapzoom.js?v=46"></script>
+<script src="../engine/sleep.js?v=46"></script>
+<script src="../engine/extras.js?v=46"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -428,6 +429,7 @@ function currentProgramKey(){
    MUSIC ENGINE (Web Audio): pads + drone + bells + cabin hum
    ============================================================ */
 const M = { ctx:null, on:false, vol:Math.min(1, Math.max(0, +(Q.get("vol")||0.8) || 0)) };
+window.EL_SLEEP_AUDIO = M;   // engine/sleep.js fades this music for the sleep timer
 const mhz = m => 440*Math.pow(2,(m-69)/12);
 function impulse(ctx, secs, decay){
   const len = Math.floor(ctx.sampleRate*secs), b = ctx.createBuffer(2,len,ctx.sampleRate);
@@ -752,6 +754,9 @@ function tickISS(){
   const pl = placeName(p.lat, p.lon); ISS.over = pl.long; ISS.overShort = pl.short;
   $("issOver").textContent = ISS.over;
   const mph = Math.round(ISS.vel*0.621371).toLocaleString(), kmh = Math.round(ISS.vel).toLocaleString();
+  // ?stream: every 5 minutes, the number for the YouTube thumbnail (read by the stream server, content/)
+  if (STREAM && Date.now() - (ISS.statAt || 0) > 300000 && ISS.vel > 20000) { ISS.statAt = Date.now();
+    try { console.log("EL_STAT " + JSON.stringify({ at: now.toISOString(), station:"iss", big: (Math.round(ISS.vel * 0.621371 / 10) * 10).toLocaleString("en-US") + " mph", label: "Space Station speed now · CelesTrak" })); } catch(e) {} }
   $("issStats").innerHTML =
     `<span><b>${Math.abs(p.lat).toFixed(1)}°${p.lat>=0?"N":"S"}</b> <b>${Math.abs(p.lon).toFixed(1)}°${p.lon>=0?"E":"W"}</b></span>` +
     `<span><b>${Math.round(p.alt)}</b> km up</span>` +
@@ -950,7 +955,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=45"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=46"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();
@@ -1022,7 +1027,7 @@ async function liveChat(){
     } catch(e) {}
   };
   const poll = async () => {
-    let wait = 45000; // about 1,900 calls a day, inside YouTube's free daily quota
+    let wait = Math.max(30, +Q.get("chatEvery") || 90) * 1000; // each read costs 5 of the key's 10,000 daily units; the stream server sets chatEvery
     if (!chatId) { await findChat(); if (!chatId) return setTimeout(poll, 120000); }
     try {
       const r = await fetch(`https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${encodeURIComponent(chatId)}&part=snippet,authorDetails&maxResults=200&key=${encodeURIComponent(key)}` + (page ? "&pageToken=" + encodeURIComponent(page) : ""));
