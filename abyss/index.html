@@ -7,10 +7,11 @@
 <meta name="description" content="Earthlight Abyss: deep sea footage from NOAA Ocean Exploration, live coastal water data from NOAA tide stations, and ambient music generated live.">
 <meta name="theme-color" content="#01060a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2301060a'/%3E%3Cpath d='M10 30q11-8 22 0t22 0' fill='none' stroke='%2366d6d0' stroke-width='3'/%3E%3Ccircle cx='32' cy='44' r='5' fill='%2366d6d0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script src="clips.js"></script>
 <script>
 "use strict";
@@ -92,6 +93,35 @@ async function quakeCard(){
     `<div class="src">Source: U.S. Geological Survey</div>`;
 }
 
+async function rangeCard(){ // warmest and coldest coastal water right now, from the side panel's readings
+  const r = Object.entries(OCEAN.temps).map(([id, t]) => ({ id, ...t, name: (STATIONS.find(s => s[0] === id) || [])[1] })).filter(x => x.name && x.f > 0);
+  if (r.length < 3) return null; r.sort((a, b) => b.f - a.f); const w = r[0], c = r[r.length - 1];
+  return `<small class="k">Coastal water now · NOAA</small><h3>${(w.f - c.f).toFixed(1)}°F between warmest and coldest</h3>` +
+    `<table><tr><td>Warmest: ${EL.esc(w.name)}</td><td>${w.f.toFixed(1)}°F · ${fC(w.f)}°C</td></tr><tr><td>Coldest: ${EL.esc(c.name)}</td><td>${c.f.toFixed(1)}°F · ${fC(c.f)}°C</td></tr></table>` +
+    `<div class="src">Source: NOAA CO-OPS, ${r.length} tide stations reporting</div>`;
+}
+async function windCard(){
+  for (let k = 0; k < 4; k++) {
+    const [id, name] = EL.pick(STATIONS);
+    try { const d = await FEEDS.coops(id, "wind"); if (!d || d.s === "") continue;
+      return `<small class="k">Wind at the coast · NOAA</small><h3>${EL.esc(name)}: ${(+d.s).toFixed(0)} knots from ${EL.esc(d.dr || (+d.d).toFixed(0) + "°")}</h3>` +
+        `<div class="facts"><span>Gusts <b>${(+d.g).toFixed(0)} knots</b></span><span>Measured <b>${EL.fmtTime(new Date(d.t.replace(" ", "T") + "Z"), "UTC")} UTC</b></span></div>` +
+        `<div class="src">Source: NOAA CO-OPS station ${id}</div>`; } catch(e) {}
+  }
+  return null;
+}
+async function oceanQuakeCard(){
+  const q = (await FEEDS.quakes("4.5_week")).filter(x => x.tsunami);
+  return `<small class="k">Large earthquakes in ocean regions · past 7 days</small><h3>${q.length} flagged by USGS</h3>` +
+    (q.length ? `<table>${q.slice(0, 4).map(x => `<tr><td>${EL.esc(x.place)}</td><td>M${x.mag.toFixed(1)}</td></tr>`).join("")}</table>` : "") +
+    `<p>USGS flags large earthquakes in oceanic regions. The flag does not mean a tsunami happened.</p><div class="src">Source: U.S. Geological Survey</div>`;
+}
+async function springCard(){ // spring tides come near new and full moon
+  const m = EL.moonPhase(new Date()), d = Math.min(m.f, Math.abs(m.f - .5), 1 - m.f) * 29.53;
+  const near = m.f < .25 || m.f >= .75 ? "new moon" : "full moon";
+  return `<small class="k">Moon and tides</small><h3>${d.toFixed(1)} days from the nearest ${near}</h3><p>Tides have their largest range, called spring tides, around new and full moon. The smallest range, neap tides, comes near the quarter moons.</p><div class="src">Moon phase computed in this page · tide facts: NOAA Ocean Service</div>`;
+}
+
 const FACTS = [
   ["71 percent", "The ocean covers about 71 percent of Earth's surface.", "U.S. Geological Survey"],
   ["Average depth", "The average depth of the ocean is about 3,682 meters (12,080 feet).", "NOAA Ocean Service"],
@@ -127,7 +157,8 @@ EL.start({
   playlist,
   factLabel:"Ocean fact",
   facts: FACTS,
-  cards: [quakeCard],
+  cards: [], flip: true,
+  panels: [quakeCard, rangeCard, windCard, oceanQuakeCard, springCard], panelEvery: 22,
   below: tideCard, belowEvery: 90,
   cardEvery: 240, firstCard: 70000,
   sideHTML:`<small class="k">NOAA tide stations · live</small><div id="sideMain">Loading NOAA station data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA CO-OPS tide stations</div>`,

@@ -169,6 +169,7 @@ function newPiece(){
   const keyName = KEYS[(P.root%12+12)%12];
   $("pieceTitle").textContent = "Ambient music, generated live";
   $("pieceSub").textContent = "Key of " + keyName + " · started " + fmtTime(new Date()) + " " + tzAbbr();
+  $("musicLine").textContent = "Ambient music generated live · key of " + keyName;
   $("block").textContent = pr.name + " schedule" + (pr.from === pr.to ? "" : " · " + hourLabel(pr.from) + " to " + hourLabel(pr.to) + " " + tzAbbr());
   document.body.classList.toggle("dim", !!pr.dim);
   if (M.ctx) {
@@ -435,7 +436,7 @@ function startChat(){
    ============================================================ */
 const UPD = { base:null, pending:null };
 async function versionText(){
-  const urls = [location.pathname, "../engine/earthlight.js", "../engine/earthlight.css", "../engine/swipe.js", "../engine/stations.js", ...(CFG.watchFiles||[])];
+  const urls = [location.pathname, "../engine/earthlight.js", "../engine/earthlight.css", "../engine/swipe.js", "../engine/stations.js", "../engine/feeds.js", ...(CFG.watchFiles||[])];
   const parts = await Promise.all(urls.map(u => fetch(u + (u.includes("?")?"&":"?") + "check=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.text() : "").catch(()=>"")));
   return parts.map(t => t.length + ":" + t.slice(-400)).join("|");
 }
@@ -470,7 +471,7 @@ function layout(){
     <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>${esc(CFG.name)}</b></div>
     <div class="live"><i></i>${esc(CFG.tagline)}</div>
   </header>
-  <div id="clock" class="ui">${esc(CFG.clockLabel || "Station time")}<br><b id="utc">--:--</b> UTC<br><span id="local"></span></div>
+  <div id="clock" class="ui">${esc(CFG.clockLabel || "Station time")}<br><b id="utc">--:--</b> UTC<br><span id="local"></span><br><span id="musicLine"></span></div>
   <section id="now" class="card ui">
     <small class="k">Music</small>
     <h2 id="pieceTitle">Ambient music, generated live</h2>
@@ -478,6 +479,7 @@ function layout(){
     <div class="meter" id="meter"></div>
     <div class="prog"><div id="pieceBar"></div></div>
     <div id="block"></div>
+    <div id="panel"></div>
   </section>
   <section id="side" class="card ui">${CFG.sideHTML || ""}</section>
   <div id="sunglow"></div>
@@ -505,6 +507,8 @@ function layout(){
   <div id="hint">Click anywhere to turn the sound on</div>`);
   if (CFG.orb) { document.documentElement.style.setProperty("--orb1", CFG.orb[0]); document.documentElement.style.setProperty("--orb2", CFG.orb[1]); }
   if (CFG.accent) { document.documentElement.style.setProperty("--glow", CFG.accent); }
+  if (CFG.flip) document.body.classList.add("flip");     // mirrored layout: data cards on the right, chart on the left
+  document.body.dataset.station = CFG.id || "";
   V.els = [$("vA"), $("vB")];
   V.els.forEach(el => el.addEventListener("ended", () => { if (!el.loop && el.classList.contains("on")) nextView(); }));
 }
@@ -562,6 +566,26 @@ async function commonsCategory(cat, limit){ // files in a Wikimedia Commons cate
   return out;
 }
 
+/* ---------- live data panels: one card slot (where the music card was) rotates through CFG.panels ----------
+   each panel: async () => html (or null to skip it this time). Dots show how many panels the station has. */
+const PN = { i:-1, busy:false };
+async function showPanel(){
+  if (PN.busy) return; PN.busy = true;
+  const list = CFG.panels, el = $("panel");
+  try {
+    for (let n = 0; n < list.length; n++) {
+      PN.i = (PN.i + 1) % list.length; let h = null;
+      try { h = await list[PN.i](api); } catch(e) {}
+      if (!h) continue;
+      el.classList.add("fade"); await new Promise(r => setTimeout(r, 500));
+      el.innerHTML = h + `<div class="dots">${list.map((_, k) => `<i${k === PN.i ? ' class="on"' : ""}></i>`).join("")}</div>`;
+      el.classList.remove("fade"); document.body.classList.add("hasPanel"); return;
+    }
+    if (!el.innerHTML) document.body.classList.remove("hasPanel");
+  } finally { PN.busy = false; }
+}
+function startPanels(){ document.body.classList.add("panels"); setTimeout(showPanel, 1500); setInterval(showPanel, (CFG.panelEvery || 20) * 1000); }
+
 /* ============================================================
    START
    ============================================================ */
@@ -584,6 +608,7 @@ async function start(cfg){
   if (CFG.boot) { try { await CFG.boot(api); } catch(e) { console.warn(e); } }
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
     setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
+  if (CFG.panels && CFG.panels.length && !CFG.records) startPanels();
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
   nextView();
@@ -594,6 +619,7 @@ async function start(cfg){
   }
 }
 
+window.EL_showPanel = () => showPanel();
 const api = { start, Q, STREAM, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
   sunTimes, moonPhase, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
 return api;

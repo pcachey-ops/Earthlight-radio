@@ -1,0 +1,115 @@
+/* Earthlight: shared live public data feeds (NOAA SWPC, USGS, NWS, NOAA CO-OPS, Wikipedia), cached so rotating panels
+   don't refetch. Every function resolves to data or throws; panels that can't load are skipped. */
+(function(){
+  "use strict";
+  const cache = {};
+  async function get(url, ttl){ // JSON with a time-to-live in seconds
+    const c = cache[url]; if (c && Date.now() - c.t < (ttl || 300) * 1000) return c.v;
+    const r = await fetch(url, { headers: url.includes("weather.gov") ? { Accept:"application/geo+json" } : {} });
+    if (!r.ok) throw new Error(r.status); const v = await r.json(); cache[url] = { t: Date.now(), v }; return v;
+  }
+  const SWPC = "https://services.swpc.noaa.gov/", USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";
+  const rows = j => { // SWPC products come as arrays with a header row, or as arrays of objects
+    if (!Array.isArray(j) || !j.length) return [];
+    if (Array.isArray(j[0])) { const h = j[0]; return j.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); }
+    return j; };
+  const utc = s => new Date(String(s).replace(" ", "T").replace(/(\d)$/, "$1Z").replace(/ZZ$/, "Z"));
+  const F = window.FEEDS = {
+    get, rows, utc, SWPC, USGS,
+    async kpForecast(){ // NOAA 3-day planetary K-index forecast: max predicted Kp per UTC day
+      const r = rows(await get(SWPC + "products/noaa-planetary-k-index-forecast.json", 900)).filter(x => /predicted/i.test(x.observed || ""));
+      const days = {}; for (const x of r) { const t = utc(x.time_tag), d = t.toISOString().slice(0, 10); days[d] = Math.max(days[d] || 0, +x.kp); }
+      return Object.entries(days).slice(0, 3).map(([d, kp]) => ({ day: new Date(d + "T12:00:00Z"), kp }));
+    },
+    async scales(){ // NOAA space weather scales: R (radio blackouts), S (radiation storms), G (geomagnetic storms)
+      const j = await get(SWPC + "products/noaa-scales.json", 900); return { now: j["0"], d1: j["1"], d2: j["2"], d3: j["3"] };
+    },
+    async latestAlert(){ // newest SWPC alert, warning, watch or summary: its first headline line
+      const j = await get(SWPC + "products/alerts.json", 600); if (!j.length) return null;
+      const a = j.slice().sort((x, y) => utc(y.issue_datetime) - utc(x.issue_datetime))[0];
+      const line = (a.message || "").split(/\r?\n/).find(l => /^(ALERT|WARNING|WATCH|SUMMARY|EXTENDED WARNING|CONTINUED ALERT|CANCEL)/.test(l.trim()));
+      return line ? { text: line.trim(), at: utc(a.issue_datetime) } : null;
+    },
+    async solarWind(){ const s = await get(SWPC + "products/summary/solar-wind-speed.json", 300), m = await get(SWPC + "products/summary/solar-wind-mag-field.json", 300);
+      const S = Array.isArray(s) ? s[0] : s, M = Array.isArray(m) ? m[0] : m;
+      return { speed: +S.proton_speed || +S.WindSpeed, bt: +M.bt || +M.Bt, bz: +M.bz_gsm || +M.Bz, at: utc(S.time_tag || S.TimeStamp) }; },
+    async flux10cm(){ const j = await get(SWPC + "products/summary/10cm-flux.json", 1800); const x = Array.isArray(j) ? j[0] : j; return { flux: +x.flux || +x.Flux, at: utc(x.time_tag || x.TimeStamp) }; },
+    async quakes(feed){ const j = await get(USGS + feed + ".geojson", 120);
+      return j.features.filter(f => f.properties.mag != null).map(f => ({ id:f.id, mag:f.properties.mag, place:f.properties.place || "location not named",
+        time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2], tsunami:f.properties.tsunami, felt:f.properties.felt })); },
+    async nwsCount(){ return get("https://api.weather.gov/alerts/active/count", 300); },
+    async nwsAlerts(q){ return (await get("https://api.weather.gov/alerts/active?" + q, 300)).features.map(f => f.properties); },
+    async coops(station, product, extra){ // NOAA CO-OPS latest value at a tide station
+      const j = await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${station}&product=${product}&date=latest&units=english&time_zone=gmt&format=json&application=earthlight${extra || ""}`, 600);
+      return (j.data || [])[0] || null; },
+    async onThisDay(){ const d = new Date(), mm = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
+      return get(`https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/${mm}/${dd}`, 6 * 3600); }
+  };
+})();
+
+/* ---------- shared panels (each returns html or null) ---------- */
+(function(){
+  "use strict";
+  const F = window.FEEDS, esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+  const day = d => d.toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric", timeZone:"UTC" });
+  const tm = (d, tz) => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: tz || "UTC" }).format(d);
+  const G = k => k >= 9 ? "G5" : k >= 8 ? "G4" : k >= 7 ? "G3" : k >= 6 ? "G2" : k >= 5 ? "G1" : "";
+  const P = window.PANELS = {
+    esc, day, tm,
+    async kpOutlook(){
+      const f = await F.kpForecast(); if (!f.length) return null; const mx = Math.max(...f.map(x => x.kp));
+      return `<small class="k">Geomagnetic outlook · NOAA</small><h3>Highest Kp forecast: ${mx.toFixed(2)}${G(mx) ? " (" + G(mx) + " storm)" : ""}</h3>` +
+        `<table>${f.map(x => `<tr><td>${day(x.day)} (UTC)</td><td>Kp ${x.kp.toFixed(2)}${G(x.kp) ? " · " + G(x.kp) : ""}</td></tr>`).join("")}</table>` +
+        `<div class="src">Source: NOAA SWPC 3-day planetary K-index forecast</div>`;
+    },
+    async scales(){
+      const s = await F.scales(), n = s.now; if (!n) return null;
+      const act = [["R", "Radio blackout"], ["S", "Radiation storm"], ["G", "Geomagnetic storm"]].filter(([k]) => n[k] && +n[k].Scale > 0).map(([k, t]) => `${t} ${k}${n[k].Scale}`);
+      const days = [s.d1, s.d2, s.d3].filter(Boolean);
+      const rp = d => d.R && d.R.MinorProb != null ? d.R.MinorProb + "%" : "–", gp = d => d.G && +d.G.Scale > 0 ? "G" + d.G.Scale : "none";
+      return `<small class="k">Space weather scales · NOAA</small><h3>${act.length ? "Active now: " + act.join(", ") : "No radio blackout, radiation or geomagnetic storm in progress"}</h3>` +
+        `<table><tr><td>Chance of R1+ radio blackout, next ${days.length} days</td><td>${days.map(rp).join(" · ")}</td></tr>` +
+        `<tr><td>Geomagnetic storm forecast</td><td>${days.map(gp).join(" · ")}</td></tr></table>` +
+        `<div class="src">Source: NOAA Space Weather Prediction Center (NOAA Space Weather Scales)</div>`;
+    },
+    async solarWind(){
+      const w = await F.solarWind(); if (!(w.speed > 0)) return null;
+      return `<small class="k">Solar wind at L1 · NOAA</small><h3>${Math.round(w.speed)} km/s</h3><div class="facts">` +
+        `${w.bt > 0 ? `<span>Field strength Bt <b>${w.bt.toFixed(1)} nT</b></span>` : ""}${!isNaN(w.bz) ? `<span>Bz <b>${w.bz.toFixed(1)} nT</b> (${w.bz < 0 ? "southward" : "northward"})</span>` : ""}</div>` +
+        `<p>A southward Bz lets more solar wind energy into Earth's magnetic field.</p><div class="src">Source: NOAA SWPC, measured about 1.5 million km sunward of Earth</div>`;
+    },
+    async alert(){
+      const a = await F.latestAlert(); if (!a) return null;
+      return `<small class="k">Latest space weather message · NOAA</small><h3>${esc(a.text.replace(/^(\w+):\s*/, (m, w) => w.charAt(0) + w.slice(1).toLowerCase() + ": "))}</h3>` +
+        `<p>Issued ${day(a.at)} at ${tm(a.at)} UTC.</p><div class="src">Source: NOAA SWPC alerts, watches and warnings</div>`;
+    },
+    async flux(){
+      const f = await F.flux10cm(); if (!(f.flux > 0)) return null;
+      return `<small class="k">Solar radio flux · NOAA</small><h3>F10.7 index: ${Math.round(f.flux)} sfu</h3><p>The Sun's radio brightness at 10.7 cm wavelength, a daily measure of solar activity. Quiet-Sun values are near 70.</p><div class="src">Source: NOAA SWPC (Penticton, Canada observation)</div>`;
+    },
+    async quakeBands(){
+      const q = await F.quakes("all_day"); if (!q.length) return null;
+      const bands = [["<2", 0, 2], ["2–3", 2, 3], ["3–4", 3, 4], ["4–5", 4, 5], ["5+", 5, 99]].map(([l, a, b]) => [l, q.filter(x => x.mag >= a && x.mag < b).length]);
+      const mx = Math.max(...bands.map(b => b[1]), 1), deep = q.reduce((a, b) => b.depth > a.depth ? b : a);
+      return `<small class="k">Earthquakes · past 24 hours · USGS</small><h3>${q.length.toLocaleString()} recorded, by magnitude</h3>` +
+        `<div class="bars">${bands.map(b => `<i style="height:${Math.max(4, b[1] / mx * 100)}%" title="${b[1]}"></i>`).join("")}</div>` +
+        `<div class="axis">${bands.map(b => `<span>M${b[0]}: ${b[1]}</span>`).join("")}</div>` +
+        `<p>Deepest: ${Math.round(deep.depth)} km, ${esc(deep.place)}.</p><div class="src">Source: U.S. Geological Survey (all magnitudes, mostly U.S. networks)</div>`;
+    },
+    async quakeWeek(){
+      const q = await F.quakes("4.5_week"); if (!q.length) return null;
+      const top = q.slice().sort((a, b) => b.mag - a.mag).slice(0, 4);
+      return `<small class="k">Largest earthquakes · past 7 days · USGS</small><h3>M${top[0].mag.toFixed(1)} · ${esc(top[0].place)}</h3>` +
+        `<table>${top.slice(1).map(x => `<tr><td>${esc(x.place)}</td><td>M${x.mag.toFixed(1)}</td></tr>`).join("")}</table>` +
+        `<div class="src">Source: U.S. Geological Survey · ${q.length} earthquakes of M4.5+ this week</div>`;
+    },
+    async quakeHours(){
+      const q = await F.quakes("2.5_day"); if (!q.length) return null;
+      const now = Date.now(), h = Array(24).fill(0); for (const x of q) { const k = Math.floor((now - x.time) / 36e5); if (k >= 0 && k < 24) h[23 - k]++; }
+      const mx = Math.max(...h, 1), busiest = h.indexOf(Math.max(...h));
+      return `<small class="k">M2.5+ earthquakes per hour · USGS</small><h3>${q.length} in the past 24 hours</h3>` +
+        `<div class="bars">${h.map(n => `<i style="height:${Math.max(4, n / mx * 100)}%"></i>`).join("")}</div><div class="axis"><span>24 hours ago</span><span>now</span></div>` +
+        `<p>Busiest hour: ${h[busiest]} earthquakes, ${23 - busiest} hour${23 - busiest === 1 ? "" : "s"} ago.</p><div class="src">Source: U.S. Geological Survey</div>`;
+    }
+  };
+})();

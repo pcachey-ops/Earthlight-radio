@@ -7,10 +7,11 @@
 <meta name="description" content="Earthlight Mars: NASA Mars rover and orbiter footage, the latest raw images from Perseverance, the time and sol at each rover computed live, Earth to Mars distance, and ambient music generated live.">
 <meta name="theme-color" content="#0c0503">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0503'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23c1592e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script>
 "use strict";
 /* Earthlight Mars.
@@ -122,6 +123,37 @@ async function mtcCard(){
   const mt = marsTime(new Date()), h = Math.floor(mt.mtc), m = Math.floor((mt.mtc % 1) * 60);
   return `<small class="k">Mars clock</small><h3>Coordinated Mars Time ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}</h3><p>Mars Sol Date ${mt.msd.toFixed(2)}. A sol lasts 24 hours, 39 minutes and 35 seconds.</p><div class="src">Computed in this page (NASA GISS Mars24 method)</div>`;
 }
+function nextOpposition(from){ // when Earth passes between the Sun and Mars: same heliocentric longitude
+  const ang = d => { const p = planets(d); return norm(Math.atan2(p.m.y, p.m.x) / R - Math.atan2(p.e.y, p.e.x) / R); };
+  const wrap = (x, y) => Math.abs(x - y) > 180;          // the difference passes through 0
+  let t = from.getTime(), prev = ang(new Date(t));
+  for (let k = 1; k < 900; k++) { const a = ang(new Date(t + k*864e5));
+    if (wrap(prev, a)) { let p2 = ang(new Date(t + (k-1)*864e5)); // refine to the hour
+      for (let h = 1; h <= 24; h++) { const d = new Date(t + (k-1)*864e5 + h*36e5), v = ang(d); if (wrap(p2, v)) return d; p2 = v; } return new Date(t + k*864e5); }
+    prev = a; }
+  return null;
+}
+async function oppositionCard(){
+  const d = nextOpposition(new Date()); if (!d) return null; const p = planets(d), days = Math.round((d - Date.now()) / 864e5);
+  return `<small class="k">Next opposition of Mars</small><h3>${d.toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" })} · in ${days} days</h3>` +
+    `<p>Earth passes between the Sun and Mars, and Mars shines all night. Distance then: ${Math.round(p.km / 1e6)} million km.</p><div class="src">Computed in this page from JPL orbital elements</div>`;
+}
+function nextLs(target, from){ let t = from.getTime(), prev = norm(marsTime(new Date(t)).Ls - target);
+  for (let k = 1; k < 800; k++) { const v = norm(marsTime(new Date(t + k*864e5)).Ls - target); if (prev > 300 && v < 60) return new Date(t + k*864e5); prev = v; } return null; }
+async function seasonCard(){
+  const now = new Date(), Ls = marsTime(now).Ls, nxt = (Math.floor(Ls / 90) + 1) * 90 % 360, d = nextLs(nxt, now);
+  const name = { 0:"Northern spring equinox", 90:"Northern summer solstice", 180:"Northern autumn equinox", 270:"Northern winter solstice" }[nxt];
+  return `<small class="k">Seasons on Mars</small><h3>Northern ${season(Ls).toLowerCase()} · Ls ${Ls.toFixed(1)}°</h3>` +
+    `<p>${name} on Earth date ${d ? d.toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" }) : "–"}. A Mars year lasts 687 Earth days, so each season lasts about twice as long as on Earth.</p>` +
+    `<div class="src">Solar longitude Ls computed in this page (NASA GISS Mars24 method)</div>`;
+}
+async function missionCard(){
+  const now = new Date(), rows = Object.values(SITES).map(s => { const l = localMars(s, now), days = Math.floor((now - s.landed) / 864e5);
+    return `<tr><td>${s.rover} · landed ${s.landed.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" })}</td><td>sol ${l.sol.toLocaleString()} · ${days.toLocaleString()} Earth days</td></tr>`; });
+  return `<small class="k">NASA rovers on Mars</small><h3>Time on the surface</h3><table>${rows.join("")}</table>` +
+    `<p>Curiosity's local time in Gale Crater: ${fmtMars(localMars(SITES.cur, now))}. Ingenuity, Perseverance's helicopter, flew 72 times; its last flight was January 18, 2024.</p><div class="src">Sols computed in this page · landing and flight dates: NASA</div>`;
+}
+
 const FACTS = [
   ["A day on Mars", "A Mars solar day, called a sol, lasts 24 hours, 39 minutes and 35 seconds.", "NASA"],
   ["A year on Mars", "Mars takes 687 Earth days to orbit the Sun.", "NASA"],
@@ -155,7 +187,8 @@ EL.start({
   maxView: 4, minView: 40, minVideoWidth: 1920, // HD 1080p or better only
   playlist,
   factLabel:"Mars fact", facts: FACTS,
-  cards: [roverCard, mtcCard], cardEvery: 220, firstCard: 55000,
+  cards: [], cardEvery: 220, firstCard: 55000, flip: true,
+  panels: [oppositionCard, mtcCard, seasonCard, missionCard], panelEvery: 22,
   belowEvery: 60,
   async below(){
     const a = localMars(SITES.per, new Date());

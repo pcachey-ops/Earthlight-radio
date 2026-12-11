@@ -182,3 +182,37 @@ body.portrait #ctrl{top:200px;left:30px;right:30px;transform:none;flex-wrap:wrap
 body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12px 18px}
 
 body.records #meter{display:none}
+
+/* ---------- live data panels in the lower-left slot (the music card's place); music becomes one footer line ---------- */
+#musicLine{display:none}
+body.panels #musicLine{display:inline-block;margin-top:6px;font-size:14px;letter-spacing:.1em;color:var(--faint);text-transform:none}
+body.portrait.panels #musicLine{font-size:13px;max-width:240px}
+body.panels #now>small.k,body.panels #pieceTitle,body.panels #pieceSub,body.panels #meter,body.panels #now .prog,body.panels #block{display:none}
+body.panels:not(.hasPanel) #now{display:none}
+body.panels #now{width:600px;padding:22px 28px 18px}
+#panel{transition:opacity .5s}
+#panel.fade{opacity:0}
+#panel small.k{color:var(--glow);opacity:.9}
+#panel h3{font-size:28px;font-weight:600;line-height:1.22;margin:4px 0 8px}
+#panel p{font-size:20px;line-height:1.42;color:#dfe7fb}
+#panel .facts{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:20px;color:var(--dim);margin-top:4px;font-variant-numeric:tabular-nums}
+#panel .facts b{color:var(--ink);font-weight:600}
+#panel table{width:100%;border-collapse:collapse;font-size:19px;margin-top:4px;font-variant-numeric:tabular-nums}
+#panel td{padding:5px 0;border-top:1px solid rgba(255,255,255,.08);color:var(--dim)}
+#panel td:last-child{text-align:right;color:var(--ink);font-weight:600}
+#panel .bars{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px}
+#panel .bars i{flex:1;background:var(--glow);opacity:.75;border-radius:3px 3px 0 0;min-height:3px}
+#panel .bars+.axis{display:flex;justify-content:space-between;font-size:14px;color:var(--faint);margin-top:4px}
+#panel .src{margin-top:10px;font-size:15px;color:var(--faint)}
+#panel .dots{display:flex;gap:6px;margin-top:12px}
+#panel .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22)}
+#panel .dots i.on{background:var(--glow)}
+.card small.k,#side>small.k{color:var(--glow)}
+#below,#now,#side{border-top:2px solid color-mix(in srgb,var(--glow) 55%,transparent)}
+/* mirrored layout for some stations so they don't look cloned */
+body.flip:not(.portrait) #now{left:auto;right:72px}
+body.flip:not(.portrait) #side{right:auto;left:72px}
+body.flip:not(.portrait) #below,body.flip:not(.portrait) #feature{left:auto;right:72px}
+body.portrait.panels #now{width:auto}
+body.portrait #panel h3{font-size:30px}
+body.portrait #panel p,body.portrait #panel .facts,body.portrait #panel table{font-size:22px}
