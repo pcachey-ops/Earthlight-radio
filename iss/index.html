@@ -457,22 +457,33 @@ function initAudio(){
 }
 
 /* a piece = one key, one progression, 6–10 minutes */
-const P = { key:null, prog:null, root:0, title:"", start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0, voices:[] };
+const P = { key:null, prog:null, root:0, title:"", start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0, nextPluck:0, voices:[] };
+/* each piece takes a different voice, tempo and amount of space (same set as the shared engine) */
+const STYLES = [
+  { id:"pads",    label:"soft pads",   pad:.8,  wave:"sawtooth", bells:1,   pluck:0,  gap:.15, oct:0,   drone:1,   atk:1 },
+  { id:"glass",   label:"glass bells", pad:.3,  wave:"sine",     bells:1.9, pluck:0,  gap:.35, oct:0,   drone:.5,  atk:1.2 },
+  { id:"keys",    label:"soft keys",   pad:.28, wave:"sine",     bells:.35, pluck:1,  gap:.3,  oct:0,   drone:.45, atk:1 },
+  { id:"strings", label:"low strings", pad:.72, wave:"triangle", bells:.5,  pluck:0,  gap:.2,  oct:-12, drone:.8,  atk:1.5 },
+  { id:"sparse",  label:"sparse",      pad:.4,  wave:"sine",     bells:.8,  pluck:.5, gap:.55, oct:0,   drone:.35, atk:1.3 }
+];
+const SB = { bag:[], last:null };
+function nextStyle(){ if (!SB.bag.length) SB.bag = STYLES.filter(x => x !== SB.last).sort(() => Math.random() - .5); SB.last = SB.bag.pop(); return SB.last; }
 function newPiece(reason){
   const key = currentProgramKey(), pr = PROGRAMS[key];
   P.key = key; P.prog = pick(pr.progs); P.root = pr.root + pick([0,0,2,-2,3,-3,5]);
   P.n++; P.chordIdx = 0; P.start = Date.now(); P.len = rand(6,10)*60*1000;
+  P.style = nextStyle(); P.tempo = rand(.85, 1.2);
   P.title = "Ambient music, generated live";
   const keyName = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"][(P.root%12+12)%12];
   $("pieceTitle").textContent = P.title;
   const started = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(new Date());
-  $("pieceSub").textContent = "Key of " + keyName + " · started " + started;
+  $("pieceSub").textContent = P.style.label[0].toUpperCase() + P.style.label.slice(1) + " · key of " + keyName + " · started " + started;
   $("block").textContent = pr.name + " · " + pr.about + " " + tzAbbr();
   document.body.classList.toggle("night", key==="night");
   if (M.ctx) {
     const t = M.ctx.currentTime;
     M.hum.gain.setTargetAtTime(pr.hum, t, 4);
-    M.droneG.gain.setTargetAtTime(.05, t, 6);
+    M.droneG.gain.setTargetAtTime(.035 * P.style.drone, t, 8);
     P.nextChord = Math.max(P.nextChord, t + .2);
   }
   setVideoBrightness(pr.video);
@@ -486,19 +497,19 @@ function chordNotes(deg){
 }
 function playChord(t, dur){
   const ctx = M.ctx, pr = PROGRAMS[P.key], deg = P.prog[P.chordIdx % P.prog.length];
-  const notes = chordNotes(deg), atk = Math.min(7, dur*.35), rel = 10;
-  M.padF.frequency.setTargetAtTime(rand(pr.cut[0], pr.cut[1]), t, 6);
+  const st = P.style || STYLES[0], notes = chordNotes(deg).map(m => m + st.oct), atk = Math.min(9, dur*.35*st.atk), rel = 12;
+  M.padF.frequency.setTargetAtTime(rand(pr.cut[0], pr.cut[1]) * .85, t, 8);
   // drone follows the chord root, two octaves down
   const r = notes[0]; M.d1.frequency.setTargetAtTime(mhz(r-24), t, 3); M.d2.frequency.setTargetAtTime(mhz(r-12+7), t, 3);
   notes.forEach((m, i) => {
     const g = ctx.createGain(); g.gain.value = 0;
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     if (pan) { pan.pan.value = (i/(notes.length-1||1) - .5) * .9; g.connect(pan).connect(M.padF); } else g.connect(M.padF);
-    const lvl = .055 / Math.sqrt(notes.length) * (m > P.root+24 ? .8 : 1);
+    const lvl = .042 * st.pad / Math.sqrt(notes.length) * (m > P.root+24 ? .75 : 1);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t+atk);
     g.gain.setValueAtTime(lvl, t+dur); g.gain.linearRampToValueAtTime(0, t+dur+rel);
     const oscs = [];
-    for (const det of [-7, 6]) { const o = ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=mhz(m); o.detune.value=det+rand(-2,2); o.connect(g); oscs.push(o); }
+    for (const det of [-7, 6]) { const o = ctx.createOscillator(); o.type=st.wave; o.frequency.value=mhz(m); o.detune.value=det+rand(-2,2); o.connect(g); oscs.push(o); }
     const tri = ctx.createOscillator(); tri.type="triangle"; tri.frequency.value=mhz(m+12); const tg=ctx.createGain(); tg.gain.value=.35; tri.connect(tg).connect(g); oscs.push(tri);
     oscs.forEach(o => { o.start(t); o.stop(t+dur+rel+.2); });
   });
@@ -518,19 +529,32 @@ function playBell(t){
   o1.connect(g); o2.connect(g2).connect(g);
   [o1,o2].forEach(o=>{o.start(t); o.stop(t+8);});
 }
+function playPluck(t){ // a soft, felt-piano-like note from the current chord
+  const ctx = M.ctx, n = P.lastNotes || []; if (!n.length) return;
+  const m = pick(n) + 12, g = ctx.createGain(), peak = rand(.018, .03), dec = rand(2.5, 4.5);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dec);
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = rand(1200, 2200);
+  const o1 = ctx.createOscillator(); o1.type = "triangle"; o1.frequency.value = mhz(m);
+  const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = mhz(m) * 2; const g2 = ctx.createGain(); g2.gain.value = .18;
+  o1.connect(g); o2.connect(g2).connect(g); g.connect(lp).connect(M.bell);
+  [o1, o2].forEach(o => { o.start(t); o.stop(t + dec + .2); });
+}
 function scheduler(){
   if (!M.ctx) return;
   const t = M.ctx.currentTime, pr = PROGRAMS[P.key];
   if (Date.now() - P.start > P.len || (progOverride==="auto" && currentProgramKey() !== P.key)) newPiece("time");
-  if (t + .5 >= P.nextChord) { const dur = rand(pr.chord[0], pr.chord[1]); playChord(P.nextChord, dur); P.nextChord += dur * .82; }
-  if (t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]); }
+  const st = P.style || STYLES[0];
+  if (t + .5 >= P.nextChord) { const dur = rand(pr.chord[0], pr.chord[1]) * (P.tempo || 1); playChord(P.nextChord, dur); P.nextChord += dur * .82 + (Math.random() < st.gap ? rand(8, 22) : 0); }
+  if (t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]) * (P.tempo || 1) / st.bells; }
+  if (st.pluck && t + .5 >= P.nextPluck) { if (P.nextPluck > 0 && Math.random() < .8) playPluck(P.nextPluck);
+    P.nextPluck = Math.max(t, P.nextPluck) + (Math.random() < .15 ? rand(8, 14) : rand(1.8, 4.5) / st.pluck); }
   $("pieceBar").style.width = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(1)+"%";
 }
 function soundOn(){
   if (!M.ctx) initAudio();
   M.ctx.resume();
   M.on = true;
-  M.master.gain.setTargetAtTime(M.vol*.9, M.ctx.currentTime, 2.5);
+  M.master.gain.setTargetAtTime(M.vol*.8, M.ctx.currentTime, 2.5);
   $("bSound").textContent = "Sound on";
   if (!P.key) newPiece("start"); else newPiece("resume");
 }
@@ -1090,7 +1114,7 @@ function start(){
 }
 $("tune").onclick = start;
 $("bSound").onclick = () => M.on ? soundOff() : soundOn();
-$("vol").oninput = e => { M.vol = +e.target.value; if (M.on && M.ctx) M.master.gain.setTargetAtTime(M.vol*.9, M.ctx.currentTime, .3); };
+$("vol").oninput = e => { M.vol = +e.target.value; if (M.on && M.ctx) M.master.gain.setTargetAtTime(M.vol*.8, M.ctx.currentTime, .3); };
 $("bNext").onclick = () => newPiece("skip");
 $("bView").onclick = () => nextView();
 $("selProg").onchange = e => { progOverride = e.target.value; newPiece("program"); };
