@@ -1,0 +1,52 @@
+/* Earthlight: the list of stations, a "Stations" button on every station page, and the picker it opens.
+   The home page (/) uses the same list for its grid. Nothing is shown in ?stream (OBS) or in full screen. */
+(function(){
+  "use strict";
+  const S = window.EARTHLIGHT_STATIONS = [
+    { id:"iss", name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
+    { id:"night", name:"Night", path:"/night/", line:"Night time-lapses photographed from the space station", src:"NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
+    { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
+    { id:"storm", name:"Storm", path:"/storm/", line:"Storm footage, live radar, airport weather and warnings", src:"NPS · NOAA · National Weather Service", c:["#5c6f86","#0b0f15"] },
+    { id:"wild", name:"Wild", path:"/wild/", line:"Grand Canyon and Joshua Tree, with live park weather", src:"National Park Service · National Weather Service", c:["#c98a55","#1a0f07"] },
+    { id:"sun", name:"Sun", path:"/sun/", line:"The latest images of the Sun in ten wavelengths, live solar data", src:"NASA SDO · NOAA SWPC", c:["#ff9b3d","#3a1404"] },
+    { id:"aurora", name:"Aurora", path:"/aurora/", line:"The live aurora forecast for both poles and the K-index", src:"NOAA SWPC · NASA", c:["#1f8f63","#031510"] },
+    { id:"moon", name:"Moon", path:"/moon/", line:"The Moon's phase, distance and position right now", src:"NASA · computed in the page", c:["#bdbab0","#121216"] },
+    { id:"mars", name:"Mars", path:"/mars/", line:"The time and sol at NASA's two Mars rovers right now", src:"NASA/JPL-Caltech · computed in the page", c:["#d0643a","#1c0904"] },
+    { id:"pulse", name:"Pulse", path:"/pulse/", line:"Earthquakes around the world as USGS reports them", src:"USGS · NASA", c:["#c4542e","#1a0804"] },
+    { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
+  ];
+  const isHome = !!document.getElementById("homeGrid");
+  if (new URLSearchParams(location.search).has("stream") || isHome) return;
+  const here = location.pathname.replace(/index\.html$/, "");
+  const css = document.createElement("style");
+  css.textContent = `
+#stationsBtn{position:fixed;right:150px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:13;
+  font:600 14px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eef3ff;background:rgba(8,12,24,.55);
+  border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:10px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+body.portrait #stationsBtn{right:auto;left:50%;transform:translateX(-50%)}
+body.watch #stationsBtn{display:none}
+#stationsPick{position:fixed;inset:0;z-index:60;background:rgba(3,5,10,.985);overflow:auto;display:none;padding:28px 20px calc(28px + env(safe-area-inset-bottom));
+  font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eef3ff}
+#stationsPick.on{display:block}
+#stationsPick .top{display:flex;justify-content:space-between;align-items:center;max-width:1100px;margin:0 auto 18px}
+#stationsPick h2{margin:0;font-size:22px;letter-spacing:.18em;font-weight:500}
+#stationsPick .x{font:600 16px/1 inherit;color:#eef3ff;background:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 16px;cursor:pointer}
+#stationsPick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;max-width:1100px;margin:0 auto}
+#stationsPick a{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;padding:16px;border-radius:16px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+#stationsPick a.here{border-color:rgba(255,255,255,.5)}
+#stationsPick i{flex:0 0 40px;height:40px;border-radius:50%}
+#stationsPick b{display:block;font-size:18px;margin-bottom:4px}
+#stationsPick span{display:block;font-size:14px;color:#a9b6d3;line-height:1.35}
+#stationsPick a.home{grid-column:1/-1;justify-content:center;font-size:15px;color:#a9b6d3}`;
+  document.head.appendChild(css);
+  const card = s => `<a href="${s.path}"${here === s.path ? ' class="here"' : ""}><i style="background:radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div><b>${s.name}</b><span>${s.line}</span></div></a>`;
+  const pick = document.createElement("div"); pick.id = "stationsPick";
+  pick.innerHTML = `<div class="top"><h2>STATIONS</h2><button class="x" type="button">Close</button></div><div class="grid">${S.map(card).join("")}<a class="home" href="/">Earthlight Radio home</a></div>`;
+  const btn = document.createElement("button"); btn.id = "stationsBtn"; btn.type = "button"; btn.textContent = "Stations";
+  btn.onclick = () => pick.classList.add("on");
+  pick.querySelector(".x").onclick = () => pick.classList.remove("on");
+  addEventListener("keydown", e => { if (e.key === "Escape") pick.classList.remove("on"); });
+  const add = () => { document.body.appendChild(btn); document.body.appendChild(pick); };
+  if (document.body) add(); else addEventListener("DOMContentLoaded", add);
+})();
