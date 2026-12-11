@@ -12,7 +12,8 @@ html,body{height:100%;background:#000;color:var(--ink);overflow:hidden;
   transform:translate(-50%,-50%) scale(var(--s,1));overflow:hidden;background:#02040a}
 .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 5s ease;filter:brightness(var(--vb,1)) saturate(var(--vs,1.05))}
 .bg.on{opacity:1}
-video.bg.whole{object-fit:contain}   /* whole clip shown when the stage and clip shapes differ (see wholeFrame) */
+video.bg.whole{object-fit:contain}
+body:not(.shown) .bg,body:not(.shown) #stars{transition-duration:1s}   /* the first picture comes up quickly; later clips cross-fade slowly */   /* whole clip shown when the stage and clip shapes differ (see wholeFrame) */
 #vfill{position:absolute;inset:-6%;width:112%;height:112%;opacity:0;transition:opacity 3s ease;filter:blur(28px) brightness(.5) saturate(1.1)}
 body.vfill #vfill{opacity:1}
 body.lite #vfill{filter:brightness(.5)}   /* light mode: the tiny canvas scaled up is already soft, no blur cost */
