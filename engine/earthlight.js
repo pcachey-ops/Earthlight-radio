@@ -157,8 +157,8 @@ function thunder(strength){ // distant rumble
   const ctx = M.ctx, t = ctx.currentTime + .1, s = Math.max(.2, Math.min(1, strength||.6));
   const n = ctx.createBufferSource(); n.buffer = noiseBuf(ctx, 9, "brown");
   const lp = ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.setValueAtTime(rand(260,420), t); lp.frequency.exponentialRampToValueAtTime(80, t+7);
-  const g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.45*s, t+rand(2,3));   // a slow swell, not a jump
-  g.gain.setTargetAtTime(.18*s, t+3.2, .9); g.gain.exponentialRampToValueAtTime(.0001, t+9);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.3*s, t+rand(2.5,3.5));   // a slow swell, not a jump
+  g.gain.setTargetAtTime(.12*s, t+3.6, .9); g.gain.exponentialRampToValueAtTime(.0001, t+9);
   n.connect(lp).connect(g); g.connect(M.master); g.connect(M.rev); n.start(t); n.stop(t+9);
 }
 function ping(){ // sonar-style ping
@@ -169,14 +169,25 @@ function ping(){ // sonar-style ping
   o.connect(g); g.connect(M.bell); o.start(t); o.stop(t+2.8);
 }
 
-const P = { key:null, prog:null, root:0, start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0 };
+const P = { key:null, prog:null, root:0, start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0, nextPluck:0 };
+/* each piece takes a different voice, tempo and amount of space, so a station never sits on one texture for long */
+const STYLES = [
+  { id:"pads",    label:"soft pads",       pad:.8,  wave:null,       bells:1,   pluck:0,  gap:.15, oct:0,   drone:1,  atk:1 },
+  { id:"glass",   label:"glass bells",     pad:.3,  wave:"sine",     bells:1.9, pluck:0,  gap:.35, oct:0,   drone:.5, atk:1.2 },
+  { id:"keys",    label:"soft keys",       pad:.28, wave:"sine",     bells:.35, pluck:1,  gap:.3,  oct:0,   drone:.45, atk:1 },
+  { id:"strings", label:"low strings",     pad:.72, wave:"triangle", bells:.5,  pluck:0,  gap:.2,  oct:-12, drone:.8, atk:1.5 },
+  { id:"sparse",  label:"sparse",          pad:.4,  wave:"sine",     bells:.8,  pluck:.5, gap:.55, oct:0,   drone:.35, atk:1.3 }
+];
+const SB = { bag:[], last:null };
+function nextStyle(){ if (!SB.bag.length) SB.bag = STYLES.filter(x => x !== SB.last).sort(() => Math.random() - .5); SB.last = SB.bag.pop(); return SB.last; }
 function newPiece(){
   const key = currentProgramKey(), pr = CFG.programs[key];
   P.key = key; P.prog = pick(pr.progs);
   const lv = M.mood ? M.mood.level : null;   // live data steers the key and mode when the station supplies it (CFG.mood)
-  P.root = pr.root + (lv == null ? pick([0,0,2,-2,3,-3,5]) : [-3,-2,0,2,3,5][Math.max(0, Math.min(5, Math.round(lv * 5)))]);
+  P.root = pr.root + (lv == null ? pick([0,0,2,-2,3,-3,5]) : [-3,-2,0,2,3,5][Math.max(0, Math.min(5, Math.round(lv * 5)))] + pick([0,0,5,-5,7]));
   P.mode = lv == null ? pr.mode : lv > .72 ? (pr.darkMode || "aeolian") : lv < .18 ? (pr.brightMode || "lydian") : pr.mode;
   P.n++; P.chordIdx = 0; P.start = Date.now(); P.len = rand(6,10)*60*1000;
+  P.style = (CFG.programs[key].style && STYLES.find(x => x.id === CFG.programs[key].style)) || nextStyle(); P.tempo = rand(.85, 1.2);
   const keyName = KEYS[(P.root%12+12)%12];
   $("pieceTitle").textContent = "Ambient music, generated live";
   $("pieceSub").textContent = "Key of " + keyName + " · started " + fmtTime(new Date()) + " " + tzAbbr();
@@ -187,7 +198,7 @@ function newPiece(){
     const t = M.ctx.currentTime;
     texture("hum", pr.hum || 0);
     for (const [k,v] of Object.entries(pr.textures || {})) if (!(CFG.liveTextures||[]).includes(k)) texture(k, v);
-    M.droneG.gain.setTargetAtTime(pr.drone == null ? .05 : pr.drone, t, 6);
+    M.droneG.gain.setTargetAtTime((pr.drone == null ? .05 : pr.drone) * P.style.drone * .7, t, 8);
     P.nextChord = Math.max(P.nextChord, t + .2);
   }
   setVideoBrightness(pr.video);
@@ -200,19 +211,20 @@ function chordNotes(deg){
   return out.map(m => { while (m > P.root+30) m -= 12; while (m < P.root+9) m += 12; return m; }).sort((a,b)=>a-b);
 }
 function playChord(t, dur){
-  const ctx = M.ctx, pr = CFG.programs[P.key], deg = P.prog[P.chordIdx % P.prog.length];
-  const notes = chordNotes(deg), atk = Math.min(7, dur*.35), rel = 10, padLvl = pr.pad == null ? 1 : pr.pad;
-  M.padF.frequency.setTargetAtTime(rand(pr.cut[0], pr.cut[1]) * (M.mood ? .8 + M.mood.level * .6 : 1), t, 6);   // brighter when the data runs high
+  const ctx = M.ctx, pr = CFG.programs[P.key], deg = P.prog[P.chordIdx % P.prog.length], st = P.style || STYLES[0];
+  const notes = chordNotes(deg).map(m => m + st.oct), atk = Math.min(9, dur*.35*st.atk), rel = 12, padLvl = (pr.pad == null ? 1 : pr.pad) * st.pad;
+  P.chord = notes;
+  M.padF.frequency.setTargetAtTime(rand(pr.cut[0], pr.cut[1]) * .85 * (M.mood ? .88 + M.mood.level * .25 : 1), t, 8);   // a little brighter when the data runs high
   const r = notes[0]; M.d1.frequency.setTargetAtTime(mhz(r-24), t, 3); M.d2.frequency.setTargetAtTime(mhz(r-12+7), t, 3);
   notes.forEach((m, i) => {
     const g = ctx.createGain(); g.gain.value = 0;
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     if (pan) { pan.pan.value = (i/(notes.length-1||1) - .5) * .9; g.connect(pan).connect(M.padF); } else g.connect(M.padF);
-    const lvl = .055 * padLvl / Math.sqrt(notes.length) * (m > P.root+24 ? .8 : 1);
+    const lvl = .042 * padLvl / Math.sqrt(notes.length) * (m > P.root+24 ? .75 : 1);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t+atk);
     g.gain.setValueAtTime(lvl, t+dur); g.gain.linearRampToValueAtTime(0, t+dur+rel);
     const oscs = [];
-    for (const det of [-7, 6]) { const o = ctx.createOscillator(); o.type = pr.wave || "sawtooth"; o.frequency.value=mhz(m); o.detune.value=det+rand(-2,2); o.connect(g); oscs.push(o); }
+    for (const det of [-7, 6]) { const o = ctx.createOscillator(); o.type = st.wave || pr.wave || "sawtooth"; o.frequency.value=mhz(m); o.detune.value=det+rand(-2,2); o.connect(g); oscs.push(o); }
     const tri = ctx.createOscillator(); tri.type="triangle"; tri.frequency.value=mhz(m+12); const tg=ctx.createGain(); tg.gain.value=.35; tri.connect(tg).connect(g); oscs.push(tri);
     oscs.forEach(o => { o.start(t); o.stop(t+dur+rel+.2); });
   });
@@ -231,21 +243,36 @@ function playBell(t){
   o1.connect(g); o2.connect(g2).connect(g);
   [o1,o2].forEach(o=>{o.start(t); o.stop(t+8);});
 }
+function playPluck(t){ // a soft, felt-piano-like note from the current chord
+  const ctx = M.ctx, n = P.chord || []; if (!n.length) return;
+  const m = pick(n) + 12, g = ctx.createGain(), peak = rand(.018, .03), dec = rand(2.5, 4.5);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dec);
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = rand(1200, 2200);
+  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  const o1 = ctx.createOscillator(); o1.type = "triangle"; o1.frequency.value = mhz(m);
+  const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = mhz(m) * 2; const g2 = ctx.createGain(); g2.gain.value = .18;
+  o1.connect(g); o2.connect(g2).connect(g); g.connect(lp);
+  if (pan) { pan.pan.value = rand(-.5, .5); lp.connect(pan).connect(M.bus); } else lp.connect(M.bus);
+  [o1, o2].forEach(o => { o.start(t); o.stop(t + dec + .2); });
+}
 function scheduler(){
   if (CFG.records) return recTick();
   if (!M.ctx || !P.key) return;
   const t = M.ctx.currentTime, pr = CFG.programs[P.key];
   if (Date.now() - P.start > P.len || (progOverride==="auto" && currentProgramKey() !== P.key)) newPiece();
-  const pace = M.mood ? 1.15 - M.mood.level * .35 : 1;   // a quicker pulse when the data is busy
-  if (t + .5 >= P.nextChord) { const dur = rand(pr.chord[0], pr.chord[1]) * pace; playChord(P.nextChord, dur); P.nextChord += dur * .82; }
-  if (pr.bellVol > 0 && t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]) * pace; }
+  const st = P.style || STYLES[0], pace = (M.mood ? 1.08 - M.mood.level * .16 : 1) * (P.tempo || 1);   // a slightly quicker pulse when the data is busy
+  if (t + .5 >= P.nextChord) { const dur = rand(pr.chord[0], pr.chord[1]) * pace; playChord(P.nextChord, dur);
+    P.nextChord += dur * .82 + (Math.random() < st.gap ? rand(8, 22) : 0); }                    // sometimes a rest: space and near-silence
+  if (pr.bellVol > 0 && t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]) * pace / st.bells; }
+  if (st.pluck && t + .5 >= P.nextPluck) { if (P.nextPluck > 0 && Math.random() < .8) playPluck(P.nextPluck);
+    P.nextPluck = Math.max(t, P.nextPluck) + (Math.random() < .15 ? rand(8, 14) : rand(1.8, 4.5) / st.pluck); }   // short phrases with pauses
   if (pr.ping && Math.random() < 250/(pr.ping*1000)) ping();
   $("pieceBar").style.width = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(1)+"%";
 }
 function soundOn(){
   if (!M.ctx) initAudio();
   M.ctx.resume(); M.on = true;
-  M.master.gain.setTargetAtTime(M.vol*.9, M.ctx.currentTime, 2.5);
+  M.master.gain.setTargetAtTime(M.vol*.8, M.ctx.currentTime, 2.5);
   $("bSound").textContent = "Sound on";
   for (const [k,v] of Object.entries(M.texLevel||{})) texture(k, v);
   if (CFG.records) recPlay(); else newPiece();
@@ -436,11 +463,13 @@ async function rotateFeature(){
    ============================================================ */
 const CHAT = { mode:null, pins:[], seen:new Set(), queue:[], lastCard:0, cities:null };
 function chatLine(who, text, cls){
-  const box = $("chat"); if (!box) return; const el = document.createElement("div"); el.className = "msg" + (cls ? " " + cls : "");
+  const box = $("chatMsgs"); if (!box) return; const el = document.createElement("div"); el.className = "msg" + (cls ? " " + cls : "");
   if (who) { const b = document.createElement("b"); b.textContent = who; el.appendChild(b); }
   el.appendChild(document.createTextNode(text));
-  box.insertBefore(el, $("chatLabel"));
+  box.appendChild(el);
   const msgs = box.querySelectorAll(".msg"); if (msgs.length > 7) msgs[0].remove();
+  if (STREAM) { document.body.classList.add("chatPeek"); clearTimeout(CHAT.peek); CHAT.peek = setTimeout(() => document.body.classList.remove("chatPeek"), 40000); }
+  else if (!document.body.classList.contains("chatOpen")) { CHAT.unread = (CHAT.unread || 0) + 1; const b = $("chatBtn"); if (b) { b.textContent = "Chat · " + CHAT.unread; b.classList.add("unread"); } }
   setTimeout(() => { el.classList.add("old"); setTimeout(() => el.remove(), 1600); }, 150000);
 }
 function cityFrom(text){
@@ -506,9 +535,13 @@ function startChat(){
   CHAT.mode = Q.get("yt") && Q.get("key") ? "live" : (demo ? "demo" : null);
   if (!CHAT.mode) { $("chat").remove(); return; }
   if (CFG.panels) CFG.panels.push(listeningPanel);
-  const lab = document.createElement("div"); lab.id = "chatLabel";
-  lab.textContent = (CHAT.mode === "demo" ? "Chat preview · made-up messages" : "Live chat") + " · say \"hi from\" your city";
-  $("chat").appendChild(lab);
+  // chat is its own window: a Chat button opens and closes it (in ?stream it shows for 40 s after each new message)
+  $("chat").innerHTML = `<div id="chatHead"><b>${CHAT.mode === "demo" ? "Chat preview" : "Live chat"}</b><span id="chatLabel">${CHAT.mode === "demo" ? "made-up messages · " : ""}say "hi from" your city</span><button id="chatX" type="button">Close</button></div><div id="chatMsgs"></div>`;
+  if (!STREAM) {
+    const btn = document.createElement("button"); btn.id = "chatBtn"; btn.type = "button"; btn.textContent = "Chat"; document.body.appendChild(btn);
+    const set = on => { document.body.classList.toggle("chatOpen", on); if (on) { CHAT.unread = 0; btn.textContent = "Chat"; btn.classList.remove("unread"); } };
+    btn.onclick = () => set(!document.body.classList.contains("chatOpen")); $("chatX").onclick = () => set(false);
+  }
   setInterval(() => { // at most one chat card a minute, so the station's own cards still get a turn
     if (!CHAT.queue.length || Date.now() - CHAT.lastCard < 60000 || Date.now() - (F.shownAt||0) < 30000 || TK.on) return;
     const [html, secs] = CHAT.queue.shift(); CHAT.lastCard = Date.now(); showFeature(html, secs);
@@ -548,7 +581,7 @@ const TK = { on:false, seen:new Set(JSON.parse(sessionStorage.getItem("el_tk") |
 function bloom(){ // a soft swelling chord in the current key, through the reverb
   if (!M.ctx || !M.on) return; const ctx = M.ctx, t = ctx.currentTime + .1, r = (P.root || 40) + 24;
   [0, 7, 12, 16].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = mhz(r + d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 / (i + 1.5), t + 3); g.gain.setTargetAtTime(0, t + 6, 2.5);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.034 / (i + 1.5), t + 3.5); g.gain.setTargetAtTime(0, t + 6, 2.5);
     o.connect(g); g.connect(M.bus); o.start(t); o.stop(t + 16); });
 }
 function takeover(o){
@@ -585,7 +618,7 @@ function clipList(){
    MUSIC FOLLOWS THE DATA: CFG.mood() → { level: 0..1, label } every 5 minutes.
    Higher levels give a brighter filter, a quicker pulse and a darker mode at the top end; the key moves with it.
    ============================================================ */
-function musicLabel(){ if (P.keyName) $("musicLine").textContent = "Ambient music generated live · key of " + P.keyName + (M.mood && M.mood.label ? " · follows " + M.mood.label : ""); }
+function musicLabel(){ if (P.keyName) $("musicLine").textContent = "Ambient music generated live · " + (P.style ? P.style.label + " · " : "") + "key of " + P.keyName + (M.mood && M.mood.label ? " · follows " + M.mood.label : ""); }
 async function moodTick(){
   try { const m = await CFG.mood(api); if (m && isFinite(m.level)) { M.mood = { level: Math.max(0, Math.min(1, m.level)), label: m.label || "" }; musicLabel(); } } catch(e) {}
 }
@@ -693,7 +726,7 @@ function controls(){
   const start = () => { $("gate").classList.add("gone"); soundOn(); };
   $("tune").onclick = start;
   $("bSound").onclick = () => M.on ? soundOff() : soundOn();
-  $("vol").oninput = e => { M.vol = +e.target.value; if (M.on && M.ctx) M.master.gain.setTargetAtTime(M.vol*.9, M.ctx.currentTime, .3); };
+  $("vol").oninput = e => { M.vol = +e.target.value; if (M.on && M.ctx) M.master.gain.setTargetAtTime(M.vol*.8, M.ctx.currentTime, .3); };
   $("bNext").onclick = () => newPiece();
   $("bView").onclick = () => nextView();
   $("selProg").onchange = e => { progOverride = e.target.value; newPiece(); };
@@ -815,6 +848,7 @@ async function start(cfg){
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
     setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
   if (CFG.panels && CFG.panels.length && !CFG.records) startPanels();
+  if (CFG.sideHTML) setInterval(() => document.body.classList.toggle("altSide"), 20000);   // phones: the live card and the data panel take turns at the bottom
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
   nextView();
