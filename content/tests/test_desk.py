@@ -123,8 +123,11 @@ class Slot(unittest.TestCase):
         daemon.active_stations = lambda: ["storm", "pulse"]
         try: p.desk_tick()
         finally: desk.poll = orig
-        flat = open(os.path.join(util.CONTENT, "review.jsonl")).read()
-        self.assertIn("event with no page to show it", flat); self.assertIn("Hurricane Erin, Category 4, 140 mph", flat)
+        path = os.path.join(util.CONTENT, "review.jsonl")
+        flat = open(path).read() if os.path.exists(path) else ""
+        # /hurricanes/ shows hurricanes, so the event has a page; it is not streaming, and Storm does not retitle for it
+        self.assertNotIn("event with no page to show it", flat)
         self.assertNotIn('"station": "storm", "title": "🔴 LIVE: Hurricane', flat)
+        self.assertIn("hurricanes", hu[0]["stations"])
 
 if __name__ == "__main__": unittest.main()

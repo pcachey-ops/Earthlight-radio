@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Hurricanes · Live tropical storms and hurricanes, NHC forecast cones, satellite views, 24/7</title>
+<meta name="description" content="Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific from the NOAA National Hurricane Center, with winds, forecast cones and the 7-day outlook, GOES satellite views of the tropics, NASA hurricane views from the Space Station, and ambient music generated live. Not an official warning source.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/hurricanes/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/hurricanes/">
+<meta property="og:title" content="Earthlight Hurricanes · Live tropical storms and hurricanes, NHC forecast cones, satellite views, 24/7">
+<meta property="og:description" content="Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific from the NOAA National Hurricane Center, with winds, forecast cones and the 7-day outlook, GOES satellite views of the tropics, NASA hurricane views from the Space Station, and ambient music generated live. Not an official warning source.">
+<meta property="og:image" content="https://earthlightradio.com/og/hurricanes.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Hurricanes station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Hurricanes · Live tropical storms and hurricanes, NHC forecast cones, satellite views, 24/7">
+<meta name="twitter:description" content="Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific from the NOAA National Hurricane Center, with winds, forecast cones and the 7-day outlook, GOES satellite views of the tropics, NASA hurricane views from the Space Station, and ambient music generated live. Not an official warning source.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/hurricanes.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/hurricanes/#page","url":"https://earthlightradio.com/hurricanes/","name":"Earthlight Hurricanes · Live tropical storms and hurricanes, NHC forecast cones, satellite views, 24/7","description":"Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific from the NOAA National Hurricane Center, with winds, forecast cones and the 7-day outlook, GOES satellite views of the tropics, NASA hurricane views from the Space Station, and ambient music generated live. Not an official warning source.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/hurricanes.jpg","isBasedOn":[{"@type":"Organization","name":"NOAA National Hurricane Center","url":"https://www.nhc.noaa.gov/"},{"@type":"Organization","name":"NOAA GOES imagery (NESDIS STAR)","url":"https://www.star.nesdis.noaa.gov/goes/"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Hurricanes","item":"https://earthlightradio.com/hurricanes/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#1a0a06">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231a0a06'/%3E%3Cpath d='M32 14c-10 0-16 6-17 12 6-6 14-6 17-4-9 0-14 6-14 12 0 7 6 12 14 12 10 0 16-6 17-12-6 6-14 6-17 4 9 0 14-6 14-12 0-7-6-12-14-12z' fill='%23ff7a2e'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%231a0a06'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=36">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=36"></script>
+<script src="../engine/feeds.js?v=36"></script>
+<script src="../engine/commons.js?v=36"></script>
+<script>
+"use strict";
+/* Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific, live.
+   Live data: NOAA National Hurricane Center (CurrentStorms.json; forecast cones, tracks and the tropical weather outlook
+   from the NHC tropical map service on mapservices.weather.noaa.gov), GOES-19 and GOES-18 GeoColor tropical sectors (NOAA
+   NESDIS STAR). U.S. government data, public domain. Not an official warning source: the page says so and points to nhc.noaa.gov.
+   Footage: NASA hurricane views from the International Space Station (public domain) and Commons clips, credited on screen. */
+
+const NHCMAP = "https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer/";
+const STAR = "https://cdn.star.nesdis.noaa.gov/";
+const BASINS = { AT:"Atlantic", EP:"Eastern Pacific", CP:"Central Pacific" };
+const FOCUS = (EL.Q.get("event") || "").match(/^hu-([a-z]{2}\d{6})/i);   // ?event=hu-al052026-HU-100 from the event desk
+const D = { storms:[], at:null, cone:{}, track:{}, past:{}, outlook:[], olAt:null };
+const tz = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: EL.TZ, timeZoneName:"short" }).format(d);
+const cat = kt => kt >= 137 ? 5 : kt >= 113 ? 4 : kt >= 96 ? 3 : kt >= 83 ? 2 : kt >= 64 ? 1 : 0;
+const KIND = { TD:"Tropical Depression", STD:"Subtropical Depression", TS:"Tropical Storm", STS:"Subtropical Storm", HU:"Hurricane", MH:"Major Hurricane", PTC:"Potential Tropical Cyclone", PC:"Post-tropical Cyclone" };
+const name = s => s.cat ? `Hurricane ${s.name}` : `${KIND[s.cls] || s.cls} ${s.name}`;
+const COL = c => ["#5ec8ff", "#ffe14a", "#ffb340", "#ff7a2e", "#ff3b3b", "#ff4fd8"][c] || "#5ec8ff";
+
+async function loadStorms(){
+  const j = await FEEDS.get("https://www.nhc.noaa.gov/CurrentStorms.json", 300);
+  D.storms = (j.activeStorms || []).map(x => { const kt = +x.intensity;
+    return { id: String(x.id || "").toLowerCase(), name: x.name, cls: x.classification, kt, mph: isFinite(kt) ? Math.round(kt * 1.15078 / 5) * 5 : null,
+      cat: /HU|MH/.test(x.classification) ? cat(kt) : 0, lat: +x.latitudeNumeric, lon: +x.longitudeNumeric, pos: x.latitude && x.longitude ? `${x.latitude}, ${x.longitude}` : "",
+      hpa: +x.pressure, dir: x.movementDir, spd: x.movementSpeed, bin: x.binNumber || "", at: x.lastUpdate ? new Date(x.lastUpdate) : null,
+      adv: (x.publicAdvisory || {}).url || "https://www.nhc.noaa.gov/" }; })
+    .filter(s => isFinite(s.lat) && isFinite(s.lon)).sort((a, b) => (FOCUS && b.id === FOCUS[1].toLowerCase()) - (FOCUS && a.id === FOCUS[1].toLowerCase()) || b.kt - a.kt);
+  D.at = new Date();
+  for (const s of D.storms) loadShapes(s).catch(() => {});
+}
+function binLayer(bin, off){ // NHC map service: AT1-5, EP1-5, CP1-5, 26 layers each starting at layer 4
+  const m = /^(AT|EP|CP)([1-5])$/.exec(bin); if (!m) return null;
+  return 4 + 26 * ({ AT:0, EP:5, CP:10 }[m[1]] + (+m[2] - 1)) + off; }
+const gq = id => EL.getJSON(NHCMAP + id + "/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson");
+async function loadShapes(s){ const c = binLayer(s.bin, 4), t = binLayer(s.bin, 3), p = binLayer(s.bin, 8); if (c == null) return;
+  const [cone, track, past] = await Promise.all([gq(c).catch(() => null), gq(t).catch(() => null), gq(p).catch(() => null)]);
+  if (cone) D.cone[s.id] = cone.features || []; if (track) D.track[s.id] = track.features || []; if (past) D.past[s.id] = past.features || []; }
+async function loadOutlook(){ try { const j = await gq(3); D.outlook = (j.features || []).map(f => ({ g: f.geometry, p: f.properties || {} })); D.olAt = new Date(); } catch(e) {} }
+const pct = p => { const v = p.prob7day || p.PROB7DAY || p.prob_7day || ""; return String(v).replace(/[^\d%<>]/g, ""); };
+const risk = p => p.risk7day || p.RISK7DAY || "";
+
+/* ---- season dates (NHC): Atlantic and central Pacific June 1–November 30, eastern Pacific May 15–November 30 ---- */
+function season(){ const now = new Date(), y = now.getUTCFullYear();
+  const mk = (m, d, yy) => new Date(Date.UTC(yy, m, d, 4)); // midnight Eastern
+  const at = { s: mk(5, 1, y), e: mk(10, 30, y) }, ep = { s: mk(4, 15, y), e: mk(10, 30, y) };
+  return { atOn: now >= at.s && now <= at.e, epOn: now >= ep.s && now <= ep.e,
+    atNext: now < at.s ? at.s : mk(5, 1, y + 1), epNext: now < ep.s ? ep.s : mk(4, 15, y + 1) }; }
+
+/* ---- side card ---- */
+let SI = 0;
+function drawSide(){
+  EL.$("sideK").textContent = "Tropical cyclones now · NOAA NHC";
+  if (!D.storms.length) { const s = season();
+    EL.$("sideMain").textContent = D.at ? "No active tropical cyclones" : "Loading the National Hurricane Center";
+    EL.$("sideStats").innerHTML = `<div class="rows"><div><span>Atlantic season</span><b>${s.atOn ? "on now" : "starts " + s.atNext.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" })}</b></div><div><span>Eastern Pacific season</span><b>${s.epOn ? "on now" : "starts " + s.epNext.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" })}</b></div></div>`;
+    EL.$("sideSrc").textContent = "NOAA National Hurricane Center · not an official warning source"; return; }
+  const s = FOCUS ? D.storms[0] : D.storms[SI++ % D.storms.length];
+  EL.$("sideMain").textContent = name(s) + (s.cat ? `, Category ${s.cat}` : "");
+  const rows = [["Wind", `${s.kt} kt (${s.mph} mph)`]];
+  if (isFinite(s.hpa)) rows.push(["Pressure", `${s.hpa} mb`]);
+  if (s.pos) rows.push(["Center", s.pos]);
+  if (s.dir != null && s.spd != null) rows.push(["Moving", `${s.dir}° at ${s.spd} mph`]);
+  if (s.at) rows.push(["Updated", tz(s.at)]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([k, v]) => `<div><span>${EL.esc(k)}</span><b>${EL.esc(v)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `${BASINS[s.bin.slice(0, 2)] || "NHC"} · NOAA NHC advisory · not an official warning source`;
+}
+
+/* ---- full-screen views ---- */
+function shape(g, proj, geom){ const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.type === "MultiPolygon" ? geom.coordinates : [];
+  for (const p of polys) for (const r of p) r.forEach(([lo, la], i) => { const [x, y] = proj(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); }
+function line(g, proj, geom){ const ls = geom.type === "LineString" ? [geom.coordinates] : geom.type === "MultiLineString" ? geom.coordinates : [];
+  for (const l of ls) l.forEach(([lo, la], i) => { const [x, y] = proj(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); }
+function box(){ // the map frames the storms, or both basins when there are none
+  if (!D.storms.length) return [-180, 0, -10, 45];
+  if (FOCUS) { const s = D.storms[0]; return [s.lon - 28, Math.max(-5, s.lat - 16), s.lon + 28, s.lat + 16]; }
+  const lo = D.storms.map(s => s.lon), la = D.storms.map(s => s.lat);
+  return [Math.min(...lo) - 22, Math.max(-5, Math.min(...la) - 14), Math.max(...lo) + 22, Math.max(...la) + 14]; }
+const mapView = { secs:55, credit:"NOAA National Hurricane Center · map drawn in this page", label:"Tropical map",
+  draw(g, W, H, t){ if (!D.at) return false; const proj = EL.mapProj(W, H, box());
+    EL.drawLand(g, W, H, proj, "#14202c", "rgba(150,200,230,.22)");
+    for (const o of D.outlook) if (o.g) { g.beginPath(); shape(g, proj, o.g); const r = risk(o.p).toLowerCase(); const c = r === "high" ? "#ff4040" : r === "medium" ? "#ffa030" : "#ffe14a";
+      g.fillStyle = c + "33"; g.fill(); g.strokeStyle = c; g.setLineDash([8, 6]); g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
+    g.font = "20px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    for (const s of D.storms) {
+      for (const f of D.cone[s.id] || []) if (f.geometry) { g.beginPath(); shape(g, proj, f.geometry); g.fillStyle = "rgba(255,255,255,.12)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5; g.stroke(); }
+      for (const f of D.past[s.id] || []) if (f.geometry) { g.beginPath(); line(g, proj, f.geometry); g.strokeStyle = "rgba(200,220,255,.5)"; g.lineWidth = 2; g.stroke(); }
+      for (const f of D.track[s.id] || []) if (f.geometry) { g.beginPath(); line(g, proj, f.geometry); g.strokeStyle = "rgba(255,255,255,.8)"; g.setLineDash([6, 6]); g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
+      const [x, y] = proj(s.lon, s.lat), r = 10 + s.cat * 3;
+      g.save(); g.translate(x, y); g.rotate(-t * (1.2 + s.cat * .3)); g.strokeStyle = COL(s.cat); g.lineWidth = 4;   // a turning storm symbol
+      for (const a of [0, Math.PI]) { g.beginPath(); g.arc(Math.cos(a) * r * .6, Math.sin(a) * r * .6, r, a + Math.PI * .1, a + Math.PI * .85); g.stroke(); }
+      g.beginPath(); g.arc(0, 0, r * .45, 0, 7); g.fillStyle = COL(s.cat); g.fill(); g.restore();
+      g.fillStyle = "rgba(238,243,255,.92)"; EL.mapLabel(g, W, H, `${name(s)} · ${s.mph} mph`, x + r + 14, y + 7); }
+    EL.mapTitle(g, W, H, D.storms.length ? `${D.storms.length} active tropical cyclone${D.storms.length === 1 ? "" : "s"}` : "No active tropical cyclones",
+      D.storms.length ? "White: NHC forecast cone and track · symbol color: Saffir-Simpson category · not an official warning source" : (D.outlook.length ? "Dashed: areas NHC is watching for development in the next 7 days" : "Atlantic, eastern and central Pacific · NOAA National Hurricane Center")); } };
+const IM = {};
+function sector(key){ const src = key === "atl" ? STAR + "GOES19/ABI/SECTOR/taw/GEOCOLOR/1800x1080.jpg" : STAR + "GOES18/ABI/SECTOR/tpw/GEOCOLOR/1800x1080.jpg";
+  const b = Math.floor(Date.now() / 600000); if (!IM[key] || IM[key].b !== b) { const im = new Image(); im.src = src + "?t=" + b; IM[key] = { im, b: b, ok: IM[key] && IM[key].ok }; im.onload = () => IM[key].ok = im; }
+  return IM[key].im.complete && IM[key].im.naturalWidth ? IM[key].im : IM[key].ok || null; }
+function satView(key){ return { secs:50, label:"", credit: key === "atl" ? "NOAA GOES-19 GeoColor, tropical Atlantic · NESDIS STAR" : "NOAA GOES-18 GeoColor, tropical Pacific · NESDIS STAR",
+  draw(g, W, H, t){ const im = sector(key); if (!im) return false; const sc = Math.min(W / im.naturalWidth, H / im.naturalHeight) * (1 + .05 * Math.min(1, t / 50));
+    const w = im.naturalWidth * sc, h = im.naturalHeight * sc; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); } }; }
+
+/* ---- panels ---- */
+async function stormsCard(){ if (!D.at) return null;
+  if (!D.storms.length) { const s = season();
+    return `<small class="k">Tropics · National Hurricane Center</small><h3>No active tropical cyclones</h3><p>${s.atOn ? "The Atlantic hurricane season is on (June 1 to November 30)." : `The next Atlantic hurricane season starts June 1, ${s.atNext.getUTCFullYear()}.`} ${s.epOn ? "The eastern Pacific season is on (May 15 to November 30)." : `The eastern Pacific season starts May 15, ${s.epNext.getUTCFullYear()}.`}</p><div class="src">NOAA National Hurricane Center</div>`; }
+  return `<small class="k">Active now · NOAA NHC</small><h3>${EL.esc(name(D.storms[0]))}${D.storms[0].cat ? `, Category ${D.storms[0].cat}` : ""}</h3><table>` +
+    D.storms.slice(0, 6).map(s => `<tr><td>${EL.esc(name(s))}</td><td>${s.mph} mph</td></tr>`).join("") + `</table><div class="src">NOAA National Hurricane Center · not an official warning source: check nhc.noaa.gov</div>`; }
+async function outlookCard(){ if (!D.olAt || !D.outlook.length) return null; const l = D.outlook.slice().sort((a, b) => parseFloat(pct(b.p)) - parseFloat(pct(a.p)));
+  return `<small class="k">Tropical weather outlook · NHC</small><h3>${l.length} area${l.length === 1 ? "" : "s"} watched for development</h3>` +
+    (pct(l[0].p) ? `<table>${l.slice(0, 4).map((o, i) => `<tr><td>Area ${i + 1}${risk(o.p) ? ` · ${EL.esc(risk(o.p))}` : ""}</td><td>${EL.esc(pct(o.p))} in 7 days</td></tr>`).join("")}</table>` : "") +
+    `<div class="src">Chance of a tropical cyclone forming in the next 7 days · NOAA National Hurricane Center</div>`; }
+async function scaleCard(){ return `<small class="k">Saffir-Simpson hurricane wind scale</small><h3>Categories by sustained wind</h3><table>` +
+  [["1", "74–95 mph"], ["2", "96–110 mph"], ["3", "111–129 mph"], ["4", "130–156 mph"], ["5", "157 mph or higher"]].map(([c, w]) => `<tr><td>Category ${c}</td><td>${w}</td></tr>`).join("") +
+  `</table><div class="src">Categories 3 to 5 are major hurricanes · NOAA National Hurricane Center</div>`; }
+
+const FACTS = [
+  ["Major hurricanes", "Hurricanes of Category 3 and higher are called major hurricanes because of their potential for significant loss of life and damage.", "NOAA National Hurricane Center"],
+  ["Storm surge", "Storm surge is the abnormal rise of seawater during a storm, above the predicted astronomical tide.", "NOAA National Hurricane Center"],
+  ["The cone", "The forecast cone shows the probable track of the storm's center. It does not show the size of the storm, and hazards can occur outside it.", "NOAA National Hurricane Center"],
+  ["Names", "Atlantic storm names come from six lists used in rotation and kept by the World Meteorological Organization. Names of very deadly or costly storms are retired.", "World Meteorological Organization"],
+  ["Watch and warning", "A hurricane watch means hurricane conditions are possible, usually within 48 hours. A hurricane warning means they are expected, usually within 36 hours.", "NOAA National Hurricane Center"],
+  ["Tropical storm", "A tropical cyclone gets a name when its maximum sustained winds reach 39 mph, becoming a tropical storm. At 74 mph it is a hurricane.", "NOAA National Hurricane Center"]
+];
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const ONTOPIC = /hurricane|typhoon|cyclone|tropical storm|storm/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|press|game|simulat|music video|damage|destroy|aftermath|victim|dead|death|relief|recovery|fema|response|preparedness/i;
+async function nasaStorms(){ const out = [], seen = new Set();
+  for (const q of ["hurricane space station", "hurricane from the International Space Station", "typhoon space station", "tropical storm space station"]) {
+    try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "")) continue; seen.add(d.nasa_id);
+        const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:6, tail:6, label:(d.title || "").slice(0, 110), maxView: 3 }); } } catch(e) {} }
+  return out; }
+async function playlist(){
+  const [c, n] = await Promise.all([
+    COMMONS.videos(["filetype:video hurricane from space", "filetype:video hurricane International Space Station", "filetype:video typhoon from space", "filetype:video hurricane satellite"],
+      { minWidth:1280, minDur:15, skip: SKIP, maxView: 3 }).catch(() => []), nasaStorms()]);
+  return [...c.filter(x => ONTOPIC.test(x.label)), ...n];
+}
+
+/* ---- takeovers: a new named storm; a storm becoming a hurricane or moving up a category (engine watcher) ---- */
+function watch(el){
+  const seen = new Set(); let first = true;
+  setInterval(async () => { try { await loadStorms(); } catch(e) { return; }
+    for (const s of D.storms) { const k = s.id + (/TS|STS|HU|MH/.test(s.cls) ? "-named" : ""); if (seen.has(k)) continue; seen.add(k);
+      if (first || !/TS|STS/.test(s.cls)) continue;
+      el.takeover({ id:`ts-${s.id}`, kind:"Tropical storm · NOAA National Hurricane Center", title:`Tropical Storm ${s.name}`, secs:30,
+        html:`<h3>Tropical Storm ${EL.esc(s.name)}</h3><p>Maximum sustained wind ${s.kt} knots (about ${s.mph} mph)${s.pos ? `, centered at ${EL.esc(s.pos)}` : ""}, advisory of ${s.at ? tz(s.at) : "now"}.</p><div class="src">Source: NOAA National Hurricane Center · not an official warning source</div>` }); }
+    first = false; drawSide(); }, 10 * 60 * 1000);
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[20,32], cut:[700,1600], bell:[16,30], bellVol:.018, hum:0, video:.9,
+  dim:false, drone:.03, textures:{ ocean:.02, wind:.01 } }, extra||{});
+
+EL.start({
+  id:"hurricanes", name:"HURRICANES", tagline:"Live · tropical storms and hurricanes from the National Hurricane Center · not an official warning source",
+  gateLines:["Every active tropical storm and hurricane in the Atlantic, eastern and central Pacific, with NOAA National Hurricane Center positions, winds, forecast cones and the 7-day outlook, and GOES satellite views of the tropics.",
+    "This is not an official warning source. For watches and warnings, use nhc.noaa.gov, weather.gov and local officials.",
+    "Hurricane views from the International Space Station (NASA) and Wikimedia Commons, credited on screen. The soundtrack is ambient music with soft ocean and wind, generated live in your browser."],
+  footageSummary:"NASA and Wikimedia Commons contributors, credited per clip",
+  footer:"Not an official warning source: use nhc.noaa.gov and local officials · storm data NOAA National Hurricane Center · imagery NOAA GOES (NESDIS STAR) · footage NASA and Wikimedia Commons, credited per clip · music generated live by Earthlight · not affiliated with or endorsed by NOAA or NASA",
+  orb:["#ff7a2e","#1a0a06"], accent:"#ffd6b8",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.74, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.86 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[mapView, satView("atl"), satView("pac")], viewEvery: 3,
+  playlist,
+  factLabel:"Hurricane fact",
+  facts: FACTS,
+  cards: [],
+  panels: [stormsCard, outlookCard, scaleCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k" id="sideK">Tropical cyclones now · NOAA NHC</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ if (!D.at) return null; const m = Math.max(0, ...D.storms.map(s => s.kt || 0)); return { level: Math.max(.15, Math.min(.85, .2 + m / 180)), label:"the strongest storm's wind" }; },
+  async countdowns(){ const s = season(); const l = [];
+    if (!s.atOn) l.push({ label:"Atlantic hurricane season starts", at: s.atNext, dateOnly:true, src:"NOAA National Hurricane Center season dates" });
+    if (!s.epOn) l.push({ label:"Eastern Pacific season starts", at: s.epNext, dateOnly:true, src:"NOAA National Hurricane Center season dates" });
+    return l.sort((a, b) => a.at - b.at); },
+  async boot(el){
+    FEEDS.watch.cyclones(el);
+    await Promise.all([loadStorms().catch(() => {}), loadOutlook()]); drawSide(); watch(el);
+    setInterval(() => { for (const s of D.storms) loadShapes(s).catch(() => {}); loadOutlook(); }, 30 * 60 * 1000);
+    setInterval(drawSide, 25 * 1000);
+  }
+});
+</script>
+</body>
+</html>

@@ -33,6 +33,9 @@
     { id:"spanish", name:"Spanish", path:"/spanish/", line:"A Spanish word every minute, with real example sentences", src:"Tatoeba · Open-Meteo", c:["#f2b24a","#140808"] },
     { id:"air", name:"Air", path:"/air/", line:"Air quality across the U.S. right now, at thousands of monitors", src:"U.S. EPA AirNow · National Weather Service", c:["#7ec8e8","#071520"] },
     { id:"launch", name:"Launch", path:"/launch/", line:"Every rocket launch coming up, with live countdowns", src:"Launch Library 2 · NASA", c:["#ff9a4a","#120a06"] },
+    { id:"floods", name:"Floods", path:"/floods/", line:"Rivers in flood and flood warnings across the U.S. right now", src:"NOAA river gauges · National Weather Service", c:["#2fd06a","#04140c"] },
+    { id:"hurricanes", name:"Hurricanes", path:"/hurricanes/", line:"Every active tropical storm and hurricane, with NHC forecast cones", src:"NOAA National Hurricane Center · NOAA GOES", c:["#ff7a2e","#1a0a06"] },
+    { id:"tornadoes", name:"Tornadoes", path:"/tornadoes/", line:"Tornado warnings, watches and today's storm reports", src:"National Weather Service · NOAA Storm Prediction Center", c:["#e67f7f","#1a0a10"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
   /* Installable app: register the service worker (offline shell). Not in ?stream (OBS) or the Mac screensaver. */

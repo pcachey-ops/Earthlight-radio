@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Floods · Rivers in flood and flood warnings across the U.S. right now, 24/7</title>
+<meta name="description" content="Earthlight Floods: where rivers are in flood in the United States right now from NOAA river gauges, National Weather Service flood and flash flood warnings, how far each river is above flood stage, flood footage credited on screen, and ambient music generated live. Not an official warning source.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/floods/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/floods/">
+<meta property="og:title" content="Earthlight Floods · Rivers in flood and flood warnings across the U.S. right now, 24/7">
+<meta property="og:description" content="Earthlight Floods: where rivers are in flood in the United States right now from NOAA river gauges, National Weather Service flood and flash flood warnings, how far each river is above flood stage, flood footage credited on screen, and ambient music generated live. Not an official warning source.">
+<meta property="og:image" content="https://earthlightradio.com/og/floods.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Floods station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Floods · Rivers in flood and flood warnings across the U.S. right now, 24/7">
+<meta name="twitter:description" content="Earthlight Floods: where rivers are in flood in the United States right now from NOAA river gauges, National Weather Service flood and flash flood warnings, how far each river is above flood stage, flood footage credited on screen, and ambient music generated live. Not an official warning source.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/floods.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/floods/#page","url":"https://earthlightradio.com/floods/","name":"Earthlight Floods · Rivers in flood and flood warnings across the U.S. right now, 24/7","description":"Earthlight Floods: where rivers are in flood in the United States right now from NOAA river gauges, National Weather Service flood and flash flood warnings, how far each river is above flood stage, flood footage credited on screen, and ambient music generated live. Not an official warning source.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/floods.jpg","isBasedOn":[{"@type":"Organization","name":"NOAA National Water Prediction Service","url":"https://water.noaa.gov/"},{"@type":"Organization","name":"National Weather Service","url":"https://www.weather.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Floods","item":"https://earthlightradio.com/floods/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#04140c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304140c'/%3E%3Cpath d='M18 30l14-14 14 14v4H18z' fill='%23c8ffe0'/%3E%3Cpath d='M12 40c6-5 12 5 18 0s12 5 18 0 6 0 6 0M12 48c6-5 12 5 18 0s12 5 18 0' stroke='%232fd06a' stroke-width='3.5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=36">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=36"></script>
+<script src="../engine/feeds.js?v=36"></script>
+<script src="../engine/commons.js?v=36"></script>
+<script>
+"use strict";
+/* Earthlight Floods: where rivers are in flood in the United States right now, and the flood warnings in effect.
+   Live data: NOAA National Water Prediction Service observed river stages (NWS map service, each gauge's flood category:
+   action, minor, moderate, major), and National Weather Service flood alerts (api.weather.gov). U.S. government data.
+   Not an official warning source: the page says so on screen and points to weather.gov.
+   Footage: Wikimedia Commons flood, rain and high-water clips under PD/CC0/CC BY/CC BY-SA, creator and license on screen. */
+
+const CATS = { major:{ n:"Major flood", c:"#c33cff", r:4 }, moderate:{ n:"Moderate flood", c:"#ff3b3b", r:3 }, minor:{ n:"Minor flood", c:"#ff9a1f", r:2 }, action:{ n:"Action stage", c:"#ffe14a", r:1 } };
+const KINDS = ["Flash Flood Warning", "Flood Warning", "Flood Watch", "Flood Advisory", "Coastal Flood Warning", "Coastal Flood Advisory"];
+const KCOL = { "Flash Flood Warning":"#ff4040", "Flood Warning":"#2fd06a", "Flood Watch":"#3aa0ff", "Flood Advisory":"#4de0c0", "Coastal Flood Warning":"#2fa060", "Coastal Flood Advisory":"#7cc4a0" };
+const D = { gauges:[], alerts:[], gAt:null, aAt:null };
+const RIV = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/0/query?";
+const num = v => { const n = parseFloat(v); return isFinite(n) && n > -900 ? n : null; };
+const title = s => String(s || "").toLowerCase().replace(/\b([a-z])/g, m => m.toUpperCase()).replace(/\b(At|Near|Of|Abv|Blw|And|The)\b/g, m => m.toLowerCase());
+const tz = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: EL.TZ, timeZoneName:"short" }).format(d);
+
+async function loadGauges(){
+  const q = new URLSearchParams({ where:"status IN ('major','moderate','minor','action')", returnGeometry:"false", f:"json",
+    outFields:"gaugelid,status,location,waterbody,state,obstime,observed,units,flood,moderate,major,action,latitude,longitude,url,wfo" });
+  const j = await EL.getJSON(RIV + q);
+  D.gauges = (j.features || []).map(f => f.attributes).filter(a => CATS[a.status] && isFinite(+a.latitude) && isFinite(+a.longitude)).map(a => ({
+    id: a.gaugelid, cat: a.status, loc: title(a.location), river: title(a.waterbody), st: a.state, lat: +a.latitude, lon: +a.longitude,
+    obs: num(a.observed), units: a.units || "ft", flood: num(a.flood), mod: num(a.moderate), maj: num(a.major), url: a.url,
+    at: a.obstime ? new Date(/^\d+$/.test(String(a.obstime)) ? +a.obstime : String(a.obstime).replace(" ", "T") + (/Z$/.test(a.obstime) ? "" : "Z")) : null }))
+    .sort((a, b) => CATS[b.cat].r - CATS[a.cat].r || (b.obs - (b.flood || b.obs)) - (a.obs - (a.flood || a.obs)));
+  D.gAt = new Date();
+}
+async function loadAlerts(){
+  try { D.alerts = await FEEDS.nwsAlerts("status=actual&event=" + KINDS.map(encodeURIComponent).join(",")); }
+  catch(e) { const all = []; for (const k of KINDS) { try { all.push(...await FEEDS.nwsAlerts("status=actual&event=" + encodeURIComponent(k))); } catch(e2) {} } D.alerts = all; }
+  D.aAt = new Date();
+}
+// the alerts also carry their outline when the NWS drew one (flash flood and most river flood warnings)
+let GEO = [];
+async function loadShapes(){ try {
+  const j = await FEEDS.get("https://api.weather.gov/alerts/active?status=actual&event=" + KINDS.slice(0, 2).map(encodeURIComponent).join(","), 300);
+  GEO = (j.features || []).filter(f => f.geometry).map(f => ({ ev: f.properties.event, g: f.geometry })); } catch(e) {} }
+const by = cat => D.gauges.filter(g => g.cat === cat);
+const count = k => D.alerts.filter(a => a.event === k).length;
+const flash = () => D.alerts.filter(a => a.event === "Flash Flood Warning").sort((a, b) => new Date(b.sent) - new Date(a.sent));
+const emergency = a => /catastrophic/i.test(((a.parameters || {}).flashFloodDamageThreat || []).join(" ")) || /flash flood emergency/i.test(a.headline || a.description || "");
+const states = list => { const s = new Set(); for (const a of list) for (const z of (a.geocode && a.geocode.UGC) || []) s.add(z.slice(0, 2)); return [...s].sort(); };
+const above = g => g.obs != null && g.flood != null ? g.obs - g.flood : null;
+
+/* ---- side card: one flooding gauge at a time, then the warning count ---- */
+let SI = 0;
+function drawSide(){
+  const l = D.gauges.filter(g => g.cat !== "action");
+  EL.$("sideK").textContent = "Rivers in flood now · NWS";
+  if (!l.length) { EL.$("sideMain").textContent = D.gAt ? "No river gauges above flood stage" : "Loading river gauges";
+    EL.$("sideStats").innerHTML = D.gAt ? `<div class="rows"><div><span>Gauges at action stage</span><b>${by("action").length}</b></div><div><span>Flood warnings</span><b>${count("Flood Warning")}</b></div><div><span>Flash flood warnings</span><b>${count("Flash Flood Warning")}</b></div></div>` : "";
+    EL.$("sideSrc").textContent = "NOAA National Water Prediction Service · not an official warning source"; return; }
+  const g = l[SI++ % l.length], a = above(g);
+  EL.$("sideMain").textContent = `${g.river ? g.river + " at " : ""}${g.loc}, ${g.st}`;
+  const rows = [["Category", CATS[g.cat].n]];
+  if (g.obs != null) rows.push(["Water level", `${g.obs.toFixed(1)} ${g.units}`]);
+  if (g.flood != null) rows.push(["Flood stage", `${g.flood.toFixed(1)} ${g.units}`]);
+  if (a != null) rows.push(["Above flood stage", `${a.toFixed(1)} ${g.units}`]);
+  if (g.at && !isNaN(g.at)) rows.push(["Reading", tz(g.at)]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([k, v]) => `<div><span>${EL.esc(k)}</span><b>${EL.esc(v)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `NWS gauge ${g.id} · ${l.length} gauge${l.length === 1 ? "" : "s"} in flood · not an official warning source`;
+}
+
+/* ---- full-screen map: flood warnings and every gauge at or above action stage ---- */
+const US = [-125, 24, -66, 50];
+function shape(g, proj, geom){ const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.type === "MultiPolygon" ? geom.coordinates : [];
+  for (const p of polys) for (const r of p) r.forEach(([lo, la], i) => { const [x, y] = proj(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); }
+function legend(g, W, H, items){ // centered under the map, between the two corner cards
+  g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; const ws = items.map(([, t]) => g.measureText(t).width + 50);
+  let x = (W - ws.reduce((a, b) => a + b, 0)) / 2 + 10; const y = H - 190;
+  items.forEach(([c, t], i) => { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = c; g.fill(); g.fillStyle = "rgba(238,243,255,.8)"; g.fillText(t, x + 14, y + 6); x += ws[i]; }); }
+const mapView = { secs:50, credit:"NWS flood alerts and NOAA river gauges · map drawn in this page", label:"Flood map",
+  draw(g, W, H, t){ if (!D.gAt && !D.aAt) return false; const proj = EL.mapProj(W, H, US);
+    EL.drawLand(g, W, H, proj, "#101c26", "rgba(150,200,230,.2)");
+    for (const s of GEO) { g.beginPath(); shape(g, proj, s.g); g.fillStyle = (KCOL[s.ev] || "#2fd06a") + "55"; g.fill(); g.strokeStyle = KCOL[s.ev] || "#2fd06a"; g.lineWidth = 1.5; g.stroke(); }
+    const l = D.gauges.slice().reverse(); g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    l.forEach((s, i) => { const [x, y] = proj(s.lon, s.lat), r = 3 + CATS[s.cat].r * 1.6;
+      if (s.cat === "major" || s.cat === "moderate") { const ph = (t * .45 + i * .17) % 1; g.beginPath(); g.arc(x, y, r * (1 + ph * 2), 0, 7); g.strokeStyle = CATS[s.cat].c; g.globalAlpha = 1 - ph; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = CATS[s.cat].c; g.fill(); });
+    g.fillStyle = "rgba(238,243,255,.9)";
+    D.gauges.filter(s => s.cat === "major" || s.cat === "moderate").slice(0, 8).forEach(s => { const [x, y] = proj(s.lon, s.lat); EL.mapLabel(g, W, H, `${s.loc}, ${s.st}`, x + 12, y + 6); });
+    // legend
+    legend(g, W, H, ["major", "moderate", "minor", "action"].map(k => [CATS[k].c, `${CATS[k].n} ${by(k).length}`]));
+    EL.mapTitle(g, W, H, "Flooding in the U.S. right now", "Dots: river gauges by NWS flood category · shaded: flood and flash flood warning areas · not an official warning source"); } };
+const listView = { secs:40, credit:"NOAA National Water Prediction Service · drawn in this page", label:"Rivers above flood stage",
+  draw(g, W, H, t){ const l = D.gauges.filter(s => above(s) != null && above(s) > 0).slice(0, 10); if (l.length < 2) return false;
+    g.fillStyle = "#06121a"; g.fillRect(0, 0, W, H); const y0 = 230, row = 44, max = Math.max(...l.map(above));
+    g.font = "21px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    l.forEach((s, i) => { const y = y0 + i * row, w = (W - 1100) * Math.max(.03, above(s) / max) * Math.min(1, t / 3);
+      g.fillStyle = "rgba(238,243,255,.85)"; g.textAlign = "right"; g.fillText(`${s.loc}, ${s.st}`.slice(0, 48), 720, y + row * .62); g.textAlign = "left";
+      g.fillStyle = CATS[s.cat].c; g.globalAlpha = .85; g.fillRect(740, y + row * .2, w, row * .6); g.globalAlpha = 1;
+      g.fillStyle = "rgba(238,243,255,.75)"; g.fillText(`+${above(s).toFixed(1)} ${s.units} · ${CATS[s.cat].n.toLowerCase()}`, 752 + w, y + row * .62); });
+    EL.mapTitle(g, W, H, "How far above flood stage", "Latest observed level minus each gauge's flood stage · NOAA river gauges"); } };
+
+/* ---- panels ---- */
+async function alertsCard(){ if (!D.aAt) return null; const rows = KINDS.map(k => [k, count(k)]).filter(r => r[1]);
+  return `<small class="k">Flood alerts in effect · NWS</small><h3>${rows.length ? `${D.alerts.length} flood alert${D.alerts.length === 1 ? "" : "s"}` : "No flood alerts in effect"}</h3>` +
+    (rows.length ? `<table>${rows.map(([k, n]) => `<tr><td>${k}</td><td>${n}</td></tr>`).join("")}</table>` : "") + `<div class="src">National Weather Service · not an official warning source: check weather.gov</div>`; }
+async function gaugesCard(){ if (!D.gAt) return null; const l = D.gauges.filter(s => s.cat !== "action");
+  return `<small class="k">River gauges · NOAA</small><h3>${l.length ? `${l.length} gauge${l.length === 1 ? "" : "s"} above flood stage` : "No gauges above flood stage"}</h3><table>` +
+    ["major", "moderate", "minor", "action"].map(k => `<tr><td>${CATS[k].n}</td><td>${by(k).length}</td></tr>`).join("") + `</table><div class="src">NOAA National Water Prediction Service, observed river stages</div>`; }
+async function flashCard(){ const l = flash(); if (!l.length) return null; const a = l[0], area = (a.areaDesc || "").split(";").slice(0, 3).join(";");
+  return `<small class="k">Newest flash flood warning</small><h3>${EL.esc(area)}</h3><p>Issued ${tz(new Date(a.sent))}${a.expires ? `, until ${tz(new Date(a.expires))}` : ""}. ${l.length} flash flood warning${l.length === 1 ? "" : "s"} in effect, in ${states(l).join(", ")}.</p><div class="src">National Weather Service · not an official warning source</div>`; }
+async function worstCard(){ const l = D.gauges.filter(s => s.cat === "major" || s.cat === "moderate").slice(0, 5); if (!l.length) return null;
+  return `<small class="k">Moderate and major flooding</small><h3>${EL.esc(l[0].river ? l[0].river + " at " : "")}${EL.esc(l[0].loc)}, ${l[0].st}</h3><table>` +
+    l.map(s => `<tr><td>${EL.esc(s.loc)}, ${s.st}</td><td>${s.obs != null ? s.obs.toFixed(1) + " " + s.units : CATS[s.cat].n}</td></tr>`).join("") + `</table><div class="src">NOAA river gauges, latest observation</div>`; }
+
+const FACTS = [
+  ["Moving water", "Just 6 inches of moving water can knock a person down, and 1 foot of moving water can sweep a vehicle away.", "National Weather Service"],
+  ["Flash floods", "A flash flood is flooding that begins within 6 hours, and often within 3 hours, of heavy rain or another cause such as a dam failure.", "National Weather Service"],
+  ["Flood stage", "Flood stage is the water level at a gauge where the river begins to threaten lives, property or commerce.", "National Weather Service"],
+  ["Flood categories", "NWS river forecasts use minor, moderate and major flood categories, each set for that gauge's own location.", "National Weather Service"],
+  ["Watch and warning", "A flood watch means conditions favor flooding. A flood warning means flooding is happening or is about to.", "National Weather Service"],
+  ["Turn around", "Most flood deaths happen in vehicles. The NWS advice is: Turn Around, Don't Drown.", "National Weather Service"]
+];
+
+/* ---- footage ---- */
+const ONTOPIC = /flood|flooding|high water|rain|river|overflow|inundat|storm/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|press|game|simulat|music video|drown|dead|death|victim|body|bodies|funeral|protest|riot|biblical|noah/i;
+async function playlist(){
+  const c = await COMMONS.videos(["filetype:video flood", "filetype:video flooding", "filetype:video river flood", "filetype:video flooded street",
+    "filetype:video high water river", "filetype:video heavy rain", "filetype:video rain on water", "filetype:video swollen river"],
+    { minWidth:1280, minDur:15, skip: SKIP, maxView: 4 }).catch(() => []);
+  return c.filter(x => ONTOPIC.test(x.label));
+}
+
+/* ---- takeovers: a flash flood emergency, a gauge reaching major flood ---- */
+function watch(el){
+  const seenA = new Set(), seenG = {}; let first = true;
+  setInterval(async () => {
+    for (const a of D.alerts) { if (seenA.has(a.id)) continue; seenA.add(a.id); if (first || !emergency(a)) continue;
+      const area = (a.areaDesc || "").split(";").slice(0, 3).join(";");
+      el.takeover({ id:`ffe-${a.id}`, kind:"Flash flood emergency · National Weather Service", title:`Flash Flood Emergency, ${area}`, sound:"none", secs:35,
+        html:`<h3>Flash Flood Emergency</h3><p>${EL.esc(area)}. Issued ${tz(new Date(a.sent))}${a.expires ? `, until ${tz(new Date(a.expires))}` : ""}. Follow local officials and weather.gov.</p><div class="src">Source: National Weather Service</div>` }); }
+    for (const g of D.gauges) { const was = seenG[g.id]; seenG[g.id] = g.cat; if (first || g.cat !== "major" || was === "major") continue;
+      el.takeover({ id:`fmaj-${g.id}-${(g.at && !isNaN(g.at) ? g.at : new Date()).toISOString().slice(0, 13)}`, kind:"Major flooding · NOAA river gauge", title:`${g.river ? g.river + " at " : ""}${g.loc}, ${g.st}`, secs:30,
+        html:`<h3>Major flooding: ${EL.esc(g.river ? g.river + " at " : "")}${EL.esc(g.loc)}, ${g.st}</h3><p>${g.obs != null ? `Water level ${g.obs.toFixed(1)} ${g.units}` : "Observed level"}${g.maj != null ? `, major flood stage ${g.maj.toFixed(1)} ${g.units}` : ""}${g.at && !isNaN(g.at) ? `, reading at ${tz(g.at)}` : ""}.</p><div class="src">Source: NOAA National Water Prediction Service · not an official warning source</div>` }); }
+    first = false;
+  }, 60 * 1000);
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,3,4,0],[0,5,3,4],[0,4,5,3],[0,2,4,5]], chord:[18,30], cut:[650,1500], bell:[16,30], bellVol:.018, hum:0, video:.9,
+  dim:false, drone:.03, textures:{ rain:.018, water:.02 } }, extra||{});
+
+EL.start({
+  id:"floods", name:"FLOODS", tagline:"Live · rivers in flood and flood warnings across the U.S. · not an official warning source",
+  gateLines:["Where rivers are in flood in the United States right now, from NOAA river gauges, and the flood and flash flood warnings the National Weather Service has in effect.",
+    "This is not an official warning source. For warnings where you are, use weather.gov, local officials and emergency alerts.",
+    "Flood and rain footage from Wikimedia Commons, with the creator and license shown for every clip. The soundtrack is ambient music and soft rain, generated live in your browser."],
+  footageSummary:"Wikimedia Commons contributors, credited per clip",
+  footer:"Not an official warning source: use weather.gov and local officials · river data NOAA National Water Prediction Service · alerts National Weather Service · footage Wikimedia Commons, creator and license shown with each clip · music generated live by Earthlight · not affiliated with or endorsed by NOAA or NWS",
+  orb:["#2fd06a","#04140c"], accent:"#c8ffe0",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.74, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 43, "dorian"),
+    day:     PROG("Afternoon", 12, 18, 41, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.86 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[mapView, listView], viewEvery: 3,
+  playlist,
+  factLabel:"Flood fact",
+  facts: FACTS,
+  cards: [],
+  panels: [alertsCard, gaugesCard, worstCard, flashCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k" id="sideK">Rivers in flood now · NWS</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ if (!D.gAt) return null; const n = by("major").length * 3 + by("moderate").length * 2 + by("minor").length;
+    return { level: Math.max(.15, Math.min(.85, .2 + n / 60)), label:"how many rivers are in flood" }; },
+  async boot(el){
+    await Promise.all([loadGauges().catch(() => {}), loadAlerts(), loadShapes()]); drawSide(); watch(el);
+    setInterval(() => loadGauges().catch(() => {}), 15 * 60 * 1000); setInterval(loadAlerts, 5 * 60 * 1000); setInterval(loadShapes, 10 * 60 * 1000);
+    setInterval(drawSide, 25 * 1000);
+  }
+});
+</script>
+</body>
+</html>

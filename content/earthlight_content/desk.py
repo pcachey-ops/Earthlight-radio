@@ -106,12 +106,15 @@ def hurricanes(data=None):
         adv = (s.get("publicAdvisory") or {}).get("url", "https://www.nhc.noaa.gov/")
         out.append(ev("hurricane", f"hu-{s.get('id')}-{cls}-{kt}", title, "Tropical cyclone · NOAA NHC", at, score,
                       {"name": name, "cls": cls, "kt": kt, "mph": mph(kt), "cat": category(kt), "storm_id": s.get("id", "")},
-                      adv, ["storm"]))
+                      adv, ["hurricanes", "storm"]))
     return out
 
 # ---------------- NWS: tornado outbreaks, emergencies, extreme warnings ----------------
 EXTREME = {"Tornado Warning", "Extreme Wind Warning", "Hurricane Warning", "Tsunami Warning", "Storm Surge Warning",
            "Flash Flood Warning", "Blizzard Warning", "Ice Storm Warning"}
+
+# extreme warnings that a dedicated station also shows (it retitles for them when it is streaming)
+EXTREME_PAGES = {"Flash Flood Warning": ["floods"], "Hurricane Warning": ["hurricanes"], "Storm Surge Warning": ["hurricanes"]}
 
 def nws(tor=None, extreme=None):
     out = []
@@ -122,14 +125,14 @@ def nws(tor=None, extreme=None):
         states = sorted({a.split(",")[-1].strip() for f in feats for a in (f["properties"].get("areaDesc") or "").split(";") if "," in a})
         hour = now().strftime("%Y%m%d%H")
         out.append(ev("tornado_outbreak", f"tor-outbreak-{hour}-{n // 10}", f"{n} Tornado Warnings in effect", "Tornado warnings · NWS",
-                      now(), 85 if n >= 20 else 75, {"n": n, "states": ", ".join(states[:6])}, "https://www.weather.gov/alerts", ["storm"]))
+                      now(), 85 if n >= 20 else 75, {"n": n, "states": ", ".join(states[:6])}, "https://www.weather.gov/alerts", ["tornadoes", "storm"]))
     for f in feats:
         p = f["properties"]
         threat = ((p.get("parameters") or {}).get("tornadoDamageThreat") or [""])[0]
         if threat.upper() == "CATASTROPHIC":
             area = (p.get("areaDesc") or "").split(";")[0].strip()
             out.append(ev("tornado_emergency", f"tem-{p.get('id')}", f"Tornado Emergency, {area}", "Tornado emergency · NWS",
-                          parse_time(p.get("sent") or p.get("effective")), 95, {"area": area}, p.get("@id", ""), ["storm"]))
+                          parse_time(p.get("sent") or p.get("effective")), 95, {"area": area}, p.get("@id", ""), ["tornadoes", "storm"]))
     x = extreme if extreme is not None else getj("https://api.weather.gov/alerts/active?severity=Extreme&status=actual&message_type=alert")
     by_event = {}
     for f in x.get("features", []):
@@ -141,7 +144,8 @@ def nws(tor=None, extreme=None):
         day = now().strftime("%Y%m%d")
         out.append(ev("nws_extreme", f"nws-{event}-{day}", f"{event}, {areas[0]}" + (f" and {len(areas) - 1} more" if len(areas) > 1 else ""),
                       f"{event} · NWS", now(), 70 if event in ("Hurricane Warning", "Tsunami Warning", "Extreme Wind Warning") else 50,
-                      {"event": event, "area": areas[0], "n": len(areas)}, "https://www.weather.gov/alerts", ["storm"]))
+                      {"event": event, "area": areas[0], "n": len(areas)}, "https://www.weather.gov/alerts",
+                      EXTREME_PAGES.get(event, []) + ["storm"]))
     return out
 
 # ---------------- volcanoes ----------------
