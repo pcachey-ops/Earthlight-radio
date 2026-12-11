@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight History · On this day, with public domain newsreels, 24/7</title>
+<meta name="description" content="Earthlight History: what happened on today's date, a guess-the-year quiz, and Universal Newsreel footage from the National Archives (public domain), with ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/history/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/history/">
+<meta property="og:title" content="Earthlight History · On this day, with public domain newsreels, 24/7">
+<meta property="og:description" content="Earthlight History: what happened on today&#x27;s date, a guess-the-year quiz, and Universal Newsreel footage from the National Archives (public domain), with ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/history.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio History station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight History · On this day, with public domain newsreels, 24/7">
+<meta name="twitter:description" content="Earthlight History: what happened on today&#x27;s date, a guess-the-year quiz, and Universal Newsreel footage from the National Archives (public domain), with ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/history.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/history/#page","url":"https://earthlightradio.com/history/","name":"Earthlight History · On this day, with public domain newsreels, 24/7","description":"Earthlight History: what happened on today's date, a guess-the-year quiz, and Universal Newsreel footage from the National Archives (public domain), with ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/history.jpg","isBasedOn":[{"@type":"Organization","name":"Wikipedia, On this day","url":"https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries"},{"@type":"Organization","name":"National Archives, Universal Newsreels","url":"https://www.archives.gov/research/motion-pictures/newsreels"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/wiki/Category:Universal_Newsreel"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"History","item":"https://earthlightradio.com/history/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#120d07">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120d07'/%3E%3Crect x='17' y='20' width='30' height='24' rx='3' fill='none' stroke='%23d9b26f' stroke-width='3'/%3E%3Cpath d='M17 27h30M24 20v-4M40 20v-4' stroke='%23d9b26f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight History: today's date in history.
+   Footage: Universal Newsreel (1929-1967). Universal deeded the copyright to the U.S. government; the reels are held by the
+   National Archives and copies are on Wikimedia Commons marked public domain. Reels first released on today's date play first.
+   Events, births and deaths on this date: Wikipedia's "On this day" lists through the Wikimedia feed API. That text is
+   Wikipedia's (CC BY-SA 4.0) and is shown word for word with credit. Nothing on screen is written by hand. */
+
+const T = { list:[], births:[], deaths:[], quiz:[], qi:0, reels:[], today:[], when:"" };
+const mmdd = () => { const p = new Intl.DateTimeFormat("en-US", { month:"2-digit", day:"2-digit", timeZone:EL.TZ }).formatToParts(new Date());
+  return [p.find(x => x.type === "month").value, p.find(x => x.type === "day").value]; };
+const dateLong = () => new Date().toLocaleDateString("en-US", { month:"long", day:"numeric", timeZone:EL.TZ });
+const yearNow = () => +new Intl.DateTimeFormat("en-US", { year:"numeric", timeZone:EL.TZ }).format(new Date());
+const ago = y => { const n = yearNow() - y; return n === 1 ? "1 year ago" : `${n.toLocaleString("en-US")} years ago`; };
+const WP = "Wikipedia, On this day · CC BY-SA 4.0";
+
+/* ---------- on this day (Wikimedia feed) ---------- */
+async function loadDay(){
+  const [m, d] = mmdd(), key = m + "-" + d; if (T.when === key) return; let j = null;
+  for (const u of [`https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/all/${m}/${d}`, `https://en.wikipedia.org/api/rest_v1/feed/onthisday/all/${m}/${d}`]) {
+    try { j = await EL.getJSON(u); break; } catch(e) {} }
+  if (!j) return;
+  const clean = a => (a || []).filter(e => e && e.text && isFinite(e.year) && e.year > 0).map(e => ({ y: +e.year, t: String(e.text).trim() }));
+  const ev = clean([...(j.selected || []), ...(j.events || [])]), seen = new Set();
+  T.list = ev.filter(e => { const k = e.y + e.t.slice(0, 40); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.y - b.y);
+  T.births = clean(j.births); T.deaths = clean(j.deaths); T.when = key;
+  T.quiz = T.list.filter(e => e.y >= 1500 && e.t.length < 170 && !new RegExp("\\b" + e.y + "\\b").test(e.t)).sort(() => Math.random() - .5); T.qi = 0;
+}
+
+/* ---------- footage: Universal Newsreel on Wikimedia Commons ---------- */
+async function commonsJSON(params){ return EL.getJSON("https://commons.wikimedia.org/w/api.php?origin=*&format=json&" + params); }
+async function newsreels(){
+  try { const c = JSON.parse(localStorage.getItem("hist_reels") || "null"); if (c && Date.now() - c.at < 864e5 && c.list.length) return c.list; } catch(e) {}
+  const cats = ["Universal Newsreel"];
+  try { const j = await commonsJSON("action=query&list=categorymembers&cmtype=subcat&cmlimit=100&cmtitle=" + encodeURIComponent("Category:Universal Newsreel"));
+    for (const x of (j.query || {}).categorymembers || []) cats.push(x.title.replace(/^Category:/, "")); } catch(e) {}
+  const out = [], seen = new Set();
+  await Promise.all(cats.map(async cat => { try { for (const f of await EL.commonsCategory(cat, 2)) {
+    if (f.type !== "VIDEO" || seen.has(f.url) || f.dur && f.dur < 20) continue; seen.add(f.url);
+    const name = f.title.replace(/\.(ogv|webm|ogg|mpg|mpeg)$/i, "").replace(/_/g, " "), m = name.match(/^(\d{4})-(\d{2})-(\d{2})\b/);
+    out.push({ src: f.url, name, ymd: m ? [m[1], m[2], m[3]] : null, dur: f.dur }); } } catch(e) {} }));
+  try { localStorage.setItem("hist_reels", JSON.stringify({ at: Date.now(), list: out })); } catch(e) {}
+  return out;
+}
+const reelDate = r => r.ymd ? new Date(`${r.ymd[0]}-${r.ymd[1]}-${r.ymd[2]}T12:00:00Z`).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" }) : "";
+function reelItem(r){
+  return { src: r.src, credit: "Universal Newsreel · National Archives · Wikimedia Commons (public domain)", maxView: 8, reel: r,
+    label: r.name.replace(/^\d{4}-\d{2}-\d{2}\s*/, "") + (r.ymd ? " · released " + reelDate(r) : "") };
+}
+async function playlist(){
+  const all = await newsreels(); T.reels = all;
+  const [m, d] = mmdd(); T.today = all.filter(r => r.ymd && r.ymd[1] === m && r.ymd[2] === d).map(reelItem);
+  return all.map(reelItem);
+}
+function pickNext(){ // a reel first released on today's date comes before the rest, once each
+  const r = T.today.find(x => !x.played && !x.dead); if (r) { r.played = true; return r; } return null;
+}
+
+/* ---------- the guess-the-year view, drawn in this page ---------- */
+function wrap(g, text, x, y, maxW, lh, maxLines){
+  const words = text.split(/\s+/); let line = "", n = 0;
+  for (const w of words) { const t = line ? line + " " + w : w;
+    if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y + n * lh); line = w; if (++n >= maxLines - 1) { /* last line gets the rest */ } } else line = t; }
+  if (line) g.fillText(line, x, y + n * lh); return n + 1;
+}
+const band = (g, W, H) => { const c = g.canvas, cw = c.clientWidth || W, ch = c.clientHeight || H, vis = Math.min(W, H * cw / ch); return { x: (W - vis) / 2, w: vis }; };   // the part of the canvas a tall phone screen shows
+const SANS = "-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif", Q_SECS = 22, Q_ASK = 9;
+const yearQuiz = { secs: Q_SECS * 3, credit: WP, label: "Guess the year",
+  start(){ this.items = []; this.m0 = this.m1 = this.m2 = 0; for (let k = 0; k < 3 && T.quiz.length; k++) this.items.push(T.quiz[T.qi++ % T.quiz.length]); },
+  draw(g, W, H, t){
+    if (!T.quiz.length) return false;
+    if (t === 0 || !this.items) this.start();
+    const i = Math.min(2, Math.floor(t / Q_SECS)), e = this.items[i]; if (!e) return false;
+    const s = t - i * Q_SECS, portrait = document.body.classList.contains("portrait"), bd = band(g, W, H), x0 = portrait ? bd.x + 30 : 760, w = portrait ? bd.w - 60 : 1080;
+    const F = n => Math.round(n * (portrait ? .8 : 1));
+    g.fillStyle = "#120d07"; g.fillRect(0, 0, W, H);
+    const gr = g.createRadialGradient(W * .65, H * .4, 50, W * .65, H * .4, 900); gr.addColorStop(0, "rgba(217,178,111,.10)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.textAlign = "left"; g.fillStyle = "rgba(217,178,111,.9)"; g.font = `600 ${F(22)}px ${SANS}`;
+    g.fillText(portrait ? `GUESS THE YEAR · ${i + 1} OF ${this.items.length}` : `ON ${dateLong().toUpperCase()} · GUESS THE YEAR · ${i + 1} OF ${this.items.length}`, x0, portrait ? 220 : 270);
+    g.fillStyle = "rgba(244,236,220,.95)"; g.font = `500 ${F(44)}px ${SANS}`; wrap(g, e.t, x0, portrait ? 280 : 340, w, F(58), 5);
+    // timeline: every event on today's date, earliest to latest
+    const ty = portrait ? 760 : H - 230, a = Math.min(...T.list.map(x => x.y), 1500), b = yearNow(), X = y => x0 + (y - a) / (b - a) * w;
+    g.strokeStyle = "rgba(244,236,220,.25)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, ty); g.lineTo(x0 + w, ty); g.stroke();
+    g.fillStyle = "rgba(244,236,220,.35)"; for (const x of T.list) if (x.y >= a) g.fillRect(X(x.y) - 1, ty - 9, 2, 18);
+    g.font = `18px ${SANS}`; g.fillStyle = "rgba(244,236,220,.5)"; g.fillText(String(a), x0, ty + 36); g.textAlign = "right"; g.fillText(String(b), x0 + w, ty + 36); g.textAlign = "left";
+    if (s < Q_ASK) { // countdown
+      const left = Math.ceil(Q_ASK - s); g.strokeStyle = "rgba(217,178,111,.9)"; g.lineWidth = 4;
+      g.beginPath(); g.arc(x0 + 56, ty - 150, 50, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - s / Q_ASK)); g.stroke();
+      g.fillStyle = "#f4ecdc"; g.font = `600 48px ${SANS}`; g.textAlign = "center"; g.fillText(String(left), x0 + 56, ty - 133); g.textAlign = "left";
+    } else { // the answer
+      const k = Math.min(1, (s - Q_ASK) / 1.2); g.globalAlpha = k;
+      g.fillStyle = "#ffd59a"; g.font = `700 ${F(110)}px ${SANS}`; g.fillText(String(e.y), x0, ty - 100); const yw = g.measureText(String(e.y)).width;
+      g.fillStyle = "rgba(244,236,220,.75)"; g.font = `${F(30)}px ${SANS}`; if (portrait) g.fillText(ago(e.y), x0, ty - 50); else g.fillText(ago(e.y), x0 + yw + 30, ty - 104);
+      const px = X(Math.max(a, e.y)); g.fillStyle = "#ffd59a"; g.beginPath(); g.arc(px, ty, 11, 0, 2 * Math.PI); g.fill(); g.globalAlpha = 1;
+      if (s - Q_ASK < .3 && !this["m" + i]) { this["m" + i] = 1; EL.mark("Guess the year", `${e.y}: ${e.t.slice(0, 80)}`); }
+    }
+    if (!portrait) g.fillStyle = "rgba(244,236,220,.4)", g.font = `17px ${SANS}`, g.fillText(`Marks: the ${T.list.length} events listed for this date · source: ${WP}`, x0, ty + 70);
+  } };
+
+/* ---------- cards and panels ---------- */
+function eventCard(){
+  if (!T.list.length) return null; const e = T.list[Math.floor(Math.random() * T.list.length)];
+  return `<small class="k">On ${dateLong()} · ${e.y}</small><h3>${e.y} · ${ago(e.y)}</h3><p>${EL.esc(e.t)}</p><div class="src">Source: ${WP}</div>`;
+}
+async function bornPanel(){
+  if (!T.births.length) return null; const pick = T.births.slice().sort(() => Math.random() - .5).slice(0, 5).sort((a, b) => a.y - b.y);
+  return `<small class="k">Born on ${dateLong()}</small><h3>${T.births.length} people listed</h3><table>${pick.map(e => `<tr><td>${EL.esc(e.t.split(",")[0])}</td><td>${e.y}</td></tr>`).join("")}</table><div class="src">Source: ${WP}</div>`;
+}
+async function datePanel(){
+  const now = new Date(), y = yearNow(), p = new Intl.DateTimeFormat("en-US", { year:"numeric", month:"2-digit", day:"2-digit", timeZone:EL.TZ }).formatToParts(now);
+  const v = k => +p.find(x => x.type === k).value, d0 = Date.UTC(y, 0, 1), dn = Date.UTC(y, v("month") - 1, v("day")), doy = Math.round((dn - d0) / 864e5) + 1;
+  const len = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
+  return `<small class="k">Today's date</small><h3>${dateLong()} is day ${doy} of ${len}</h3><p>${len - doy} days are left in ${y}.</p><div class="src">Computed in this page (${EL.esc(EL.TZ.replace(/_/g, " "))} time)</div>`;
+}
+async function centuryPanel(){
+  if (!T.list.length) return null; const n = {}; T.list.forEach(e => { const c = Math.floor((e.y - 1) / 100) + 1; n[c] = (n[c] || 0) + 1; });
+  const ord = c => c + (c % 10 === 1 && c !== 11 ? "st" : c % 10 === 2 && c !== 12 ? "nd" : c % 10 === 3 && c !== 13 ? "rd" : "th");
+  const rows = Object.entries(n).sort((a, b) => b[0] - a[0]).slice(0, 6);
+  return `<small class="k">Events listed for ${dateLong()}</small><h3>${T.list.length} events, ${T.list[0].y} to ${T.list[T.list.length - 1].y}</h3>` +
+    `<table>${rows.map(([c, k]) => `<tr><td>${ord(+c)} century</td><td>${k}</td></tr>`).join("")}</table><div class="src">Source: ${WP}</div>`;
+}
+async function reelsPanel(){
+  if (!T.reels.length) return null; const dated = T.reels.filter(r => r.ymd);
+  const first = dated.reduce((a, r) => r.ymd.join("") < a.ymd.join("") ? r : a, dated[0]), last = dated.reduce((a, r) => r.ymd.join("") > a.ymd.join("") ? r : a, dated[0]);
+  return `<small class="k">Newsreels on this station</small><h3>${T.reels.length} Universal Newsreel films</h3><p>${T.today.length ? `${T.today.length} first released on ${dateLong()} play first today.` : `None in the set was first released on ${dateLong()}.`}</p>` +
+    (dated.length ? `<p>Dated releases run from ${reelDate(first)} to ${reelDate(last)}.</p>` : "") + `<div class="src">Wikimedia Commons, Universal Newsreel category</div>`;
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,4],[0,3,5,6],[0,4,5,3],[0,6,3,4]], chord:[24,38], cut:[400,1100], bell:[16,32], bellVol:.018, hum:.012, video:.92, dim:false, drone:.045 }, extra||{});
+
+EL.start({
+  id:"history", name:"HISTORY", tagline:"Live · on this day in history · public domain newsreels · ambient music",
+  gateLines:["What happened on today's date, from Wikipedia's On this day lists, with a guess-the-year quiz.",
+    "Newsreel footage from Universal Newsreel (1929 to 1967), held by the National Archives and in the public domain.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"Universal Newsreel, public domain",
+  footer:"Music generated live by Earthlight · footage Universal Newsreel (National Archives, via Wikimedia Commons) · events Wikipedia CC BY-SA 4.0",
+  orb:["#d9b26f","#120d07"], accent:"#ffd59a",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.85, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 41, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 43, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian")
+  },
+  maxView: 8, minView: 20,
+  playlist, pickNext,
+  views: [yearQuiz], viewEvery: 3,
+  factLabel:"On this day", facts: [],
+  cards: [async () => eventCard()], cardEvery: 70, firstCard: 15000,
+  panels: [datePanel, centuryPanel, bornPanel, reelsPanel], panelEvery: 24,
+  belowEvery: 20,
+  async below(){
+    const it = EL.V.item; if (!it || !it.reel) return null; const r = it.reel;
+    return `<small class="k">Newsreel now</small><h3>${EL.esc(r.name.replace(/^\d{4}-\d{2}-\d{2}\s*/, ""))}</h3>` +
+      (r.ymd ? `<div class="facts"><span>Released <b>${reelDate(r)}</b></span><span>${ago(+r.ymd[0])}</span></div>` : "") + `<div class="src">Title as filed on Wikimedia Commons</div>`;
+  },
+  async mood(){ return { level: .35, label: "" }; },
+  async boot(){ await loadDay(); setInterval(loadDay, 10 * 60 * 1000); }
+});
+</script>
+</body>
+</html>

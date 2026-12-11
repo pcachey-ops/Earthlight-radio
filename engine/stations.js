@@ -28,6 +28,9 @@
     { id:"ice", name:"Ice", path:"/ice/", line:"Arctic and Antarctic sea ice today, against the average and every year since 1979", src:"NSIDC · NASA · Wikimedia Commons", c:["#9fd4f0","#061620"] },
     { id:"snow", name:"Snow", path:"/snow/", line:"Where it is snowing in the U.S. right now, winter alerts and snow depth", src:"National Weather Service · NOAA NOHRSC · NPS", c:["#cfe0f5","#0b1220"] },
     { id:"solarsystem", name:"Solar System", path:"/solarsystem/", line:"Where the planets are right now, their distance and light time, the next oppositions", src:"NASA JPL · computed in the page", c:["#e8c79a","#0a0716"] },
+    { id:"atlas", name:"Atlas", path:"/atlas/", line:"A geography quiz on a live globe: country, capital or flag, then the capital's time and weather", src:"Natural Earth · GeoNames · Open-Meteo · Wikidata", c:["#66c2a5","#04101a"] },
+    { id:"history", name:"History", path:"/history/", line:"On this day in history, a guess-the-year quiz and public domain newsreels", src:"Wikipedia · Universal Newsreel (National Archives) · Wikimedia Commons", c:["#d9b26f","#120d07"] },
+    { id:"spanish", name:"Spanish", path:"/spanish/", line:"A Spanish word every minute, with real example sentences", src:"Tatoeba · Open-Meteo", c:["#f2b24a","#140808"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
   /* Installable app: register the service worker (offline shell). Not in ?stream (OBS) or the Mac screensaver. */
