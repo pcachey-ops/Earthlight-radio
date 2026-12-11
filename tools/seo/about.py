@@ -54,10 +54,13 @@ footer{{margin-top:44px;font-size:14px;line-height:1.6;color:var(--faint)}}
 # sitemap
 import datetime
 d=datetime.date.today().isoformat()
-urls=["/","/about/"]+[f"/{s['id']}/" for s in S]
+urls=["/","/about/","/apps/"]+[f"/{s['id']}/" for s in S]
 open(f"{R}/sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"  <url><loc>https://earthlightradio.com{u}</loc><lastmod>{d}</lastmod></url>\n" for u in urls)+"</urlset>\n")
 open(f"{R}/robots.txt","w").write("User-agent: *\nAllow: /\n\nSitemap: https://earthlightradio.com/sitemap.xml\n")
-json.dump({"name":"Earthlight Radio","short_name":"Earthlight","description":"Live Earth and space stations with live data and ambient music, around the clock.","start_url":"/","scope":"/","display":"standalone","background_color":"#05070d","theme_color":"#05070d",
+SHORTCUTS=["iss","night","abyss","storm","aurora","deepspace"]   # app icon long-press menu (phones show about 4)
+json.dump({"id":"/","name":"Earthlight Radio","short_name":"Earthlight","description":"Live Earth and space stations with live data and ambient music, around the clock.","start_url":"/","scope":"/","display":"standalone","orientation":"any","background_color":"#05070d","theme_color":"#05070d",
+ "categories":["entertainment","music","education"],
+ "shortcuts":[{"name":s["name"],"url":f"/{s['id']}/"} for i in SHORTCUTS for s in S if s["id"]==i],
  "icons":[{"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},open(f"{R}/site.webmanifest","w"),indent=1)
 # prerendered home grid
 grid="".join(f'<a href="/{s["id"]}/"><div><b>{e(s["name"])}</b><span class="line">{e(s["short"])}</span><span class="src">{e(" · ".join(n for n,_ in s["sources"]))}</span></div></a>' for s in S)

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Radio apps · Phone, computer, Mac screen saver and menu bar</title>
+<meta name="description" content="Install Earthlight Radio on a phone, tablet or computer, or get the free Mac screen saver and menu bar app.">
+<link rel="canonical" href="https://earthlightradio.com/apps/">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<meta name="theme-color" content="#05070d">
+<style>
+:root{--ink:#eef3ff;--dim:#a9b6d3;--faint:#6f7c99;--edge:rgba(255,255,255,.1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#05070d;color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#14305a 0%,#070b16 55%,#05070d 100%)}
+main{max-width:900px;margin:0 auto;padding:clamp(36px,8vw,80px) 20px calc(40px + env(safe-area-inset-bottom))}
+.logo{display:flex;align-items:center;gap:14px;font-size:clamp(22px,5vw,40px);letter-spacing:.24em;font-weight:300;text-decoration:none;color:inherit}
+.logo b{font-weight:700}
+h1{font-size:clamp(26px,4vw,34px);font-weight:600;margin:36px 0 8px}
+.lead{font-size:18px;line-height:1.55;color:var(--dim);margin:0 0 28px}
+.card{padding:22px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--edge);margin-bottom:16px}
+.card h2{margin:0 0 8px;font-size:21px}
+.card p,.card li{font-size:16px;line-height:1.55;color:var(--dim)}
+.card ol{padding-left:22px;margin:8px 0 0}
+.btn{display:inline-block;margin-top:10px;font:600 17px/1 inherit;color:#05070d;background:#eef3ff;border:0;border-radius:999px;padding:14px 26px;text-decoration:none;cursor:pointer}
+.btn[hidden]{display:none}
+.small{font-size:14px;color:var(--faint)}
+a{color:#bcd3ff}
+footer{margin-top:36px;font-size:13px;color:var(--faint)}
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/"><span>EARTHLIGHT</span><b>RADIO</b></a>
+  <h1>Apps</h1>
+  <p class="lead">Earthlight Radio is free to watch at earthlightradio.com. These apps open the same stations.</p>
+
+  <section class="card" id="install">
+    <h2>Phone, tablet or computer</h2>
+    <p>Install Earthlight Radio as an app. It opens in its own window with no browser bar, and it gets an icon on your home screen or dock.</p>
+    <button class="btn" id="installBtn" type="button" hidden>Install Earthlight Radio</button>
+    <p id="installDone" hidden>Installed. Open it from your home screen or app list.</p>
+    <ol id="installHow">
+      <li>iPhone or iPad (Safari): tap Share, then Add to Home Screen.</li>
+      <li>Android (Chrome): tap the menu, then Install app or Add to Home screen.</li>
+      <li>Mac or PC (Chrome or Edge): click the install icon at the right end of the address bar.</li>
+      <li>Mac (Safari 17 or later): File, then Add to Dock.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Mac screen saver</h2>
+    <p>Plays the station you pick whenever your Mac's screen saver starts. Sound is off unless you turn it on in Options. Needs macOS 11 or later and an internet connection.</p>
+    <a class="btn" href="https://github.com/pcachey-ops/Earthlight-radio/releases/latest/download/Earthlight-Screensaver.zip">Download for Mac</a>
+    <ol>
+      <li>Open the downloaded zip, then double-click <b>Earthlight.saver</b>.</li>
+      <li>If macOS says it can't check the developer, open System Settings, Privacy &amp; Security, and click Open Anyway.</li>
+      <li>Pick Earthlight in System Settings, Screen Saver, then click Options to choose a station.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Mac menu bar app</h2>
+    <p>Puts Earthlight Radio in your menu bar. Pick a station to play it in a small window that can float above other windows, or hide the window and keep the sound.</p>
+    <a class="btn" href="https://github.com/pcachey-ops/Earthlight-radio/releases/latest/download/Earthlight-MenuBar.zip">Download for Mac</a>
+    <ol>
+      <li>Open the zip and drag <b>Earthlight Radio.app</b> to Applications.</li>
+      <li>The first time, right-click the app and choose Open (or use Open Anyway in System Settings, Privacy &amp; Security).</li>
+    </ol>
+    <p class="small">The Mac apps are not yet signed by Apple, which is why macOS asks you to confirm the first time.</p>
+  </section>
+
+  <footer>Earthlight Radio is not affiliated with or endorsed by NASA, NOAA, the National Park Service, USGS or any other source. · © 2026 Earthlight Radio · All rights reserved</footer>
+</main>
+<script src="/engine/stations.js?v=31"></script>
+<script>
+"use strict";
+(function(){
+  let deferred = null;
+  const btn = document.getElementById("installBtn"), done = document.getElementById("installDone");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone) { done.hidden = false; }
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; btn.hidden = false; });
+  btn.onclick = async () => { if (!deferred) return; deferred.prompt(); const r = await deferred.userChoice; deferred = null; btn.hidden = true; if (r.outcome === "accepted") done.hidden = false; };
+  addEventListener("appinstalled", () => { btn.hidden = true; done.hidden = false; });
+})();
+</script>
+</body>
+</html>
