@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# earthlight-content <command>: see `earthlight-content help`. Settings commands need root;
+# everything else runs as the earthlight user so files stay owned by it.
+export PYTHONPATH=/opt/earthlight/content
+case "${1:-status}" in
+  go-live|review-mode|uploads) exec /usr/bin/python3 -m earthlight_content.cli "$@" ;;
+esac
+if [[ $EUID -eq 0 ]]; then exec runuser -u earthlight -- env PYTHONPATH="$PYTHONPATH" /usr/bin/python3 -m earthlight_content.cli "$@"; fi
+exec /usr/bin/python3 -m earthlight_content.cli "$@"

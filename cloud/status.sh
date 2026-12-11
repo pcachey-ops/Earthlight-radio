@@ -14,4 +14,7 @@ for u in $(systemctl list-units 'earthlight@*' --no-legend --plain | awk '{print
   echo "== $u (last lines)"; journalctl -u "$u" -n 5 --no-pager -o cat | sed 's/^/  /'
 done
 echo
+echo "== content pipeline"; earthlight-content status 2>/dev/null | sed 's/^/  /'
+df -h /var/lib/earthlight | awk 'NR==2{print "  disk: "$4" free of "$2}'
+echo
 echo "ffmpeg 'speed=1.00x' means it keeps up. Below 1.00x for long = the server is too small for this many stations."

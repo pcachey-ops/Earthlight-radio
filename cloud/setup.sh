@@ -11,7 +11,7 @@ export DEBIAN_FRONTEND=noninteractive
 echo "== packages"
 apt-get update -q
 apt-get install -y -q xvfb x11-utils pulseaudio pulseaudio-utils ffmpeg \
-  fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core curl ca-certificates ufw htop
+  fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core python3 curl ca-certificates ufw htop
 
 echo "== Google Chrome (has the H.264 codec the NASA footage needs; Ubuntu's Chromium is a snap and doesn't run well as a service)"
 if ! command -v google-chrome >/dev/null; then
@@ -31,6 +31,22 @@ ln -sf /opt/earthlight/status.sh /usr/local/bin/earthlight-status
 install -m 644 "$HERE/earthlight@.service" /etc/systemd/system/earthlight@.service
 systemctl daemon-reload
 
+echo "== content pipeline (titles, restarts, clips, Shorts, long videos): starts in review mode, sends nothing"
+rm -rf /opt/earthlight/content && cp -r "$HERE/../content" /opt/earthlight/content
+install -m 755 "$HERE/earthlight-content" /usr/local/bin/earthlight-content
+install -m 644 "$HERE/earthlight-content.service" /etc/systemd/system/earthlight-content.service
+chmod 711 /etc/earthlight                     # the earthlight user may open named files here; stream keys stay root-only (600)
+[[ -f /etc/earthlight/content.json ]] || echo '{"mode": "review", "uploads": "hold"}' > /etc/earthlight/content.json
+chmod 644 /etc/earthlight/content.json
+install -d -o earthlight -g earthlight -m 700 /etc/earthlight/youtube      # YouTube sign-in token, earthlight user only
+install -d -o earthlight -g earthlight -m 755 /var/lib/earthlight/rec /var/lib/earthlight/content
+# the content service may restart a station (for the 12-hour restart) and nothing else
+echo 'earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl restart earthlight@*' > /etc/sudoers.d/earthlight-content
+chmod 440 /etc/sudoers.d/earthlight-content && visudo -cf /etc/sudoers.d/earthlight-content >/dev/null
+systemctl daemon-reload
+systemctl enable --now earthlight-content >/dev/null
+systemctl restart earthlight-content
+
 echo "== firewall: SSH only (streams only go OUT, nothing needs to come in)"
 ufw allow OpenSSH >/dev/null
 ufw --force enable >/dev/null
@@ -40,3 +56,4 @@ timedatectl set-ntp true || true
 
 echo
 echo "Done. Next:  earthlight-add iss https://earthlightradio.com/iss/?stream"
+echo "Content pipeline: earthlight-content status   (review mode until go-live; see content/README.md)"

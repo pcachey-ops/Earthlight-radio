@@ -55,3 +55,8 @@ Here 100% means one full core. With two stations at once on the 4 vCPUs, the ser
 - **H.264:** the footage is H.264 MP4, and Chromium builds often can't play it, so the setup installs Google Chrome.
 - **Updates:** in `?stream` mode the page reloads itself on new deploys, so nothing needs doing on the server.
 - **Memory creep:** the restart every 12 hours also clears any slow memory growth in Chrome.
+
+## Content pipeline (titles, 12-hour restarts, clips, Shorts, long videos)
+`setup.sh` also installs `earthlight-content.service`, which reads each station's Chrome log and a rolling recording that `earthlight-stream.sh` now keeps in 60-second pieces (`/var/lib/earthlight/rec/<station>/`, from the same encode, so no extra CPU; pieces older than 3 hours are deleted). It starts in **review mode** and sends nothing to YouTube until `sudo earthlight-content go-live`. Everything about it, including the one-time YouTube sign-in, is in [`content/README.md`](../content/README.md).
+
+Long videos use a third Chrome + ffmpeg for 8–10 hours a night (about 1.8 cores at 720p30). The service skips a night if the server's load is over 70% per core or the disk is short (about 10 GB per 10-hour video, deleted after upload).
