@@ -367,3 +367,7 @@ body.portrait .logo{flex-wrap:wrap;max-width:470px;row-gap:6px}   /* a long stat
 body:not(.portrait):not(.stream):not(.land) #credit{right:400px}   /* clear of the Stations and Full screen buttons */
 body.portrait #brand .live{max-width:440px}
 body.land #musicLine{display:none!important}   /* landscape phones: no room beside the 1.5x clock */
+
+/* start screen: one short line, an optional small second line */
+#gate p{max-width:680px;font-weight:300;letter-spacing:.01em;text-wrap:balance}
+#gate p+p{font-size:.72em;opacity:.6;letter-spacing:.08em;text-transform:uppercase;margin-top:-14px}

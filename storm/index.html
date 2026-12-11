@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=40">
+<link rel="stylesheet" href="../engine/earthlight.css?v=41">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=40"></script>
-<script src="../engine/feeds.js?v=40"></script>
+<script src="../engine/earthlight.js?v=41"></script>
+<script src="../engine/feeds.js?v=41"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -246,9 +246,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"storm", name:"STORM", tagline:"Live · U.S. weather radar · rain sounds from live observations",
-  gateLines:["The live U.S. weather radar, refreshed every 5 minutes, with the latest GOES-19 satellite images and National Park Service storm footage.",
-    "The rain and thunder sounds follow live National Weather Service reports from 36 U.S. airports.",
-    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  gateLines:["The live U.S. weather radar, with rain and thunder that follow real weather reports."],
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
   footer:"Music and rain sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
   orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
