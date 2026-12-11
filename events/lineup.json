@@ -1,0 +1,24 @@
+{
+  "_about": "The fixed on-air slots, which slot an event stream takes over, and the channel link. The rotating slots and their pages are in engine/rotation.json (switch at 00:00 and 12:00 UTC), which the servers and the on-screen schedule card read too.",
+  "fixed": [
+    {
+      "slot": "iss",
+      "station": "iss"
+    },
+    {
+      "slot": "night",
+      "station": "night"
+    },
+    {
+      "slot": "abyss",
+      "station": "abyss"
+    },
+    {
+      "slot": "weather",
+      "station": "storm"
+    }
+  ],
+  "rotations_file": "engine/rotation.json",
+  "event_host": "rotation2",
+  "channel_url": "https://www.youtube.com/@EarthlightRadio"
+}

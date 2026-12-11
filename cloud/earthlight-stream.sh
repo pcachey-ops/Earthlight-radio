@@ -36,6 +36,10 @@ if [[ -n "${ROTATION:-}" ]]; then
   BLOCK=$(( $(date +%s) / (${ROTATE_HOURS:-12} * 3600) ))
   RP="${RLIST[$(( (BLOCK + ${ROTATE_OFFSET:-0}) % ${#RLIST[@]} ))]}"
   if [[ "$RP" =~ ^/[a-z0-9-]+/$ ]]; then STATION_URL="https://earthlightradio.com${RP}?stream"; fi
+  # for the content service: the page this slot opened, and the list it picked from
+  mkdir -p "${STATE_DIR:-/var/lib/earthlight}/$NAME"
+  echo "$BLOCK ${ROTATE_OFFSET:-0} $RP" > "${STATE_DIR:-/var/lib/earthlight}/$NAME/rotation"
+  echo "$ROTATION" > "${STATE_DIR:-/var/lib/earthlight}/$NAME/pages"
 fi
 : "${DISPLAY_NUM:=99}"            # each station needs its own number
 : "${WIDTH:=1280}"                # 1280x720 = 720p (the page scales its 1920x1080 stage to fit)
