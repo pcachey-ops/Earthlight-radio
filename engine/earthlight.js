@@ -372,6 +372,8 @@ function nextView(){
     done = true; item.fails = (item.fails||0)+1; if (item.fails >= 2) item.dead = true; V.timer = setTimeout(nextView, 1500); };
   el.onerror = fail;
   el.onloadedmetadata = () => {
+    // a file the browser can only play the sound of (Ogg Theora in Chrome) has no picture: try the next copy
+    if (!el.videoWidth && !item.audioOnly) { fail(); return; }
     const minW = item.minWidth || CFG.minVideoWidth || 0; // skip clips below the station's minimum resolution
     if (minW && el.videoWidth && el.videoWidth < minW) { done = true; item.dead = true; el.removeAttribute("src"); el.load(); V.timer = setTimeout(nextView, 500); return; }
     // light mode decodes at most 1080p: a 4K original costs about four times as much to decode, so use the next copy if there is one

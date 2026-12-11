@@ -28,10 +28,10 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#120d07">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120d07'/%3E%3Crect x='17' y='20' width='30' height='24' rx='3' fill='none' stroke='%23d9b26f' stroke-width='3'/%3E%3Cpath d='M17 27h30M24 20v-4M40 20v-4' stroke='%23d9b26f' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=36">
+<link rel="stylesheet" href="../engine/earthlight.css?v=37">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=36"></script>
+<script src="../engine/earthlight.js?v=37"></script>
 <script>
 "use strict";
 /* Earthlight History: today's date in history.
@@ -78,7 +78,11 @@ async function newsreels(){
 }
 const reelDate = r => r.ymd ? new Date(`${r.ymd[0]}-${r.ymd[1]}-${r.ymd[2]}T12:00:00Z`).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" }) : "";
 function reelItem(r){
-  return { src: r.src, credit: "Universal Newsreel · National Archives · Wikimedia Commons (public domain)", maxView: 8, reel: r,
+  // Chrome and Safari cannot show Ogg Theora video (Chrome plays only its sound, so the screen stays black):
+  // play Wikimedia's converted VP9 WebM copies first, and the original only as a last resort
+  const m = r.src.match(/\/wikipedia\/commons\/(\w\/\w\w)\/([^/]+)$/);
+  const alts = m ? [".480p.vp9.webm", ".720p.vp9.webm", ".360p.vp9.webm", ".240p.vp9.webm"].map(x => `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}${x}`) : [];
+  return { src: alts[0] || r.src, alt: [...alts.slice(1), r.src], credit: "Universal Newsreel · National Archives · Wikimedia Commons (public domain)", maxView: 8, reel: r,
     label: r.name.replace(/^\d{4}-\d{2}-\d{2}\s*/, "") + (r.ymd ? " · released " + reelDate(r) : "") };
 }
 async function playlist(){
