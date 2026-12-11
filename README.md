@@ -66,6 +66,8 @@ Each station is its own page on the same site and shares the engine in `engine/`
 | `/moon/` Earthlight Moon | NASA Apollo and lunar videos (NASA Image and Video Library), phase image drawn in the page | Phase, illumination, distance, where the Moon is overhead, next full and new moon (computed in the page) |
 | `/mars/` Earthlight Mars | NASA Mars videos (NASA Image and Video Library search), latest Perseverance raw images | Time and sol at Perseverance and Curiosity (Mars24 method), Earth–Mars distance, Mars season (computed in the page) |
 | `/pulse/` Earthlight Pulse | NASA Earth-from-ISS reels | USGS earthquakes (rumble on each new M4.5+), USGS elevated U.S. volcanoes |
+| `/train/` Earthlight Train | Train videos from Wikimedia Commons (public domain, CC0, CC BY, CC BY-SA, HD only); creator and license shown with each clip | National Weather Service forecasts and alerts, local time, sunrise and sunset at cities on six U.S. rail routes. No train positions (no official public feed). Not affiliated with Amtrak |
+| `/ship/` Earthlight Ship | Ship and sea videos from Wikimedia Commons, same license rules and on-screen credit | NOAA CO-OPS water temperature, wind and tides at 11 U.S. cruise ports; National Weather Service marine alerts (new storm and gale warnings get a takeover). No ship positions (no free feed that permits it) |
 | `/vintage/` Earthlight Vintage | Public domain films (1930 or earlier) from Wikimedia Commons, muted | Plays real recordings instead of generated music: Commons audio marked public domain with a recording year of 1925 or earlier (the cutoff moves forward each January 1) |
 
 On-screen text is limited to plain labels, the source's own titles and captions, live data and facts with their source shown.
