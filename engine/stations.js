@@ -31,6 +31,8 @@
     { id:"atlas", name:"Atlas", path:"/atlas/", line:"A geography quiz on a live globe: country, capital or flag, then the capital's time and weather", src:"Natural Earth · GeoNames · Open-Meteo · Wikidata", c:["#66c2a5","#04101a"] },
     { id:"history", name:"History", path:"/history/", line:"On this day in history, a guess-the-year quiz and public domain newsreels", src:"Wikipedia · Universal Newsreel (National Archives) · Wikimedia Commons", c:["#d9b26f","#120d07"] },
     { id:"spanish", name:"Spanish", path:"/spanish/", line:"A Spanish word every minute, with real example sentences", src:"Tatoeba · Open-Meteo", c:["#f2b24a","#140808"] },
+    { id:"air", name:"Air", path:"/air/", line:"Air quality across the U.S. right now, at thousands of monitors", src:"U.S. EPA AirNow · National Weather Service", c:["#7ec8e8","#071520"] },
+    { id:"launch", name:"Launch", path:"/launch/", line:"Every rocket launch coming up, with live countdowns", src:"Launch Library 2 · NASA", c:["#ff9a4a","#120a06"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
   /* Installable app: register the service worker (offline shell). Not in ?stream (OBS) or the Mac screensaver. */
