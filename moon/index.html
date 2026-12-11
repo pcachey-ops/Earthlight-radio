@@ -28,13 +28,13 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#060608">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23060608'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23d8d6cf'/%3E%3Ccircle cx='40' cy='28' r='16' fill='%23060608'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=31">
+<link rel="stylesheet" href="../engine/earthlight.css?v=32">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=31"></script>
-<script src="../engine/feeds.js?v=31"></script>
+<script src="../engine/earthlight.js?v=32"></script>
+<script src="../engine/feeds.js?v=32"></script>
 <script>
 "use strict";
 /* Earthlight Moon.
@@ -249,6 +249,7 @@ EL.start({
     const alt = Math.asin(sinD(p.lat)*sinD(dec) + cosD(p.lat)*cosD(dec)*cosD(gmst + p.lon - ra)) / R;
     return alt > 0 ? `The Moon is ${Math.round(alt)}° above the horizon in ${EL.esc(p.name)} right now.` : `The Moon is below the horizon in ${EL.esc(p.name)} right now.`; },
   async boot(el){
+    window.EL_MAP_ONCE = () => drawSide();
     setInterval(() => { const now = Date.now(); // lunar eclipse phases, as they happen
       for (const e of LUNAR) for (const [w, t] of [["begins", e.p1], ["greatest eclipse", e.max], ["ends", e.p4]]) if (now >= t && now - t < 3 * 60000)
         el.takeover({ id:`lunar-${t.toISOString()}`, kind:"Lunar eclipse · now", title:`${e.kind}: ${w}`, secs:40,
