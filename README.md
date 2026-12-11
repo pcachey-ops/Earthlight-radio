@@ -57,7 +57,7 @@ Each station is its own page on the same site and shares the engine in `engine/`
 
 | Page | Footage | Live data |
 |---|---|---|
-| `/night/` Earthlight Night | NASA ISS night time-lapses (Wikimedia Commons) | ISS position (CelesTrak), aurora K-index and OVATION (NOAA SWPC), Moon phase |
+| `/night/` Earthlight Night | Night-sky, Milky Way and star-trail time-lapses from Wikimedia Commons (credited per clip), NASA Black Marble and other Earth-at-night pictures (NASA Image and Video Library, slow stills), a few ISS night time-lapses | Computed in the page: the night side of Earth with lights at the largest GeoNames cities where the Sun is down, share of cities in darkness, night/twilight at nine cities, Moon phase and next new and full moon; aurora K-index and OVATION (NOAA SWPC). Slower, darker sleep programs and fewer cards |
 | `/abyss/` Earthlight Abyss | NOAA Ocean Exploration deep sea videos (`abyss/clips.js`) | Water temperature and tides (NOAA CO-OPS), M4.5+ earthquakes (USGS) |
 | `/storm/` Earthlight Storm | NPS storm b-roll, GOES-19 loops, latest GOES-19 GeoColor image (NOAA STAR) | NEXRAD radar mosaic (Iowa Environmental Mesonet), airport observations and warnings (api.weather.gov); rain sound follows how many airports report precipitation |
 | `/wild/` Earthlight Wild | NPS b-roll from Grand Canyon and Joshua Tree | Park weather (NWS), sunrise and sunset computed in the page |
