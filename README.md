@@ -51,3 +51,7 @@ Each station is its own page on the same site and shares the engine in `engine/`
 | `/wild/` Earthlight Wild | NPS b-roll from Grand Canyon and Joshua Tree | Park weather (NWS), sunrise and sunset computed in the page |
 
 On-screen text is limited to plain labels, the source's own titles and captions, live data and facts with their source shown.
+
+## Copyright
+
+Copyright © 2026 Earthlight Radio. All rights reserved. The code, music engine, design and brand are proprietary; see [LICENSE](LICENSE). Footage and data stay credited to NASA, NOAA, the National Park Service and the other public sources shown on screen.

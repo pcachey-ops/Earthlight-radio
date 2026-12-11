@@ -1,0 +1,14 @@
+Copyright © 2026 Earthlight Radio. All rights reserved.
+
+This repository's code, music engine, page design, text and brand assets
+(the Earthlight Radio name, logo, banner and thumbnails) are proprietary.
+No permission is granted to copy, modify, distribute, sublicense, host or
+use them, in whole or in part, without prior written permission from
+Earthlight Radio.
+
+Third-party material is not covered by this notice and stays under its own
+terms. The footage and data shown by the stations come from NASA, NOAA,
+the National Park Service, the U.S. Geological Survey and other public
+sources, which are credited on screen. Libraries loaded from CDNs
+(satellite.js, d3, topojson-client, world-atlas, us-atlas) keep their own
+licenses.

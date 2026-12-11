@@ -457,7 +457,7 @@ function layout(){
   <section id="chat" class="ui" aria-live="polite"></section>
   <section id="below" class="card ui"></section>
   <section id="feature" class="card"></section>
-  <footer id="credit" class="ui"><span id="footage"></span><span>${esc(CFG.footer)}</span></footer>
+  <footer id="credit" class="ui"><span id="footage"></span><span>${esc(CFG.footer)} · © 2026 Earthlight Radio · All rights reserved</span></footer>
   <div id="ctrl">
     <button id="bSound" title="Sound on/off (M)">Sound</button>
     <input id="vol" type="range" min="0" max="1" step="0.01" value="${M.vol}" title="Volume">
