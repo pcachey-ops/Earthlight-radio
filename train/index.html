@@ -28,12 +28,12 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0907">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0907'/%3E%3Crect x='18' y='14' width='28' height='30' rx='6' fill='%23b8743a'/%3E%3Crect x='22' y='19' width='20' height='10' rx='2' fill='%23ffe2b0'/%3E%3Ccircle cx='25' cy='37' r='3' fill='%23ffe2b0'/%3E%3Ccircle cx='39' cy='37' r='3' fill='%23ffe2b0'/%3E%3Cpath d='M20 52l6-8h12l6 8' stroke='%23b8743a' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=28">
+<link rel="stylesheet" href="../engine/earthlight.css?v=29">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=28"></script>
-<script src="../engine/feeds.js?v=28"></script>
-<script src="../engine/commons.js?v=28"></script>
+<script src="../engine/earthlight.js?v=29"></script>
+<script src="../engine/feeds.js?v=29"></script>
+<script src="../engine/commons.js?v=29"></script>
 <script>
 "use strict";
 /* Earthlight Train: rail stream.
@@ -85,6 +85,21 @@ function drawSide(){
   EL.$("sideSrc").textContent = `A station on the ${r.name} route (${r.ends}) · forecast: National Weather Service · sun times computed in this page · not live train positions`;
 }
 function nextStop(){ SI++; if (SI >= route().stops.length) { SI = 0; RI = (RI + 1) % ROUTES.length; } loadStopWeather(); }
+
+/* ---- full-screen route map, in the rotation ---- */
+const routeView = { secs:45, credit:"Map drawn in this page", label:"Long-distance rail routes on this station · not train positions",
+  draw(g, W, H, t){ const proj = EL.mapProj(W, H, [-126, 24, -66, 50]), r = route(), now = new Date(); EL.drawLand(g, W, H, proj, "#1a1610", "rgba(230,200,150,.2)");
+    for (const x of ROUTES) { g.beginPath(); x.stops.forEach((s, i) => { const [a, b] = proj(s.lon, s.lat); i ? g.lineTo(a, b) : g.moveTo(a, b); });
+      g.strokeStyle = x === r ? "rgba(255,200,130,.25)" : "rgba(255,220,170,.18)"; g.lineWidth = 3; g.stroke(); }
+    const pts = r.stops.map(s => proj(s.lon, s.lat)), seg = Math.min(pts.length - 1, t / 3);   // the route on screen is drawn in, stop by stop
+    g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i <= Math.floor(seg); i++) g.lineTo(...pts[i]);
+    const f = seg % 1, i0 = Math.floor(seg); if (i0 < pts.length - 1) g.lineTo(pts[i0][0] + (pts[i0 + 1][0] - pts[i0][0]) * f, pts[i0][1] + (pts[i0 + 1][1] - pts[i0][1]) * f);
+    g.strokeStyle = "#ffcf8a"; g.lineWidth = 5; g.stroke();
+    g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    r.stops.forEach((s, i) => { if (i > seg + .01) return; const [x, y] = pts[i];
+      g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = "#ffe2b0"; g.fill();
+      g.fillStyle = "rgba(238,243,255,.88)"; EL.mapLabel(g, W, H, `${s.name} · ${EL.fmtTime(now, s.tz)}`, x + 12, y - 10); });
+    EL.mapTitle(g, W, H, `${r.name} route · ${r.ends}`, "Stations on the route with their local time · route map only, not train positions"); } };
 
 /* ---- panels ---- */
 async function routeWeatherCard(){
@@ -140,6 +155,7 @@ EL.start({
     evening: PROG("Evening", 18, 22, 40, "dorian", { video:.84 })
   },
   maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[routeView], viewEvery:4,
   playlist: () => COMMONS.videos(["filetype:video cab ride", "filetype:video train", "filetype:video locomotive", "filetype:video railway line",
     "filetype:video passenger train", "filetype:video freight train", "filetype:video steam locomotive"],
     { minWidth:1280, minDur:20, skip:/crash|accident|derail|collision|model|toy|lego|simulat|game|fire|protest|subway|metro|tram/i }),
