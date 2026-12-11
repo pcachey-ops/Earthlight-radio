@@ -325,7 +325,7 @@
         "GeoNames",
         "countries-list",
         "Wikidata",
-        "Open-Meteo",
+        "Iowa Environmental Mesonet",
         "flagcdn.com"
       ],
       "tags": [
@@ -368,7 +368,7 @@
       "sources": [
         "Tatoeba (CC BY 2.0 FR)",
         "manythings.org/anki",
-        "Open-Meteo"
+        "Iowa Environmental Mesonet"
       ],
       "tags": [
         "learn spanish",

@@ -178,7 +178,7 @@ body.xLow #xAlso,body.xLow #xNext{top:auto;bottom:58px;max-width:1270px}
 #xPip.on{opacity:1}#xPip.left{right:auto;left:72px}#xPip img{display:block;width:100%;height:220px;object-fit:cover}#xPip.sq img{height:240px;object-fit:contain;background:#000}
 #xPip .cap{padding:8px 12px 10px;font-size:14px;line-height:1.35;color:var(--faint,#9aa4ba)}#xPip .cap b{color:var(--ink,#fff);font-weight:600}
 body.portrait #xAlso,body.portrait #xPip,body.takeoverOn #xAlso,body.takeoverOn #xPip,body.clean #xAlso,body.clean #xPip{opacity:0!important}
-body.portrait #xNext{display:none}`;
+body.portrait #xNext,body.land #xNext,body.land #xAlso,body.land #xPip{display:none}`;
   document.head.appendChild(s);
 }
 async function boot(){

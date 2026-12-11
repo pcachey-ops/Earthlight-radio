@@ -245,9 +245,12 @@ body.portrait.panels #below{display:none}
 body.portrait #credit{margin-bottom:96px}
 /* phone landscape (short screens): the 1920 stage shrinks to about 0.4, so only the clock, the title and
    the data panel stay, drawn larger; the buttons sit to the right of the panel */
-body.land #side,body.land #below,body.land #upnext,body.land #chat,body.land #feature{display:none!important}
+body.land #below,body.land #upnext,body.land #chat,body.land #feature{display:none!important}
+/* the live map card stays when the phone turns sideways: on the right, drawn larger */
+body.land #side{left:auto!important;right:72px!important;bottom:150px;width:520px;transform:scale(1.45);transform-origin:right bottom}
+body.land #side #sideStats,body.land #side #sideSrc{display:none}
 body.land #now{left:72px!important;right:auto!important;bottom:150px;transform:scale(1.75);transform-origin:left bottom;width:560px}
-body.land #brand .logo{transform:scale(1.5);transform-origin:left top}
+body.land #brand .logo{transform:scale(1.25);transform-origin:left top}
 body.land #brand .live{transform:scale(1.5);transform-origin:left top;margin-top:40px}
 body.land #clock{transform:scale(1.5);transform-origin:right top}
 body.land #credit span:last-child{display:none}

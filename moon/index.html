@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/moon-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#060608">
-<link rel="stylesheet" href="../engine/earthlight.css?v=44">
+<link rel="stylesheet" href="../engine/earthlight.css?v=45">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=44"></script>
-<script src="../engine/feeds.js?v=44"></script>
+<script src="../engine/earthlight.js?v=45"></script>
+<script src="../engine/feeds.js?v=45"></script>
 <script>
 "use strict";
 /* Earthlight Moon.
@@ -215,6 +215,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
   dim:false, drone:.045 }, extra||{});
 
 EL.start({
+  moonNow,   // for stations that borrow the Moon (engine/combo.js)
   id:"moon", name:"MOON", tagline:"Live · the Moon now · NASA lunar footage · ambient music",
   gateLines:["The Moon's phase and distance right now, with Apollo footage."],
   footageSummary:"NASA, public domain",
