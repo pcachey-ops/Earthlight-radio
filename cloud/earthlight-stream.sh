@@ -23,6 +23,15 @@ if [[ "$NAME" == "event" && -r /var/lib/earthlight/content/event-page ]]; then
   EP="$(head -c 200 /var/lib/earthlight/content/event-page)"
   if [[ "$EP" =~ ^/[a-z0-9-]+/\?event=[a-z0-9-]+$ ]]; then STATION_URL="https://earthlightradio.com${EP%%\?*}?stream&${EP#*\?}"; fi
 fi
+# On-screen live chat (earthlight-content chat-key): the page reads the chat of the broadcast this stream carries.
+# The content service writes that broadcast's video id before each 12-hour restart.
+if [[ -r /etc/earthlight/chat.env ]]; then set -a; . /etc/earthlight/chat.env; set +a; fi
+if [[ -n "${YT_API_KEY:-}" && ( "${CHAT_STATIONS:-}" == "all" || ",${CHAT_STATIONS:-}," == *",$NAME,"* ) && -r /var/lib/earthlight/content/yt/$NAME ]]; then
+  YTID="$(head -c 20 "/var/lib/earthlight/content/yt/$NAME")"
+  if [[ "$YTID" =~ ^[A-Za-z0-9_-]{11}$ && "$YT_API_KEY" =~ ^[A-Za-z0-9_-]{30,60}$ ]]; then
+    STATION_URL="${STATION_URL}&yt=${YTID}&key=${YT_API_KEY}&chatEvery=${CHAT_EVERY:-120}"
+  fi
+fi
 : "${DISPLAY_NUM:=99}"            # each station needs its own number
 : "${WIDTH:=1280}"                # 1280x720 = 720p (the page scales its 1920x1080 stage to fit)
 : "${HEIGHT:=720}"
@@ -90,7 +99,7 @@ PULSE_SINK="$SINK" "$CHROME" \
   --disable-dev-shm-usage --disable-gpu \
   --enable-logging=stderr --log-level=0 \
   $EXTRA_CHROME_FLAGS "$STATION_URL" >"$WORK/chrome.log" 2>&1 & PIDS+=($!)
-log "chrome started on $STATION_URL"
+log "chrome started on ${STATION_URL%%&key=*}"   # never the API key
 sleep "${WARMUP_SECS:-12}"   # let the page load and fade in before going live
 
 # 4. ffmpeg: grab screen + sound, encode, send.

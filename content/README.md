@@ -53,12 +53,43 @@ YouTube gives each project 10,000 units a day for everything except uploads and 
 |---|---|
 | 12-hour restarts: create, bind, transition, status checks | about 60 |
 | New thumbnail at each restart | 600 |
+| Thumbnail refreshed with the live number every 3 hours (`thumb_refresh_hours`) | up to 2,400 |
 | Replay title + playlist at each block end | 1,200 |
 | Event retitles + thumbnails + title restore (max 12) | up to 1,800 |
 | Shorts, long video, recap: playlist and thumbnail | about 300 |
-| **Total** | **about 2,000–4,000 of 10,000** |
+| **Total** | **about 2,000–6,000 of 10,000** |
 
-The service keeps a ledger (`/etc/earthlight/youtube/quota.json`) and stops at 8,000 units and 20 uploads, to leave room. The day resets at midnight Pacific time.
+The service keeps a ledger (`/etc/earthlight/youtube/quota.json`) and stops at 6,000 units and 20 uploads. Another 4,000 are kept for the on-screen chat (see "On-screen live chat" below). The day resets at midnight Pacific time.
+
+## Thumbnails with a live number
+Every 5 minutes, a page in `?stream` prints the one live number it is showing as an `EL_STAT` line, for example
+`{"big": "17,110 mph", "label": "Space Station speed now · CelesTrak"}`. The service draws that number and its label on the
+stream's thumbnail (at each 12-hour restart, and again every 3 hours while nothing else is in the title). During an event
+the event's own number is used (M6.4, Kp 7, X1.2). A number older than 30 minutes is never used.
+
+| Station | Number | Source |
+|---|---|---|
+| Space Station | speed, e.g. 17,110 mph | computed from CelesTrak orbit data |
+| Night | share of the 3,500 largest cities in darkness, e.g. 56% | Sun position computed in the page, GeoNames |
+| Abyss | warmest coastal water reading, e.g. 79.7°F at Honolulu | NOAA CO-OPS |
+| Storm | U.S. weather alerts in effect, e.g. 544 | api.weather.gov |
+
+Another station gets one by adding `stat()` to its `EL.start({...})` (see night/index.html).
+
+## On-screen live chat
+The page shows viewers' chat messages, puts a pin on the map for "hi from <city>", and answers `!moon`, `!kp`, `!quake`, `!time`.
+It reads the chat with a YouTube Data API **key** (not the sign-in). Before each 12-hour restart the service writes the new
+broadcast's video id to `/var/lib/earthlight/content/yt/<station>`, and `earthlight-stream.sh` adds it to the page address,
+so chat always follows the current broadcast.
+
+Peter's steps (about 5 minutes, in the same Google Cloud project as the sign-in):
+1. console.cloud.google.com > APIs & Services > Credentials > **Create credentials > API key**.
+2. Edit the key: **Application restrictions: Websites**, add `earthlightradio.com/*`. **API restrictions: YouTube Data API v3**. Save.
+3. On the server: `sudo earthlight-content chat-key iss` and paste the key. Then `sudo systemctl restart earthlight@iss`.
+
+Quota: each chat read costs 5 units. 4,000 units a day (`chat_units_per_day`) are kept for chat, shared by the stations that
+show it: the Space Station alone reads every 108 seconds; four stations every 7 minutes. The YouTube API audit form (needed for
+uploads anyway) can ask for more quota; with it, raise `chat_units_per_day` and run `chat-key all`.
 
 ## YouTube's rules on reused and repetitive content, and how this stays clear
 YouTube's monetization policy on **inauthentic content** (renamed from "repetitious content" in July 2025) excludes channels whose videos are mass-produced, made from a template with little variation, or repeated with the same outcome. The **reused content** rule excludes channels that mainly re-upload material from other people without adding significant original commentary or value. ([YouTube channel monetization policies](https://support.google.com/youtube/answer/1311392), [Tubefilter on the July 2026 wording update](https://www.tubefilter.com/2026/07/13/youtube-inauthentic-content-monetization-policy-update/))

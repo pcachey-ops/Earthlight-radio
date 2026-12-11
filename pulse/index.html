@@ -27,14 +27,14 @@
 <link rel="icon" href="/brand/icons/png/pulse-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
-<link rel="stylesheet" href="../engine/earthlight.css?v=40">
+<link rel="stylesheet" href="../engine/earthlight.css?v=41">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=40"></script>
-<script src="../engine/feeds.js?v=40"></script>
-<script src="../engine/commons.js?v=40"></script>
+<script src="../engine/earthlight.js?v=41"></script>
+<script src="../engine/feeds.js?v=41"></script>
+<script src="../engine/commons.js?v=41"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -93,7 +93,7 @@ async function loadQuakes(){
   drawSide();
 }
 function announce(q){ // a new M4.5+ earthquake: a large card and a low rumble
-  EL.takeover({ id:`quake-${q.id}`, kind:"New earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), secs:30,
+  EL.takeover({ id:`quake-${q.id}`, kind:"New earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), secs:30, hold: q.mag >= 6 ? 6 : 2, at:q.time, rank:q.mag - 3,
     html:`<h3>M${q.mag.toFixed(1)} · ${EL.esc(q.place)}</h3><p>${EL.fmtTime(q.time)} (${EL.fmtTime(q.time, "UTC")} UTC), ${Math.round(q.depth)} km deep.</p><div class="src">Source: U.S. Geological Survey</div>` });
 }
 function drawSide(){

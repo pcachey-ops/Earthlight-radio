@@ -539,6 +539,7 @@ async function rotateFeature(){
    a check-in card with the local time there, and a "Listening from" panel. Cities come from GeoNames (engine/cities.js).
    ?chat=demo previews the look with made-up messages, and is refused in ?stream so it can never go out on air.
    ============================================================ */
+const CHAT_EVERY = Math.max(30, +Q.get("chatEvery") || 90) * 1000;
 const CHAT = { mode:null, pins:[], seen:new Set(), queue:[], lastCard:0, cities:null };
 function chatLine(who, text, cls){
   const box = $("chatMsgs"); if (!box) return; const el = document.createElement("div"); el.className = "msg" + (cls ? " " + cls : "");
@@ -642,9 +643,11 @@ function startChat(){
     const tick = () => { onChat(pick(people), pick(lines)); setTimeout(tick, rand(9000, 22000)); }; setTimeout(tick, 4000);
     return;
   }
+  // Quota: each read of the chat costs 5 of the API key's 10,000 daily units, so the page reads it every 90 s by default
+  // (960 reads, 4,800 units a day). The stream server sets ?chatEvery=<seconds> from how many stations show chat.
   const vid = Q.get("yt"), key = Q.get("key"); let chatId = null, page = null, first = true;
   const poll = async () => {
-    let wait = 45000;
+    let wait = CHAT_EVERY;
     try {
       if (!chatId) { const j = await getJSON(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${encodeURIComponent(vid)}&key=${encodeURIComponent(key)}`);
         chatId = j.items && j.items[0] && j.items[0].liveStreamingDetails && j.items[0].liveStreamingDetails.activeLiveChatId || null; }
@@ -676,6 +679,7 @@ function bloom(){ // a soft swelling chord in the current key, through the rever
     o.connect(g); g.connect(M.bus); o.start(t); o.stop(t + 16); });
 }
 function takeover(o){
+  if (o && o.id && o.hold) pinEvent(o);
   if (!o || !o.id || TK.seen.has(o.id) || TK.on || Date.now() - TK.last < 180000 || document.body.classList.contains("clean")) return false;
   TK.seen.add(o.id); try { sessionStorage.setItem("el_tk", JSON.stringify([...TK.seen].slice(-100))); } catch(e) {}
   TK.on = true; TK.last = Date.now();
@@ -685,6 +689,42 @@ function takeover(o){
   setTimeout(() => { el.classList.remove("takeover"); document.body.classList.remove("takeoverOn"); TK.on = false; }, (o.secs || 40) * 1000 + 1700);
   mark(o.kind || "Live event", o.title || "", o.id);
   return true;
+}
+
+/* ============================================================
+   PINNED EVENT: while a real event is on, a one-line strip under the station title keeps it on screen after its
+   takeover card has gone: what it is, its live value and the source. It stays for o.hold hours from the event's
+   time (the same hold the stream's YouTube title uses, content/earthlight_content/daemon.py HOLD_HOURS), and
+   o.live() can refresh the value every 2 minutes (a storm's wind, the K-index). A bigger later event replaces it.
+   ============================================================ */
+const PIN = { o:null, timer:null };
+function pinEvent(o){
+  const at = +(o.at || Date.now()), until = at + o.hold * 3600e3;
+  if (Date.now() > until) return;
+  if (PIN.o && PIN.o.id !== o.id && Date.now() < PIN.o.until && (PIN.o.rank || 0) > (o.rank || 0)) return;
+  PIN.o = { id:o.id, kind:o.kind || "Live event", title:o.title || "", at, until, live:o.live, rank:o.rank || 0 };
+  let el = $("pin"); if (!el) { el = document.createElement("div"); el.id = "pin"; el.className = "ui"; el.setAttribute("aria-live", "polite"); const s = $("stage") || document.body; s.appendChild(el); }
+  const draw = () => {
+    const p = PIN.o; if (!p || Date.now() > p.until) { el.classList.remove("on"); document.body.classList.remove("pinOn"); clearInterval(PIN.timer); PIN.o = null; return; }
+    const [what, src] = p.kind.split(" · ");
+    el.innerHTML = `<b>Live event</b><span class="t">${esc(p.title)}</span><span class="s">${esc(what)}${src ? " · " + esc(src) : ""} · since ${fmtTime(new Date(p.at), "UTC")} UTC</span>`;
+    el.classList.add("on"); document.body.classList.add("pinOn");
+  };
+  const refresh = async () => { const p = PIN.o; if (p && p.live) { try { const t = await p.live(); if (t && PIN.o === p) p.title = t; } catch(e) {} } draw(); };
+  clearInterval(PIN.timer); draw(); PIN.timer = setInterval(refresh, 120000);
+  if (STREAM) try { console.log("EL_PIN " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, id:o.id, kind:PIN.o.kind, title:PIN.o.title, until: new Date(until).toISOString() })); } catch(e) {}
+}
+
+/* ============================================================
+   THUMBNAIL NUMBER: in ?stream, every 5 minutes the page prints the one live number that best describes it right
+   now (CFG.stat → { big:"17,150 mph", label:"Space Station speed now" }), as an EL_STAT line in Chrome's log.
+   The stream server puts it on the YouTube thumbnail (content/earthlight_content/daemon.py), so the number
+   on the thumbnail is the same one the page showed. (During an event the stream's event thumbnail is used instead.)
+   ============================================================ */
+async function statTick(){
+  let s = null;
+  try { s = CFG.stat ? await CFG.stat(api) : null; } catch(e) { s = null; }
+  if (s && s.big) try { console.log("EL_STAT " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, big: String(s.big), label: String(s.label || "") })); } catch(e) {}
 }
 
 /* ============================================================
@@ -958,6 +998,8 @@ async function start(cfg){
   startChat();
   if (CFG.mood) { moodTick(); setTimeout(moodTick, 25000); setInterval(moodTick, 5 * 60 * 1000); }   // again once the station's data has loaded
   if (Q.has("clips")) setTimeout(clipList, 500);
+  if (STREAM) { setTimeout(statTick, 60000); setInterval(statTick, 5 * 60 * 1000); }
+  { const sl = document.createElement("script"); sl.src = ENGINE_DIR + "sleep.js" + ENGINE_Q; document.head.appendChild(sl); }
   if (!$("stars").classList.contains("on")) $("stars").classList.add("on");   // never a plain black screen while the first clip loads
   const cached = !Q.has("clips") && onAir(plLoad()); if (cached && cached.length) { V.list = cached; nextView(); }
   try { const fresh = onAir(await CFG.playlist()); if (fresh && fresh.length) { V.list = fresh; V.bag = []; plSave(fresh); } else if (!cached) V.list = []; } catch(e) { if (!cached) V.list = []; }
@@ -978,7 +1020,7 @@ async function start(cfg){
 
 window.EL_showPanel = () => showPanel();
 const api = { start, Q, STREAM, LITE, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
-  takeover, mark, drawPins, land, mapProj, drawLand, mapTitle, mapLabel, untilText, get pins(){ return CHAT.pins; },
+  takeover, pinEvent, mark, drawPins, land, mapProj, drawLand, mapTitle, mapLabel, untilText, get pins(){ return CHAT.pins; },
   sunTimes, moonPhase, phaseName, nextPhase, nextSeason, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
 return api;
 })();

@@ -148,7 +148,10 @@
   };
 })();
 
-/* ---------- live event watchers: each calls EL.takeover() when a real event happens ---------- */
+/* ---------- live event watchers: each calls EL.takeover() when a real event happens ----------
+   hold: hours the event stays pinned under the station title (the same as the stream title's hold in
+   content/earthlight_content/daemon.py HOLD_HOURS); at: the event's own time; live(): the pin's refreshed value;
+   rank: a bigger event replaces a smaller one's pin, never the other way round. */
 (function(){
   "use strict";
   const F = window.FEEDS, esc = window.PANELS.esc, tm = window.PANELS.tm;
@@ -181,7 +184,9 @@
         const r = F.rows(await F.get(F.SWPC + "products/noaa-planetary-k-index.json", 300)), l = r[r.length - 1]; if (!l) return;
         const k = F.num(l.Kp, l.kp, l.estimated_kp), t = F.utc(l.time_tag); if (!(k >= 5) || Date.now() - t > 6 * 36e5) return;
         const g = k >= 9 ? 5 : k >= 8 ? 4 : k >= 7 ? 3 : k >= 6 ? 2 : 1;
-        EL.takeover({ id:`kp-${l.time_tag}-${g}`, kind:"Geomagnetic storm · NOAA", title:`G${g} storm, Kp ${k.toFixed(2)}`,
+        EL.takeover({ id:`kp-${l.time_tag}-${g}`, kind:"Geomagnetic storm · NOAA", title:`G${g} storm, Kp ${k.toFixed(2)}`, hold:6, at:t, rank:g,
+          live: async () => { const r2 = F.rows(await F.get(F.SWPC + "products/noaa-planetary-k-index.json", 300)), l2 = r2[r2.length - 1]; const k2 = l2 && F.num(l2.Kp, l2.kp, l2.estimated_kp);
+            return isFinite(k2) ? `G${g} storm · latest Kp ${k2.toFixed(2)} (${tm(F.utc(l2.time_tag))} UTC)` : null; },
           html:`<h3>Geomagnetic storm in progress (G${g})</h3><p>The planetary K-index reached ${k.toFixed(2)} for the 3 hours from ${tm(t)} UTC. During geomagnetic storms the aurora can be seen farther from the poles than usual.</p><div class="src">Source: NOAA Space Weather Prediction Center</div>` });
       } catch(e) {} }, 10);
     },
@@ -189,7 +194,7 @@
       every(async () => { try {
         const j = await F.get(F.SWPC + "json/goes/primary/xray-flares-latest.json", 300), f = Array.isArray(j) ? j[0] : j; if (!f || !f.max_class) return;
         const t = F.utc(f.max_time); if (!/^[MX]/.test(f.max_class) || isNaN(t) || Date.now() - t > 3 * 36e5) return;
-        EL.takeover({ id:`flare-${f.max_time}`, kind:"Solar flare · NOAA GOES", title:`${f.max_class} flare`,
+        EL.takeover({ id:`flare-${f.max_time}`, kind:"Solar flare · NOAA GOES", title:`${f.max_class} flare, peak ${tm(t)} UTC`, hold:4, at:t, rank: f.max_class[0] === "X" ? 3 : 1,
           html:`<h3>${esc(f.max_class)} solar flare</h3><p>X-ray brightness peaked at ${tm(t)} UTC, measured by NOAA's GOES satellite. ${f.max_class[0] === "X" ? "X-class flares are the strongest class." : "M-class flares are the second-strongest class, after X."}</p><div class="src">Source: NOAA Space Weather Prediction Center</div>` });
       } catch(e) {} }, 5);
     },
@@ -197,7 +202,8 @@
       const seen = {}; let first = true;
       every(async () => { try { for (const c of await F.cyclones()) { const was = seen[c.id]; seen[c.id] = c.cat;
         if (first || !c.cat || (was != null && c.cat <= was)) continue;
-        EL.takeover({ id:`hu-${c.id}-${c.cat}`, kind:"Hurricane · NOAA National Hurricane Center", title: F.cycloneTitle(c), secs:35,
+        EL.takeover({ id:`hu-${c.id}-${c.cat}`, kind:"Hurricane · NOAA National Hurricane Center", title: F.cycloneTitle(c), secs:35, hold:12, rank:4 + c.cat / 10,
+          live: async () => { const n = (await F.cyclones()).find(x => x.id === c.id); return n && `${F.cycloneTitle(n)} · ${n.mph} mph${n.move ? " · " + n.move : ""}`; },
           html:`<h3>${esc(F.cycloneTitle(c))}</h3><p>Maximum sustained wind ${c.kt} knots (about ${c.mph} mph)${c.pos ? `, at ${esc(c.pos)}` : ""}${c.move ? `, ${esc(c.move)}` : ""}.</p><div class="src">Source: NOAA National Hurricane Center</div>` }); }
         first = false; } catch(e) {} }, 10);
     },
@@ -205,7 +211,8 @@
       const seen = new Set(); let first = true;
       every(async () => { try { for (const a of await F.extremeAlerts()) { if (seen.has(a.id)) continue; seen.add(a.id); if (first) continue;
         const area = (a.areaDesc || "").split(";").slice(0, 3).join(";");
-        EL.takeover({ id:`ext-${a.id}`, kind:"Extreme warning · National Weather Service", title:`${a.event}: ${area}`, secs:30,
+        EL.takeover({ id:`ext-${a.id}`, kind:"Extreme warning · National Weather Service", title:`${a.event}: ${area}`, secs:30, rank:4,
+          hold: a.expires ? Math.max(.5, Math.min(6, (new Date(a.expires) - new Date(a.sent)) / 36e5)) : 6, at: new Date(a.sent),
           html:`<h3>${esc(a.event)}</h3><p>${esc(area)}. Issued ${tm(new Date(a.sent))} UTC${a.expires ? `, until ${tm(new Date(a.expires))} UTC` : ""}.</p><div class="src">Source: National Weather Service</div>` }); }
         first = false; } catch(e) {} }, 5);
     },
@@ -213,14 +220,14 @@
       const seen = new Set(); let first = true;
       every(async () => { try { for (const m of await F.tsunami()) { const k = m.center + m.at.toISOString(); if (seen.has(k)) continue; seen.add(k);
         if (first || !m.serious || Date.now() - m.at > 6 * 36e5) continue;
-        EL.takeover({ id:`tsu-${k}`, kind:`Tsunami ${m.level} · ${m.center}`, title: m.title, sound:"none", secs:40,
+        EL.takeover({ id:`tsu-${k}`, kind:`Tsunami ${m.level} · ${m.center}`, title: m.title, sound:"none", secs:40, hold:6, at:m.at, rank:5,
           html:`<h3>${esc(m.title)}</h3><p>${esc(m.sum)}</p><p>Issued ${tm(m.at)} UTC. Follow local officials and tsunami.gov.</p><div class="src">Source: ${m.center} (NOAA)</div>` }); }
         first = false; } catch(e) {} }, 3);
     },
     quakes(EL, min){ // the largest new earthquake of magnitude min or more in the past hour
       every(async () => { try {
         const q = (await F.quakes("4.5_hour")).filter(x => x.mag >= (min || 4.5) && Date.now() - x.time < 36e5).sort((a, b) => b.mag - a.mag)[0]; if (!q) return;
-        EL.takeover({ id:`quake-${q.id}`, kind:"Earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4),
+        EL.takeover({ id:`quake-${q.id}`, kind:"Earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), hold: q.mag >= 6 ? 6 : 2, at:q.time, rank:q.mag - 3,
           html:`<h3>M${q.mag.toFixed(1)} · ${esc(q.place)}</h3><p>${tm(q.time)} UTC, ${Math.round(q.depth)} km deep.${q.tsunami ? " USGS flags it in an ocean region (see tsunami.gov for any tsunami message)." : ""}</p><div class="src">Source: U.S. Geological Survey</div>` });
       } catch(e) {} }, 2);
     }

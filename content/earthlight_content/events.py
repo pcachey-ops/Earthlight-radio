@@ -1,13 +1,15 @@
 """Moments the station pages report, and how much each one matters.
 
 Each station page prints a line to Chrome's log when it shows a live-event card (a "takeover") or a new
-footage clip:  EL_MARK {...}  and  EL_CLIP {...}.  The stream script keeps Chrome's log, and this module
+footage clip:  EL_MARK {...}  and  EL_CLIP {...}.  Every 5 minutes it also prints the live number for the
+thumbnail (EL_STAT {"big": "17,110 mph", "label": "Space Station speed now · CelesTrak"}), and EL_PIN when an
+event is pinned on screen.  The stream script keeps Chrome's log, and this module
 reads it. So a clip, a Short or a new title always matches the card that was really on screen, with the
 numbers from the same USGS / NOAA / NWS feed."""
 import json, re, os
 from .util import parse_time
 
-LINE = re.compile(r'"EL_(MARK|CLIP) (\{.*\})", source:')
+LINE = re.compile(r'"EL_(MARK|CLIP|STAT|PIN) (\{.*\})", source:')
 
 def read_new_lines(path, offsets):
     """Lines added to a log file since the last call (handles the file being restarted or truncated)."""
