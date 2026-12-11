@@ -23,15 +23,18 @@ if [[ "$NAME" == "event" && -r /var/lib/earthlight/content/event-page ]]; then
   EP="$(head -c 200 /var/lib/earthlight/content/event-page)"
   if [[ "$EP" =~ ^/[a-z0-9-]+/\?event=[a-z0-9-]+$ ]]; then STATION_URL="https://earthlightradio.com${EP%%\?*}?stream&${EP#*\?}"; fi
 fi
-# Rotating slots: ROTATION="/wild/ /sun/ /moon/" in the station's .env. The slot shows one page per
-# ROTATE_HOURS block (default 12) and moves to the next page at the first start in a new block, so a
-# crash restart stays on the same page. State is kept in $STATE_DIR/<name>/rotation.
+# Rotating slots (rotation1, rotation2): one page per 12-hour block starting 00:00 / 12:00 UTC.
+# The lists live in engine/rotation.json (the on-screen schedule reads the same file), so the page
+# for any block is fixed and can be announced ahead. ROTATION="/a/ /b/" in the .env overrides the list.
+ROT_JSON="${ROT_JSON:-/opt/earthlight/rotation.json}"
+if [[ -z "${ROTATION:-}" && -r "$ROT_JSON" ]]; then
+  ROTATION="$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["slots"].get(sys.argv[2]); print(" ".join(s["pages"]) if s else "")' "$ROT_JSON" "$NAME" 2>/dev/null)"
+  ROTATE_OFFSET="$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["slots"].get(sys.argv[2]) or {}; print(s.get("offset",0))' "$ROT_JSON" "$NAME" 2>/dev/null)"
+fi
 if [[ -n "${ROTATION:-}" ]]; then
-  read -ra RLIST <<<"$ROTATION"; RFILE="${STATE_DIR:-/var/lib/earthlight}/$NAME/rotation"; mkdir -p "$(dirname "$RFILE")"
-  BLOCK=$(( $(date +%s) / (${ROTATE_HOURS:-12} * 3600) )); LAST=-1; IDX=-1
-  [[ -r "$RFILE" ]] && read -r LAST IDX < "$RFILE"
-  if [[ "$LAST" != "$BLOCK" ]]; then IDX=$(( (IDX + 1) % ${#RLIST[@]} )); echo "$BLOCK $IDX" > "$RFILE"; fi
-  RP="${RLIST[$IDX]}"
+  read -ra RLIST <<<"$ROTATION"
+  BLOCK=$(( $(date +%s) / (${ROTATE_HOURS:-12} * 3600) ))
+  RP="${RLIST[$(( (BLOCK + ${ROTATE_OFFSET:-0}) % ${#RLIST[@]} ))]}"
   if [[ "$RP" =~ ^/[a-z0-9-]+/$ ]]; then STATION_URL="https://earthlightradio.com${RP}?stream"; fi
 fi
 : "${DISPLAY_NUM:=99}"            # each station needs its own number
