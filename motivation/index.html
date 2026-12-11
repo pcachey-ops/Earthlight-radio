@@ -209,7 +209,7 @@ const wakeView = { secs:40, credit:"Map drawn in this page", label:"Where it is 
 /* ---- footage ---- */
 const NASA = "https://images-assets.nasa.gov/video/";
 const ON = /astronaut|training|neutral buoyancy|spacewalk|EVA\b|launch|liftoff|lift-off|T-38|centrifuge|parabolic|survival|splashdown|Saturn V|Artemis|Falcon|SLS|Space Shuttle|rocket/i;
-const SKIP = /interview|briefing|conference|lecture|podcast|livestream|webcast|trailer|news|press|panel|talk|Q&A|town hall|recap|explainer|social|teaser|promo|graphic|animation|anomaly|accident|crash|explosion|memorial|tribute|funeral|Challenger|Columbia/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|livestream|webcast|trailer|news|press|panel|talk|Q&A|town hall|recap|explainer|social|teaser|promo|graphic|animation|anomaly|accident|crash|explosion|memorial|tribute|funeral|Challenger|Columbia|coverage|speech|simulation|\bsim\b|firing room|barge|thinking|meet |interview|update/i;
 async function nasaVideos(){
   const out = [], seen = new Set();
   const qs = ["astronaut training", "neutral buoyancy laboratory", "spacewalk", "astronaut spacewalk ISS", "Artemis launch", "Saturn V launch", "Space Shuttle launch", "crew launch", "astronaut T-38", "astronaut survival training"];
@@ -244,12 +244,13 @@ async function oldFilms(){ // sports and feats on film, public domain on Commons
   return out;
 }
 async function playlist(){
-  const SK = /interview|lecture|conference|podcast|trailer|news|crash|accident|fight|protest|war|weapon|game footage|video game/i;
+  const SK = /interview|lecture|conference|podcast|trailer|news|crash|accident|fight|protest|war|weapon|game|wikimedia|ceremony|army|military|soldier|restoration|tram|vehicle|animation|meet |bauanleitung|fans|tutorial|how to/i;
+  const ONCC = /launch|liftoff|rocket|spacewalk|astronaut|marathon|runner|running|sprint|athlet|rowing|regatta|climb|bouldering|cycling|peloton|tour de|grand prix|summit of|mountaineer/i;
   const [nasa, cc, films] = await Promise.all([
     nasaVideos(),
     COMMONS.videos(["filetype:video rocket launch", "filetype:video spacewalk", "filetype:video astronaut training", "filetype:video marathon runners",
       "filetype:video athletics sprint", "filetype:video rowing race", "filetype:video rock climbing", "filetype:video cycling race", "filetype:video mountain summit"],
-      { minWidth:1280, minDur:15, skip: SK, maxView: 3 }).catch(() => []),
+      { minWidth:1280, minDur:15, skip: SK, maxView: 3 }).then(l => l.filter(c => ONCC.test(c.label))).catch(() => []),
     oldFilms()]);
   return [...nasa, ...cc, ...films.slice(0, 12)];
 }
