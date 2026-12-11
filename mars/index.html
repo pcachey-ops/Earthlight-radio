@@ -84,7 +84,7 @@ async function nasaVideos(){
 async function rawImages(){ // latest full-color Perseverance Mastcam-Z and Navcam frames
   try {
     const j = await EL.getJSON("https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&ver=1.2&num=60&page=0&order=sol+desc&search=|MCZ_LEFT|NAVCAM_LEFT&condition_2=full:sample_type");
-    return (j.images || []).filter(i => i.image_files && i.image_files.large).slice(0, 12).map(i => ({ img:true, secs:40, src: i.image_files.large.replace(/^http:/, "https:"),
+    return (j.images || []).filter(i => i.image_files && (i.image_files.full_res || i.image_files.large) && !(i.extended && i.extended.dimension && +String(i.extended.dimension).replace(/[()]/g,"").split(",")[0] < 1600)).slice(0, 12).map(i => ({ img:true, secs:40, src: (i.image_files.full_res || i.image_files.large).replace(/^http:/, "https:"),
       credit:"NASA/JPL-Caltech", label:`Perseverance raw image · sol ${i.sol} · ${(i.camera && i.camera.instrument || "").replace(/_/g, " ").toLowerCase()}` }));
   } catch(e) { return []; }
 }
@@ -152,7 +152,7 @@ EL.start({
     day:     PROG("Afternoon", 12, 18, 43, "mixolydian"),
     evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.85 })
   },
-  maxView: 4, minView: 40,
+  maxView: 4, minView: 40, minVideoWidth: 1920, // HD 1080p or better only
   playlist,
   factLabel:"Mars fact", facts: FACTS,
   cards: [roverCard, mtcCard], cardEvery: 220, firstCard: 55000,
