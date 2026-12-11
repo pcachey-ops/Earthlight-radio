@@ -1,0 +1,24 @@
+# The Earthlight content service: titles, 12-hour restarts, event retitles, clips, Shorts,
+# long videos, weekly recaps, uploads. See content/README.md. Starts in review mode (sends nothing).
+[Unit]
+Description=Earthlight Radio content pipeline
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=earthlight
+Group=earthlight
+ExecStart=/usr/bin/python3 -m earthlight_content.cli run
+WorkingDirectory=/opt/earthlight/content
+Environment=PYTHONPATH=/opt/earthlight/content PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=15
+KillMode=mixed
+TimeoutStopSec=40
+Nice=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

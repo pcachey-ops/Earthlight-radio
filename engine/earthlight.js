@@ -353,6 +353,7 @@ function nextFromBag(){
 function showClip(item){
   V.item = item; V.fails = 0;
   $("footage").textContent = item.credit + (item.label ? " · " + item.label : "");
+  if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, credit: item.credit || "", label: item.label || "" })); } catch(e) {} // credits for video descriptions
   if (CFG.onClip) CFG.onClip(item);
 }
 function nextView(){
@@ -592,7 +593,7 @@ function takeover(o){
   const el = $("feature"); el.classList.add("takeover"); document.body.classList.add("takeoverOn");
   showFeature(`<small class="k">${esc(o.kind || "Live event")}</small>${o.html}`, o.secs || 40);
   setTimeout(() => { el.classList.remove("takeover"); document.body.classList.remove("takeoverOn"); TK.on = false; }, (o.secs || 40) * 1000 + 1700);
-  mark(o.kind || "Live event", o.title || "");
+  mark(o.kind || "Live event", o.title || "", o.id);
   return true;
 }
 
@@ -601,9 +602,13 @@ function takeover(o){
    cut from the stream recording later. Open any station with ?clips in the browser that runs the stream to see
    and copy the list. (A web page can't record its own screen without asking, so this logs times rather than video.)
    ============================================================ */
-function mark(kind, title){
+function mark(kind, title, id){
+  const m = { at: new Date().toISOString(), station: CFG.id, kind, title, id: id || "" };
   try { const k = "el_clips", list = JSON.parse(localStorage.getItem(k) || "[]");
-    list.push({ at: new Date().toISOString(), station: CFG.id, kind, title }); localStorage.setItem(k, JSON.stringify(list.slice(-300))); } catch(e) {}
+    list.push(m); localStorage.setItem(k, JSON.stringify(list.slice(-300))); } catch(e) {}
+  // In ?stream the stream server reads this line from Chrome's log to cut clips and Shorts and to retitle the stream
+  // (content/ in the repo). One line per moment; nothing is sent anywhere from the page.
+  if (STREAM) try { console.log("EL_MARK " + JSON.stringify(m)); } catch(e) {}
 }
 function clipList(){
   let list = []; try { list = JSON.parse(localStorage.getItem("el_clips") || "[]"); } catch(e) {}

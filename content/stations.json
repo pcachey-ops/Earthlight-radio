@@ -1,0 +1,329 @@
+{
+  "_about": "What each station is called on YouTube. Every word must be checkable on screen or in the source data (Peter's rule). Titles: subject + LIVE + what is measured, no adjectives. {year_pd} is the last public-domain recording year.",
+  "channel": "Earthlight Radio",
+  "common_tags": [
+    "Earthlight Radio",
+    "live",
+    "ambient music",
+    "24/7"
+  ],
+  "description_footer": "Earthlight Radio is a set of 24/7 stations built from public-domain footage, live public data and ambient music generated live in the browser.\nAll stations: {site}\nData and footage are credited on screen and below. Times are UTC unless marked.",
+  "stations": {
+    "iss": {
+      "name": "Space Station",
+      "color": "#3d7bd9",
+      "path": "/iss/",
+      "title": "Earth from the International Space Station · Live Position & Speed",
+      "about": "Earth seen from the International Space Station (NASA footage), with the station's position and speed computed live from CelesTrak orbit data.",
+      "sources": [
+        "NASA Johnson Space Center",
+        "CelesTrak"
+      ],
+      "tags": [
+        "ISS live",
+        "earth from space",
+        "international space station",
+        "ISS tracker",
+        "space ambient"
+      ],
+      "retitle": [],
+      "longform": {
+        "title": "Earth from the Space Station · {hours} Hours of NASA Footage · Ambient Music",
+        "sleep": false
+      }
+    },
+    "night": {
+      "name": "Night",
+      "color": "#4b5fa8",
+      "path": "/night/",
+      "title": "Earth at Night from the Space Station · NASA Time-lapses · Live Kp Index",
+      "about": "Night time-lapses photographed from the International Space Station (NASA), with live space-weather data from NOAA.",
+      "sources": [
+        "NASA Johnson Space Center",
+        "NOAA Space Weather Prediction Center"
+      ],
+      "tags": [
+        "earth at night",
+        "ISS night",
+        "sleep music",
+        "space ambient",
+        "night time-lapse"
+      ],
+      "retitle": [
+        "kp"
+      ],
+      "longform": {
+        "title": "Earth at Night from the Space Station · {hours} Hours · Sleep Ambient Music",
+        "sleep": true
+      }
+    },
+    "abyss": {
+      "name": "Abyss",
+      "color": "#1f6f8b",
+      "path": "/abyss/",
+      "title": "Deep Sea Footage · Live Ocean Temperatures & Tides · Ambient Music",
+      "about": "Deep-sea footage from NOAA Ocean Exploration, with live ocean temperatures and tides from NOAA CO-OPS.",
+      "sources": [
+        "NOAA Ocean Exploration",
+        "NOAA CO-OPS",
+        "USGS"
+      ],
+      "tags": [
+        "deep sea",
+        "ocean ambient",
+        "underwater",
+        "sleep music",
+        "deep sea creatures"
+      ],
+      "retitle": [
+        "quake"
+      ],
+      "longform": {
+        "title": "Deep Sea Footage · {hours} Hours · Sleep Ambient Music",
+        "sleep": true
+      }
+    },
+    "storm": {
+      "name": "Storm",
+      "color": "#5c6f86",
+      "path": "/storm/",
+      "title": "Storm Footage · Live Radar, Airport Weather & Warnings",
+      "about": "Storm footage from the National Park Service, with live radar, airport weather reports and warnings from NOAA and the National Weather Service.",
+      "sources": [
+        "National Park Service",
+        "NOAA",
+        "National Weather Service"
+      ],
+      "tags": [
+        "storm",
+        "thunderstorm",
+        "weather radar",
+        "rain sounds",
+        "sleep"
+      ],
+      "retitle": [
+        "tornado"
+      ],
+      "longform": {
+        "title": "Storm Footage · {hours} Hours · Sleep Ambient Music",
+        "sleep": true
+      }
+    },
+    "wild": {
+      "name": "Wild",
+      "color": "#c98a55",
+      "path": "/wild/",
+      "title": "Grand Canyon & Joshua Tree · Live Park Weather · Ambient Music",
+      "about": "Grand Canyon and Joshua Tree footage from the National Park Service, with live park weather from the National Weather Service.",
+      "sources": [
+        "National Park Service",
+        "National Weather Service"
+      ],
+      "tags": [
+        "grand canyon",
+        "joshua tree",
+        "national parks",
+        "nature ambient",
+        "relaxing"
+      ],
+      "retitle": [],
+      "longform": {
+        "title": "Grand Canyon & Joshua Tree · {hours} Hours · National Park Footage",
+        "sleep": false
+      }
+    },
+    "sun": {
+      "name": "Sun",
+      "color": "#ff9b3d",
+      "path": "/sun/",
+      "title": "The Sun Today · Latest NASA SDO Images · Live Solar Flare Data",
+      "about": "The latest images of the Sun in ten wavelengths from NASA's Solar Dynamics Observatory, with live flare and solar-wind data from NOAA.",
+      "sources": [
+        "NASA SDO",
+        "NOAA Space Weather Prediction Center"
+      ],
+      "tags": [
+        "sun live",
+        "solar flare",
+        "NASA SDO",
+        "space weather",
+        "the sun today"
+      ],
+      "retitle": [
+        "flare"
+      ],
+      "longform": null
+    },
+    "aurora": {
+      "name": "Aurora",
+      "color": "#1f8f63",
+      "path": "/aurora/",
+      "title": "Aurora Forecast · Live NOAA Aurora Map & Kp Index",
+      "about": "NOAA's live aurora forecast for both poles and the planetary K-index.",
+      "sources": [
+        "NOAA Space Weather Prediction Center",
+        "NASA"
+      ],
+      "tags": [
+        "aurora forecast",
+        "northern lights",
+        "kp index",
+        "geomagnetic storm",
+        "aurora borealis"
+      ],
+      "retitle": [
+        "kp"
+      ],
+      "longform": null
+    },
+    "moon": {
+      "name": "Moon",
+      "color": "#bdbab0",
+      "path": "/moon/",
+      "title": "The Moon Right Now · Live Phase, Distance & Position",
+      "about": "The Moon's phase, distance and position right now, computed in the page, with NASA imagery.",
+      "sources": [
+        "NASA",
+        "computed in the page"
+      ],
+      "tags": [
+        "moon phase",
+        "moon tonight",
+        "full moon",
+        "moon live"
+      ],
+      "retitle": [
+        "moon"
+      ],
+      "longform": null
+    },
+    "mars": {
+      "name": "Mars",
+      "color": "#d0643a",
+      "path": "/mars/",
+      "title": "Time on Mars Right Now · Perseverance & Curiosity Sol Clocks",
+      "about": "The local time and sol at NASA's Perseverance and Curiosity rovers, computed live, with NASA/JPL-Caltech imagery.",
+      "sources": [
+        "NASA/JPL-Caltech",
+        "computed in the page"
+      ],
+      "tags": [
+        "mars time",
+        "mars sol",
+        "perseverance",
+        "curiosity rover"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "pulse": {
+      "name": "Pulse",
+      "color": "#c4542e",
+      "path": "/pulse/",
+      "title": "Earthquakes Worldwide · Live USGS Earthquake Feed",
+      "about": "Earthquakes around the world as the U.S. Geological Survey reports them, with earthquake footage.",
+      "sources": [
+        "U.S. Geological Survey",
+        "NASA",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "earthquake live",
+        "earthquake today",
+        "USGS",
+        "earthquake tracker"
+      ],
+      "retitle": [
+        "quake"
+      ],
+      "longform": null
+    },
+    "volcano": {
+      "name": "Volcano",
+      "color": "#e0552a",
+      "path": "/volcano/",
+      "title": "Volcano Webcams · Live USGS Alert Levels & Lava Footage",
+      "about": "Live USGS volcano webcams and alert levels, with lava footage.",
+      "sources": [
+        "U.S. Geological Survey",
+        "NASA",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "volcano live",
+        "kilauea",
+        "volcano webcam",
+        "lava",
+        "eruption"
+      ],
+      "retitle": [
+        "volcano",
+        "quake"
+      ],
+      "longform": null
+    },
+    "train": {
+      "name": "Train",
+      "color": "#b8743a",
+      "path": "/train/",
+      "title": "Train Footage · Live Weather Along U.S. Rail Routes",
+      "about": "Train footage (credited on screen), with live weather along long-distance U.S. rail routes from the National Weather Service.",
+      "sources": [
+        "Wikimedia Commons",
+        "National Weather Service"
+      ],
+      "tags": [
+        "train",
+        "railfan",
+        "train ride",
+        "relaxing"
+      ],
+      "retitle": [],
+      "longform": {
+        "title": "Train Footage · {hours} Hours · Ambient Music",
+        "sleep": false
+      }
+    },
+    "ship": {
+      "name": "Ship",
+      "color": "#3a7fb8",
+      "path": "/ship/",
+      "title": "Ship Footage · Live Conditions at U.S. Cruise Ports",
+      "about": "Ship footage (credited on screen), with live conditions at U.S. cruise ports from NOAA and the National Weather Service.",
+      "sources": [
+        "Wikimedia Commons",
+        "NOAA",
+        "National Weather Service"
+      ],
+      "tags": [
+        "ship",
+        "cruise port",
+        "ocean",
+        "relaxing"
+      ],
+      "retitle": [],
+      "longform": {
+        "title": "Ship Footage · {hours} Hours · Ambient Music",
+        "sleep": false
+      }
+    },
+    "vintage": {
+      "name": "Vintage",
+      "color": "#c9a46a",
+      "path": "/vintage/",
+      "title": "Public Domain Records from {year_pd} and Earlier · Vintage Music Radio",
+      "about": "Records made in {year_pd} and earlier, all in the public domain in the U.S.",
+      "sources": [
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "vintage music",
+        "1920s music",
+        "old records",
+        "public domain music"
+      ],
+      "retitle": [],
+      "longform": null
+    }
+  }
+}

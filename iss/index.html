@@ -624,6 +624,7 @@ function nextView(){
     V.cur = 1 - V.cur; V.reel = i; r.fails = 0;
     $("stars").classList.remove("on");
     $("footage").textContent = "Footage: " + r.label;
+    if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station:"iss", credit:"NASA Johnson Space Center", label: r.label || "" })); } catch(e) {}
     V.timer = setTimeout(nextView, rand(4, 7) * 60000);
   };
   setTimeout(() => { if (!done) fail(); }, 25000);
@@ -911,6 +912,7 @@ function sunMoment(rise){
   const n = Math.max(1, countToday(rise)), where = ISS.overShort ? " over " + ISS.overShort : "";
   try { const l = JSON.parse(localStorage.getItem("el_clips") || "[]"); l.push({ at: new Date().toISOString(), station:"iss", kind:"Orbital " + (rise ? "sunrise" : "sunset"), title:`number ${n} today${where}` });
     localStorage.setItem("el_clips", JSON.stringify(l.slice(-300))); } catch(e) {}   // logged for clipping (open any station with ?clips)
+  if (STREAM) try { console.log("EL_MARK " + JSON.stringify({ at: new Date().toISOString(), station:"iss", kind:"Orbital " + (rise ? "sunrise" : "sunset"), title:`number ${n} today${where}`, id:"" })); } catch(e) {} // read by the stream server (content/)
   const at = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(new Date());
   const h = rise ? "ISS sunrise" : "ISS sunset";
   const p = `The ISS ${rise ? "left" : "entered"} Earth's shadow${where} at ${at}. ${rise ? "Sunrise" : "Sunset"} ${n} of today (UTC) for the station.`;
