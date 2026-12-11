@@ -2,7 +2,7 @@
 
 A 24/7 space ambient station on one web page: real NASA footage of Earth from the International Space Station, the station's live position on a map, and slow ambient music generated live in the browser.
 
-Live at https://earthlightradio.com (served by GitHub Pages from `index.html`; the `CNAME` file sets the domain).
+Live at https://earthlightradio.com (served by GitHub Pages; the `CNAME` file sets the domain). The home page (`index.html`) introduces Earthlight Radio and lists every station; the space station stream lives at `/iss/`. Old links to `/?stream` (and `?chat`, `?yt`) are sent on to `/iss/` with the same options, so OBS keeps working. Every station page has a **Stations** button that opens the same list (`engine/stations.js`), hidden in `?stream` and full screen.
 
 ## On-screen wording rule
 Only factual, checkable words on screen: live position and timing calculated from orbit data, NASA's own footage titles, and space facts that each show their source. No made-up titles or slogans.
@@ -37,7 +37,7 @@ Updates: every 5 minutes the page checks for a newer version. In `?stream` mode 
 Keys: **N** next piece, **V** next view, **I** hide info, **F** full screen, **M** or **Space** sound on/off.
 
 ## Streaming it to YouTube (later, once approved)
-Set OBS (or a cloud streaming box) to a **1920×1080 Browser Source** at `https://earthlightradio.com/?stream`, and turn on "Control audio via OBS". Restart the stream about every 12 hours so YouTube saves each replay and the watch hours count.
+Set OBS (or a cloud streaming box) to a **1920×1080 Browser Source** at `https://earthlightradio.com/iss/?stream` (the old `https://earthlightradio.com/?stream` still works), and turn on "Control audio via OBS". Restart the stream about every 12 hours so YouTube saves each replay and the watch hours count.
 
 ## More stations
 

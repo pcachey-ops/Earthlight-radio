@@ -435,7 +435,7 @@ function startChat(){
    ============================================================ */
 const UPD = { base:null, pending:null };
 async function versionText(){
-  const urls = [location.pathname, "../engine/earthlight.js", "../engine/earthlight.css", "../engine/swipe.js", ...(CFG.watchFiles||[])];
+  const urls = [location.pathname, "../engine/earthlight.js", "../engine/earthlight.css", "../engine/swipe.js", "../engine/stations.js", ...(CFG.watchFiles||[])];
   const parts = await Promise.all(urls.map(u => fetch(u + (u.includes("?")?"&":"?") + "check=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.text() : "").catch(()=>"")));
   return parts.map(t => t.length + ":" + t.slice(-400)).join("|");
 }
@@ -453,7 +453,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Earthlight Radio","/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Vintage","/vintage/"]];
+const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Vintage","/vintage/"]];
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");
@@ -570,6 +570,7 @@ const ENGINE_DIR = ENGINE_SRC.replace(/[?#].*$/, "").replace(/[^/]*$/, ""), ENGI
 async function start(cfg){
   CFG = cfg;
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
+  { const st = document.createElement("script"); st.src = ENGINE_DIR + "stations.js" + ENGINE_Q; document.head.appendChild(st); }
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
