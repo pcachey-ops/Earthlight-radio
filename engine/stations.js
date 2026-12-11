@@ -19,6 +19,7 @@
     { id:"sunrise", name:"Sunrise", path:"/sunrise/", line:"Sunrise and sunset footage, and where the Sun is rising and setting right now", src:"NASA · Wikimedia Commons · computed in the page", c:["#ff8f5a","#1f0b10"] },
     { id:"sky", name:"Sky", path:"/sky/", line:"Meteor showers and eclipses: countdowns, and where the radiant is up right now", src:"International Meteor Organization · NASA · computed in the page", c:["#7fa8ff","#040814"] },
     { id:"christmas", name:"Christmas Eve", path:"/christmas/", line:"Christmas Eve around the world: where it is already Christmas Day, and who reaches midnight next", src:"Computed in the page from time zones · Wikimedia Commons · GeoNames", c:["#e2b04a","#0b1d14"] },
+    { id:"newyear", name:"New Year", path:"/newyear/", line:"New Year around the world: a live countdown to midnight in every time zone", src:"Computed in the page from time zones · Wikimedia Commons · GeoNames", c:["#ffd66e","#0c0a1f"] },
     { id:"deepspace", name:"Deep Space", path:"/deepspace/", line:"Hubble and Webb images, the Deep Space Network live, and how far Voyager is", src:"NASA · ESA · STScI · JPL", c:["#8a6cff","#0a0620"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];

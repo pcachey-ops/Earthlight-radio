@@ -92,7 +92,7 @@ function drawSide(){
     const nx = s.next[0];
     EL.$("sideK").textContent = "Christmas Day · arriving";
     EL.$("sideMain").textContent = `It is Christmas Day in ${s.done.length} of ${Z().length} time zones`;
-    const rows = [["Listed cities past midnight", `${s.n.toLocaleString()} (${Math.round(s.share * 100)}%)`]];
+    const rows = [["Listed cities past midnight", `${s.n.toLocaleString()} (${s.share > 0 && s.share < .005 ? "under 1" : Math.round(s.share * 100)}%)`]];
     if (nx) rows.push([`Next: ${fmtOff(nx.m)}`, EL.untilText(nx.xmas - t)], ["Including", nx.cities.slice(0, 2).map(place).join(" · ")]);
     else rows.push(["Every time zone", "has reached Christmas Day"]);
     EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
