@@ -13,6 +13,8 @@
 window.EL = (function(){
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.has("stream");
+// light mode for OBS and other always-on hosts: no blur, no video filters, slower redraws (?full turns it off, ?lite turns it on anywhere)
+const LITE = (STREAM || Q.has("lite")) && !Q.has("full");
 const TZ = Q.get("tz") || "America/New_York";
 const $ = id => document.getElementById(id);
 const rand = (a,b) => a + Math.random()*(b-a);
@@ -21,11 +23,13 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&am
 const fmtTime = (d, tz) => new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz||TZ}).format(d);
 let CFG = null;
 if (STREAM) document.body.classList.add("stream");
+if (LITE) document.body.classList.add("lite");
 
 function fit(){
   const w = innerWidth, h = innerHeight, portrait = h > w * 1.15 && !STREAM, de = document.documentElement;
   if (!document.body) return;
   document.body.classList.toggle("portrait", portrait);
+  document.body.classList.toggle("land", !portrait && !STREAM && h < 520 && w > h);   // phone held sideways
   if (portrait) { // a 720px-wide stage as tall as the screen, so nothing is letterboxed
     const ph = Math.round(720 * h / w); de.style.setProperty("--ph", ph + "px"); de.style.setProperty("--s", w / 720);
     document.body.classList.toggle("short", ph < 1450); document.body.classList.toggle("tiny", ph < 1300);
@@ -61,7 +65,7 @@ const hourLabel = h => { const d = new Date(2000,0,1,h); return d.toLocaleTimeSt
 /* ============================================================
    MUSIC: pads, drone, bells, plus nature textures (all generated here)
    ============================================================ */
-const M = { ctx:null, on:false, vol:+(Q.get("vol")||0.8), tex:{} };
+const M = { ctx:null, on:false, vol:Math.min(1, Math.max(0, +(Q.get("vol")||0.8) || 0)), tex:{} };
 const mhz = m => 440*Math.pow(2,(m-69)/12);
 function impulse(ctx, secs, decay){
   const len = Math.floor(ctx.sampleRate*secs), b = ctx.createBuffer(2,len,ctx.sampleRate);
@@ -83,7 +87,10 @@ function initAudio(){
   M.master = ctx.createGain(); M.master.gain.value = 0;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3; comp.attack.value=.05; comp.release.value=.6;
   M.analyser = ctx.createAnalyser(); M.analyser.fftSize = 256;
-  M.master.connect(comp); comp.connect(M.analyser); M.analyser.connect(ctx.destination);
+  // after the gentle compressor: +6 dB of make-up gain (the stations were quiet next to other streams) and a limiter so peaks never clip
+  const makeup = ctx.createGain(); makeup.gain.value = 2;
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .25;
+  M.master.connect(comp); comp.connect(makeup).connect(lim).connect(M.analyser); M.analyser.connect(ctx.destination);
   const rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 7, 2.4);
   const revOut = ctx.createGain(); revOut.gain.value = .62; rev.connect(revOut).connect(M.master);
   const dry = ctx.createGain(); dry.gain.value = .55; dry.connect(M.master);
@@ -146,11 +153,12 @@ function dropTick(){ // individual rain drops, more of them in heavier rain
 }
 function thunder(strength){ // distant rumble
   if (!M.ctx || !M.on) return;
+  if (M.lastThunder && Date.now() - M.lastThunder < 12000) return; M.lastThunder = Date.now(); // never stack rumbles
   const ctx = M.ctx, t = ctx.currentTime + .1, s = Math.max(.2, Math.min(1, strength||.6));
   const n = ctx.createBufferSource(); n.buffer = noiseBuf(ctx, 9, "brown");
   const lp = ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.setValueAtTime(rand(260,420), t); lp.frequency.exponentialRampToValueAtTime(80, t+7);
-  const g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.55*s, t+rand(.3,1.2));
-  g.gain.setTargetAtTime(.2*s, t+1.4, .8); g.gain.exponentialRampToValueAtTime(.0001, t+8.5);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.45*s, t+rand(2,3));   // a slow swell, not a jump
+  g.gain.setTargetAtTime(.18*s, t+3.2, .9); g.gain.exponentialRampToValueAtTime(.0001, t+9);
   n.connect(lp).connect(g); g.connect(M.master); g.connect(M.rev); n.start(t); n.stop(t+9);
 }
 function ping(){ // sonar-style ping
@@ -242,28 +250,51 @@ function soundOff(){ if (!M.ctx) return; M.on=false; M.master.gain.setTargetAtTi
 
 /* ---------- records mode: a station plays real recordings (CFG.records) instead of generated music ----------
    CFG.records(): async → [{ src, alt:[...], title, sub, credit }] */
-const REC = { el:null, list:null, bag:[], item:null, tries:0 };
+const REC = { el:null, list:null, bag:[], item:null, tries:0, gain:null, played:false, cf:0 };
+const REC_LEVEL = .3; // recordings are mastered far louder than the generated music; this brings them to the same level
 function recLoad(){ REC.list = null; REC.load = Promise.resolve().then(() => CFG.records()).then(l => { REC.list = l || []; }, () => { REC.list = []; }); return REC.load; }
+function recElement(routed){ // the audio element; routed through the station's mixer (filter, level, limiter) when the browser allows it
+  const el = new Audio(); el.preload = "auto"; el.onended = () => recNext(); el.onerror = () => recFail();
+  el.onplaying = () => { REC.played = true; REC.cf = 0; };
+  if (routed && M.ctx) { try {
+    el.crossOrigin = "anonymous";
+    const src = M.ctx.createMediaElementSource(el), lp = M.ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 6000; lp.Q.value = .5;
+    const hp = M.ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 70;
+    REC.gain = M.ctx.createGain(); REC.gain.gain.value = 0; src.connect(hp).connect(lp).connect(REC.gain).connect(M.master);
+  } catch(e) { REC.gain = null; el.removeAttribute("crossorigin"); } } else REC.gain = null;
+  return el;
+}
 async function recPlay(){ // called from the Start tap: create and start the audio element before any await (phones)
-  if (!REC.el) { REC.el = new Audio(); REC.el.preload = "auto"; REC.el.onended = () => recNext(); REC.el.onerror = () => recFail();
+  if (!REC.el) { REC.el = recElement(true);
     addEventListener("click", () => { if (M.on && REC.el.src && REC.el.paused) REC.el.play().catch(()=>{}); }); }
-  if (REC.item && REC.el.src) { REC.el.volume = M.vol; REC.el.play().catch(()=>{}); return; }
+  if (REC.item && REC.el.src) { recVol(); REC.el.play().catch(()=>{}); return; }
   if (!REC.list) { REC.el.play().catch(()=>{}); await (REC.load || recLoad()); }
   recNext();
 }
+function recVol(fade){ // routed: the mixer sets the level, faded in; not routed: the element's own volume
+  if (REC.gain) { REC.el.volume = 1; const t = M.ctx.currentTime; if (fade) { REC.gain.gain.cancelScheduledValues(t); REC.gain.gain.setValueAtTime(0, t); }
+    REC.gain.gain.setTargetAtTime(REC_LEVEL, t, fade ? 1.2 : .3); }
+  else REC.el.volume = Math.min(1, M.vol * .45);
+}
 function recNext(){
-  if (!REC.list || !REC.list.length) { $("pieceTitle").textContent = "Loading recordings"; setTimeout(() => recLoad().then(() => { if (M.on) recNext(); }), 60000); return; }
+  if (!REC.list || !REC.list.length) { $("pieceTitle").textContent = "Loading recordings"; $("pieceSub").textContent = ""; setTimeout(() => recLoad().then(() => { if (M.on) recNext(); }), 60000); return; }
   if (!REC.bag.length) REC.bag = REC.list.filter(r => !r.dead).sort(() => Math.random() - .5);
-  const r = REC.bag.pop(); if (!r) return; REC.item = r; REC.k = 0;
-  REC.el.src = r.src; REC.el.volume = M.vol; if (M.on) REC.el.play().catch(()=>{});
+  if (!REC.bag.length) { // every recording failed: try them all again in a minute rather than going quiet for good
+    REC.list.forEach(r => { r.dead = false; }); $("pieceTitle").textContent = "Loading recordings"; $("pieceSub").textContent = ""; $("block").textContent = "";
+    setTimeout(() => { if (M.on) recNext(); }, 60000); return; }
+  const r = REC.bag.pop(); REC.item = r; REC.k = 0;
+  REC.el.src = r.src; recVol(true); if (M.on) REC.el.play().catch(()=>{});
   $("pieceTitle").textContent = r.title; $("pieceSub").textContent = r.sub || ""; $("block").textContent = r.credit || "";
   if (CFG.onRecord) CFG.onRecord(r);
 }
 function recFail(){ const r = REC.item; if (!r) return; const alt = r.alt || [];
   if (REC.k < alt.length) { REC.el.src = alt[REC.k++]; if (M.on) REC.el.play().catch(()=>{}); return; }
-  r.dead = true; setTimeout(recNext, 800); }
+  r.dead = true;
+  // if nothing has played through the mixer after three recordings, this browser or server refuses it: play them directly instead
+  if (REC.gain && !REC.played && ++REC.cf >= 3) { const old = REC.el; old.onerror = old.onended = null; old.removeAttribute("src"); old.load(); REC.el = recElement(false); }
+  setTimeout(recNext, 800); }
 function recTick(){ const a = REC.el; if (!a || !a.duration) return;
-  $("pieceBar").style.width = Math.min(100, a.currentTime / a.duration * 100).toFixed(1) + "%"; if (M.on) a.volume = M.vol; }
+  $("pieceBar").style.width = Math.min(100, a.currentTime / a.duration * 100).toFixed(1) + "%"; if (M.on && !REC.gain) a.volume = Math.min(1, M.vol * .45); }
 
 function buildMeter(){
   const meter = $("meter"); for (let i=0;i<28;i++) meter.appendChild(document.createElement("i"));
@@ -280,7 +311,8 @@ function buildMeter(){
    item: { src, alt:[fallback srcs], img:true, label, credit, caption, title, secs }
    ============================================================ */
 const V = { els:[], cur:0, list:[], bag:[], item:null, timer:null, guard:null, fails:0 };
-function setVideoBrightness(b){ document.documentElement.style.setProperty("--vb", b == null ? 1 : b); }
+function setVideoBrightness(b){ b = b == null ? 1 : b; // in light mode a plain black layer dims the video, which costs far less than a CSS filter
+  document.documentElement.style.setProperty("--vb", b); document.documentElement.style.setProperty("--vdim", Math.max(0, 1 - b).toFixed(3)); }
 function nextFromBag(){
   if (!V.bag.length) { V.bag = V.list.map((_,i)=>i).filter(i => !V.list[i].dead).sort(()=>Math.random()-.5); }
   if (!V.bag.length) return null;
@@ -305,6 +337,8 @@ function nextView(){
   el.onloadedmetadata = () => {
     const minW = item.minWidth || CFG.minVideoWidth || 0; // skip clips below the station's minimum resolution
     if (minW && el.videoWidth && el.videoWidth < minW) { done = true; item.dead = true; el.removeAttribute("src"); el.load(); V.timer = setTimeout(nextView, 500); return; }
+    // light mode decodes at most 1080p: a 4K original costs about four times as much to decode, so use the next copy if there is one
+    if (LITE && el.videoWidth > 1920 && k < srcs.length - 1) { el.src = srcs[++k]; el.load(); return; }
     const d = el.duration || 0; item.dur = d;
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
     if (d > maxV + 120) { try { el.currentTime = rand(30, d - maxV - 30); } catch(e){} }
@@ -348,7 +382,7 @@ function stars(){
   function draw(){
     g.fillStyle="#02040a"; g.fillRect(0,0,1920,1080);
     for (const s of S){ s.x -= .05 + s.z*.25; if (s.x<0) s.x=1920; g.fillStyle=`rgba(255,255,255,${.25+s.z*.6})`; g.fillRect(s.x,s.y,1+s.z*1.4,1+s.z*1.4); }
-    if (c.classList.contains("on")) requestAnimationFrame(draw); else setTimeout(draw, 1000);
+    if (!c.classList.contains("on")) setTimeout(draw, 1000); else if (LITE) setTimeout(draw, 66); else requestAnimationFrame(draw);
   }
   draw();
 }
@@ -465,7 +499,7 @@ function layout(){
   <div class="bg bgimg" id="bgImg"></div>
   <video class="bg" id="vA" muted playsinline preload="auto"></video>
   <video class="bg" id="vB" muted playsinline preload="auto"></video>
-  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="vdim"></div>
   <div class="shade"></div>
   <header id="brand" class="ui">
     <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>${esc(CFG.name)}</b></div>
@@ -481,13 +515,13 @@ function layout(){
     <div id="block"></div>
     <div id="panel"></div>
   </section>
-  <section id="side" class="card ui">${CFG.sideHTML || ""}</section>
+  ${CFG.sideHTML ? `<section id="side" class="card ui">${CFG.sideHTML}</section>` : `<section id="side" class="ui" hidden></section>`}
   <div id="sunglow"></div>
   <div id="upnext" class="ui"></div>
   <section id="chat" class="ui" aria-live="polite"></section>
   <section id="below" class="card ui"></section>
   <section id="feature" class="card"></section>
-  <footer id="credit" class="ui"><span id="footage"></span><span>${esc(CFG.footer)} · © 2026 Earthlight Radio · All rights reserved</span></footer>
+  <footer id="credit" class="ui"><span id="footage"></span><span id="rights">${esc(CFG.footer)} · © 2026 Earthlight Radio · All rights reserved</span></footer>
   <div id="ctrl">
     <button id="bSound" title="Sound on/off (M)">Sound</button>
     <input id="vol" type="range" min="0" max="1" step="0.01" value="${M.vol}" title="Volume">
@@ -544,11 +578,19 @@ function sunTimes(date, lat, lon){ // NOAA solar calculator (simplified); return
   const H = Math.acos(cosH)/rad/360, toD = j => new Date((j - 2440587.5)*864e5);
   return { rise: toD(Jt - H), set: toD(Jt + H) };
 }
-function moonPhase(date){ // fraction of the synodic month since a known new moon (2000-01-06 18:14 UTC)
-  const syn = 29.530588853, days = (date - Date.UTC(2000,0,6,18,14))/864e5, f = ((days % syn) + syn) % syn / syn;
-  const illum = (1 - Math.cos(2*Math.PI*f))/2;
-  const names = ["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
-  return { f, illum, name: names[Math.floor(f*8 + .5) % 8] };
+function phaseName(el){ // principal phases only within about a day (12° of elongation) of the exact moment
+  const near = a => Math.abs(((el - a + 540) % 360) - 180) < 12;
+  return near(0) ? "New moon" : near(90) ? "First quarter" : near(180) ? "Full moon" : near(270) ? "Last quarter"
+    : el < 90 ? "Waxing crescent" : el < 180 ? "Waxing gibbous" : el < 270 ? "Waning gibbous" : "Waning crescent";
+}
+function moonPhase(date){ // Moon-Sun elongation from low-precision ephemerides (within a few tenths of a degree)
+  const R = Math.PI/180, S = x => Math.sin(x*R), C = x => Math.cos(x*R), norm = x => ((x % 360) + 360) % 360;
+  const n = date.getTime()/864e5 + 2440587.5 - 2451545, T = n/36525;
+  const mlon = 218.32 + 481267.881*T + 6.29*S(135.0 + 477198.87*T) - 1.27*S(259.3 - 413335.36*T) + 0.66*S(235.7 + 890534.22*T)
+    + 0.21*S(269.9 + 954397.74*T) - 0.19*S(357.5 + 35999.05*T) - 0.11*S(186.5 + 966404.03*T);
+  const mlat = 5.13*S(93.3 + 483202.02*T), g = 357.528 + 0.9856003*n, slon = 280.46 + 0.9856474*n + 1.915*S(g) + 0.020*S(2*g);
+  const el = norm(mlon - slon), illum = (1 - C(mlat)*C(el))/2;
+  return { f: el/360, el, illum, name: phaseName(el) };
 }
 async function worldMap(){
   const world = await getJSON("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
@@ -576,12 +618,14 @@ async function showPanel(){
     for (let n = 0; n < list.length; n++) {
       PN.i = (PN.i + 1) % list.length; let h = null;
       try { h = await list[PN.i](api); } catch(e) {}
-      if (!h) continue;
+      if (!h || /\bNaN\b|undefined|Invalid Date/.test(h.replace(/<[^>]*>/g, " "))) continue;   // skip a panel whose data came back incomplete
+      PN.empty = 0;
       el.classList.add("fade"); await new Promise(r => setTimeout(r, 500));
       el.innerHTML = h + `<div class="dots">${list.map((_, k) => `<i${k === PN.i ? ' class="on"' : ""}></i>`).join("")}</div>`;
       el.classList.remove("fade"); document.body.classList.add("hasPanel"); return;
     }
-    if (!el.innerHTML) document.body.classList.remove("hasPanel");
+    // nothing loaded on two full passes: take the old panel down rather than leave stale numbers up
+    if (!el.innerHTML || ++PN.empty >= 2) { el.innerHTML = ""; document.body.classList.remove("hasPanel"); }
   } finally { PN.busy = false; }
 }
 function startPanels(){ document.body.classList.add("panels"); setTimeout(showPanel, 1500); setInterval(showPanel, (CFG.panelEvery || 20) * 1000); }
@@ -620,7 +664,7 @@ async function start(cfg){
 }
 
 window.EL_showPanel = () => showPanel();
-const api = { start, Q, STREAM, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
-  sunTimes, moonPhase, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
+const api = { start, Q, STREAM, LITE, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
+  sunTimes, moonPhase, phaseName, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
 return api;
 })();

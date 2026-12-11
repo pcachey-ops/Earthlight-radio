@@ -7,11 +7,11 @@
 <meta name="description" content="Earthlight Mars: NASA Mars rover and orbiter footage, the latest raw images from Perseverance, the time and sol at each rover computed live, Earth to Mars distance, and ambient music generated live.">
 <meta name="theme-color" content="#0c0503">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0503'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23c1592e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=21">
+<link rel="stylesheet" href="../engine/earthlight.css?v=23">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=21"></script>
-<script src="../engine/feeds.js?v=21"></script>
+<script src="../engine/earthlight.js?v=23"></script>
+<script src="../engine/feeds.js?v=23"></script>
 <script>
 "use strict";
 /* Earthlight Mars.
@@ -76,17 +76,18 @@ async function nasaVideos(){
         const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id) || SKIP.test(d.title || "")) continue;
         if (!/mars|martian|perseverance|curiosity|ingenuity|jezero|gale/i.test((d.title || "") + " " + (d.description || ""))) continue;
         seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
-        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4", base + "~medium.mp4"], credit:"NASA/JPL-Caltech", label:(d.title || "").slice(0, 110), maxView: 4 });
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4", base + "~medium.mp4"], credit:"NASA/JPL-Caltech", skip:12, tail:12, label:(d.title || "").slice(0, 110), maxView: 4 });
       }
     } catch(e) {}
   }
   return out;
 }
+const CAM = { MCZ_LEFT:"Mastcam-Z (left)", MCZ_RIGHT:"Mastcam-Z (right)", NAVCAM_LEFT:"Navigation camera (left)", NAVCAM_RIGHT:"Navigation camera (right)" };
 async function rawImages(){ // latest full-color Perseverance Mastcam-Z and Navcam frames
   try {
     const j = await EL.getJSON("https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&ver=1.2&num=60&page=0&order=sol+desc&search=|MCZ_LEFT|NAVCAM_LEFT&condition_2=full:sample_type");
     return (j.images || []).filter(i => i.image_files && (i.image_files.full_res || i.image_files.large) && !(i.extended && i.extended.dimension && +String(i.extended.dimension).replace(/[()]/g,"").split(",")[0] < 1600)).slice(0, 12).map(i => ({ img:true, secs:40, src: (i.image_files.full_res || i.image_files.large).replace(/^http:/, "https:"),
-      credit:"NASA/JPL-Caltech", label:`Perseverance raw image · sol ${i.sol} · ${(i.camera && i.camera.instrument || "").replace(/_/g, " ").toLowerCase()}` }));
+      credit:"NASA/JPL-Caltech", label:`Perseverance raw image · sol ${i.sol} · ${CAM[(i.camera && i.camera.instrument || "").toUpperCase()] || "camera"}` }));
   } catch(e) { return []; }
 }
 async function playlist(){ const [v, r] = await Promise.all([nasaVideos(), rawImages()]); return [...v, ...r]; }

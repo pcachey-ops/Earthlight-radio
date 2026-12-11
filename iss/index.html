@@ -189,6 +189,32 @@ body.portrait.short #chat{max-height:150px}
 body.portrait.featureOn #chat,body.portrait.featureOn.short #now{display:none}
 body.portrait #ctrl{top:200px;left:30px;right:30px;transform:none;flex-wrap:wrap;justify-content:center;border-radius:24px}
 body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12px 18px}
+
+/* ---- light mode (?stream, ?lite): no blur or video filters, which are redrawn on every video frame ---- */
+#vdim{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;display:none}
+body.lite *,body.lite *:before,body.lite *:after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lite .card{background:rgba(6,10,20,.74);box-shadow:none}
+body.lite #upnext,body.lite .msg{background:rgba(6,10,22,.82)}
+body.lite video.bg{filter:none}
+body.lite #vdim{display:block;opacity:var(--vdim,0)}
+body.lite .live i{animation:none;box-shadow:none}
+body.lite .orb:after{filter:none}
+body.lite #chat{-webkit-mask-image:none;mask-image:none}
+body.lite #sunglow{mix-blend-mode:normal}
+/* phone held sideways: the stage shrinks to about 0.4, so keep only the title, clock and the live position card, drawn larger */
+body.land #now,body.land #below,body.land #upnext,body.land #chat,body.land #feature{display:none!important}
+body.land #iss{left:72px!important;right:auto!important;bottom:150px;top:auto;transform:scale(1.55);transform-origin:left bottom}
+body.land #brand .logo,body.land #brand .live{transform:scale(1.5);transform-origin:left top}
+body.land #brand .live{margin-top:40px}
+body.land #clock{transform:scale(1.5);transform-origin:right top}
+body.land #credit span:last-child{display:none}
+body.land #credit{font-size:24px;right:900px}
+@media (max-height:520px){
+  #gate{gap:12px;padding:14px 24px;justify-content:safe center}
+  #gate .logo{font-size:clamp(20px,7vh,40px)}
+  #gate p{font-size:clamp(14px,4.4vh,20px);margin:0}
+  #gate button{font-size:20px;padding:14px 44px;min-height:48px;margin-top:4px}
+}
 </style>
 </head>
 <body>
@@ -196,6 +222,7 @@ body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12p
   <canvas id="stars" width="1920" height="1080"></canvas>
   <video class="bg" id="vA" muted playsinline preload="auto"></video>
   <video class="bg" id="vB" muted playsinline preload="auto"></video>
+  <div id="vdim"></div>
   <div class="shade"></div>
 
   <header id="brand" class="ui">
@@ -259,8 +286,8 @@ body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12p
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=20"></script>
-<script src="../engine/stations.js?v=20"></script>
+<script src="../engine/swipe.js?v=23"></script>
+<script src="../engine/stations.js?v=23"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -275,16 +302,19 @@ body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12p
    ============================================================ */
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.has("stream");
+const LITE = (STREAM || Q.has("lite")) && !Q.has("full"); // light mode for OBS: no blur, no video filter, slower map redraws
 const TZ = Q.get("tz") || "America/New_York";
 const $ = id => document.getElementById(id);
 const rand = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 if (STREAM) document.body.classList.add("stream");
+if (LITE) document.body.classList.add("lite");
 
 /* ---------- stage scaling ---------- */
 function fit(){
   const w = innerWidth, h = innerHeight, portrait = h > w * 1.15 && !STREAM, de = document.documentElement;
   document.body.classList.toggle("portrait", portrait);
+  document.body.classList.toggle("land", !portrait && !STREAM && h < 520 && w > h);   // phone held sideways
   if (portrait) { // a 720px-wide stage as tall as the screen, so nothing is letterboxed
     const ph = Math.round(720 * h / w); de.style.setProperty("--ph", ph + "px"); de.style.setProperty("--s", w / 720);
     document.body.classList.toggle("short", ph < 1450); document.body.classList.toggle("tiny", ph < 1300);
@@ -302,16 +332,16 @@ const MODES = {
 const PROGRAMS = {
   sunrise:{ name:"Morning schedule", from:5, to:9, about:"5 to 9 AM",
     root:50, mode:"lydian", progs:[[0,1,5,4],[0,4,1,5],[0,2,1,4],[0,5,1,4]], chord:[15,21], cut:[900,2300],
-    bell:[4,9], bellVol:.05, hum:.010, video:1.0 },
+    bell:[4,9], bellVol:.028, hum:.010, video:1.0 },
   focus:{ name:"Daytime schedule", from:9, to:17, about:"9 AM to 5 PM",
     root:45, mode:"dorian", progs:[[0,3,4,0],[0,6,3,4],[0,3,1,4],[0,4,3,6]], chord:[18,26], cut:[650,1600],
-    bell:[7,15], bellVol:.038, hum:.012, video:.95 },
+    bell:[7,15], bellVol:.022, hum:.012, video:.95 },
   golden:{ name:"Evening schedule", from:17, to:21, about:"5 to 9 PM",
     root:41, mode:"mixolydian", progs:[[0,6,3,0],[0,4,6,3],[0,3,6,4],[0,5,6,3]], chord:[17,24], cut:[750,1800],
-    bell:[6,13], bellVol:.042, hum:.012, video:.9 },
+    bell:[6,13], bellVol:.024, hum:.012, video:.9 },
   night:{ name:"Night schedule", from:21, to:5, about:"9 PM to 5 AM",
     root:40, mode:"aeolian", progs:[[0,5,2,6],[0,3,5,4],[0,6,5,3],[0,2,5,6]], chord:[24,34], cut:[380,950],
-    bell:[14,30], bellVol:.026, hum:.022, video:.62 }
+    bell:[14,30], bellVol:.016, hum:.022, video:.62 }
 };
 let progOverride = Q.get("program") || "auto";
 function tzAbbr(){ const p = new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"short"}).formatToParts(new Date()).find(x=>x.type==="timeZoneName"); return p ? p.value : ""; }
@@ -328,7 +358,7 @@ function currentProgramKey(){
 /* ============================================================
    MUSIC ENGINE (Web Audio): pads + drone + bells + cabin hum
    ============================================================ */
-const M = { ctx:null, on:false, vol:+(Q.get("vol")||0.8) };
+const M = { ctx:null, on:false, vol:Math.min(1, Math.max(0, +(Q.get("vol")||0.8) || 0)) };
 const mhz = m => 440*Math.pow(2,(m-69)/12);
 function impulse(ctx, secs, decay){
   const len = Math.floor(ctx.sampleRate*secs), b = ctx.createBuffer(2,len,ctx.sampleRate);
@@ -345,7 +375,10 @@ function initAudio(){
   M.master = ctx.createGain(); M.master.gain.value = 0;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3; comp.attack.value=.05; comp.release.value=.6;
   M.analyser = ctx.createAnalyser(); M.analyser.fftSize = 256;
-  M.master.connect(comp); comp.connect(M.analyser); M.analyser.connect(ctx.destination);
+  // after the gentle compressor: +6 dB of make-up gain (the stations were quiet next to other streams) and a limiter so peaks never clip
+  const makeup = ctx.createGain(); makeup.gain.value = 2;
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .25;
+  M.master.connect(comp); comp.connect(makeup).connect(lim).connect(M.analyser); M.analyser.connect(ctx.destination);
 
   const rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 7, 2.4);
   const revOut = ctx.createGain(); revOut.gain.value = .62; rev.connect(revOut).connect(M.master);
@@ -476,7 +509,7 @@ const REELS = [
   { id:"NHQ_2019_0626_Earth Views from the ISS", label:"Earth Views from the ISS (NASA)" }
 ].map(r => ({ ...r, src: NASA + encodeURI(r.id) + "/" + encodeURI(r.id) + "~large.mp4", dur: 0, fails: 0 }));
 const V = { els:[$("vA"),$("vB")], cur:0, reel:-1, timer:null, failed:0 };
-function setVideoBrightness(b){ document.documentElement.style.setProperty("--vb", b); }
+function setVideoBrightness(b){ document.documentElement.style.setProperty("--vb", b); document.documentElement.style.setProperty("--vdim", Math.max(0, 1 - b).toFixed(3)); }
 function nextView(){
   clearTimeout(V.timer);
   const ok = REELS.map((r,i)=>i).filter(i => i !== V.reel && REELS[i].fails < 3);
@@ -515,7 +548,7 @@ V.els.forEach(el => el.addEventListener("ended", () => nextView()));
     const grd = g.createRadialGradient(960,1650,300,960,1650,900); grd.addColorStop(0,"#1d5fae"); grd.addColorStop(.62,"#0b2a55"); grd.addColorStop(.66,"rgba(255,217,160,.55)"); grd.addColorStop(.7,"rgba(2,4,10,0)");
     for (const s of S){ s.x -= .05 + s.z*.25; if (s.x<0) s.x=1920; g.fillStyle=`rgba(255,255,255,${.25+s.z*.6})`; g.fillRect(s.x,s.y,1+s.z*1.4,1+s.z*1.4); }
     g.fillStyle = grd; g.beginPath(); g.arc(960,1650,900,0,Math.PI*2); g.fill();
-    if (c.classList.contains("on")) requestAnimationFrame(draw); else setTimeout(draw, 1000);
+    if (!c.classList.contains("on")) setTimeout(draw, 1000); else if (LITE) setTimeout(draw, 66); else requestAnimationFrame(draw);
   }
   draw();
 })();
@@ -606,7 +639,7 @@ function drawMap(){
   seg(ISS.track.filter(p=>p[2]>=0), [10,10], "rgba(255,217,160,.32)");
   // station
   const [x,y] = MAP.proj([ISS.lon, ISS.lat]);
-  const t = (Date.now()%2000)/2000;
+  const t = LITE ? .5 : (Date.now()%2000)/2000;
   g.beginPath(); g.arc(x,y,10+t*22,0,Math.PI*2); g.strokeStyle=`rgba(255,217,160,${.6*(1-t)})`; g.lineWidth=3; g.stroke();
   g.beginPath(); g.arc(x,y,9,0,Math.PI*2); g.fillStyle="#ffd9a0"; g.fill();
   g.beginPath(); g.arc(x,y,9,0,Math.PI*2); g.strokeStyle="#101522"; g.lineWidth=3; g.stroke();
@@ -762,7 +795,7 @@ function countToday(rise){ // how many sunrises (or sunsets) so far today, UTC
     if (prev !== null && lit !== prev && lit === rise) n++;
     prev = lit;
   }
-  return Math.max(1, n);
+  return n;
 }
 function chime(rise){
   if (!M.ctx || !M.on) return;
@@ -782,7 +815,7 @@ function sunMoment(rise){
   chime(rise);
   const glow = $("sunglow"); glow.className = rise ? "rise on" : "set on";
   setTimeout(() => glow.classList.remove("on"), 14000);
-  const n = countToday(rise), where = ISS.overShort ? " over " + ISS.overShort : "";
+  const n = Math.max(1, countToday(rise)), where = ISS.overShort ? " over " + ISS.overShort : "";
   const at = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(new Date());
   const h = rise ? "ISS sunrise" : "ISS sunset";
   const p = `The ISS ${rise ? "left" : "entered"} Earth's shadow${where} at ${at}. ${rise ? "Sunrise" : "Sunset"} ${n} of today (UTC) for the station.`;
@@ -1054,7 +1087,7 @@ if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpda
   setVideoBrightness(PROGRAMS[P.key].video);
   await Promise.all([loadTLE(), loadMap(), loadPeople()]);
   computeTrack(); tickISS(); drawMap();
-  setInterval(tickISS, 1000); setInterval(drawMap, 250); setInterval(computeTrack, 30000);
+  setInterval(tickISS, 1000); setInterval(drawMap, LITE ? 1000 : 250); setInterval(computeTrack, 30000);
   setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
   updateBelow(); setInterval(updateBelow, 10000);
   computeUpNext(); setInterval(computeUpNext, 20000); setInterval(renderUpNext, 5000);

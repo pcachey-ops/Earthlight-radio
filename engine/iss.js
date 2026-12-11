@@ -75,7 +75,7 @@ function drawMap(){
     for (const [lo, la] of pts) { const [x,y] = MAP.proj([lo, la]); if (prev && Math.abs(prev[0]-x) > W/2) g.moveTo(x,y); else if (prev) g.lineTo(x,y); else g.moveTo(x,y); prev=[x,y]; } g.stroke(); g.setLineDash([]); };
   seg(S.track.filter(p=>p[2]<=0), [], "rgba(255,217,160,.55)");
   seg(S.track.filter(p=>p[2]>=0), [10,10], "rgba(255,217,160,.32)");
-  const [x,y] = MAP.proj([S.lon, S.lat]), t = (Date.now()%2000)/2000;
+  const [x,y] = MAP.proj([S.lon, S.lat]), t = EL.LITE ? .5 : (Date.now()%2000)/2000;
   g.beginPath(); g.arc(x,y,10+t*22,0,Math.PI*2); g.strokeStyle=`rgba(255,217,160,${.6*(1-t)})`; g.lineWidth=3; g.stroke();
   g.beginPath(); g.arc(x,y,9,0,Math.PI*2); g.fillStyle="#ffd9a0"; g.fill(); g.strokeStyle="#101522"; g.lineWidth=3; g.stroke();
 }
@@ -123,13 +123,13 @@ function renderUp(){
 function countToday(rise){
   const now = new Date(), t0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()); let n = 0, prev = null;
   for (let t = t0; t <= now.getTime(); t += 20000) { const d = new Date(t), p = at(d); if (!p) continue; const lit = !inShadow(p.eci, d); if (prev !== null && lit !== prev && lit === rise) n++; prev = lit; }
-  return Math.max(1, n);
+  return n;
 }
 async function init(el, o){
   EL = el; $ = el.$; opts = o || {};
   await Promise.all([loadTLE(), loadMap(), loadPeople()]);
   computeTrack(); tick(); drawMap();
-  setInterval(tick, 1000); setInterval(drawMap, 250); setInterval(computeTrack, 30000);
+  setInterval(tick, 1000); setInterval(drawMap, EL.LITE ? 1000 : 250); setInterval(computeTrack, 30000);
   setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
   upNext(); setInterval(upNext, 20000); setInterval(renderUp, 5000);
 }

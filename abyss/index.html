@@ -7,11 +7,11 @@
 <meta name="description" content="Earthlight Abyss: deep sea footage from NOAA Ocean Exploration, live coastal water data from NOAA tide stations, and ambient music generated live.">
 <meta name="theme-color" content="#01060a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2301060a'/%3E%3Cpath d='M10 30q11-8 22 0t22 0' fill='none' stroke='%2366d6d0' stroke-width='3'/%3E%3Ccircle cx='32' cy='44' r='5' fill='%2366d6d0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=21">
+<link rel="stylesheet" href="../engine/earthlight.css?v=23">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=21"></script>
-<script src="../engine/feeds.js?v=21"></script>
+<script src="../engine/earthlight.js?v=23"></script>
+<script src="../engine/feeds.js?v=23"></script>
 <script src="clips.js"></script>
 <script>
 "use strict";
@@ -103,9 +103,9 @@ async function rangeCard(){ // warmest and coldest coastal water right now, from
 async function windCard(){
   for (let k = 0; k < 4; k++) {
     const [id, name] = EL.pick(STATIONS);
-    try { const d = await FEEDS.coops(id, "wind"); if (!d || d.s === "") continue;
+    try { const d = await FEEDS.coops(id, "wind"); if (!d || d.s === "" || !isFinite(parseFloat(d.s))) continue;
       return `<small class="k">Wind at the coast · NOAA</small><h3>${EL.esc(name)}: ${(+d.s).toFixed(0)} knots from ${EL.esc(d.dr || (+d.d).toFixed(0) + "°")}</h3>` +
-        `<div class="facts"><span>Gusts <b>${(+d.g).toFixed(0)} knots</b></span><span>Measured <b>${EL.fmtTime(new Date(d.t.replace(" ", "T") + "Z"), "UTC")} UTC</b></span></div>` +
+        `<div class="facts">${d.g !== "" && isFinite(parseFloat(d.g)) ? `<span>Gusts <b>${(+d.g).toFixed(0)} knots</b></span>` : ""}<span>Measured <b>${EL.fmtTime(new Date(d.t.replace(" ", "T") + "Z"), "UTC")} UTC</b></span></div>` +
         `<div class="src">Source: NOAA CO-OPS station ${id}</div>`; } catch(e) {}
   }
   return null;
@@ -119,7 +119,7 @@ async function oceanQuakeCard(){
 async function springCard(){ // spring tides come near new and full moon
   const m = EL.moonPhase(new Date()), d = Math.min(m.f, Math.abs(m.f - .5), 1 - m.f) * 29.53;
   const near = m.f < .25 || m.f >= .75 ? "new moon" : "full moon";
-  return `<small class="k">Moon and tides</small><h3>${d.toFixed(1)} days from the nearest ${near}</h3><p>Tides have their largest range, called spring tides, around new and full moon. The smallest range, neap tides, comes near the quarter moons.</p><div class="src">Moon phase computed in this page · tide facts: NOAA Ocean Service</div>`;
+  return `<small class="k">Moon and tides</small><h3>${d < .75 ? "Within a day of the " + near : "About " + Math.round(d) + " day" + (Math.round(d) === 1 ? "" : "s") + " from the nearest " + near}</h3><p>Tides have their largest range, called spring tides, around new and full moon. The smallest range, neap tides, comes near the quarter moons.</p><div class="src">Moon phase computed in this page · tide facts: NOAA Ocean Service</div>`;
 }
 
 const FACTS = [
@@ -153,7 +153,7 @@ EL.start({
     day:     PROG("Afternoon", 12, 17, 41, "aeolian", { video:.86, ping:60 }),
     evening: PROG("Evening", 17, 22, 40, "aeolian", { video:.8 })
   },
-  maxView: 6, minView: 40,
+  maxView: 6, minView: 40, minVideoWidth: 1280, // HD only
   playlist,
   factLabel:"Ocean fact",
   facts: FACTS,

@@ -7,13 +7,13 @@
 <meta name="description" content="Earthlight Storm: the live U.S. weather radar mosaic, the latest GOES-19 satellite view, National Park Service storm footage, and rain and thunder sounds driven by live National Weather Service observations.">
 <meta name="theme-color" content="#04070c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304070c'/%3E%3Cpath d='M18 34a10 10 0 0 1 4-19 13 13 0 0 1 24 4 8 8 0 0 1 0 15z' fill='%23506a8a'/%3E%3Cpath d='M34 34l-6 10h6l-4 10 10-14h-6l4-6z' fill='%23ffe08a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=21">
+<link rel="stylesheet" href="../engine/earthlight.css?v=23">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=21"></script>
-<script src="../engine/feeds.js?v=21"></script>
+<script src="../engine/earthlight.js?v=23"></script>
+<script src="../engine/feeds.js?v=23"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -23,7 +23,7 @@
    The rain texture follows how many of the listed airports report precipitation; thunder plays when one reports a thunderstorm. */
 
 const NPS = id => ({ src:`https://www.nps.gov/nps-audiovideo/audiovideo/${id}1080p.mp4`,
-  alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`, `https://www.nps.gov/nps-audiovideo/audiovideo/${id}480p.mp4`] });
+  alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] });
 const PARK = { GC:"Grand Canyon National Park", JT:"Joshua Tree National Park" };
 const NPS_CLIPS = [
   ["e83a0c47-003e-4107-acef-095a2910f123","GC","Time-lapse Video of Rain Moving Through Grand Canyon"],
@@ -162,7 +162,7 @@ function drawSide(){
   EL.$("sideMain").textContent = OBS.ok ? `Precipitation at ${wet.length} of ${OBS.ok} airports` : "Waiting for NWS observations";
   EL.$("sideStats").innerHTML = wet.length ? `<div class="rows">${wet.slice(0, 4).map(s =>
     `<div class="${s.thunder ? "hot" : ""}"><span>${EL.esc(s.city)}</span><b>${EL.esc(s.d)}</b></div>`).join("")}</div>` : "";
-  EL.$("sideSrc").textContent = `Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet · observations: National Weather Service${OBS.at ? " · updated " + EL.fmtTime(OBS.at) : ""}`;
+  EL.$("sideSrc").textContent = `Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet · observations: National Weather Service${OBS.at ? " · updated " + EL.fmtTime(OBS.at) + " " + zone(OBS.at) : ""}`;
 }
 
 /* ---- cards ---- */
@@ -175,20 +175,23 @@ async function alertCard(){
   const ok = counts.filter(c => c[1] != null); if (!ok.length) return null;
   const on = ok.filter(c => c[1] > 0);
   return `<small class="k">Active warnings · National Weather Service</small><h3>${on.length ? on.map(([k, n]) => `${n} ${k.toLowerCase()}${n === 1 ? "" : "s"}`).join(" · ") : "No active " + kinds.slice(0, 3).map(k => k.toLowerCase() + "s").join(", ")}</h3>` +
-    `<p>Count of active alerts in the United States as of ${EL.fmtTime(new Date())}.</p><div class="src">Source: api.weather.gov</div>`;
+    `<p>Count of active alerts in the United States as of ${EL.fmtTime(new Date())} ${zone(new Date())}.</p><div class="src">Source: api.weather.gov</div>`;
 }
 async function obsCard(){
   if (!OBS.list.length) return null;
   const s = EL.pick(OBS.list.filter(s => s.wet).length ? OBS.list.filter(s => s.wet) : OBS.list);
   return `<small class="k">Weather now · ${EL.esc(s.city)} (${s.id})</small><h3>${EL.esc(s.d || "No description reported")}</h3>` +
-    `<p>Observed ${EL.fmtTime(s.t)}.</p><div class="src">Source: National Weather Service</div>`;
+    `<p>Observed ${EL.fmtTime(s.t)} ${zone(s.t)}.</p><div class="src">Source: National Weather Service</div>`;
 }
+const STATE = Object.fromEntries("AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|PR Puerto Rico|GU Guam|AS American Samoa|VI U.S. Virgin Islands|MP Northern Mariana Islands".split("|").map(x => [x.slice(0, 2), x.slice(3)]));
+const NHC = { TD:"Tropical Depression", STD:"Subtropical Depression", TS:"Tropical Storm", STS:"Subtropical Storm", HU:"Hurricane", MH:"Major Hurricane", TY:"Typhoon", PTC:"Potential Tropical Cyclone", PC:"Post-tropical Cyclone" };
+const zone = d => { try { return new Intl.DateTimeFormat("en-US", { timeZone: EL.TZ, timeZoneName:"short" }).formatToParts(d).find(p => p.type === "timeZoneName").value; } catch(e) { return ""; } };
 async function countCard(){
   const c = await FEEDS.nwsCount(); if (c.total == null) return null;
-  const top = Object.entries(c.areas || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const top = Object.entries(c.areas || {}).filter(([k]) => STATE[k]).sort((a, b) => b[1] - a[1]).slice(0, 4);   // states and territories only
   return `<small class="k">All active alerts · National Weather Service</small><h3>${(+c.total).toLocaleString()} alerts in effect</h3>` +
     `<div class="facts"><span>Land <b>${c.land}</b></span><span>Marine <b>${c.marine}</b></span></div>` +
-    (top.length ? `<table>${top.map(([k, n]) => `<tr><td>Most in ${EL.esc(k)}</td><td>${n}</td></tr>`).join("")}</table>` : "") +
+    (top.length ? `<p>States with the most alerts:</p><table>${top.map(([k, n]) => `<tr><td>${EL.esc(STATE[k])}</td><td>${n}</td></tr>`).join("")}</table>` : "") +
     `<div class="src">Source: api.weather.gov (watches, warnings and advisories of every kind)</div>`;
 }
 async function skyCard(){ // what the airports report right now, grouped
@@ -206,7 +209,7 @@ async function thunderCard(){
 async function tropicsCard(){ // NOAA National Hurricane Center active storms (Atlantic and Pacific)
   const j = await FEEDS.get("https://www.nhc.noaa.gov/CurrentStorms.json", 900), st = j.activeStorms || [];
   return `<small class="k">Tropics · National Hurricane Center</small><h3>${st.length ? `${st.length} active tropical system${st.length === 1 ? "" : "s"}` : "No active tropical cyclones"}</h3>` +
-    (st.length ? `<table>${st.slice(0, 4).map(x => `<tr><td>${EL.esc(x.classification)} ${EL.esc(x.name)}</td><td>${x.intensity ? x.intensity + " kt" : ""}</td></tr>`).join("")}</table>` : `<p>Covers the Atlantic, eastern Pacific and central Pacific.</p>`) +
+    (st.length ? `<table>${st.slice(0, 4).map(x => `<tr><td>${EL.esc(NHC[x.classification] || x.classification)} ${EL.esc(x.name)}</td><td>${x.intensity ? x.intensity + " knots" : ""}</td></tr>`).join("")}</table>` : `<p>Covers the Atlantic, eastern Pacific and central Pacific.</p>`) +
     `<div class="src">Source: NOAA National Hurricane Center</div>`;
 }
 
@@ -241,7 +244,7 @@ EL.start({
     day:     PROG("Afternoon", 12, 18, 43, "mixolydian", { video:.86 }),
     evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.76 })
   },
-  maxView: 5, minView: 45,
+  maxView: 5, minView: 45, minVideoWidth: 1280, // HD only
   playlist, pickNext,
   factLabel:"Weather fact",
   facts: FACTS,

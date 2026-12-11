@@ -7,13 +7,13 @@
 <meta name="description" content="Earthlight Moon: NASA Apollo and lunar footage, the Moon's live phase, distance and position computed in your browser, and ambient music generated live.">
 <meta name="theme-color" content="#060608">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23060608'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23d8d6cf'/%3E%3Ccircle cx='40' cy='28' r='16' fill='%23060608'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=21">
+<link rel="stylesheet" href="../engine/earthlight.css?v=23">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=21"></script>
-<script src="../engine/feeds.js?v=21"></script>
+<script src="../engine/earthlight.js?v=23"></script>
+<script src="../engine/feeds.js?v=23"></script>
 <script>
 "use strict";
 /* Earthlight Moon.
@@ -44,7 +44,7 @@ const NAMES = ["New moon","Waxing crescent","First quarter","Waxing gibbous","Fu
 function moonNow(d){
   const m = moonPos(d), s = sunLon(d), el = norm(m.lon - s);
   const cosE = cosD(m.lat) * cosD(el), illum = (1 - cosE) / 2;
-  const name = NAMES[Math.floor(el / 45 + .5) % 8];
+  const name = EL.phaseName(el);
   return { ...m, el, illum, name, waxing: el < 180, sub: overhead(m.lon, m.lat, d), subSun: overhead(s, 0, d) };
 }
 function nextPhase(target, from){ // next time the Moon-Sun elongation reaches target degrees (0 new, 180 full)
@@ -84,7 +84,7 @@ async function nasaVideos(){
         const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id) || SKIP.test(d.title || "")) continue;
         if (!/moon|lunar|apollo/i.test((d.title || "") + " " + (d.description || ""))) continue;
         seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
-        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4", base + "~medium.mp4"], credit:"NASA",
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4", base + "~medium.mp4"], credit:"NASA", skip:12, tail:12, // past any title card at the start or end
           label: (d.title || "").slice(0, 110), maxView: 4 });
       }
     } catch(e) {}
@@ -114,7 +114,9 @@ function drawSide(){
   g.fillStyle = "#ffcf6b"; g.beginPath(); g.arc(sx, sy, 9, 0, 2*Math.PI); g.fill();
   g.fillStyle = "#e8e6df"; g.beginPath(); g.arc(mx, my, 11, 0, 2*Math.PI); g.fill();
   g.font = "22px sans-serif"; g.fillStyle = "rgba(235,235,240,.85)"; g.textAlign = "left";
-  g.fillText("Moon overhead", Math.min(mx + 16, W - 170), my + 7); g.fillStyle = "rgba(255,215,140,.85)"; g.fillText("Sun overhead", Math.min(sx + 14, W - 160), sy + 7);
+  // near new moon the two points sit together: put the Sun's label below the Moon's
+  const close = Math.abs(mx - sx) < 190 && Math.abs(my - sy) < 34, sly = close ? my + 36 : sy + 7, slx = close ? Math.min(mx + 16, W - 160) : Math.min(sx + 14, W - 160);
+  g.fillText("Moon overhead", Math.min(mx + 16, W - 170), my + 7); g.fillStyle = "rgba(255,215,140,.85)"; g.fillText("Sun overhead", slx, sly);
   EL.$("sideMain").textContent = `${m.name} · ${Math.round(m.illum*100)}% illuminated`;
   EL.$("sideStats").innerHTML = `<span>Distance <b>${Math.round(m.km).toLocaleString()} km</b></span><span>Overhead at <b>${Math.abs(m.sub[1]).toFixed(1)}°${m.sub[1] >= 0 ? "N" : "S"}, ${Math.abs(m.sub[0]).toFixed(1)}°${m.sub[0] >= 0 ? "E" : "W"}</b></span>`;
   EL.$("sideSrc").textContent = "The circle shows where the Moon is above the horizon · computed in this page";
