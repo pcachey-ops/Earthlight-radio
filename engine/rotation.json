@@ -1,0 +1,8 @@
+{
+  "_about": "Earthlight rotating slots. Each slot shows one page per block of block_hours, starting at 00:00 and 12:00 UTC. Page for a block = pages[(floor(unix_seconds / (block_hours*3600)) + offset) % pages.length]. The cloud servers (cloud/earthlight-stream.sh) and the on-screen schedule both use this file.",
+  "block_hours": 12,
+  "slots": {
+    "rotation1": { "label": "Rotation 1", "offset": 0, "pages": ["/wild/", "/sun/", "/moon/", "/pulse/", "/train/", "/ship/"] },
+    "rotation2": { "label": "Rotation 2", "offset": 0, "pages": ["/aurora/", "/mars/", "/volcano/", "/satellite/", "/vintage/", "/motivation/"] }
+  }
+}

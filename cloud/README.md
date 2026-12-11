@@ -38,6 +38,26 @@ Each station needs its **own stream key**. In YouTube Studio, create one stream 
 
 Day-to-day commands: `systemctl stop earthlight@iss`, `systemctl restart earthlight@iss`, `journalctl -u earthlight@iss -f`.
 
+## The lineup (Peter, 2026-12-11)
+Four 24/7 streams plus two rotating slots, three per server (2 × OVH VPS-3):
+
+| Server | Slot | Page(s) |
+|---|---|---|
+| 1 | `iss` | `/iss/` |
+| 1 | `night` | `/night/` |
+| 1 | `abyss` | `/abyss/` |
+| 2 | `weather` | `/storm/` (the combined weather station) |
+| 2 | `rotation1` | a list of pages, one every 12 hours |
+| 2 | `rotation2` | a list of pages; **events take this slot over** |
+
+```bash
+earthlight-add weather https://earthlightradio.com/storm/?stream
+earthlight-add rotation1 rot      # pages from engine/rotation.json
+earthlight-add rotation2 rot
+earthlight-add event https://earthlightradio.com/sky/?stream     # paste the SAME key as rotation2
+```
+A rotating slot's pages are listed in `engine/rotation.json`, which the on-screen schedule also reads. The page for each 12-hour block (starting 00:00 and 12:00 UTC) is fixed by a formula, so the schedule can be announced ahead of time and a crash restart stays on the same page. The `earthlight-rotate.timer` switches the slots exactly on the hour. To change the line-up, edit the JSON, merge, then run `git -C /root/earthlight-radio pull && bash /root/earthlight-radio/cloud/setup.sh`. When the content service starts `earthlight@event`, systemd stops `rotation2` (`Conflicts=`) and starts it again when the event ends. Both use the same YouTube key, so the channel keeps one stream there.
+
 ## Measured CPU use (tested 2026-12-11)
 Tested on a 4-vCPU Intel Xeon at 2.3 GHz with a 1080p30 H.264 video playing under the Night station page, output 720p30:
 

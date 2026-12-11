@@ -23,6 +23,20 @@ if [[ "$NAME" == "event" && -r /var/lib/earthlight/content/event-page ]]; then
   EP="$(head -c 200 /var/lib/earthlight/content/event-page)"
   if [[ "$EP" =~ ^/[a-z0-9-]+/\?event=[a-z0-9-]+$ ]]; then STATION_URL="https://earthlightradio.com${EP%%\?*}?stream&${EP#*\?}"; fi
 fi
+# Rotating slots (rotation1, rotation2): one page per 12-hour block starting 00:00 / 12:00 UTC.
+# The lists live in engine/rotation.json (the on-screen schedule reads the same file), so the page
+# for any block is fixed and can be announced ahead. ROTATION="/a/ /b/" in the .env overrides the list.
+ROT_JSON="${ROT_JSON:-/opt/earthlight/rotation.json}"
+if [[ -z "${ROTATION:-}" && -r "$ROT_JSON" ]]; then
+  ROTATION="$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["slots"].get(sys.argv[2]); print(" ".join(s["pages"]) if s else "")' "$ROT_JSON" "$NAME" 2>/dev/null)"
+  ROTATE_OFFSET="$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["slots"].get(sys.argv[2]) or {}; print(s.get("offset",0))' "$ROT_JSON" "$NAME" 2>/dev/null)"
+fi
+if [[ -n "${ROTATION:-}" ]]; then
+  read -ra RLIST <<<"$ROTATION"
+  BLOCK=$(( $(date +%s) / (${ROTATE_HOURS:-12} * 3600) ))
+  RP="${RLIST[$(( (BLOCK + ${ROTATE_OFFSET:-0}) % ${#RLIST[@]} ))]}"
+  if [[ "$RP" =~ ^/[a-z0-9-]+/$ ]]; then STATION_URL="https://earthlightradio.com${RP}?stream"; fi
+fi
 : "${DISPLAY_NUM:=99}"            # each station needs its own number
 : "${WIDTH:=1280}"                # 1280x720 = 720p (the page scales its 1920x1080 stage to fit)
 : "${HEIGHT:=720}"
