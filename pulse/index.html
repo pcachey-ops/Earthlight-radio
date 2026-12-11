@@ -28,14 +28,14 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0504'/%3E%3Cpath d='M6 34h14l5-12 8 22 6-14 4 4h15' fill='none' stroke='%23ff8a5c' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=31">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=31"></script>
-<script src="../engine/feeds.js?v=31"></script>
-<script src="../engine/commons.js?v=31"></script>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -102,10 +102,20 @@ function drawSide(){
   g.fillStyle = "#0b0706"; g.fillRect(0, 0, W, H);
   const proj = d3.geoEquirectangular().scale(W / (2*Math.PI)).translate([W/2, H/2]), path = d3.geoPath(proj, g);
   if (Q.land) { g.beginPath(); path(Q.land); g.fillStyle = "#2a1e1a"; g.fill(); }
+  const big = document.body.classList.contains("mapOpen"), ph = (now % 2400) / 2400;
+  if (big && Q.land) { g.strokeStyle = "rgba(255,170,120,.18)"; g.lineWidth = .8; g.beginPath(); path(Q.land); g.stroke(); }
   for (const q of [...Q.list].sort((a, b) => a.mag - b.mag)) {
     const [x, y] = proj([q.lon, q.lat]), age = (now - q.time) / 864e5, r = 2 + Math.pow(q.mag, 1.6) * .9;
+    if (big) { const gl = g.createRadialGradient(x, y, 0, x, y, r * 3); gl.addColorStop(0, age < 1/24 ? "rgba(255,90,60,.45)" : "rgba(255,170,90,.22)"); gl.addColorStop(1, "rgba(255,120,60,0)");
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3, 0, 7); g.fill();
+      if (age < 1/24) { g.strokeStyle = `rgba(255,110,80,${.7 * (1 - ph)})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + ph * 24, 0, 7); g.stroke(); } }   // the past hour pulses
     g.beginPath(); g.arc(x, y, r, 0, 2*Math.PI);
     g.fillStyle = age < 1/24 ? "rgba(255,90,60,.9)" : `rgba(255,${150 + Math.round(age*80)},90,${.75 - age*.4})`; g.fill();
+  }
+  if (big) { // legend
+    g.fillStyle = "rgba(8,5,4,.7)"; g.fillRect(12, H - 86, 300, 74); g.font = "12px -apple-system,Segoe UI,Roboto,sans-serif";
+    [[3, 30], [5, 80], [7, 140]].forEach(([m, x]) => { const r = 2 + Math.pow(m, 1.6) * .9; g.beginPath(); g.arc(x, H - 58, r, 0, 7); g.fillStyle = "rgba(255,170,90,.8)"; g.fill(); g.fillStyle = "#f3e6dc"; g.fillText("M" + m, x + r + 4, H - 54); });
+    g.beginPath(); g.arc(30, H - 26, 5, 0, 7); g.fillStyle = "rgba(255,90,60,.9)"; g.fill(); g.fillStyle = "#f3e6dc"; g.fillText("past hour (pulsing) · older fades over 24 h", 42, H - 22);
   }
   EL.drawPins(g, proj);   // chat check-ins
   const n = Q.list.length, top = Q.list.reduce((a, b) => (!a || b.mag > a.mag) ? b : a, null);
@@ -181,7 +191,7 @@ EL.start({
     const near = Q.list.map(q => ({ q, km: kmTo(p, q) })).sort((a, b) => a.km - b.km)[0];
     return `Nearest M2.5+ earthquake in the past 24 hours: M${near.q.mag.toFixed(1)}, ${EL.esc(near.q.place)}, about ${Math.round(near.km).toLocaleString()} km from ${EL.esc(p.name)}.`; },
   async boot(el){
-    FEEDS.watch.tsunami(el);
+    FEEDS.watch.tsunami(el); window.EL_MAP_REDRAW = drawSide;
     try { const w = await EL.worldMap(); Q.land = w.land; } catch(e) {}
     await loadQuakes(); setInterval(loadQuakes, 2 * 60 * 1000);
   }
