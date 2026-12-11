@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Wildfire · Live fire map from NASA satellites, U.S. wildfires and red flag warnings, 24/7</title>
+<meta name="description" content="Earthlight Wildfire: NASA FIRMS satellite fire detections from the last 24 hours, named U.S. wildfires with size and containment from the National Interagency Fire Center, National Weather Service red flag warnings, the GOES-19 fire temperature view, fire footage credited on screen, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/wildfire/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/wildfire/">
+<meta property="og:title" content="Earthlight Wildfire · Live fire map from NASA satellites, U.S. wildfires and red flag warnings, 24/7">
+<meta property="og:description" content="Earthlight Wildfire: NASA FIRMS satellite fire detections from the last 24 hours, named U.S. wildfires with size and containment from the National Interagency Fire Center, National Weather Service red flag warnings, the GOES-19 fire temperature view, fire footage credited on screen, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/wildfire.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Wildfire station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Wildfire · Live fire map from NASA satellites, U.S. wildfires and red flag warnings, 24/7">
+<meta name="twitter:description" content="Earthlight Wildfire: NASA FIRMS satellite fire detections from the last 24 hours, named U.S. wildfires with size and containment from the National Interagency Fire Center, National Weather Service red flag warnings, the GOES-19 fire temperature view, fire footage credited on screen, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/wildfire.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/wildfire/#page","url":"https://earthlightradio.com/wildfire/","name":"Earthlight Wildfire · Live fire map from NASA satellites, U.S. wildfires and red flag warnings, 24/7","description":"Earthlight Wildfire: NASA FIRMS satellite fire detections from the last 24 hours, named U.S. wildfires with size and containment from the National Interagency Fire Center, National Weather Service red flag warnings, the GOES-19 fire temperature view, fire footage credited on screen, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/wildfire.jpg","isBasedOn":[{"@type":"Organization","name":"NASA FIRMS","url":"https://firms.modaps.eosdis.nasa.gov/"},{"@type":"Organization","name":"NIFC WFIGS","url":"https://data-nifc.opendata.arcgis.com/"},{"@type":"Organization","name":"National Weather Service","url":"https://www.weather.gov/"},{"@type":"Organization","name":"NOAA GOES imagery (NESDIS STAR)","url":"https://www.star.nesdis.noaa.gov/goes/"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Wildfire","item":"https://earthlightradio.com/wildfire/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#1d0a04">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231d0a04'/%3E%3Cpath d='M32 12c4 10 14 14 12 28a12 12 0 0 1-24 0c0-8 6-10 6-18 4 4 4 8 6 10 2-8 0-14 0-20z' fill='%23ff8a3a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight Wildfire: where fires are burning right now.
+   Live data: NASA FIRMS satellite fire detections, last 24 hours (VIIRS on NOAA-20 for the U.S., MODIS worldwide; NASA data, no
+   restrictions on use, credit given). Named U.S. wildfires: NIFC WFIGS current incident locations (U.S. government, public).
+   Fire weather: National Weather Service red flag warnings and fire weather watches. The latest GOES-19 Fire Temperature image (NOAA).
+   Footage: NASA (public domain) and Wikimedia Commons clips under PD/CC0/CC BY/CC BY-SA, many from the U.S. Forest Service,
+   with creator and license on screen. */
+
+const FIRMS = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/";
+const F = { us:[], world:[], fires:[], usAt:null, worldAt:null, firesAt:null, red:[], watch:[] };
+function csv(text){ const lines = text.trim().split(/\r?\n/), h = lines.shift().split(",");
+  return lines.map(l => { const v = l.split(","), o = {}; h.forEach((k, i) => o[k] = v[i]); return o; }); }
+async function loadFirms(){
+  try { const r = await fetch(FIRMS + "noaa-20-viirs-c2/csv/J1_VIIRS_C2_USA_contiguous_and_Hawaii_24h.csv"); if (!r.ok) throw 0;
+    F.us = csv(await r.text()).map(d => ({ lat:+d.latitude, lon:+d.longitude, frp:+d.frp || 0, conf: d.confidence })).filter(d => isFinite(d.lat) && d.conf !== "l");
+    F.usAt = new Date(); } catch(e) {}
+  try { const r = await fetch(FIRMS + "modis-c6.1/csv/MODIS_C6_1_Global_24h.csv"); if (!r.ok) throw 0;
+    F.world = csv(await r.text()).map(d => ({ lat:+d.latitude, lon:+d.longitude, frp:+d.frp || 0, conf:+d.confidence })).filter(d => isFinite(d.lat) && d.conf >= 50);
+    F.worldAt = new Date(); } catch(e) {}
+}
+const WFIGS = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query";
+const ST = (() => { try { return new Intl.DisplayNames(["en"], { type:"region" }); } catch(e) { return null; } })();
+const stateOf = s => String(s || "").replace(/^US-/, "");
+async function loadFires(){
+  try {
+    const q = new URLSearchParams({ where:"IncidentTypeCategory='WF' AND IncidentSize>=100", outFields:"IncidentName,IncidentSize,PercentContained,POOState,POOCounty,FireDiscoveryDateTime,UniqueFireIdentifier",
+      orderByFields:"IncidentSize DESC", resultRecordCount:"200", outSR:"4326", f:"geojson" });
+    const j = await EL.getJSON(WFIGS + "?" + q);
+    F.fires = (j.features || []).filter(x => x.geometry).map(x => { const p = x.properties;
+      return { id: p.UniqueFireIdentifier || p.IncidentName, name: String(p.IncidentName || "").trim(), acres: Math.round(+p.IncidentSize || 0),
+        pct: p.PercentContained == null ? null : Math.round(+p.PercentContained), state: stateOf(p.POOState), county: p.POOCounty || "",
+        found: p.FireDiscoveryDateTime ? new Date(p.FireDiscoveryDateTime) : null, lon: x.geometry.coordinates[0], lat: x.geometry.coordinates[1] }; });
+    F.firesAt = new Date();
+  } catch(e) {}
+}
+async function loadAlerts(){
+  try { F.red = await FEEDS.nwsAlerts("event=Red%20Flag%20Warning&status=actual"); } catch(e) {}
+  try { F.watch = await FEEDS.nwsAlerts("event=Fire%20Weather%20Watch&status=actual"); } catch(e) {}
+}
+const title = s => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s-])\w/g, c => c.toUpperCase()) : s;
+const fireName = f => `${title(f.name)} Fire`.replace(/ Fire Fire$/i, " Fire");
+const where = f => [f.county && `${f.county} County`, f.state].filter(Boolean).join(", ");
+const acres = n => n.toLocaleString("en-US") + " acres";
+const statesOf = list => { const s = new Set(); for (const a of list) for (const z of (a.geocode && a.geocode.UGC) || []) s.add(z.slice(0, 2)); return [...s].sort(); };
+
+/* ---- side card ---- */
+function drawSide(){
+  const big = F.fires[0];
+  EL.$("sideMain").textContent = F.fires.length ? `${F.fires.length} U.S. wildfires of 100 acres or more` : (F.us.length ? `${F.us.length.toLocaleString()} U.S. satellite fire detections, last 24 h` : "Loading fire data");
+  const rows = [];
+  if (big) rows.push(["Largest", `${fireName(big)} · ${acres(big.acres)}`]);
+  if (F.us.length) rows.push(["Satellite detections, U.S., 24 h", F.us.length.toLocaleString()]);
+  rows.push(["Red flag warnings", F.red.length ? `${F.red.length} · ${statesOf(F.red).slice(0, 6).join(" ")}` : "none in effect"]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = "NIFC WFIGS · NASA FIRMS · National Weather Service";
+  drawMini();
+}
+const US = [-125, 24, -66, 50];
+function drawMini(){ const cv = EL.$("map"); if (!cv) return; const g = cv.getContext("2d"), W = cv.width, H = cv.height, proj = EL.mapProj(W, H, US);
+  EL.drawLand(g, W, H, proj, "#2a1f16", "rgba(255,200,150,.25)");
+  for (const d of F.us) { const [x, y] = proj(d.lon, d.lat); g.fillStyle = "rgba(255,120,40,.55)"; g.fillRect(x - 1, y - 1, 3, 3); }
+  for (const f of F.fires.slice(0, 40)) { const [x, y] = proj(f.lon, f.lat), r = 3 + Math.min(14, Math.sqrt(f.acres) / 40);
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.strokeStyle = "rgba(255,220,160,.9)"; g.lineWidth = 2; g.stroke(); } }
+window.EL_MAP_ONCE = drawMini;
+
+/* ---- full-screen maps in the rotation ---- */
+const usView = { secs:45, credit:"NASA FIRMS · NIFC WFIGS · map drawn in this page", label:"U.S. fire map",
+  draw(g, W, H, t){ if (!F.us.length && !F.fires.length) return false; const proj = EL.mapProj(W, H, US);
+    EL.drawLand(g, W, H, proj, "#241a12", "rgba(255,200,150,.22)");
+    const n = Math.floor(F.us.length * Math.min(1, t / 8));   // detections appear over the first 8 seconds
+    for (let i = 0; i < n; i++) { const d = F.us[i], [x, y] = proj(d.lon, d.lat), a = .35 + .45 * Math.min(1, d.frp / 60);
+      g.fillStyle = `rgba(255,${110 + Math.min(100, d.frp)},40,${a})`; g.fillRect(x - 2, y - 2, 4, 4); }
+    g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    F.fires.slice(0, 12).forEach((f, i) => { const [x, y] = proj(f.lon, f.lat), r = 5 + Math.min(26, Math.sqrt(f.acres) / 25) * (1 + .06 * Math.sin(t * 2 + i));
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.strokeStyle = "rgba(255,230,180,.85)"; g.lineWidth = 2; g.stroke();
+      if (i < 6) { g.fillStyle = "rgba(238,243,255,.9)"; EL.mapLabel(g, W, H, `${fireName(f)} · ${acres(f.acres)}${f.pct != null ? ` · ${f.pct}% contained` : ""}`, x + r + 6, y + 6); } });
+    EL.mapTitle(g, W, H, "Fires in the United States", `Dots: ${F.us.length.toLocaleString()} VIIRS satellite fire detections in the last 24 hours (NASA FIRMS) · rings: named wildfires of 100 acres or more (NIFC)`); } };
+const worldView = { secs:40, credit:"NASA FIRMS (MODIS) · map drawn in this page", label:"World fire map",
+  draw(g, W, H, t){ if (!F.world.length) return false; const proj = EL.mapProj(W, H, [-180, -58, 180, 78]);
+    EL.drawLand(g, W, H, proj, "#231a13", "rgba(255,200,150,.2)");
+    const n = Math.floor(F.world.length * Math.min(1, t / 8));
+    for (let i = 0; i < n; i++) { const d = F.world[i], [x, y] = proj(d.lon, d.lat); g.fillStyle = `rgba(255,${120 + Math.min(100, d.frp)},40,.6)`; g.fillRect(x - 1.5, y - 1.5, 3, 3); }
+    EL.mapTitle(g, W, H, "Fires seen from space, last 24 hours", `${F.world.length.toLocaleString()} MODIS fire detections (confidence 50% or more) · NASA FIRMS`); } };
+
+/* the latest GOES-19 Fire Temperature image, every few views */
+const STAR = "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/FireTemperature/";
+let goes = null, nView = 0;
+async function loadGoes(){
+  try { const html = await (await fetch(STAR)).text(); const n = [...html.matchAll(/(\d{11})_GOES19-ABI-CONUS-FireTemperature-2500x1500\.jpg/g)].map(m => m[1]).sort().pop();
+    if (n) { const y = +n.slice(0, 4), d = +n.slice(4, 7); goes = { src: STAR + `${n}_GOES19-ABI-CONUS-FireTemperature-2500x1500.jpg`, at: new Date(Date.UTC(y, 0, d, +n.slice(7, 9), +n.slice(9, 11))) }; return; } } catch(e) {}
+  goes = { src: STAR + "2500x1500.jpg?t=" + Math.floor(Date.now() / 300000), at: null };
+}
+function pickNext(){ nView++; if (nView % 7 === 5 && goes) return { img:true, src: goes.src, secs: 50, credit:"NOAA GOES-19 · NESDIS STAR",
+  label:`Fire Temperature RGB, continental U.S.: hot spots show in yellow and white${goes.at ? " · captured " + goes.at.toISOString().slice(11, 16) + " UTC" : ""}` }; return null; }
+
+/* ---- panels ---- */
+async function largestCard(){ if (!F.fires.length) return null;
+  return `<small class="k">Largest U.S. wildfires now</small><h3>${EL.esc(fireName(F.fires[0]))}: ${acres(F.fires[0].acres)}</h3><table>` +
+    F.fires.slice(0, 6).map(f => `<tr><td>${EL.esc(fireName(f))}, ${EL.esc(f.state)}</td><td>${acres(f.acres)}${f.pct != null ? ` · ${f.pct}%` : ""}</td></tr>`).join("") +
+    `</table><div class="src">Size and percent contained as reported to NIFC WFIGS (current incidents)</div>`; }
+async function newCard(){ const now = Date.now(), l = F.fires.filter(f => f.found && now - f.found < 72 * 3600e3).sort((a, b) => b.found - a.found); if (!l.length) return null;
+  return `<small class="k">New in the last 3 days</small><h3>${l.length} wildfire${l.length === 1 ? "" : "s"} of 100 acres or more</h3><table>` +
+    l.slice(0, 6).map(f => `<tr><td>${EL.esc(fireName(f))}, ${EL.esc(where(f))}</td><td>${acres(f.acres)}</td></tr>`).join("") +
+    `</table><div class="src">Discovery date and size: NIFC WFIGS</div>`; }
+async function redCard(){ const st = statesOf(F.red), ws = statesOf(F.watch);
+  return `<small class="k">Fire weather · National Weather Service</small><h3>${F.red.length ? `${F.red.length} red flag warning${F.red.length === 1 ? "" : "s"} in effect` : "No red flag warnings in effect"}</h3>` +
+    `<table><tr><td>Red flag warnings</td><td>${st.length ? st.join(", ") : "none"}</td></tr><tr><td>Fire weather watches</td><td>${ws.length ? ws.join(", ") : "none"}</td></tr></table>` +
+    `<p>A red flag warning means warm temperatures, very low humidity and stronger winds are expected to combine to produce an increased risk of fire danger.</p><div class="src">Source: National Weather Service</div>`; }
+async function satCard(){ if (!F.us.length && !F.world.length) return null;
+  const hot = F.us.slice().sort((a, b) => b.frp - a.frp)[0];
+  return `<small class="k">Seen from space · last 24 hours</small><h3>${F.world.length ? F.world.length.toLocaleString() + " fire detections worldwide" : F.us.length.toLocaleString() + " in the U.S."}</h3><table>` +
+    (F.us.length ? `<tr><td>United States (VIIRS, NOAA-20)</td><td>${F.us.length.toLocaleString()}</td></tr>` : "") +
+    (F.world.length ? `<tr><td>Worldwide (MODIS, Terra and Aqua)</td><td>${F.world.length.toLocaleString()}</td></tr>` : "") +
+    (hot ? `<tr><td>Strongest U.S. detection</td><td>${Math.round(hot.frp)} MW at ${hot.lat.toFixed(2)}°, ${hot.lon.toFixed(2)}°</td></tr>` : "") +
+    `</table><div class="src">NASA FIRMS. A detection is a satellite pixel with a fire in it; one fire can show many.</div>`; }
+
+const FACTS = [
+  ["Fire triangle", "A fire needs three things: heat, fuel and oxygen. Firefighters work by removing one of them.", "U.S. Forest Service"],
+  ["Human-caused", "Nearly 85 percent of wildland fires in the United States are caused by humans.", "National Park Service"],
+  ["Red flag warning", "The National Weather Service issues a red flag warning when warm temperatures, very low humidity and stronger winds are expected to combine.", "National Weather Service"],
+  ["Seen from orbit", "NASA's MODIS and VIIRS instruments detect fires from space by their heat, in the thermal infrared.", "NASA FIRMS"],
+  ["Prescribed fire", "Prescribed fires are planned fires set under set conditions to reduce dead brush and other fuels that feed wildfires.", "U.S. Forest Service"],
+  ["Smokey Bear", "Smokey Bear first appeared on a fire prevention poster in 1944.", "U.S. Forest Service"],
+  ["Fire season", "In much of the western United States, fire activity peaks in summer and early fall.", "National Interagency Fire Center"],
+  ["Hotshots", "Interagency hotshot crews are teams of about 20 wildland firefighters trained for the hardest parts of a fire.", "U.S. Forest Service"]
+];
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const ONTOPIC = /fire|blaze|burn|smoke|flame|wildland/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|news|press|launch|game|simulat|music video|campfire|fireworks|firework|fireplace|candle|house fire|car fire|explosion|engine test|hot fire|hotfire|static fire/i;
+async function nasaFire(){ const out = [], seen = new Set();
+  for (const q of ["wildfire", "wildfire smoke from space", "fire season", "wildfires satellite"]) {
+    try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "")) continue; seen.add(d.nasa_id);
+        const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:8, tail:8, label:(d.title || "").slice(0, 110), maxView: 3 }); } } catch(e) {} }
+  return out; }
+async function playlist(){
+  const [c, n] = await Promise.all([
+    COMMONS.videos(["filetype:video wildfire", "filetype:video forest fire", "filetype:video prescribed fire", "filetype:video prescribed burn",
+      "filetype:video Forest Service fire", "filetype:video wildland fire", "filetype:video brush fire", "filetype:video fire aerial"],
+      { minWidth:1280, minDur:15, skip: SKIP, maxView: 3 }).catch(() => []), nasaFire()]);
+  return [...c.filter(x => ONTOPIC.test(x.label)), ...n];
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,4],[0,3,4,0],[0,4,5,3],[0,2,4,5]], chord:[18,28], cut:[450,1200], bell:[18,32], bellVol:.016, hum:0, video:.9,
+  dim:false, drone:.035 }, extra||{});
+
+EL.start({
+  id:"wildfire", name:"WILDFIRE", tagline:"Live · fires seen from space · U.S. wildfires and red flag warnings · ambient music",
+  gateLines:["Where fires are burning right now: NASA FIRMS satellite fire detections from the last 24 hours, named U.S. wildfires with their size and containment from the National Interagency Fire Center, and National Weather Service red flag warnings.",
+    "Footage from NASA and the U.S. Forest Service, with the creator and license shown for every Wikimedia Commons clip.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA, U.S. Forest Service and Wikimedia Commons contributors, credited per clip",
+  footer:"Music generated live by Earthlight · fire data NASA FIRMS, NIFC and NWS · footage NASA and Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by NASA, NIFC, NOAA or the USDA Forest Service",
+  orb:["#e0662a","#1d0a04"], accent:"#ffc79a",
+  liveTextures:["wind"],
+  programs:{
+    night:   PROG("Night", 22, 6, 37, "aeolian", { dim:true, video:.72, bellVol:.011 }),
+    morning: PROG("Morning", 6, 12, 41, "dorian"),
+    day:     PROG("Afternoon", 12, 18, 40, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 38, "aeolian", { video:.82 })
+  },
+  maxView: 3, minView: 35, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[usView, worldView], viewEvery: 3,
+  playlist, pickNext,
+  factLabel:"Fire fact",
+  facts: FACTS,
+  cards: [],
+  panels: [largestCard, redCard, newCard, satCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">Wildfires · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ return { level: Math.min(1, .25 + F.red.length / 40), label: `${F.red.length} red flag warnings in effect` }; },
+  async onCheckin(p){ if (!F.fires.length) return ""; const R = Math.PI / 180;
+    const near = F.fires.map(f => ({ f, d: 6371 * Math.acos(Math.min(1, Math.sin(p.lat * R) * Math.sin(f.lat * R) + Math.cos(p.lat * R) * Math.cos(f.lat * R) * Math.cos((p.lon - f.lon) * R))) })).sort((a, b) => a.d - b.d)[0];
+    return near ? `The nearest listed U.S. wildfire of 100 acres or more: ${EL.esc(fireName(near.f))}, about ${Math.round(near.d * .621)} miles away.` : ""; },
+  async boot(el){
+    EL.texture("wind", .012, 6);
+    await Promise.all([loadFires(), loadAlerts(), loadFirms(), loadGoes()]); drawSide();
+    const seen = new Set(F.fires.map(f => f.id)), seenWarn = new Set();
+    try { (await FEEDS.nwsAlerts("event=Fire%20Warning&status=actual")).forEach(a => seenWarn.add(a.id)); } catch(e) {}
+    setInterval(async () => { await loadFires(); drawSide();   // a new named wildfire that is already 1,000 acres or more
+      for (const f of F.fires) { if (seen.has(f.id)) continue; seen.add(f.id);
+        if (f.acres >= 1000) el.takeover({ id:`fire-${f.id}`, kind:"New wildfire · NIFC", title:`${fireName(f)}, ${where(f)}`, secs:30,
+          html:`<h3>${EL.esc(fireName(f))}</h3><p>${EL.esc(where(f))}. ${acres(f.acres)}${f.pct != null ? `, ${f.pct}% contained` : ""}${f.found ? `. Discovered ${f.found.toLocaleDateString("en-US", { month:"short", day:"numeric", timeZone:"UTC" })}` : ""}.</p><div class="src">Source: NIFC WFIGS current incidents</div>` }); } }, 10 * 60 * 1000);
+    setInterval(async () => { await loadAlerts(); drawSide();   // an NWS fire warning (issued for evacuations or fast-moving fires)
+      try { for (const a of await FEEDS.nwsAlerts("event=Fire%20Warning&status=actual")) { if (seenWarn.has(a.id)) continue; seenWarn.add(a.id);
+        el.takeover({ id:`fw-${a.id}`, kind:"Fire warning · National Weather Service", title:(a.areaDesc || "").split(";")[0], secs:30,
+          html:`<h3>Fire warning</h3><p>${EL.esc((a.areaDesc || "").split(";").slice(0, 3).join(";"))}. Issued ${EL.fmtTime(new Date(a.sent), "UTC")} UTC.</p><div class="src">Source: National Weather Service</div>` }); } } catch(e) {} }, 5 * 60 * 1000);
+    setInterval(async () => { await loadFirms(); await loadGoes(); drawSide(); }, 30 * 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>
