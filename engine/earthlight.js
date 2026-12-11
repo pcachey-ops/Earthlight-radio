@@ -565,10 +565,11 @@ async function commonsCategory(cat, limit){ // files in a Wikimedia Commons cate
 /* ============================================================
    START
    ============================================================ */
-const ENGINE_DIR = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
+const ENGINE_SRC = document.currentScript && document.currentScript.src || "";
+const ENGINE_DIR = ENGINE_SRC.replace(/[?#].*$/, "").replace(/[^/]*$/, ""), ENGINE_Q = (ENGINE_SRC.match(/\?[^#]*/) || [""])[0];
 async function start(cfg){
   CFG = cfg;
-  { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js"; document.head.appendChild(sw); }
+  { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];

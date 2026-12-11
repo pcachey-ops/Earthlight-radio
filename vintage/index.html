@@ -7,10 +7,10 @@
 <meta name="description" content="Earthlight Vintage: sound recordings made in 1925 or earlier and silent films from 1930 or earlier, all public domain in the United States, played around the clock.">
 <meta name="theme-color" content="#0c0906">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0906'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23221a12' stroke='%23d9b77a' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23d9b77a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css">
+<link rel="stylesheet" href="../engine/earthlight.css?v=19">
 </head>
 <body>
-<script src="../engine/earthlight.js"></script>
+<script src="../engine/earthlight.js?v=19"></script>
 <script>
 "use strict";
 /* Earthlight Vintage.
@@ -23,13 +23,16 @@
 const REC_MAX_YEAR = new Date().getUTCFullYear() - 101;   // 1925 in 2026, 1926 in 2027
 const FILM_MAX_YEAR = new Date().getUTCFullYear() - 96;   // films published 1930 or earlier in 2026
 const API = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&generator=search&gsrnamespace=6&gsrlimit=50" +
-  "&prop=imageinfo&iiprop=url|mediatype|size|extmetadata&iiextmetadatafilter=LicenseShortName|DateTimeOriginal|Artist|ObjectName&gsrsearch=";
+  "&prop=imageinfo&iiprop=url|mediatype|size|extmetadata&iiextmetadatafilter=LicenseShortName|DateTimeOriginal|Artist|ObjectName|Categories&gsrsearch=";
 const strip = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
-function yearOf(meta, title){
-  const m = strip(meta.DateTimeOriginal && meta.DateTimeOriginal.value).match(/\b(18[89]\d|19[0-3]\d)\b/) || title.match(/\b(18[89]\d|19[0-3]\d)\b/);
+const YR = /\b(18[89]\d|19[0-3]\d)\b/;
+function yearOf(meta, title){ // the recording or release year: from the file's date, its title, or a year category ("1912 films", "1912 recordings")
+  const cats = strip(meta.Categories && meta.Categories.value);
+  const m = strip(meta.DateTimeOriginal && meta.DateTimeOriginal.value).match(YR) || title.match(YR) ||
+    cats.match(/\b(18[89]\d|19[0-3]\d) (?:films|short films|documentary films|recordings|songs|works|audio recordings|sound recordings)\b/i);
   return m ? +m[1] : null;
 }
-const isPD = meta => /public domain|^PD\b|PD-/i.test(strip(meta.LicenseShortName && meta.LicenseShortName.value));
+const isPD = meta => /public domain|^PD\b|PD-/i.test(strip(meta.LicenseShortName && meta.LicenseShortName.value)) || /public domain/i.test(strip(meta.Categories && meta.Categories.value).replace(/\|/g, " "));
 async function search(q){
   const j = await EL.getJSON(API + encodeURIComponent(q)), out = [];
   for (const p of Object.values((j.query || {}).pages || {})) {
@@ -40,11 +43,13 @@ async function search(q){
   return out;
 }
 const clean = t => t.replace(/\.(ogg|oga|opus|flac|wav|mp3|webm|ogv|mid)$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+function transcode(url, suffix){ // Commons' converted copies of a media file
+  const m = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/); return m ? `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}${suffix}` : null; }
 function mp3(url){ // Commons serves an MP3 copy of each audio file, which every phone can play
   const m = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/); return m ? `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}.mp3` : url; }
 
 const REC_QUERIES = ["filetype:audio Edison Blue Amberol", "filetype:audio Victor Talking Machine", "filetype:audio 78 rpm 1910s", "filetype:audio ragtime recording",
-  "filetype:audio phonograph cylinder", "filetype:audio Columbia Records 1915", "filetype:audio Library of Congress National Jukebox", "filetype:audio 1920s jazz record"];
+  "filetype:audio phonograph cylinder", "filetype:audio Columbia Records 1915", "filetype:audio Library of Congress National Jukebox", "filetype:audio 1920s jazz record", "filetype:audio 1910s recordings", "filetype:audio 1900s recordings", "filetype:audio 1920s recordings", "filetype:audio Edison Records", "filetype:audio Victor Records"];
 async function records(){
   const seen = new Set(), list = [];
   for (const q of REC_QUERIES) {
@@ -63,7 +68,7 @@ async function records(){
 }
 
 const FILM_QUERIES = ["filetype:video Edison film", "filetype:video silent film 1900s street", "filetype:video Lumière", "filetype:video Library of Congress paper print",
-  "filetype:video 1910s newsreel", "filetype:video silent film 1920s city", "filetype:video Prelinger 1920s"];
+  "filetype:video 1910s newsreel", "filetype:video silent film 1920s city", "filetype:video Prelinger 1920s", "filetype:video 1900s films", "filetype:video 1910s films", "filetype:video 1920s films", "filetype:video public domain silent film"];
 async function playlist(){
   const seen = new Set(), list = [];
   for (const q of FILM_QUERIES) {
@@ -72,7 +77,9 @@ async function playlist(){
         if (seen.has(f.url) || f.type !== "VIDEO" || !f.pd || !f.year || f.year > FILM_MAX_YEAR || f.year < 1888) continue;
         if (f.dur && f.dur < 30) continue;
         seen.add(f.url);
-        list.push({ src: f.url, credit:"Public domain film · Wikimedia Commons", label: `${clean(f.title).slice(0, 90)} (${f.year})`, maxView: 5 });
+        // phones often can't play Ogg Theora originals, so the converted WebM copies are tried first
+        const alts = [".720p.vp9.webm", ".480p.vp9.webm", ".720p.webm", ".480p.webm"].map(x => transcode(f.url, x)).filter(Boolean);
+        list.push({ src: /\.(ogv|ogg)$/i.test(f.url) ? alts[0] : f.url, alt: /\.(ogv|ogg)$/i.test(f.url) ? [...alts.slice(1), f.url] : alts, credit:"Public domain film · Wikimedia Commons", label: `${clean(f.title).slice(0, 90)} (${f.year})`, maxView: 5 });
       }
     } catch(e) {}
   }
@@ -89,7 +96,8 @@ const FACTS = [
   ["Silent films", "Films of the silent era had no recorded soundtrack. Theaters added live music.", "Library of Congress"]
 ];
 
-const PROG = (name, from, to, extra) => Object.assign({ name, from, to, root:40, mode:"dorian", progs:[[0,3,4,0]], chord:[30,40], cut:[400,900], bell:[30,60], bellVol:0, hum:0, video:.85, dim:false, drone:0 }, extra||{});
+// no generated music on this station: every level is zero, so nothing plays even before the recordings load
+const PROG = (name, from, to, extra) => Object.assign({ name, from, to, root:40, mode:"dorian", progs:[[0,3,4,0]], chord:[30,40], cut:[400,900], bell:[30,60], bellVol:0, hum:0, pad:0, video:.85, dim:false, drone:0 }, extra||{});
 
 EL.start({
   id:"vintage", name:"VINTAGE", tagline:"Live · public domain records from " + REC_MAX_YEAR + " and earlier",
