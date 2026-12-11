@@ -406,7 +406,7 @@ const PANELS_ALL = [alertCard, countCard, skyCard, thunderCard, tornadoCard, flo
 COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 
 EL.start({
-  id:"storm", name:"STORM", tagline:"Live · U.S. weather radar · rain sounds from live observations",
+  id:"storm", name:"WEATHER", tagline:"Live · U.S. radar, satellite, warnings and rivers · rain sounds from live observations",
   gateLines:["The live U.S. weather radar, with rain and thunder that follow real weather reports."],
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
   footer:"Music and rain sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",

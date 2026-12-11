@@ -946,6 +946,7 @@ async function start(cfg){
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
   { const st = document.createElement("script"); st.src = ENGINE_DIR + "stations.js" + ENGINE_Q; document.head.appendChild(st); }
   { const mz = document.createElement("script"); mz.src = ENGINE_DIR + "mapzoom.js" + ENGINE_Q; document.head.appendChild(mz); }
+  if (STREAM || Q.has("extras")) { const ex = document.createElement("script"); ex.src = ENGINE_DIR + "extras.js" + ENGINE_Q; document.head.appendChild(ex); }   // schedule, also-live strip, next line, picture-in-picture, event sounds
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
@@ -977,6 +978,7 @@ async function start(cfg){
 }
 
 window.EL_showPanel = () => showPanel();
+window.EL_startPanels = () => { if (!document.body.classList.contains("panels") && CFG.panels && CFG.panels.length) startPanels(); };
 const api = { start, Q, STREAM, LITE, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
   takeover, mark, drawPins, land, mapProj, drawLand, mapTitle, mapLabel, untilText, get pins(){ return CHAT.pins; },
   sunTimes, moonPhase, phaseName, nextPhase, nextSeason, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
