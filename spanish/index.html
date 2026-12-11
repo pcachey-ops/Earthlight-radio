@@ -23,7 +23,7 @@
 <meta name="twitter:title" content="Earthlight Spanish · A Spanish word every minute, with real sentences, 24/7">
 <meta name="twitter:description" content="Earthlight Spanish: the 1,440 most used words in the Tatoeba sentence collection, one a minute, each with real English and Spanish example sentences, the time in Spanish-speaking capitals and ambient music generated live.">
 <meta name="twitter:image" content="https://earthlightradio.com/og/spanish.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/spanish/#page","url":"https://earthlightradio.com/spanish/","name":"Earthlight Spanish · A Spanish word every minute, with real sentences, 24/7","description":"Earthlight Spanish: the 1,440 most used words in the Tatoeba sentence collection, one a minute, each with real English and Spanish example sentences, the time in Spanish-speaking capitals and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/spanish.jpg","isBasedOn":[{"@type":"Organization","name":"Tatoeba","url":"https://tatoeba.org/"},{"@type":"Organization","name":"manythings.org/anki","url":"https://www.manythings.org/anki/"},{"@type":"Organization","name":"Open-Meteo","url":"https://open-meteo.com/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Spanish","item":"https://earthlightradio.com/spanish/"}]}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/spanish/#page","url":"https://earthlightradio.com/spanish/","name":"Earthlight Spanish · A Spanish word every minute, with real sentences, 24/7","description":"Earthlight Spanish: the 1,440 most used words in the Tatoeba sentence collection, one a minute, each with real English and Spanish example sentences, the time in Spanish-speaking capitals and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/spanish.jpg","isBasedOn":[{"@type":"Organization","name":"Tatoeba","url":"https://tatoeba.org/"},{"@type":"Organization","name":"manythings.org/anki","url":"https://www.manythings.org/anki/"},{"@type":"Organization","name":"Iowa Environmental Mesonet (airport METAR)","url":"https://mesonet.agron.iastate.edu/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Spanish","item":"https://earthlightradio.com/spanish/"}]}}]}</script>
 <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#140808">
@@ -38,6 +38,7 @@ body.land .card{display:none!important}
 </head>
 <body>
 <script src="words.js?v=1"></script>
+<script src="../engine/metar.js?v=45"></script>
 <script src="../engine/earthlight.js?v=45"></script>
 <script>
 "use strict";
@@ -103,16 +104,17 @@ const lesson = { secs: 3600, credit: "Sentences: " + SRC + " · via manythings.o
   } };
 
 /* ---------- panels ---------- */
+const A2 = { Spain:"ES", Mexico:"MX", Colombia:"CO", Argentina:"AR", Peru:"PE", Chile:"CL", "Puerto Rico":"PR" };
 async function weatherAll(){
   if (S.wx && Date.now() - S.wx.at < 20 * 60000) return S.wx.v;
-  try { const j = await EL.getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${CITIES.map(c => c[2]).join(",")}&longitude=${CITIES.map(c => c[3]).join(",")}&current=temperature_2m`);
-    const v = (Array.isArray(j) ? j : [j]).map(x => x.current && x.current.temperature_2m); S.wx = { at: Date.now(), v }; return v; } catch(e) { return null; }
+  const v = await Promise.all(CITIES.map(c => EL_metar(c[2], c[3], A2[c[1]]).then(w => w && w.tC)));
+  S.wx = { at: Date.now(), v }; return v.some(x => x != null) ? v : null;
 }
 async function clocksPanel(){
   const wx = await weatherAll();
   return `<small class="k">Spanish-speaking capitals now</small><h3>${CITIES[0][0]} · ${fmtT(CITIES[0][4])}</h3><table>${CITIES.slice(1).map((c, i) =>
-    `<tr><td>${c[0]}, ${c[1]}</td><td>${fmtT(c[4])}${wx && isFinite(wx[i + 1]) ? ` · ${Math.round(wx[i + 1])}°C / ${Math.round(wx[i + 1] * 9 / 5 + 32)}°F` : ""}</td></tr>`).join("")}</table>` +
-    `<div class="src">Time computed in this page${wx ? " · temperature: Open-Meteo" : ""}</div>`;
+    `<tr><td>${c[0]}, ${c[1]}</td><td>${fmtT(c[4])}${wx && wx[i + 1] != null ? ` · ${Math.round(wx[i + 1])}°C / ${Math.round(wx[i + 1] * 9 / 5 + 32)}°F` : ""}</td></tr>`).join("")}</table>` +
+    `<div class="src">Time computed in this page${wx ? " · temperature: nearest airport METAR via Iowa Environmental Mesonet" : ""}</div>`;
 }
 async function comingPanel(){
   const now = Date.now(), rows = [1, 2, 3, 4, 5].map(m => wordAt(now + m * 60000));
@@ -132,7 +134,7 @@ EL.start({
   id:"spanish", name:"SPANISH", tagline:"Live · a Spanish word every minute · real example sentences · ambient music",
   gateLines:["A Spanish word every minute, each with real example sentences."],
   footageSummary:"Drawn in this page",
-  footer:"Music generated live by Earthlight · sentences and translations Tatoeba contributors (CC BY 2.0 FR, via manythings.org/anki) · temperatures Open-Meteo",
+  footer:"Music generated live by Earthlight · sentences and translations Tatoeba contributors (CC BY 2.0 FR, via manythings.org/anki) · temperatures airport METAR via Iowa Environmental Mesonet",
   orb:["#f2b24a","#140808"], accent:"#f2b24a",
   programs:{
     night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, bellVol:.012 }),
