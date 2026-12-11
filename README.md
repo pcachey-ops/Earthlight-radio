@@ -38,3 +38,16 @@ Keys: **N** next piece, **V** next view, **I** hide info, **F** full screen, **M
 
 ## Streaming it to YouTube (later, once approved)
 Set OBS (or a cloud streaming box) to a **1920×1080 Browser Source** at `https://earthlightradio.com/?stream`, and turn on "Control audio via OBS". Restart the stream about every 12 hours so YouTube saves each replay and the watch hours count.
+
+## More stations
+
+Each station is its own page on the same site and shares the engine in `engine/` (music, footage playlist, cards, stream mode). Add `?stream` for OBS, exactly like the main station.
+
+| Page | Footage | Live data |
+|---|---|---|
+| `/night/` Earthlight Night | NASA ISS night time-lapses (Wikimedia Commons) | ISS position (CelesTrak), aurora K-index and OVATION (NOAA SWPC), Moon phase |
+| `/abyss/` Earthlight Abyss | NOAA Ocean Exploration deep sea videos (`abyss/clips.js`) | Water temperature and tides (NOAA CO-OPS), M4.5+ earthquakes (USGS) |
+| `/storm/` Earthlight Storm | NPS storm b-roll, GOES-19 loops, latest GOES-19 GeoColor image (NOAA STAR) | NEXRAD radar mosaic (Iowa Environmental Mesonet), airport observations and warnings (api.weather.gov); rain sound follows how many airports report precipitation |
+| `/wild/` Earthlight Wild | NPS b-roll from Grand Canyon and Joshua Tree | Park weather (NWS), sunrise and sunset computed in the page |
+
+On-screen text is limited to plain labels, the source's own titles and captions, live data and facts with their source shown.

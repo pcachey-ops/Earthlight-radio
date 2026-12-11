@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Abyss · Deep sea footage and ambient music, live 24/7</title>
+<meta name="description" content="Earthlight Abyss: deep sea footage from NOAA Ocean Exploration, live coastal water data from NOAA tide stations, and ambient music generated live.">
+<meta name="theme-color" content="#01060a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2301060a'/%3E%3Cpath d='M10 30q11-8 22 0t22 0' fill='none' stroke='%2366d6d0' stroke-width='3'/%3E%3Ccircle cx='32' cy='44' r='5' fill='%2366d6d0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="../engine/earthlight.js"></script>
+<script src="clips.js"></script>
+<script>
+"use strict";
+/* Earthlight Abyss: deep sea stream.
+   Footage: NOAA Ocean Exploration videos (public domain). Live data: NOAA CO-OPS tide stations, USGS earthquakes.
+   Every on-screen word is a plain label, a NOAA title or caption, live data, or a fact with its source. */
+const BASE = "https://oceanexplorer.noaa.gov/wp-content/uploads/";
+
+function label(path, title){
+  if (title) return title.replace(/\s*\d{3,4}x\d{3,4}.*$/, "");
+  const ex = path.match(/ex(\d{4})/i), dv = path.match(/dive[_ ]?0*(\d+)/i);
+  const parts = [];
+  if (ex) parts.push("Expedition EX" + ex[1]);
+  if (dv) parts.push("Dive " + String(dv[1]).padStart(2, "0"));
+  return parts.join(" · ");
+}
+async function playlist(){
+  return (window.ABYSS_CLIPS || []).map(([p, secs, title, caption]) => ({
+    src: BASE + p + ".mp4", credit: "NOAA Ocean Exploration", label: label(p, title),
+    title: title ? label(p, title) : "", caption: caption || "", secs
+  }));
+}
+
+/* ---- live ocean data: NOAA CO-OPS tide stations ---- */
+const STATIONS = [
+  ["1612340", "Honolulu, HI"], ["8723214", "Virginia Key, FL"], ["9414290", "San Francisco, CA"],
+  ["8724580", "Key West, FL"], ["9413450", "Monterey, CA"], ["8418150", "Portland, ME"],
+  ["9447130", "Seattle, WA"], ["8771450", "Galveston Pier 21, TX"], ["8638610", "Sewells Point, VA"],
+  ["9452210", "Juneau, AK"]
+];
+const COOPS = (st, q) => `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${st}&time_zone=gmt&units=english&format=json&application=earthlightradio&${q}`;
+const OCEAN = { temps: {}, at: 0 };
+async function loadTemps(){
+  await Promise.all(STATIONS.map(async ([id, name]) => {
+    try {
+      const j = await EL.getJSON(COOPS(id, "product=water_temperature&date=latest"));
+      const d = j.data && j.data[0]; if (!d || d.v === "") return;
+      OCEAN.temps[id] = { name, f: +d.v, t: new Date(d.t.replace(" ", "T") + "Z") };
+    } catch(e) {}
+  }));
+  OCEAN.at = Date.now(); drawSide();
+}
+const fC = f => ((f - 32) * 5 / 9).toFixed(1);
+function drawSide(){
+  const rows = STATIONS.filter(([id]) => OCEAN.temps[id]).map(([id]) => OCEAN.temps[id]).sort((a, b) => b.f - a.f);
+  if (!rows.length) { EL.$("sideMain").textContent = "Waiting for NOAA station data"; return; }
+  EL.$("sideMain").textContent = "Coastal water temperature now";
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.slice(0, 8).map(r =>
+    `<div><span>${EL.esc(r.name)}</span><b>${r.f.toFixed(1)}°F · ${fC(r.f)}°C</b></div>`).join("")}</div>`;
+  const newest = rows.reduce((a, r) => r.t > a ? r.t : a, rows[0].t);
+  EL.$("sideSrc").textContent = `Source: NOAA CO-OPS tide stations · latest reading ${EL.fmtTime(newest, "UTC")} UTC`;
+}
+
+let tideIdx = Math.floor(Math.random() * STATIONS.length);
+async function tideCard(){
+  for (let tries = 0; tries < 3; tries++) {
+    const [id, name] = STATIONS[tideIdx++ % STATIONS.length];
+    try {
+      const pr = await EL.getJSON(COOPS(id, "product=predictions&datum=MLLW&interval=hilo&date=today"));
+      const now = Date.now();
+      const next = (pr.predictions || []).map(p => ({ type: p.type === "H" ? "High" : "Low", v: +p.v, t: new Date(p.t.replace(" ", "T") + "Z") })).filter(p => p.t > now)[0];
+      let lvl = null;
+      try { const w = await EL.getJSON(COOPS(id, "product=water_level&datum=MLLW&date=latest")); if (w.data && w.data[0]) lvl = +w.data[0].v; } catch(e) {}
+      if (!next && lvl == null) continue;
+      const temp = OCEAN.temps[id];
+      return `<small class="k">Tide station · ${EL.esc(name)}</small><h3>${next ? `Next ${next.type.toLowerCase()} tide ${EL.fmtTime(next.t, "UTC")} UTC · ${next.v.toFixed(1)} ft` : `Water level ${lvl.toFixed(2)} ft`}</h3>` +
+        `<p>${lvl != null ? `Water level now: ${lvl.toFixed(2)} ft above mean lower low water. ` : ""}${temp ? `Water temperature: ${temp.f.toFixed(1)}°F (${fC(temp.f)}°C).` : ""}</p>` +
+        `<div class="src">Source: NOAA CO-OPS station ${id}</div>`;
+    } catch(e) {}
+  }
+  return null;
+}
+async function quakeCard(){
+  const j = await EL.getJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson");
+  const q = (j.features || [])[0]; if (!q) return null;
+  const p = q.properties, depth = q.geometry.coordinates[2];
+  return `<small class="k">Latest M4.5+ earthquake · USGS</small><h3>M${p.mag.toFixed(1)} · ${EL.esc(p.place || "location not named")}</h3>` +
+    `<p>${EL.fmtTime(new Date(p.time), "UTC")} UTC, ${Math.round(depth)} km deep. ${j.features.length} earthquakes of magnitude 4.5 or more in the past 24 hours.</p>` +
+    `<div class="src">Source: U.S. Geological Survey</div>`;
+}
+
+const FACTS = [
+  ["71 percent", "The ocean covers about 71 percent of Earth's surface.", "U.S. Geological Survey"],
+  ["Average depth", "The average depth of the ocean is about 3,682 meters (12,080 feet).", "NOAA Ocean Service"],
+  ["The deepest point", "The Challenger Deep in the Mariana Trench is the deepest known point in the ocean, nearly 11,000 meters (about 36,000 feet) down.", "NOAA Ocean Service"],
+  ["Ocean zones", "The sunlight zone reaches to about 200 meters. The twilight zone runs from 200 to 1,000 meters. Below 1,000 meters is the midnight zone, where no sunlight reaches.", "NOAA Ocean Service"],
+  ["Pressure", "For every 33 feet (10.06 meters) you go down in the ocean, the pressure increases by one atmosphere.", "NOAA Ocean Service"],
+  ["Hydrothermal vents", "Hydrothermal vents were first discovered in 1977, near the Galápagos Islands.", "NOAA Ocean Exploration"],
+  ["Deep Discoverer", "Much of the footage on this station was filmed by Deep Discoverer, NOAA's remotely operated vehicle, which is rated to dive to 6,000 meters.", "NOAA Ocean Exploration"],
+  ["The mid-ocean ridge", "The mid-ocean ridge system is the longest mountain range on Earth, about 65,000 kilometers (40,390 miles) long, and most of it is underwater.", "NOAA Ocean Service"],
+  ["Oxygen", "Scientists estimate that 50 to 80 percent of the oxygen production on Earth comes from the ocean.", "NOAA Ocean Service"],
+  ["Mapping the seafloor", "As of June 2024, about 26 percent of the global seafloor had been mapped to modern standards.", "Nippon Foundation-GEBCO Seabed 2030"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,6],[0,6,3,5],[0,3,6,4],[0,4,5,3]], chord:[22,34], cut:[320,860], bell:[22,44], bellVol:.016, hum:0, video:.8,
+  dim:true, drone:.05, wave:"triangle", textures:{ ocean:.06 }, ping:70 }, extra||{});
+
+EL.start({
+  id:"abyss", name:"ABYSS", tagline:"Live · deep sea footage from NOAA · ambient music",
+  gateText:"Deep sea footage from NOAA Ocean Exploration, live water temperatures and tides from NOAA tide stations, and ambient music generated live.",
+  footageSummary:"NOAA Ocean Exploration, public domain",
+  footer:"Music generated live by Earthlight · footage NOAA Ocean Exploration, public domain · not affiliated with or endorsed by NOAA",
+  orb:["#0d5b63","#021317"], accent:"#8fe6df",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "phrygian", { video:.72, ping:90, textures:{ ocean:.07 } }),
+    morning: PROG("Morning", 6, 12, 43, "dorian", { video:.86 }),
+    day:     PROG("Afternoon", 12, 17, 41, "aeolian", { video:.86, ping:60 }),
+    evening: PROG("Evening", 17, 22, 40, "aeolian", { video:.8 })
+  },
+  maxView: 6, minView: 40,
+  playlist,
+  factLabel:"Ocean fact",
+  facts: FACTS,
+  cards: [tideCard, quakeCard],
+  cardEvery: 240, firstCard: 70000,
+  sideHTML:`<small class="k">NOAA tide stations · live</small><div id="sideMain">Loading NOAA station data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA CO-OPS tide stations</div>`,
+  watchFiles:["clips.js"],
+  onClip(it){
+    if (!it.caption) return;
+    EL.showFeature(`<small class="k">On screen now · NOAA Ocean Exploration</small><h3>${EL.esc(it.title || "Deep sea footage")}</h3><p>${EL.esc(it.caption)}</p><div class="src">Caption: NOAA Ocean Exploration</div>`, 26);
+  },
+  async boot(){ await loadTemps(); setInterval(loadTemps, 10 * 60 * 1000); }
+});
+</script>
+</body>
+</html>
