@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Solar System · Where the planets are right now, live orrery, distances and light time, 24/7</title>
+<meta name="description" content="Earthlight Solar System: a live orrery computed in your browser from NASA JPL orbital elements, each planet&#x27;s distance and light time from Earth, which planets are in the evening and morning sky, upcoming oppositions, Voyager and New Horizons distances, NASA planetary images, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/solarsystem/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/solarsystem/">
+<meta property="og:title" content="Earthlight Solar System · Where the planets are right now, live orrery, distances and light time, 24/7">
+<meta property="og:description" content="Earthlight Solar System: a live orrery computed in your browser from NASA JPL orbital elements, each planet&#x27;s distance and light time from Earth, which planets are in the evening and morning sky, upcoming oppositions, Voyager and New Horizons distances, NASA planetary images, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/solarsystem.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Solar System station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Solar System · Where the planets are right now, live orrery, distances and light time, 24/7">
+<meta name="twitter:description" content="Earthlight Solar System: a live orrery computed in your browser from NASA JPL orbital elements, each planet&#x27;s distance and light time from Earth, which planets are in the evening and morning sky, upcoming oppositions, Voyager and New Horizons distances, NASA planetary images, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/solarsystem.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/solarsystem/#page","url":"https://earthlightradio.com/solarsystem/","name":"Earthlight Solar System · Where the planets are right now, live orrery, distances and light time, 24/7","description":"Earthlight Solar System: a live orrery computed in your browser from NASA JPL orbital elements, each planet's distance and light time from Earth, which planets are in the evening and morning sky, upcoming oppositions, Voyager and New Horizons distances, NASA planetary images, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/solarsystem.jpg","isBasedOn":[{"@type":"Organization","name":"NASA JPL Solar System Dynamics","url":"https://ssd.jpl.nasa.gov/"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Solar System","item":"https://earthlightradio.com/solarsystem/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#0a0716">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0716'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffcf6a'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%238a90b8' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='32' cy='32' r='23' stroke='%238a90b8' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='46' cy='32' r='3' fill='%235fa8ff'/%3E%3Ccircle cx='16' cy='20' r='4' fill='%23e8c79a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=31">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=31"></script>
+<script src="../engine/feeds.js?v=31"></script>
+<script>
+"use strict";
+/* Earthlight Solar System: where the planets are right now, computed in this page.
+   Planet positions: Keplerian elements and rates from E. M. Standish, "Keplerian Elements for Approximate Positions of the
+   Major Planets" (JPL Solar System Dynamics, table for 1800–2050). Good to a fraction of a degree, enough for an orrery,
+   distances and opposition dates to about a day. Voyager 1, Voyager 2 and New Horizons: distance and direction from the
+   Sun as on the Deep Space station (Heavens-Above values from JPL ephemerides, extended in a straight line).
+   Imagery: NASA Image and Video Library (public domain). */
+
+const R = Math.PI / 180, AU = 149597870.7, LS = 299792.458;
+const EL0 = { // a, e, I, L, long.peri, long.node, then rates per Julian century
+  Mercury:[0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593, 0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081],
+  Venus:  [0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255, 0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418],
+  Earth:  [1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0.0, 0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0.0],
+  Mars:   [1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891, 0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343],
+  Jupiter:[5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909, -0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106],
+  Saturn: [9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448, -0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794],
+  Uranus: [19.18916464,0.04725744,0.77263783,313.23810451,170.95427630,74.01692503, -0.00196176,-0.00004397,-0.00242939,428.48202785,0.40805281,0.04240589],
+  Neptune:[30.06992276,0.00859048,1.77004347,-55.12002969,44.96476227,131.78422574, 0.00026291,0.00005105,0.00035372,218.45945325,-0.32241464,-0.00508664]
+};
+const COLOR = { Mercury:"#b5a89a", Venus:"#f0d9a0", Earth:"#5fa8ff", Mars:"#e0714a", Jupiter:"#e8c79a", Saturn:"#e6d28c", Uranus:"#9ee0e8", Neptune:"#5a7dff" };
+const PERIOD = { Mercury:"88 days", Venus:"225 days", Earth:"365.25 days", Mars:"687 days", Jupiter:"11.86 years", Saturn:"29.46 years", Uranus:"84 years", Neptune:"164.8 years" };
+function helio(name, t){ // heliocentric ecliptic x, y, z in AU (J2000 ecliptic)
+  const T = (t / 864e5 + 2440587.5 - 2451545) / 36525, k = EL0[name], v = i => k[i] + k[i + 6] * T;
+  const a = v(0), e = v(1), I = v(2) * R, L = v(3), wb = v(4), Om = v(5) * R, w = wb * R - Om;
+  let M = ((L - wb) % 360 + 540) % 360 - 180; M *= R; let E = M + e * Math.sin(M);
+  for (let i = 0; i < 8; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om), sO = Math.sin(Om), cI = Math.cos(I), sI = Math.sin(I);
+  return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp, sw * sI * xp + cw * sI * yp];
+}
+const PLANETS = Object.keys(EL0);
+const lonOf = p => (Math.atan2(p[1], p[0]) / R + 360) % 360;
+function geo(name, t){ const p = helio(name, t), e = helio("Earth", t), d = [p[0] - e[0], p[1] - e[1], p[2] - e[2]], r = Math.hypot(...d);
+  const sun = [-e[0], -e[1], -e[2]], rs = Math.hypot(...sun), elong = Math.acos((d[0] * sun[0] + d[1] * sun[1] + d[2] * sun[2]) / (r * rs)) / R;
+  const east = ((lonOf(d) - lonOf(sun)) % 360 + 360) % 360 < 180;   // east of the Sun: evening sky
+  return { r, sunR: Math.hypot(...p), elong, east, light: r * AU / LS }; }
+function search(fn, t0, days, step){ // the first local maximum of fn after t0, refined to the hour
+  let prev = fn(t0), rising = false;
+  for (let d = step; d <= days; d += step) { const t = t0 + d * 864e5, v = fn(t);
+    if (v < prev && rising) { let a = t - 2 * step * 864e5, b = t; for (let i = 0; i < 40; i++) { const m1 = a + (b - a) / 3, m2 = b - (b - a) / 3; if (fn(m1) < fn(m2)) a = m1; else b = m2; } return new Date((a + b) / 2); }
+    rising = v > prev; prev = v; }
+  return null; }
+function events(){ const now = Date.now(), out = [];
+  for (const p of ["Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]) { const at = search(t => geo(p, t).elong, now, 800, 1); if (at) out.push({ label:`${p} at opposition`, at, p }); }
+  for (const p of ["Mercury", "Venus"]) { const at = search(t => geo(p, t).elong, now, p === "Venus" ? 600 : 130, 1); if (at) { const g = geo(p, at.getTime());
+    out.push({ label:`${p} at greatest ${g.east ? "eastern (evening)" : "western (morning)"} elongation, ${g.elong.toFixed(1)}°`, at, p }); } }
+  return out.sort((a, b) => a.at - b.at); }
+let EV = [], EV_AT = 0; const evs = () => { if (Date.now() - EV_AT > 3600e3) { EV = events(); EV_AT = Date.now(); } return EV; };
+const fmtLight = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min ${Math.round(s % 60)} s`; };
+const dayStr = d => d.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone: EL.TZ });
+
+/* ---- the farthest spacecraft (same values and method as the Deep Space station) ---- */
+const EPOCH = Date.UTC(2026, 11, 10, 21, 3), YR = 365.25 * 864e5, EPS = 23.4393 * R;
+const CRAFT = [
+  { name:"Voyager 1", r:172.666, v:16.916, ra:17 + 16/60, dec:12.05 },
+  { name:"Voyager 2", r:144.656, v:15.255, ra:20 + 6/60, dec:-59.62 },
+  { name:"New Horizons", r:66.250, v:13.558, ra:19 + 17/60, dec:-20.27 }
+].map(c => { const a = c.ra * 15 * R, d = c.dec * R, q = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+  return Object.assign(c, { lon: lonOf([q[0], Math.cos(EPS) * q[1] + Math.sin(EPS) * q[2]]) }); });   // direction as ecliptic longitude
+const craftR = (c, t) => c.r + c.v * 86400 * 365.25 / AU * ((t || Date.now()) - EPOCH) / YR;
+
+/* ---- the orrery ---- */
+const STARS = Array.from({ length: 260 }, () => [Math.random(), Math.random(), Math.random()]);
+function orrery(g, W, H, t, outer, mini){
+  g.fillStyle = "#03050c"; g.fillRect(0, 0, W, H);
+  if (!mini) for (const [x, y, z] of STARS) { g.fillStyle = `rgba(255,255,255,${.15 + z * .35})`; g.fillRect(x * W, y * H, 1 + z, 1 + z); }
+  const tilt = mini ? 1 : .62, cx = W / 2, cy = mini ? H / 2 : H / 2 - 40, maxR = mini ? Math.min(W, H) * .46 : Math.min(W * .42, (H / 2 - 250) / tilt), list = outer ? PLANETS : PLANETS.slice(0, 4);
+  const lim = outer ? 31 : 1.7, sc = r => outer ? maxR * Math.sqrt(r / lim) : maxR * r / lim;   // outer view: square-root scale so the inner planets still show
+  const now = Date.now();
+  const P = (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), s = sc(r); return [cx + s * Math.cos(a), cy - s * Math.sin(a) * tilt]; };
+  g.lineWidth = mini ? 1 : 1.5;
+  for (const p of list) { g.beginPath(); for (let k = 0; k <= 120; k++) { const T0 = EL0[p], per = Math.pow(T0[0], 1.5) * 365.25 * 864e5, q = helio(p, now + per * k / 120), [x, y] = P(q[0], q[1]); k ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.strokeStyle = "rgba(160,180,220,.18)"; g.stroke(); }
+  const sg = g.createRadialGradient(cx, cy, 0, cx, cy, mini ? 16 : 46); sg.addColorStop(0, "rgba(255,230,160,1)"); sg.addColorStop(.35, "rgba(255,190,90,.6)"); sg.addColorStop(1, "rgba(255,160,60,0)");
+  g.fillStyle = sg; g.beginPath(); g.arc(cx, cy, mini ? 16 : 46, 0, 7); g.fill();
+  g.font = mini ? "15px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif" : "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+  for (const p of list) { const q = helio(p, now), [x, y] = P(q[0], q[1]), rr = mini ? 4 : (p === "Jupiter" || p === "Saturn" ? 9 : 6);
+    g.beginPath(); g.arc(x, y, rr, 0, 7); g.fillStyle = COLOR[p]; g.fill();
+    if (p === "Saturn" && !mini) { g.beginPath(); g.ellipse(x, y, 16, 5, -.3, 0, 7); g.strokeStyle = "rgba(230,210,140,.7)"; g.stroke(); }
+    if (!mini || outer || p !== "Mercury") { g.fillStyle = "rgba(238,243,255,.88)"; const gg = p === "Earth" ? null : geo(p, now);
+      const txt = mini ? p : `${p}${gg ? ` · ${gg.r.toFixed(2)} AU from Earth` : ""}`; if (mini) g.fillText(txt, x + rr + 4, y + 5); else EL.mapLabel(g, W, H, txt, x + rr + 8, y + 6); } }
+  if (outer && !mini) { g.font = "17px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    CRAFT.forEach((c, i) => { const a = c.lon * R, ux = Math.cos(a), uy = -Math.sin(a) * tilt, x0 = cx + maxR * 1.02 * ux, y0 = cy + maxR * 1.02 * uy, x1 = cx + maxR * 1.16 * ux, y1 = cy + maxR * 1.16 * uy;
+      g.strokeStyle = "rgba(180,220,255,.6)"; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
+      g.fillStyle = "rgba(200,230,255,.9)"; const txt = `${c.name} → ${craftR(c).toFixed(1)} AU`, w = g.measureText(txt).width;
+      g.fillText(txt, Math.max(40, Math.min(W - 40 - w, x1 + (ux < 0 ? -w - 8 : 8))), Math.min(H - 175, y1 + 6 + i * 22)); }); }
+  if (!mini) EL.mapTitle(g, W, H, outer ? "The Solar System right now" : "The inner planets right now",
+    outer ? "Seen at a tilt from above the plane of Earth's orbit · distances on a square-root scale · spacecraft directions from JPL ephemerides" : "Seen at a tilt from above the plane of Earth's orbit · distances to scale · computed in this page from JPL orbital elements");
+}
+const innerView = { secs:45, credit:"Computed in this page · JPL orbital elements", label:"Inner planets", draw(g, W, H, t){ orrery(g, W, H, t, false, false); } };
+const outerView = { secs:45, credit:"Computed in this page · JPL orbital elements", label:"All planets", draw(g, W, H, t){ orrery(g, W, H, t, true, false); } };
+function drawMini(){ const cv = EL.$("map"); if (!cv) return; orrery(cv.getContext("2d"), cv.width, cv.height, 0, (Math.floor(Date.now() / 30000) % 2) === 1, true); }
+window.EL_MAP_ONCE = drawMini;
+
+/* ---- side card ---- */
+let SI = 0;
+function drawSide(){ drawMini();
+  const p = PLANETS.filter(x => x !== "Earth")[SI++ % 7], g = geo(p, Date.now());
+  EL.$("sideMain").textContent = `${p}: ${(g.r * AU / 1e6).toFixed(1)} million km from Earth`;
+  EL.$("sideStats").innerHTML = `<div class="rows">${[["Light time", fmtLight(g.light)], ["From the Sun", g.sunR.toFixed(3) + " AU"],
+    ["In the sky", g.elong < 15 ? "too close to the Sun to see" : `${g.elong.toFixed(0)}° ${g.east ? "east of the Sun, evening" : "west of the Sun, morning"}`]]
+    .map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = "Computed in this page from JPL orbital elements";
+}
+
+/* ---- panels ---- */
+async function distCard(){ const now = Date.now(), l = PLANETS.filter(p => p !== "Earth").map(p => [p, geo(p, now)]).sort((a, b) => a[1].r - b[1].r);
+  return `<small class="k">Distance from Earth right now</small><h3>Closest planet now: ${l[0][0]}</h3><table>` +
+    l.map(([p, g]) => `<tr><td>${p}</td><td>${g.r.toFixed(2)} AU · light ${fmtLight(g.light)}</td></tr>`).join("") +
+    `</table><div class="src">1 AU = 149,597,870.7 km · computed in this page from JPL orbital elements</div>`; }
+async function skyCard(){ const now = Date.now(), l = PLANETS.filter(p => p !== "Earth").map(p => [p, geo(p, now)]);
+  const ev = l.filter(([, g]) => g.east && g.elong >= 15).map(x => x[0]), mo = l.filter(([, g]) => !g.east && g.elong >= 15).map(x => x[0]), no = l.filter(([, g]) => g.elong < 15).map(x => x[0]);
+  return `<small class="k">Where the planets are in the sky</small><h3>Evening: ${ev.length ? ev.join(", ") : "none"}</h3><table>` +
+    `<tr><td>Morning sky (west of the Sun)</td><td>${mo.join(", ") || "none"}</td></tr><tr><td>Within 15° of the Sun</td><td>${no.join(", ") || "none"}</td></tr></table>` +
+    `<div class="src">Angle from the Sun as seen from Earth · Uranus and Neptune need binoculars or a telescope · computed in this page</div>`; }
+async function eventsCard(){ const l = evs().slice(0, 6); if (!l.length) return null;
+  return `<small class="k">Coming up</small><h3>${EL.esc(l[0].label)}</h3><p>${dayStr(l[0].at)}, ${EL.untilText(l[0].at - Date.now())}</p><table>` +
+    l.slice(1).map(e => `<tr><td>${EL.esc(e.label)}</td><td>${dayStr(e.at)}</td></tr>`).join("") + `</table><div class="src">Computed in this page from JPL orbital elements, to about a day</div>`; }
+async function craftCard(){ return `<small class="k">The farthest spacecraft</small><h3>Voyager 1 is ${craftR(CRAFT[0]).toFixed(1)} AU from the Sun</h3><table>` +
+  CRAFT.map(c => `<tr><td>${c.name}</td><td>${craftR(c).toFixed(1)} AU · ${(craftR(c) * AU / 1e9).toFixed(2)} billion km</td></tr>`).join("") +
+  `<tr><td>Neptune, for scale</td><td>${geo("Neptune", Date.now()).sunR.toFixed(1)} AU</td></tr></table><div class="src">Distances from the Sun · Heavens-Above values from JPL ephemerides, extended at each craft's speed</div>`; }
+async function yearCard(){ return `<small class="k">Length of a year</small><h3>One orbit of the Sun</h3><table>` +
+  PLANETS.map(p => `<tr><td>${p}</td><td>${PERIOD[p]}</td></tr>`).join("") + `</table><div class="src">Source: NASA planetary fact sheets</div>`; }
+
+const FACTS = [
+  ["Astronomical unit", "One astronomical unit, about the average distance from Earth to the Sun, is defined as exactly 149,597,870,700 meters.", "International Astronomical Union"],
+  ["Light from the Sun", "Sunlight takes about 8 minutes and 20 seconds to reach Earth.", "NASA"],
+  ["Opposition", "At opposition a planet is on the opposite side of Earth from the Sun, so it rises at sunset and is up all night.", "NASA"],
+  ["Jupiter", "Jupiter is more than twice as massive as all the other planets combined.", "NASA"],
+  ["Saturn's rings", "Saturn's main rings are up to about 282,000 km across but generally only about 10 meters thick.", "NASA"],
+  ["Venus", "A day on Venus, one rotation, lasts 243 Earth days, longer than its 225-day year.", "NASA"],
+  ["Uranus", "Uranus is tipped about 98 degrees, so it orbits the Sun on its side.", "NASA"],
+  ["Neptune", "Neptune was the first planet located by mathematical prediction rather than by observation, in 1846.", "NASA"],
+  ["Mercury", "Mercury is the smallest planet and the closest to the Sun.", "NASA"]
+];
+
+/* ---- imagery: NASA planetary images and videos (public domain) ---- */
+const ASSET = "https://images-assets.nasa.gov/";
+const PLANET_RE = /mercury|venus|mars|jupiter|saturn|uranus|neptune|solar system|earthrise|pale blue dot/i;
+const SKIP = /artist|illustration|concept|render|animation|graphic|infographic|poster|logo|diagram|chart|map of|briefing|conference|interview|press|lecture|team|engineer|technician|clean ?room|launch|rover wheel|selfie|model|mock|exhibit|award/i;
+async function nasaImages(){ const out = [], seen = new Set();
+  const qs = [["Jupiter Juno", "image"], ["Saturn Cassini", "image"], ["Uranus Voyager", "image"], ["Neptune Voyager", "image"], ["Venus Mariner", "image"], ["Mercury MESSENGER", "image"],
+    ["Mars global view", "image"], ["Jupiter Juno flyby", "video"], ["Saturn Cassini", "video"], ["Solar System planets", "video"]];
+  await Promise.all(qs.map(async ([q, type]) => { try {
+    const j = await EL.getJSON(`https://images-api.nasa.gov/search?media_type=${type}&q=` + encodeURIComponent(q));
+    for (const it of ((j.collection && j.collection.items) || []).slice(0, 30)) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+      const txt = (d.title || "") + " " + (d.description || "").slice(0, 300); if (!PLANET_RE.test(d.title || "") || SKIP.test(txt) || /ESA|©|copyright/i.test((d.secondary_creator || "") + (d.photographer || ""))) continue;
+      seen.add(d.nasa_id); const id = encodeURI(d.nasa_id);
+      if (type === "image") out.push({ img:true, src: `${ASSET}image/${id}/${id}~large.jpg`, secs: 40, credit:"NASA", label:(d.title || "").slice(0, 110) });
+      else out.push({ src:`${ASSET}video/${id}/${id}~orig.mp4`, alt:[`${ASSET}video/${id}/${id}~large.mp4`], credit:"NASA", skip:8, tail:8, label:(d.title || "").slice(0, 110), maxView: 3 }); } } catch(e) {} }));
+  return out; }
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,2,4,5],[0,3,4,0]], chord:[20,34], cut:[700,1700], bell:[14,26], bellVol:.024, hum:0, video:.95,
+  dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"solarsystem", name:"SOLAR SYSTEM", tagline:"Live · where the planets are right now · distances and light time · ambient music",
+  gateLines:["Where every planet is right now, computed in your browser from NASA JPL orbital elements: distances from Earth, light travel time, which planets are in the evening and morning sky, and the next oppositions.",
+    "With the distances of Voyager 1, Voyager 2 and New Horizons, and planetary images from the NASA Image and Video Library.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA, public domain",
+  footer:"Music generated live by Earthlight · planet positions computed in this page from JPL orbital elements (Standish) · images and video NASA, public domain · not affiliated with or endorsed by NASA or JPL",
+  orb:["#e8c79a","#0a0716"], accent:"#ffe2b8",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.8, bellVol:.015 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.88 })
+  },
+  maxView: 3, minView: 30, minVideoWidth: 1280,
+  views:[outerView, innerView], viewEvery: 3,
+  playlist: nasaImages,
+  factLabel:"Planet fact",
+  facts: FACTS,
+  cards: [],
+  panels: [distCard, skyCard, eventsCard, craftCard, yearCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">Solar System · now</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async countdowns(){ return evs().slice(0, 4).map(e => ({ label: e.label, at: e.at, dateOnly:true, src:"Computed in this page from JPL orbital elements, to about a day" })); },
+  async onCheckin(){ const g = geo("Mars", Date.now()); return `Light from Mars takes ${fmtLight(g.light)} to reach Earth right now.`; },
+  async boot(el){
+    drawSide(); setInterval(drawSide, 30 * 1000);
+    setInterval(() => { const now = Date.now();   // an opposition or greatest elongation, on the day
+      for (const e of evs()) if (Math.abs(e.at - now) < 12 * 3600e3) el.takeover({ id:`ss-${e.p}-${e.at.toISOString().slice(0, 10)}`, kind:"Planets · computed", title: e.label, secs:30,
+        html:`<h3>${EL.esc(e.label)}</h3><p>${dayStr(e.at)}. ${e.p} is ${geo(e.p, now).r.toFixed(2)} AU from Earth.</p><div class="src">Computed in this page from JPL orbital elements</div>` }); }, 10 * 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Snow · Where it is snowing in the U.S. right now, winter alerts and snow depth, 24/7</title>
+<meta name="description" content="Earthlight Snow: where it is snowing in the United States right now from National Weather Service observations, winter warnings and advisories, NOAA&#x27;s daily national snow depth map, National Park Service winter footage, Wikimedia Commons clips credited on screen, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/snow/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/snow/">
+<meta property="og:title" content="Earthlight Snow · Where it is snowing in the U.S. right now, winter alerts and snow depth, 24/7">
+<meta property="og:description" content="Earthlight Snow: where it is snowing in the United States right now from National Weather Service observations, winter warnings and advisories, NOAA&#x27;s daily national snow depth map, National Park Service winter footage, Wikimedia Commons clips credited on screen, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/snow.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Snow station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Snow · Where it is snowing in the U.S. right now, winter alerts and snow depth, 24/7">
+<meta name="twitter:description" content="Earthlight Snow: where it is snowing in the United States right now from National Weather Service observations, winter warnings and advisories, NOAA&#x27;s daily national snow depth map, National Park Service winter footage, Wikimedia Commons clips credited on screen, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/snow.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/snow/#page","url":"https://earthlightradio.com/snow/","name":"Earthlight Snow · Where it is snowing in the U.S. right now, winter alerts and snow depth, 24/7","description":"Earthlight Snow: where it is snowing in the United States right now from National Weather Service observations, winter warnings and advisories, NOAA's daily national snow depth map, National Park Service winter footage, Wikimedia Commons clips credited on screen, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/snow.jpg","isBasedOn":[{"@type":"Organization","name":"National Weather Service","url":"https://www.weather.gov/"},{"@type":"Organization","name":"NOAA NOHRSC","url":"https://www.nohrsc.noaa.gov/"},{"@type":"Organization","name":"National Park Service","url":"https://www.nps.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Snow","item":"https://earthlightradio.com/snow/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1220'/%3E%3Cpath d='M32 14v36M16.4 23l31.2 18M16.4 41l31.2-18' stroke='%23e8f2ff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=31">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=31"></script>
+<script src="../engine/feeds.js?v=31"></script>
+<script src="../engine/commons.js?v=31"></script>
+<script>
+"use strict";
+/* Earthlight Snow: where it is snowing in the United States right now.
+   Live data: National Weather Service observations at airports in snowy parts of the country, and NWS winter warnings and
+   advisories (api.weather.gov). The daily national snow depth and snow water equivalent maps from NOAA's National Operational
+   Hydrologic Remote Sensing Center (NOHRSC). U.S. government data, public domain.
+   Footage: National Park Service winter clips (public domain) and Wikimedia Commons clips under PD/CC0/CC BY/CC BY-SA,
+   with creator and license on screen. */
+
+const AIRPORTS = [ // ICAO, city, state, lat, lon
+  ["KBUF","Buffalo","NY",42.94,-78.74],["KSYR","Syracuse","NY",43.11,-76.10],["KALB","Albany","NY",42.75,-73.80],["KBTV","Burlington","VT",44.47,-73.15],
+  ["KPWM","Portland","ME",43.65,-70.31],["KCAR","Caribou","ME",46.87,-68.02],["KBOS","Boston","MA",42.36,-71.01],["KMWN","Mount Washington","NH",44.27,-71.30],
+  ["KERI","Erie","PA",42.08,-80.18],["KCLE","Cleveland","OH",41.41,-81.85],["KDTW","Detroit","MI",42.21,-83.35],["KGRR","Grand Rapids","MI",42.88,-85.52],
+  ["KMQT","Marquette","MI",46.53,-87.56],["KSAW","Sawyer (Marquette)","MI",46.35,-87.40],["KORD","Chicago","IL",41.98,-87.90],["KMKE","Milwaukee","WI",42.95,-87.90],
+  ["KGRB","Green Bay","WI",44.48,-88.13],["KMSP","Minneapolis","MN",44.88,-93.22],["KDLH","Duluth","MN",46.84,-92.19],["KINL","International Falls","MN",48.57,-93.40],
+  ["KFAR","Fargo","ND",46.93,-96.82],["KBIS","Bismarck","ND",46.77,-100.75],["KRAP","Rapid City","SD",44.04,-103.05],["KDSM","Des Moines","IA",41.53,-93.66],
+  ["KOMA","Omaha","NE",41.30,-95.89],["KDEN","Denver","CO",39.86,-104.67],["KASE","Aspen","CO",39.22,-106.87],["KEGE","Vail/Eagle","CO",39.64,-106.92],
+  ["KCYS","Cheyenne","WY",41.16,-104.81],["KJAC","Jackson Hole","WY",43.61,-110.74],["KSLC","Salt Lake City","UT",40.79,-111.97],["KBZN","Bozeman","MT",45.78,-111.15],
+  ["KMSO","Missoula","MT",46.92,-114.09],["KGEG","Spokane","WA",47.62,-117.53],["KTRK","Truckee (Lake Tahoe)","CA",39.32,-120.14],["KMMH","Mammoth Lakes","CA",37.62,-118.84],
+  ["KFLG","Flagstaff","AZ",35.14,-111.67],["PANC","Anchorage","AK",61.17,-150.00],["PAFA","Fairbanks","AK",64.82,-147.86],["PAJN","Juneau","AK",58.36,-134.58]
+].map(([id, city, st, lat, lon]) => ({ id, city, st, lat, lon }));
+const SNOW = /snow|blizzard|ice pellets|sleet|freezing/i;
+const O = { list:[], at:null };
+async function loadObs(){
+  const res = await Promise.all(AIRPORTS.map(async a => { try {
+    const j = await EL.getJSON(`https://api.weather.gov/stations/${a.id}/observations/latest`), p = j.properties, t = new Date(p.timestamp);
+    if (Date.now() - t > 3 * 3600e3) return null;
+    const c = p.temperature && p.temperature.value, d = p.textDescription || "";
+    return { ...a, d, t, c, f: c == null ? null : Math.round(c * 9 / 5 + 32), snow: /snow|blizzard/i.test(d), wintry: SNOW.test(d) }; } catch(e) { return null; } }));
+  O.list = res.filter(Boolean); O.at = new Date();
+}
+const WINTER = ["Blizzard Warning", "Winter Storm Warning", "Ice Storm Warning", "Lake Effect Snow Warning", "Winter Storm Watch", "Winter Weather Advisory", "Extreme Cold Warning", "Cold Weather Advisory"];
+const A = {};
+async function loadAlerts(){ await Promise.all(WINTER.map(async e => { try { A[e] = await FEEDS.nwsAlerts("event=" + encodeURIComponent(e) + "&status=actual"); } catch(err) {} })); }
+const statesOf = l => { const s = new Set(); for (const a of l || []) for (const z of (a.geocode && a.geocode.UGC) || []) s.add(z.slice(0, 2)); return [...s].sort(); };
+const zone = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: EL.TZ, timeZoneName:"short" }).format(d);
+
+/* ---- side card ---- */
+function drawSide(){
+  const s = O.list.filter(x => x.snow);
+  EL.$("sideMain").textContent = O.list.length ? `Snow at ${s.length} of ${O.list.length} airports` : "Waiting for NWS observations";
+  const rows = (s.length ? s : O.list.filter(x => x.f != null).sort((a, b) => a.f - b.f)).slice(0, 4).map(x => [`${x.city}, ${x.st}`, `${x.d}${x.f != null ? " · " + x.f + "°F" : ""}`]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `${s.length ? "" : "Coldest now · "}National Weather Service observations${O.at ? " · updated " + zone(O.at) : ""}`;
+  drawMini();
+}
+const US = [-125, 24, -66, 50];
+function drawMini(){ const cv = EL.$("map"); if (!cv) return; const g = cv.getContext("2d"), W = cv.width, H = cv.height, proj = EL.mapProj(W, H, US);
+  EL.drawLand(g, W, H, proj, "#243247", "rgba(200,220,255,.3)");
+  for (const a of O.list) { if (a.lon < -126) continue; const [x, y] = proj(a.lon, a.lat); g.beginPath(); g.arc(x, y, a.snow ? 8 : 4, 0, 7);
+    g.fillStyle = a.snow ? "rgba(255,255,255,.95)" : "rgba(140,170,210,.6)"; g.fill(); } }
+window.EL_MAP_ONCE = drawMini;
+
+/* ---- full-screen views ---- */
+const flakes = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7 }));
+const mapView = { secs:45, credit:"National Weather Service observations · map drawn in this page", label:"Where it is snowing",
+  draw(g, W, H, t){ if (!O.list.length) return false; const proj = EL.mapProj(W, H, US);
+    EL.drawLand(g, W, H, proj, "#243247", "rgba(200,220,255,.3)");
+    g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    for (const a of O.list) { if (a.lon < -126) continue; const [x, y] = proj(a.lon, a.lat);
+      if (a.snow) { for (let k = 0; k < 2; k++) { const ph = (t * .4 + k / 2 + a.lat) % 1; g.beginPath(); g.arc(x, y, 10 + ph * 30, 0, 7); g.strokeStyle = `rgba(255,255,255,${.45 * (1 - ph)})`; g.lineWidth = 2; g.stroke(); } }
+      g.beginPath(); g.arc(x, y, a.snow ? 9 : 5, 0, 7); g.fillStyle = a.snow ? "#fff" : a.wintry ? "#bcd6ff" : "rgba(140,170,210,.6)"; g.fill();
+      g.fillStyle = "rgba(238,243,255,.88)"; EL.mapLabel(g, W, H, `${a.city}${a.f != null ? " " + a.f + "°F" : ""}${a.snow ? " · " + a.d : ""}`, x + 12, y + 6); }
+    g.fillStyle = "rgba(255,255,255,.5)"; for (const f of flakes) { const yy = ((f.y + t * .03 * f.z) % 1) * H, xx = (f.x + Math.sin(t * .5 + f.y * 9) * .005) * W; g.fillRect(xx, yy, 2 * f.z, 2 * f.z); }
+    const n = O.list.filter(a => a.snow).length;
+    EL.mapTitle(g, W, H, n ? `Snow reported now at ${n} airport${n === 1 ? "" : "s"}` : "No snow reported at the listed airports right now", "White: snow in the latest National Weather Service observation · temperatures in °F"); } };
+
+/* the daily NOHRSC national snow depth and snow water equivalent maps, drawn whole */
+const NOHRSC = "https://www.nohrsc.noaa.gov/snow_model/images/full/National/";
+const IMG = { depth:null, swe:null };
+function nohrscUrl(kind, d){ const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, "0"), dd = String(d.getUTCDate()).padStart(2, "0");
+  return `${NOHRSC}${kind}/${y}${m}/${kind}_${y}${m}${dd}05_National.jpg`; }
+function loadNohrsc(kind){ // today's 05 UTC map if it is out, otherwise the day before
+  const tries = [0, 1, 2].map(k => new Date(Date.now() - k * 864e5));
+  const next = i => { if (i >= tries.length) return; const im = new Image(); im.onload = () => { IMG[kind === "nsm_depth" ? "depth" : "swe"] = { im, d: tries[i] }; }; im.onerror = () => next(i + 1); im.src = nohrscUrl(kind, tries[i]); };
+  next(0);
+}
+function nohrscView(key, title){ return { secs:45, credit:"NOAA NOHRSC National Snow Analyses", label: title,
+  draw(g, W, H, t){ const m = IMG[key]; if (!m) return false; const im = m.im, s = Math.min((W - 120) / im.naturalWidth, (H - 300) / im.naturalHeight) * (1 + .03 * Math.min(1, t / 45));
+    const w = im.naturalWidth * s, h = im.naturalHeight * s; g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H); g.drawImage(im, (W - w) / 2, 150 + (H - 300 - h) / 2, w, h);
+    EL.mapTitle(g, W, H, title, `Modeled analysis for ${m.d.toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" })}, 05 UTC · NOAA National Operational Hydrologic Remote Sensing Center`); } }; }
+const VIEWS = [mapView, nohrscView("depth", "Snow depth, United States"), nohrscView("swe", "Snow water equivalent, United States")];
+
+/* ---- panels ---- */
+async function alertCard(){ const l = WINTER.map(e => [e, (A[e] || []).length]).filter(x => x[1]);
+  if (!l.length) return `<small class="k">Winter alerts · National Weather Service</small><h3>No winter warnings or advisories in effect</h3><div class="src">Source: National Weather Service</div>`;
+  return `<small class="k">Winter alerts · National Weather Service</small><h3>${l.reduce((s, x) => s + x[1], 0)} winter alerts in effect</h3><table>` +
+    l.slice(0, 6).map(([e, n]) => `<tr><td>${e}</td><td>${n} · ${statesOf(A[e]).slice(0, 6).join(" ")}</td></tr>`).join("") + `</table><div class="src">Source: National Weather Service</div>`; }
+async function coldCard(){ const l = O.list.filter(x => x.f != null).sort((a, b) => a.f - b.f); if (!l.length) return null;
+  return `<small class="k">Coldest of the listed airports</small><h3>${EL.esc(l[0].city)}, ${l[0].st}: ${l[0].f}°F</h3><table>` +
+    l.slice(1, 6).map(x => `<tr><td>${EL.esc(x.city)}, ${x.st}</td><td>${x.f}°F · ${EL.esc(x.d)}</td></tr>`).join("") + `</table><div class="src">Latest National Weather Service observations</div>`; }
+async function snowCard(){ const s = O.list.filter(x => x.snow); if (!s.length) return null;
+  return `<small class="k">Snowing now</small><h3>Snow at ${s.length} of ${O.list.length} airports</h3><table>` +
+    s.slice(0, 6).map(x => `<tr><td>${EL.esc(x.city)}, ${x.st}</td><td>${EL.esc(x.d)}${x.f != null ? " · " + x.f + "°F" : ""}</td></tr>`).join("") + `</table><div class="src">Latest National Weather Service observations</div>`; }
+
+const FACTS = [
+  ["Snow water equivalent", "Snow water equivalent is the depth of water you would get if the snowpack melted all at once.", "NOAA NOHRSC"],
+  ["Ten to one", "On average, about 10 inches of snow melts down to 1 inch of water, but the ratio varies widely with temperature.", "National Weather Service"],
+  ["Blizzard", "A blizzard has sustained winds or frequent gusts of 35 mph or more, with falling or blowing snow cutting visibility below 1/4 mile, for at least 3 hours.", "National Weather Service"],
+  ["Lake-effect snow", "Lake-effect snow forms when cold air crosses warmer lake water, picking up moisture and heat that fall as snow downwind.", "National Weather Service"],
+  ["Mount Washington", "Mount Washington, New Hampshire, recorded a wind gust of 231 mph on April 12, 1934, a world record until 1996.", "Mount Washington Observatory"],
+  ["Snowflakes", "Most snowflakes are six-sided because of the way water molecules arrange themselves as ice crystals form.", "NOAA"],
+  ["Snow and water supply", "In the western United States, melting snowpack provides much of the water supply.", "USDA Natural Resources Conservation Service"],
+  ["Silver Lake", "The greatest 24-hour snowfall on record in the United States is 75.8 inches, at Silver Lake, Colorado, on April 14–15, 1921.", "NOAA National Centers for Environmental Information"]
+];
+
+/* ---- footage: NPS winter clips (public domain) and Commons ---- */
+const NPS = id => ({ src:`https://www.nps.gov/nps-audiovideo/audiovideo/${id}1080p.mp4`, alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] });
+const NPS_CLIPS = [
+  ["1087279e-d7f9-4e5b-ac38-96dfb56bade5", "Grand Canyon National Park", "Winter Storm Time-lapse from Yaki (Yaqui) Point"],
+  ["456bc1b9-c5b7-4913-8b0b-4df89ecd4d43", "Grand Canyon National Park", "Winter Storm Rolls In"],
+  ["3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a", "Grand Canyon National Park", "Mt. Hayden in Snowstorm"],
+  ["36c63a4f-c143-439b-b8c4-b1c927241c9b", "Joshua Tree National Park", "Snow at the West Entrance"]
+];
+const ONTOPIC = /snow|winter|blizzard|frost|ice|skiing|ski|alpine|flake/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|news|press|game|simulat|music video|accident|crash|snowmobile race|olympic|hockey|avalanche rescue/i;
+async function playlist(){
+  const c = await COMMONS.videos(["filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video blizzard",
+    "filetype:video snow timelapse", "filetype:video winter landscape snow", "filetype:video snowflakes"], { minWidth:1280, minDur:15, skip: SKIP, maxView: 4 }).catch(() => []);
+  return [...NPS_CLIPS.map(([id, park, label]) => Object.assign(NPS(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 4 })), ...c.filter(x => ONTOPIC.test(x.label))];
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,3,4,0],[0,5,3,4],[0,2,4,5]], chord:[20,32], cut:[700,1600], bell:[14,26], bellVol:.024, hum:0, video:.92,
+  dim:false, drone:.028 }, extra||{});
+
+EL.start({
+  id:"snow", name:"SNOW", tagline:"Live · where it is snowing in the U.S. · winter alerts · snow depth · ambient music",
+  gateLines:["Where it is snowing in the United States right now, from the latest National Weather Service observations at 40 airports in snowy places, with winter warnings and advisories.",
+    "NOAA's daily national snow depth and snow water equivalent maps, National Park Service winter footage, and Wikimedia Commons clips with the creator and license shown.",
+    "The soundtrack is ambient music and a soft wind, generated live in your browser, not a recording."],
+  footageSummary:"National Park Service and Wikimedia Commons contributors, credited per clip",
+  footer:"Music and wind generated live by Earthlight · snow data NWS and NOAA NOHRSC · footage NPS (public domain) and Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by NOAA, NWS or NPS",
+  orb:["#cfe0f5","#0b1220"], accent:"#e8f2ff",
+  liveTextures:["wind"],
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.76, bellVol:.015 }),
+    morning: PROG("Morning", 6, 12, 44, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 42, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.86 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views: VIEWS, viewEvery: 3,
+  playlist,
+  factLabel:"Snow fact",
+  facts: FACTS,
+  cards: [],
+  panels: [snowCard, alertCard, coldCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">Snow · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const n = O.list.filter(a => a.snow).length; return O.list.length && { level: Math.min(1, .2 + n / 10), label:`snow at ${n} airports` }; },
+  async countdowns(){ const ns = EL.nextSeason(new Date()); return [{ label: ns.name, at: ns.at, approx:true }]; },
+  async onCheckin(p){ if (p.cc !== "US") return ""; const a = await FEEDS.nwsAlerts(`point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
+    const w = a.filter(x => WINTER.includes(x.event)); return w.length ? `Winter alerts there now: ${w.slice(0, 2).map(x => EL.esc(x.event)).join(", ")}.` : `No winter alerts for ${EL.esc(p.name)} right now.`; },
+  async boot(el){
+    FEEDS.watch.extreme(el);
+    loadNohrsc("nsm_depth"); loadNohrsc("nsm_swe");
+    await Promise.all([loadObs(), loadAlerts()]); drawSide();
+    const n = O.list.filter(a => a.snow).length; EL.texture("wind", .008 + .004 * Math.min(5, n), 8);
+    const seen = new Set((A["Blizzard Warning"] || []).map(a => a.id));
+    setInterval(async () => { await loadObs(); drawSide(); EL.texture("wind", .008 + .004 * Math.min(5, O.list.filter(a => a.snow).length), 8); }, 10 * 60 * 1000);
+    setInterval(async () => { await loadAlerts();   // a new blizzard warning
+      for (const a of A["Blizzard Warning"] || []) { if (seen.has(a.id)) continue; seen.add(a.id);
+        el.takeover({ id:`bz-${a.id}`, kind:"Blizzard warning · National Weather Service", title:(a.areaDesc || "").split(";")[0], secs:30,
+          html:`<h3>Blizzard warning</h3><p>${EL.esc((a.areaDesc || "").split(";").slice(0, 3).join(";"))}. Issued ${EL.fmtTime(new Date(a.sent), "UTC")} UTC${a.expires ? `, until ${EL.fmtTime(new Date(a.expires), "UTC")} UTC` : ""}.</p><div class="src">Source: National Weather Service</div>` }); } }, 5 * 60 * 1000);
+    setInterval(() => { loadNohrsc("nsm_depth"); loadNohrsc("nsm_swe"); }, 3 * 3600 * 1000);
+  }
+});
+</script>
+</body>
+</html>
