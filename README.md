@@ -54,6 +54,7 @@ Each station is its own page on the same site and shares the engine in `engine/`
 | `/moon/` Earthlight Moon | NASA Apollo and lunar videos (NASA Image and Video Library), phase image drawn in the page | Phase, illumination, distance, where the Moon is overhead, next full and new moon (computed in the page) |
 | `/mars/` Earthlight Mars | NASA Mars videos (NASA Image and Video Library search), latest Perseverance raw images | Time and sol at Perseverance and Curiosity (Mars24 method), Earth–Mars distance, Mars season (computed in the page) |
 | `/pulse/` Earthlight Pulse | NASA Earth-from-ISS reels | USGS earthquakes (rumble on each new M4.5+), USGS elevated U.S. volcanoes |
+| `/vintage/` Earthlight Vintage | Public domain films (1930 or earlier) from Wikimedia Commons, muted | Plays real recordings instead of generated music: Commons audio marked public domain with a recording year of 1925 or earlier (the cutoff moves forward each January 1) |
 
 On-screen text is limited to plain labels, the source's own titles and captions, live data and facts with their source shown.
 

@@ -220,6 +220,7 @@ function playBell(t){
   [o1,o2].forEach(o=>{o.start(t); o.stop(t+8);});
 }
 function scheduler(){
+  if (CFG.records) return recTick();
   if (!M.ctx || !P.key) return;
   const t = M.ctx.currentTime, pr = CFG.programs[P.key];
   if (Date.now() - P.start > P.len || (progOverride==="auto" && currentProgramKey() !== P.key)) newPiece();
@@ -234,9 +235,34 @@ function soundOn(){
   M.master.gain.setTargetAtTime(M.vol*.9, M.ctx.currentTime, 2.5);
   $("bSound").textContent = "Sound on";
   for (const [k,v] of Object.entries(M.texLevel||{})) texture(k, v);
-  newPiece();
+  if (CFG.records) recPlay(); else newPiece();
 }
-function soundOff(){ if (!M.ctx) return; M.on=false; M.master.gain.setTargetAtTime(0, M.ctx.currentTime, .6); $("bSound").textContent = "Sound off"; }
+function soundOff(){ if (!M.ctx) return; M.on=false; M.master.gain.setTargetAtTime(0, M.ctx.currentTime, .6); $("bSound").textContent = "Sound off"; if (REC.el) REC.el.pause(); }
+
+/* ---------- records mode: a station plays real recordings (CFG.records) instead of generated music ----------
+   CFG.records(): async → [{ src, alt:[...], title, sub, credit }] */
+const REC = { el:null, list:null, bag:[], item:null, tries:0 };
+function recLoad(){ REC.list = null; REC.load = Promise.resolve().then(() => CFG.records()).then(l => { REC.list = l || []; }, () => { REC.list = []; }); return REC.load; }
+async function recPlay(){ // called from the Start tap: create and start the audio element before any await (phones)
+  if (!REC.el) { REC.el = new Audio(); REC.el.preload = "auto"; REC.el.onended = () => recNext(); REC.el.onerror = () => recFail();
+    addEventListener("click", () => { if (M.on && REC.el.src && REC.el.paused) REC.el.play().catch(()=>{}); }); }
+  if (REC.item && REC.el.src) { REC.el.volume = M.vol; REC.el.play().catch(()=>{}); return; }
+  if (!REC.list) { REC.el.play().catch(()=>{}); await (REC.load || recLoad()); }
+  recNext();
+}
+function recNext(){
+  if (!REC.list || !REC.list.length) { $("pieceTitle").textContent = "Loading recordings"; setTimeout(() => recLoad().then(() => { if (M.on) recNext(); }), 60000); return; }
+  if (!REC.bag.length) REC.bag = REC.list.filter(r => !r.dead).sort(() => Math.random() - .5);
+  const r = REC.bag.pop(); if (!r) return; REC.item = r; REC.k = 0;
+  REC.el.src = r.src; REC.el.volume = M.vol; if (M.on) REC.el.play().catch(()=>{});
+  $("pieceTitle").textContent = r.title; $("pieceSub").textContent = r.sub || ""; $("block").textContent = r.credit || "";
+  if (CFG.onRecord) CFG.onRecord(r);
+}
+function recFail(){ const r = REC.item; if (!r) return; const alt = r.alt || [];
+  if (REC.k < alt.length) { REC.el.src = alt[REC.k++]; if (M.on) REC.el.play().catch(()=>{}); return; }
+  r.dead = true; setTimeout(recNext, 800); }
+function recTick(){ const a = REC.el; if (!a || !a.duration) return;
+  $("pieceBar").style.width = Math.min(100, a.currentTime / a.duration * 100).toFixed(1) + "%"; if (M.on) a.volume = M.vol; }
 
 function buildMeter(){
   const meter = $("meter"); for (let i=0;i<28;i++) meter.appendChild(document.createElement("i"));
@@ -425,7 +451,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Earthlight Radio","/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"]];
+const STATIONS = [["Earthlight Radio","/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Vintage","/vintage/"]];
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");
@@ -544,7 +570,8 @@ async function start(cfg){
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
-  $("block").textContent = pr.name + " schedule";
+  $("block").textContent = CFG.records ? "" : pr.name + " schedule";
+  if (CFG.records) { document.body.classList.add("records"); $("pieceTitle").textContent = "Recordings"; recLoad(); }
   setVideoBrightness(pr.video);
   document.body.classList.toggle("dim", !!pr.dim);
   setInterval(scheduler, 250);
