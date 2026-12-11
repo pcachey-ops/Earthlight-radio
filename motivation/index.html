@@ -209,7 +209,7 @@ const wakeView = { secs:40, credit:"Map drawn in this page", label:"Where it is 
 /* ---- footage ---- */
 const NASA = "https://images-assets.nasa.gov/video/";
 const ON = /astronaut|training|neutral buoyancy|spacewalk|EVA\b|launch|liftoff|lift-off|T-38|centrifuge|parabolic|survival|splashdown|Saturn V|Artemis|Falcon|SLS|Space Shuttle|rocket/i;
-const SKIP = /interview|briefing|conference|lecture|podcast|livestream|webcast|trailer|news|press|panel|talk|Q&A|town hall|recap|explainer|social|teaser|promo|graphic|animation|anomaly|accident|crash|explosion|memorial|tribute|funeral|Challenger|Columbia|coverage|speech|president|congratulat|space to ground|call|stem|mars|#|simulation|\bsim\b|firing room|barge|thinking|meet |interview|update/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|livestream|webcast|trailer|news|press|panel|talk|Q&A|town hall|recap|explainer|social|teaser|promo|graphic|animation|anomaly|accident|crash|explosion|memorial|tribute|funeral|Challenger|Columbia|coverage|speech|president|congratulat|this week|how do|replay|anniversary|space to ground|call|stem|mars|#|simulation|\bsim\b|firing room|barge|thinking|meet |interview|update/i;
 async function nasaVideos(){
   const out = [], seen = new Set();
   const qs = ["astronaut training", "neutral buoyancy laboratory", "spacewalk", "astronaut spacewalk ISS", "Artemis launch", "Saturn V launch", "Space Shuttle launch", "crew launch", "astronaut T-38", "astronaut survival training"];
