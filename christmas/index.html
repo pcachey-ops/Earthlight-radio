@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Christmas Eve · Christmas Eve around the world, live, with public domain carols</title>
+<meta name="description" content="Earthlight Christmas Eve: where in the world it is already Christmas Day, which cities reach midnight next with live countdowns, a day and night map, Christmas footage credited on screen, and Christmas recordings made in 1925 or earlier, all in the public domain.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/christmas/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/christmas/">
+<meta property="og:title" content="Earthlight Christmas Eve · Christmas Eve around the world, live, with public domain carols">
+<meta property="og:description" content="Earthlight Christmas Eve: where in the world it is already Christmas Day, which cities reach midnight next with live countdowns, a day and night map, Christmas footage credited on screen, and Christmas recordings made in 1925 or earlier, all in the public domain.">
+<meta property="og:image" content="https://earthlightradio.com/og/christmas.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Christmas Eve station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Christmas Eve · Christmas Eve around the world, live, with public domain carols">
+<meta name="twitter:description" content="Earthlight Christmas Eve: where in the world it is already Christmas Day, which cities reach midnight next with live countdowns, a day and night map, Christmas footage credited on screen, and Christmas recordings made in 1925 or earlier, all in the public domain.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/christmas.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/christmas/#page","url":"https://earthlightradio.com/christmas/","name":"Earthlight Christmas Eve · Christmas Eve around the world, live, with public domain carols","description":"Earthlight Christmas Eve: where in the world it is already Christmas Day, which cities reach midnight next with live countdowns, a day and night map, Christmas footage credited on screen, and Christmas recordings made in 1925 or earlier, all in the public domain.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/christmas.jpg","isBasedOn":[{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"},{"@type":"Organization","name":"IANA time zone database","url":"https://www.iana.org/time-zones"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Christmas Eve","item":"https://earthlightradio.com/christmas/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#0b1d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1d14'/%3E%3Cpath d='M32 12l14 24H18z' fill='%232f6b45'/%3E%3Cpath d='M32 22l17 26H15z' fill='%233c8456'/%3E%3Crect x='29' y='48' width='6' height='6' fill='%23845a32'/%3E%3Ccircle cx='32' cy='11' r='3.5' fill='%23e2b04a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script src="../engine/cities.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight Christmas Eve: Christmas Eve and Christmas Day as they reach each time zone.
+   Sound: Christmas recordings on Wikimedia Commons marked public domain and made in 1925 or earlier (in 2026; 1926 from
+   January 1, 2027), the same rule as /vintage/ (U.S. sound recordings published before 1926 are public domain, 17 U.S.C. 1401).
+   Picture: Christmas footage on Wikimedia Commons that is public domain, CC0, CC BY or CC BY-SA (creator and license on screen).
+   Data, all computed in this page: local date and time in each listed city's time zone (the browser's time zone database),
+   which cities have reached midnight on December 25, which come next, and where the Sun is. Cities: GeoNames, CC BY 4.0.
+   The sleigh on the map is an animation for fun and says so on screen; it is not a position of anything and uses no tracker data. */
+
+const YEAR = (() => { const d = new Date(); return d.getUTCMonth() === 0 && d.getUTCDate() < 7 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(); })();
+const REC_MAX_YEAR = new Date().getUTCFullYear() - 101;
+
+/* ---- time zones and cities ---- */
+const REGION = (() => { try { return new Intl.DisplayNames(["en"], { type:"region" }); } catch(e) { return null; } })();
+const CITIES = (() => { const C = window.EL_CITIES; if (!C) return [];
+  const l = C.rows.split("\n").map((line, i) => { const [nm, cc, a1, la, lo, tz] = line.split("|"); return { name: nm.split("~")[0], cc, a1, lat:+la, lon:+lo, tz: C.tz[+tz], rank: i }; });
+  // small places in the first and last time zones, which the city list (larger cities) leaves out
+  const extra = [["Kiritimati", "KI", 1.87, -157.4, "Pacific/Kiritimati"], ["Waitangi, Chatham Islands", "NZ", -43.95, -176.56, "Pacific/Chatham"], ["Pago Pago", "AS", -14.28, -170.7, "Pacific/Pago_Pago"], ["Alofi", "NU", -19.06, -169.92, "Pacific/Niue"]]
+    .filter(([n]) => !l.some(c => c.name === n)).map(([name, cc, lat, lon, tz]) => ({ name, cc, a1:"", lat, lon, tz, rank: 50 }));
+  return extra.concat(l); })();
+const place = c => c.cc === "US" ? `${c.name}, ${c.a1}` : `${c.name}, ${REGION ? REGION.of(c.cc) : c.cc}`;
+const OFF = {};
+function offsetMin(tz, t){ // minutes ahead of UTC in that zone at time t
+  const k = tz + Math.floor(t / 36e5); if (OFF[k] != null) return OFF[k];
+  try { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle:"h23", year:"numeric", month:"numeric", day:"numeric", hour:"numeric", minute:"numeric" })
+      .formatToParts(new Date(t)).map(x => [x.type, +x.value]));
+    return OFF[k] = Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 60000) * 60000) / 60000); } catch(e) { return OFF[k] = 0; }
+}
+const fmtOff = m => `UTC${m >= 0 ? "+" : "−"}${Math.floor(Math.abs(m) / 60)}${Math.abs(m) % 60 ? ":" + String(Math.abs(m) % 60).padStart(2, "0") : ""}`;
+const midnight = (m, day) => Date.UTC(YEAR, 11, day) - m * 60000;   // when the local date becomes December <day> in a zone m minutes ahead of UTC
+function zones(t){ // every distinct offset among the listed cities, with its largest cities
+  const z = {}; for (const c of CITIES) { const m = offsetMin(c.tz, t); (z[m] = z[m] || []).push(c); }
+  return Object.entries(z).map(([m, l]) => ({ m: +m, cities: l, xmas: midnight(+m, 25), eve: midnight(+m, 24) })).sort((a, b) => b.m - a.m);
+}
+let ZC = { at: 0, list: [] };
+const Z = () => { if (Date.now() - ZC.at > 60000) ZC = { at: Date.now(), list: zones(Date.now()) }; return ZC.list; };
+function status(t){
+  const l = Z(), done = l.filter(z => t >= z.xmas), next = l.filter(z => t < z.xmas).sort((a, b) => a.xmas - b.xmas);
+  const n = done.reduce((a, z) => a + z.cities.length, 0);
+  return { done, next, n, share: n / CITIES.length };
+}
+
+/* ---- side card ---- */
+function drawSide(){
+  const t = Date.now(), s = status(t), first = Z()[0];
+  if (t < first.xmas) {                                              // before Christmas Day has started anywhere
+    const until = first.xmas - t;
+    EL.$("sideK").textContent = t >= first.eve ? "Christmas Eve · now" : "Countdown";
+    EL.$("sideMain").textContent = `Christmas Day begins first in ${fmtOff(first.m)}`;
+    const rows = [["First midnight", `${new Date(first.xmas).toUTCString().slice(5, 22)} UTC`], ["Starts", EL.untilText(until)],
+      ["Places", first.cities.slice(0, 2).map(place).join(" · ")]];
+    EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  } else {
+    const nx = s.next[0];
+    EL.$("sideK").textContent = "Christmas Day · arriving";
+    EL.$("sideMain").textContent = `It is Christmas Day in ${s.done.length} of ${Z().length} time zones`;
+    const rows = [["Listed cities past midnight", `${s.n.toLocaleString()} (${Math.round(s.share * 100)}%)`]];
+    if (nx) rows.push([`Next: ${fmtOff(nx.m)}`, EL.untilText(nx.xmas - t)], ["Including", nx.cities.slice(0, 2).map(place).join(" · ")]);
+    else rows.push(["Every time zone", "has reached Christmas Day"]);
+    EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  }
+  EL.$("sideSrc").textContent = "Local time from each city's time zone · computed in this page · cities: GeoNames";
+}
+
+/* ---- full-screen map ---- */
+const BOX = [-180, -58, 180, 78];
+function sunLon(t){ const n = t / 864e5 + 2440587.5 - 2451545, R = Math.PI / 180, g = (357.528 + .9856003 * n) * R, lam = (280.46 + .9856474 * n + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R;
+  const ra = Math.atan2(Math.cos(23.439 * R) * Math.sin(lam), Math.cos(lam)) / R, gm = 280.46061837 + 360.98564736629 * n; return ((ra - gm) % 360 + 540) % 360 - 180; }
+const xmasView = { secs:50, credit:"Map drawn in this page", label:"Christmas around the world, right now",
+  draw(g, W, H, t){ const proj = EL.mapProj(W, H, BOX), now = Date.now();
+    EL.drawLand(g, W, H, proj, "#16291e", "rgba(230,210,160,.2)");
+    const mid = ((sunLon(now) + 360) % 360) - 180, [mx] = proj(mid, 0), [, ytop] = proj(0, BOX[3]), [, ybot] = proj(0, BOX[1]);   // solar midnight
+    const band = g.createLinearGradient(mx - 60, 0, mx + 60, 0); band.addColorStop(0, "rgba(120,150,255,0)"); band.addColorStop(.5, "rgba(120,150,255,.14)"); band.addColorStop(1, "rgba(120,150,255,0)");
+    g.fillStyle = band; g.fillRect(mx - 60, ytop, 120, ybot - ytop);
+    g.setLineDash([4, 8]); g.strokeStyle = "rgba(170,190,255,.45)"; g.beginPath(); g.moveTo(mx, ytop); g.lineTo(mx, ybot); g.stroke(); g.setLineDash([]);
+    g.font = "16px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(200,212,255,.75)"; EL.mapLabel(g, W, H, "Solar midnight", mx + 8, ytop + 260);
+    for (const c of CITIES) { if (c.rank > 2500) break; const off = offsetMin(c.tz, now), on = now >= midnight(off, 25), eve = now >= midnight(off, 24) && !on, [x, y] = proj(c.lon, c.lat);
+      g.fillStyle = on ? "rgba(255,214,120,.85)" : eve ? "rgba(120,210,150,.7)" : "rgba(200,210,230,.25)"; g.fillRect(x - 1.5, y - 1.5, c.rank < 100 ? 4 : 3, c.rank < 100 ? 4 : 3); }
+    const s = status(now), nx = s.next[0];
+    g.font = "19px -apple-system,Segoe UI,Roboto,sans-serif";
+    if (nx) nx.cities.slice(0, 3).forEach(c => { const [x, y] = proj(c.lon, c.lat); g.beginPath(); g.arc(x, y, 7 + 3 * Math.sin(t * 2), 0, 7); g.strokeStyle = "rgba(255,230,160,.8)"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = "rgba(238,243,255,.92)"; EL.mapLabel(g, W, H, `${c.name} · midnight ${EL.untilText(nx.xmas - now)}`, x + 12, y + 6); });
+    // the sleigh: an animation for fun, moving down the solar midnight line; not a position of anything
+    const sy = ytop + ((t * 22) % (ybot - ytop)), sx = mx + 14 * Math.sin(t * .9);
+    for (let i = 1; i < 14; i++) { g.fillStyle = `rgba(255,236,180,${.35 * (1 - i / 14)})`; g.beginPath(); g.arc(sx - 3 * Math.sin(t * .9 - i * .08), sy - i * 9, 2.4 * (1 - i / 16), 0, 7); g.fill(); }
+    g.save(); g.translate(sx, sy); g.fillStyle = "#c8343a"; g.beginPath(); g.moveTo(-14, -4); g.lineTo(12, -4); g.lineTo(14, 4); g.lineTo(-12, 4); g.closePath(); g.fill();
+    g.strokeStyle = "#e2b04a"; g.lineWidth = 2; g.beginPath(); g.moveTo(-16, 8); g.lineTo(16, 8); g.quadraticCurveTo(22, 8, 20, 2); g.stroke(); g.restore();
+    g.font = "15px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(255,236,190,.85)"; g.fillText("Sleigh (for fun, not a real position)", Math.min(W - 300, sx + 22), Math.max(260, Math.min(H - 180, sy + 5)));
+    EL.mapTitle(g, W, H, "Christmas around the world, right now", "Gold: December 25 · green: Christmas Eve · dashed line: solar midnight"); } };
+
+/* ---- panels ---- */
+async function arrivedCard(){ const t = Date.now(), s = status(t); if (!s.done.length) return null;
+  const last = s.done.slice().sort((a, b) => b.xmas - a.xmas).slice(0, 4);
+  return `<small class="k">Christmas Day has begun</small><h3>In ${s.done.length} of ${Z().length} time zones</h3>` +
+    `<table>${last.map(z => `<tr><td>${fmtOff(z.m)}<br><small>${EL.esc(z.cities.slice(0, 2).map(place).join(" · "))}</small></td><td style="white-space:nowrap">${t - z.xmas < 60000 ? "midnight just now" : `midnight ${EL.untilText(t - z.xmas).replace(/^in /, "")} ago`}</td></tr>`).join("")}</table>` +
+    `<div class="src">Most recent first · computed in this page from time zones · cities: GeoNames</div>`; }
+async function nextCard(){ const t = Date.now(), s = status(t); if (!s.next.length) return null;
+  return `<small class="k">Next to reach midnight on December 25</small><h3>${fmtOff(s.next[0].m)} ${EL.untilText(s.next[0].xmas - t)}</h3>` +
+    `<table>${s.next.slice(0, 5).map(z => `<tr><td>${fmtOff(z.m)}<br><small>${EL.esc(z.cities.slice(0, 2).map(place).join(" · "))}</small></td><td style="white-space:nowrap">${EL.untilText(z.xmas - t)}</td></tr>`).join("")}</table>` +
+    `<div class="src">Computed in this page from time zones · cities: GeoNames</div>`; }
+async function clocksCard(){ const now = new Date(), l = [["Kiritimati", "Pacific/Kiritimati"], ["Auckland", "Pacific/Auckland"], ["Tokyo", "Asia/Tokyo"], ["Mumbai", "Asia/Kolkata"],
+    ["Bethlehem", "Asia/Hebron"], ["London", "Europe/London"], ["New York", "America/New_York"], ["Honolulu", "Pacific/Honolulu"]];
+  const f = tz => new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }).format(now);
+  return `<small class="k">Local time around the world</small><h3>From the first time zone to the last</h3>` +
+    `<table>${l.map(([n, tz]) => `<tr><td>${n}</td><td>${f(tz)}</td></tr>`).join("")}</table><div class="src">Computed in this page</div>`; }
+async function countdownCard(){ const t = Date.now(), first = Z()[0], last = Z()[Z().length - 1];
+  if (t >= first.xmas) return null;
+  return `<small class="k">Countdown</small><h3>Christmas Day begins ${EL.untilText(first.xmas - t)}</h3>` +
+    `<p>The first places to reach midnight on December 25 are in ${fmtOff(first.m)}, including ${EL.esc(place(first.cities[0]))}. The last listed places, in ${fmtOff(last.m)}, reach it ${EL.untilText(last.xmas - t)}.</p>` +
+    `<div class="src">Computed in this page from time zones</div>`; }
+
+const FACTS = [
+  ["Silent Night", "\"Stille Nacht\" was first performed on December 24, 1818, at St. Nicholas Church in Oberndorf, Austria. Joseph Mohr wrote the words and Franz Xaver Gruber the music.", "Silent Night Society (Stille Nacht Gesellschaft)"],
+  ["Jingle Bells", "James Lord Pierpont published \"The One Horse Open Sleigh\", now known as \"Jingle Bells\", in 1857.", "Library of Congress"],
+  ["Music in space", "On December 16, 1965, the Gemini 6 astronauts played \"Jingle Bells\" on a harmonica and bells, the first song played in space.", "Smithsonian National Air and Space Museum"],
+  ["Apollo 8", "On Christmas Eve 1968, the Apollo 8 crew broadcast from lunar orbit, the first people to orbit the Moon.", "NASA"],
+  ["The first Christmas card", "The first commercial Christmas card was commissioned by Henry Cole in London in 1843.", "Victoria and Albert Museum"],
+  ["The Christmas truce", "In December 1914, soldiers on parts of the Western Front stopped fighting and met in no man's land.", "Imperial War Museums"],
+  ["First to midnight", "Kiritimati (Christmas Island) in Kiribati uses UTC+14, the earliest time zone, so it is among the first places to reach each new day.", "IANA time zone database"],
+  ["Recorded long ago", "Every Christmas recording on this station was made in " + REC_MAX_YEAR + " or earlier. U.S. sound recordings published before " + (REC_MAX_YEAR + 1) + " are in the public domain.", "U.S. Copyright Office"]
+];
+
+/* ---- sound: public domain Christmas recordings ---- */
+const API = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&generator=search&gsrnamespace=6&gsrlimit=50" +
+  "&prop=imageinfo&iiprop=url|mediatype|size|extmetadata&iiextmetadatafilter=LicenseShortName|DateTimeOriginal|Artist|ObjectName|Categories&gsrsearch=";
+const strip = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const YR = /\b(18[89]\d|19[0-3]\d)\b/;
+function yearOf(meta, title){ const cats = strip(meta.Categories && meta.Categories.value);
+  const m = strip(meta.DateTimeOriginal && meta.DateTimeOriginal.value).match(YR) || cats.match(/\b(18[89]\d|19[0-3]\d) (?:recordings|songs|audio recordings|sound recordings)\b/i) || title.match(/[(\[](18[89]\d|19[0-3]\d)[)\]]/);
+  return m ? +m[1] : null; }
+const isPD = meta => /public domain|^PD\b|PD-/i.test(strip(meta.LicenseShortName && meta.LicenseShortName.value)) || /public domain/i.test(strip(meta.Categories && meta.Categories.value).replace(/\|/g, " "));
+const clean = t => t.replace(/\.(ogg|oga|opus|flac|wav|mp3)$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+const mp3 = url => { const m = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/); return m ? `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}.mp3` : url; };
+const XMAS = /christmas|xmas|noel|nowell|carol|silent night|stille nacht|adeste|come,? all ye faithful|holy night|cantique de no|jingle bell|bethlehem|herald angels|joy to the world|tannenbaum|santa|yule|wassail|god rest|deck the|good king wenceslas|first nowell|three kings|we three|away in a manger|hark|angels we have heard|it came upon/i;
+const REC_QUERIES = ["filetype:audio Christmas", "filetype:audio Silent Night", "filetype:audio Stille Nacht", "filetype:audio Adeste Fideles", "filetype:audio Jingle Bells",
+  "filetype:audio Christmas carol Victor", "filetype:audio Christmas Edison", "filetype:audio Holy Night", "filetype:audio Christmas 1910s", "filetype:audio Hark the Herald Angels"];
+async function records(){
+  const seen = new Set(), list = [];
+  for (const q of REC_QUERIES) { try {
+    const j = await EL.getJSON(API + encodeURIComponent(q));
+    for (const p of Object.values((j.query || {}).pages || {})) { const ii = (p.imageinfo || [])[0]; if (!ii || ii.mediatype !== "AUDIO") continue;
+      const meta = ii.extmetadata || {}, title = p.title.slice(5), url = ii.url.split("?")[0], year = yearOf(meta, title), name = clean(strip(meta.ObjectName && meta.ObjectName.value) || title);
+      if (seen.has(url) || !isPD(meta) || !year || year > REC_MAX_YEAR || year < 1890 || /\.mid$/i.test(url) || !XMAS.test(name + " " + title)) continue;
+      if (ii.duration && (ii.duration < 45 || ii.duration > 900)) continue;
+      seen.add(url); const artist = strip(meta.Artist && meta.Artist.value).slice(0, 80);
+      list.push({ src: /\.mp3$/i.test(url) ? url : mp3(url), alt:[url], title: name.slice(0, 90), sub: [artist, "recorded " + year].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", year }); }
+  } catch(e) {} }
+  return list;
+}
+
+/* ---- picture ---- */
+const ONTOPIC = /christmas|xmas|advent|nativity|santa|weihnacht|navidad|no[eë]l|julmarknad|christkindl|snow|tree lights|festive|holiday lights|ornament/i;
+const SKIP = /protest|riot|fire|crash|accident|attack|police|war|interview|news|advert|commercial|trailer|game|toy|lego|logo|brand|norad|google/i;
+async function playlist(){
+  const l = await COMMONS.videos(["filetype:video Christmas lights", "filetype:video Christmas market", "filetype:video Christmas tree", "filetype:video Christmas decorations",
+    "filetype:video snowfall", "filetype:video Christmas 1900s film", "filetype:video Weihnachtsmarkt", "filetype:video Christmas illuminations", "filetype:video nativity scene"],
+    { minWidth:1280, minDur:10, skip: SKIP, maxView: 3 }).catch(() => []);
+  return l.filter(c => ONTOPIC.test(c.label));
+}
+
+EL.start({
+  id:"christmas", name:"CHRISTMAS EVE", tagline:"Live · Christmas Eve around the world · public domain Christmas recordings",
+  gateLines:["Christmas Eve and Christmas Day as they reach each time zone: which places are already celebrating and who reaches midnight next, computed live in this page.",
+    "The music is Christmas recordings made in " + REC_MAX_YEAR + " or earlier, all in the public domain, from Wikimedia Commons. The footage is credited on screen.",
+    "The sleigh on the map is an animation, for fun. It is not a position of anything."],
+  footageSummary:"Wikimedia Commons contributors, credited per clip",
+  footer:"Christmas recordings made in " + REC_MAX_YEAR + " or earlier, public domain, from Wikimedia Commons · footage from Wikimedia Commons, creator and license shown with each clip · cities: GeoNames (CC BY 4.0) · the map's sleigh is an animation for fun",
+  orb:["#e2b04a","#0b1d14"], accent:"#ffe6a8",
+  programs:{
+    night:   { name:"Night", from:22, to:6, root:38, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.8, dim:true, drone:0, pad:0 },
+    day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
+  },
+  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[xmasView], viewEvery:3,
+  records, playlist,
+  factLabel:"Christmas fact",
+  facts: FACTS,
+  cards: [],
+  panels: [countdownCard, nextCard, arrivedCard, clocksCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k" id="sideK">Countdown</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async countdowns(){ const t = Date.now(), out = [];
+    for (const [n, tz] of [["Kiritimati", "Pacific/Kiritimati"], ["Sydney", "Australia/Sydney"], ["Tokyo", "Asia/Tokyo"], ["London", "Europe/London"], ["New York", "America/New_York"], ["Los Angeles", "America/Los_Angeles"]]) {
+      const at = new Date(midnight(offsetMin(tz, t), 25)); if (at > t) out.push({ label:`Midnight, Christmas Day in ${n}`, at }); }
+    return out; },
+  onCheckin(p){ const t = Date.now(), m = offsetMin(p.tz, t), at = midnight(m, 25);
+    return t >= at ? `It is already Christmas Day there (${fmtOff(m)}).` : `Christmas Day begins there ${EL.untilText(at - t)} (${fmtOff(m)}).`; },
+  async boot(el){
+    drawSide(); setInterval(drawSide, 20 * 1000);
+    let seen = new Set(Z().filter(z => Date.now() >= z.xmas).map(z => z.m));
+    setInterval(() => { // midnight on December 25 reaching a new time zone
+      const t = Date.now(); for (const z of Z()) { if (seen.has(z.m) || t < z.xmas) continue; seen.add(z.m); if (t - z.xmas > 10 * 60000) continue;
+        const c = z.cities[0]; el.takeover({ id:`xmas-${YEAR}-${z.m}`, kind:"Christmas · now", title:`Midnight, Christmas Day in ${c.name}`, secs:40,
+          html:`<h3>It is Christmas Day in ${fmtOff(z.m)}</h3><p>Midnight on December 25 has reached ${EL.esc(z.cities.slice(0, 3).map(place).join(", "))}${z.cities.length > 3 ? ` and ${z.cities.length - 3} more listed cities` : ""}.</p><div class="src">Computed in this page from time zones</div>` }); }
+    }, 30000); }
+});
+</script>
+</body>
+</html>
