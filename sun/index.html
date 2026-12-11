@@ -27,11 +27,11 @@
 <link rel="icon" href="/brand/icons/png/sun-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0602">
-<link rel="stylesheet" href="../engine/earthlight.css?v=29">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=29"></script>
-<script src="../engine/feeds.js?v=29"></script>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
 <script>
 "use strict";
 /* Earthlight Sun.
@@ -172,7 +172,7 @@ EL.start({
   sideHTML:`<small class="k">Solar X-ray flux · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading NOAA data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA SWPC</div>`,
   async mood(){ if (!(SW.flux > 0)) await loadSun(); return SW.flux > 0 && { level: (Math.log10(SW.flux) + 8) / 4, label: `solar X-rays (class ${SW.cls})` }; },
   async countdowns(){ const se = EL.nextSeason(); return [{ label: se.name, at: se.at, approx:true, src:"Computed in this page from the Sun's position" }]; },
-  async boot(el){ FEEDS.watch.flares(el); FEEDS.watch.kp(el); await loadSun(); setInterval(loadSun, 5 * 60 * 1000); }
+  async boot(el){ window.EL_MAP_ONCE = () => drawSide(); FEEDS.watch.flares(el); FEEDS.watch.kp(el); await loadSun(); setInterval(loadSun, 5 * 60 * 1000); }
 });
 </script>
 </body>

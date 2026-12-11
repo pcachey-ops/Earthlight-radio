@@ -27,11 +27,11 @@
 <link rel="icon" href="/brand/icons/png/abyss-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#01060a">
-<link rel="stylesheet" href="../engine/earthlight.css?v=29">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=29"></script>
-<script src="../engine/feeds.js?v=29"></script>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
 <script src="clips.js"></script>
 <script>
 "use strict";
@@ -178,7 +178,7 @@ EL.start({
   factLabel:"Ocean fact",
   facts: FACTS,
   cards: [], flip: true,
-  panels: [quakeCard, rangeCard, windCard, oceanQuakeCard, springCard], panelEvery: 22,
+  panels: [quakeCard, rangeCard, windCard, oceanQuakeCard, springCard, () => PANELS.tsunami()], panelEvery: 22,
   below: tideCard, belowEvery: 90,
   cardEvery: 240, firstCard: 70000,
   sideHTML:`<small class="k">NOAA tide stations · live</small><div id="sideMain">Loading NOAA station data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA CO-OPS tide stations</div>`,
@@ -199,7 +199,7 @@ EL.start({
     const nm = EL.nextPhase(0), fm = EL.nextPhase(180), m = [nm && ["New moon", nm], fm && ["Full moon", fm]].filter(Boolean).sort((a, b) => a[1] - b[1])[0];
     if (m) out.push({ label: m[0] + " (spring tides)", at: m[1], approx:true });
     return out; },
-  async boot(el){ FEEDS.watch.quakes(el, 6); await loadTemps(); setInterval(loadTemps, 10 * 60 * 1000); }
+  async boot(el){ FEEDS.watch.quakes(el, 6); FEEDS.watch.tsunami(el); await loadTemps(); setInterval(loadTemps, 10 * 60 * 1000); }
 });
 </script>
 </body>

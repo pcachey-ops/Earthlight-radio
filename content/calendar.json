@@ -1,4 +1,0 @@
-{
-  "_about": "Scheduled sky events that put a date in a station's live title ahead of time, so the block shows as Upcoming with Notify me. Full moons are computed (sky.py) and need no entry here. Add an entry only with a published source, and only for a station that really shows the event. Fields: station, at (UTC, ISO), title (as it should read in the title), source, score (40 default).",
-  "events": []
-}

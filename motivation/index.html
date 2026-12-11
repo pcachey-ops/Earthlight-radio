@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Motivation · Real speeches, public domain wisdom, astronaut footage and live beats, 24/7</title>
+<meta name="description" content="Earthlight Motivation: real public domain speeches (Kennedy at Rice, FDR, Theodore Roosevelt, Apollo mission audio), word-for-word quotes from Marcus Aurelius, Seneca, Epictetus, Emerson, Thoreau, Douglass and Franklin, NASA astronaut and launch footage, a daily challenge, and drum and bass or lo-fi beats generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/motivation/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/motivation/">
+<meta property="og:title" content="Earthlight Motivation · Real speeches, public domain wisdom, astronaut footage and live beats, 24/7">
+<meta property="og:description" content="Earthlight Motivation: real public domain speeches (Kennedy at Rice, FDR, Theodore Roosevelt, Apollo mission audio), word-for-word quotes from Marcus Aurelius, Seneca, Epictetus, Emerson, Thoreau, Douglass and Franklin, NASA astronaut and launch footage, a daily challenge, and drum and bass or lo-fi beats generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/motivation.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Motivation station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Motivation · Real speeches, public domain wisdom, astronaut footage and live beats, 24/7">
+<meta name="twitter:description" content="Earthlight Motivation: real public domain speeches (Kennedy at Rice, FDR, Theodore Roosevelt, Apollo mission audio), word-for-word quotes from Marcus Aurelius, Seneca, Epictetus, Emerson, Thoreau, Douglass and Franklin, NASA astronaut and launch footage, a daily challenge, and drum and bass or lo-fi beats generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/motivation.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/motivation/#page","url":"https://earthlightradio.com/motivation/","name":"Earthlight Motivation · Real speeches, public domain wisdom, astronaut footage and live beats, 24/7","description":"Earthlight Motivation: real public domain speeches (Kennedy at Rice, FDR, Theodore Roosevelt, Apollo mission audio), word-for-word quotes from Marcus Aurelius, Seneca, Epictetus, Emerson, Thoreau, Douglass and Franklin, NASA astronaut and launch footage, a daily challenge, and drum and bass or lo-fi beats generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/motivation.jpg","isBasedOn":[{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"},{"@type":"Organization","name":"Project Gutenberg","url":"https://www.gutenberg.org/"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"CDC","url":"https://www.cdc.gov/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Motivation","item":"https://earthlightradio.com/motivation/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#150a04">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+<style>
+/* quotes run longer than facts: a little smaller, in a serif, with the author as the label */
+#feature h3.q{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:30px;line-height:1.35;font-style:italic}
+body.portrait #feature h3.q{font-size:30px}
+#feature.takeover h3.q{font-size:40px}
+#side .big{font-size:44px;font-weight:700;letter-spacing:-.01em;margin:4px 0 6px}
+#side .onair{color:var(--glow)}
+</style>
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script src="words.js?v=1"></script>
+<script src="beat.js?v=1"></script>
+<script>
+"use strict";
+/* Earthlight Motivation.
+   Words: quotes copied word for word from public domain editions (Project Gutenberg texts named on screen), and real
+   speech recordings marked public domain on Wikimedia Commons (motivation/words.js). No personal data of any kind.
+   Footage: NASA astronaut training, launches and spacewalks (NASA Image and Video Library, public domain), Wikimedia Commons
+   clips that are public domain, CC0, CC BY or CC BY-SA (creator and license on screen), and public domain sports and
+   history films from 1930 or earlier.
+   In the page: one challenge a day from public health guidelines, Franklin's virtue of the week, how much of the year is left.
+   Music: the engine's generated music plus a drum machine generated here (motivation/beat.js). */
+
+const W = window.MOTIVATION_WORDS;
+const STREAM = EL.STREAM;
+
+/* ---- the day, the week, the year ---- */
+function dayKey(){ const d = new Date(); return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 864e5); }
+const challenge = () => W.CHALLENGES[dayKey() % W.CHALLENGES.length];
+const virtue = () => W.VIRTUES[Math.floor((dayKey() + 3) / 7) % W.VIRTUES.length];   // changes every Monday
+function yearLeft(){ const now = new Date(), y = now.getFullYear(), a = new Date(y, 0, 1), b = new Date(y + 1, 0, 1);
+  return { y, pct: (now - a) / (b - a) * 100, days: Math.ceil((b - now) / 864e5), next: b }; }
+
+/* ---- side card: today's challenge, or the speech on air ---- */
+const SP = { el:null, item:null, bag:[], lastLong:0, n:0, unlocked:false };
+function drawSide(){
+  const k = EL.$("sideK"), m = EL.$("sideMain"), st = EL.$("sideStats"), src = EL.$("sideSrc"); if (!k) return;
+  if (SP.item) { const s = SP.item;
+    k.innerHTML = `<span class="onair">On air · speech</span>`; m.textContent = s.by;
+    st.innerHTML = `<p>${EL.esc(s.title)}</p><p>${EL.esc(s.when)}</p>`; src.textContent = s.note + " · public domain recording via Wikimedia Commons"; return; }
+  const c = challenge();
+  k.textContent = "Today's challenge"; m.textContent = c.do;
+  st.innerHTML = `<p>${EL.esc(c.why)}</p>`; src.textContent = "Source: " + c.src + " · one challenge a day, the same for everyone";
+}
+
+/* ---- panels ---- */
+async function yearPanel(){ const y = yearLeft();
+  return `<small class="k">The year</small><h3>${y.y} is ${y.pct.toFixed(1)}% done · ${y.days} day${y.days === 1 ? "" : "s"} left</h3>` +
+    `<div class="facts"><span>Today <b>${new Date().toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", timeZone: EL.TZ })}</b></span></div>` +
+    `<div class="src">Computed in this page · station time zone</div>`; }
+async function virtuePanel(){ const [n, p] = virtue();
+  return `<small class="k">This week's virtue · Benjamin Franklin</small><h3>${EL.esc(n)}</h3><p>“${EL.esc(p)}”</p>` +
+    `<div class="src">Franklin's Autobiography: he gave each of his virtues a week of strict attention in turn · Project Gutenberg #20203</div>`; }
+
+/* ---- quotes: one card every few minutes, never the same one twice in a row ---- */
+const QB = { bag:[], last:null };
+function quoteHTML(q){ const t = /^[a-z]/.test(q.text) ? "…" + q.text : q.text;
+  return `<small class="k">${EL.esc(q.by)}</small><h3 class="q">“${EL.esc(t)}”</h3>` +
+    `<div class="src">${EL.esc(q.work)}${q.tr ? " · translated by " + EL.esc(q.tr) : ""} · public domain text, ${EL.esc(q.src)}</div>`; }
+function nextQuote(){
+  const h = new Date().getHours(), morning = h >= 5 && h < 10;
+  if (morning && Math.random() < .25) { const m = W.QUOTES.find(q => q.morning); if (m && m !== QB.last) return QB.last = m; }
+  if (!QB.bag.length) QB.bag = W.QUOTES.filter(q => q !== QB.last).sort(() => Math.random() - .5);
+  return QB.last = QB.bag.pop();
+}
+function showQuote(){ if (SP.item) return; const q = nextQuote(); EL.showFeature(quoteHTML(q), Math.min(40, 18 + q.text.length / 9)); EL.mark("Quote", `${q.by}, ${q.work}`); }
+
+/* ---- speeches: real public domain recordings, with the music ducked under them ---- */
+const SILENT = (() => { // a tenth of a second of silence, played from the first tap so phones allow the speeches later
+  const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer), s = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+  s(0, "RIFF"); v.setUint32(4, 36 + n, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+  let bin = ""; b.forEach(x => bin += String.fromCharCode(x)); return "data:audio/wav;base64," + btoa(bin); })();
+function audioEl(){ if (SP.el) return SP.el; const a = SP.el = new Audio(); a.preload = "auto";
+  a.onended = () => endSpeech(); a.onerror = () => failSpeech(); return a; }
+function unlock(){ if (SP.unlocked) return; SP.unlocked = true; const a = audioEl(); a.src = SILENT; a.play().catch(() => { SP.unlocked = false; }); }
+addEventListener("click", unlock, true); addEventListener("touchend", unlock, true);
+const SRC = s => { const o = `https://upload.wikimedia.org/wikipedia/commons/${s.hash}/${s.file}`;
+  return [`https://upload.wikimedia.org/wikipedia/commons/transcoded/${s.hash}/${s.file}/${s.file}.mp3`, o]; };
+function pickSpeech(){
+  const longOk = Date.now() - SP.lastLong > 3 * 3600e3;
+  if (!SP.bag.length) SP.bag = W.SPEECHES.filter(s => !s.dead).sort(() => Math.random() - .5);
+  for (let i = SP.bag.length - 1; i >= 0; i--) { const s = SP.bag[i]; if (s.long && !longOk) continue; SP.bag.splice(i, 1); return s; }
+  return null;
+}
+function playSpeech(){
+  if (SP.item || !EL.M.on || (!SP.unlocked && !STREAM)) return false;
+  const s = pickSpeech(); if (!s) return false;
+  const a = audioEl(); SP.item = s; SP.k = 0; SP.srcs = SRC(s); if (s.long) SP.lastLong = Date.now();
+  window.MOTIVATION_BEAT && MOTIVATION_BEAT.duck(true);
+  a.volume = Math.min(1, .3 + EL.M.vol * .75); a.src = SP.srcs[0]; a.play().catch(() => {});
+  EL.showFeature(`<small class="k">Speech · public domain recording</small><h3>${EL.esc(s.by)}</h3><p>${EL.esc(s.title)}<br>${EL.esc(s.when)}</p>` +
+    `<div class="src">${EL.esc(s.note)} · via Wikimedia Commons</div>`, 30);
+  EL.mark("Speech", `${s.by}, ${s.title}`); drawSide(); return true;
+}
+function endSpeech(){ if (!SP.item) return; SP.item = null; window.MOTIVATION_BEAT && MOTIVATION_BEAT.duck(false); drawSide(); }
+function failSpeech(){ const s = SP.item; if (!s) return;
+  if (++SP.k < SP.srcs.length) { SP.el.src = SP.srcs[SP.k]; SP.el.play().catch(() => {}); return; }
+  s.dead = true; endSpeech(); }
+setInterval(() => { if (SP.item && SP.el && SP.el.paused && SP.el.currentTime > 0 && !EL.M.on) endSpeech(); }, 5000);
+
+/* the running order: a quote, a quote, then a speech, every 3 to 5 minutes */
+function segment(){ SP.n++; if (SP.n % 3 === 0 && playSpeech()) return; showQuote(); }
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const ON = /astronaut|training|neutral buoyancy|spacewalk|EVA\b|launch|liftoff|lift-off|T-38|centrifuge|parabolic|survival|splashdown|Saturn V|Artemis|Falcon|SLS|Space Shuttle|rocket/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|livestream|webcast|trailer|news|press|panel|talk|Q&A|town hall|recap|explainer|social|teaser|promo|graphic|animation|anomaly|accident|crash|explosion|memorial|tribute|funeral|Challenger|Columbia|coverage|speech|president|congratulat|this week|how do|replay|anniversary|space to ground|call|stem|mars|#|simulation|\bsim\b|firing room|barge|thinking|meet |interview|update/i;
+async function nasaVideos(){
+  const out = [], seen = new Set();
+  const qs = ["astronaut training", "neutral buoyancy laboratory", "spacewalk", "astronaut spacewalk ISS", "Artemis launch", "Saturn V launch", "Space Shuttle launch", "crew launch", "astronaut T-38", "astronaut survival training"];
+  await Promise.all(qs.map(async q => { try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+    for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+      const t = d.title || ""; if (!(ON.test(t) || /^KSC-\d\d-S-\d+$/.test(t.trim())) || SKIP.test(t)) continue;
+      seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+      out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit: (d.secondary_creator || "NASA").slice(0, 60), skip:5, tail:6, label: t.slice(0, 110), maxView: 3 }); }
+  } catch(e) {} }));
+  return out;
+}
+const FILM_MAX_YEAR = new Date().getUTCFullYear() - 96;   // U.S. public domain: films published 1930 or earlier, in 2026
+const strip = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+async function oldFilms(){ // sports and feats on film, public domain on Commons and dated 1930 or earlier
+  const API = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&generator=search&gsrnamespace=6&gsrlimit=40" +
+    "&prop=imageinfo&iiprop=url|mediatype|size|extmetadata&iiextmetadatafilter=LicenseShortName|DateTimeOriginal|Categories&gsrsearch=";
+  const qs = ["filetype:video Olympic Games 1912", "filetype:video Olympic Games 1920", "filetype:video Olympic Games 1924", "filetype:video Olympic Games 1928",
+    "filetype:video athletics 1910s film", "filetype:video marathon 1900s film", "filetype:video Wright brothers flight film", "filetype:video 1920s sports newsreel"];
+  const out = [], seen = new Set();
+  await Promise.all(qs.map(async q => { try { const j = await EL.getJSON(API + encodeURIComponent(q));
+    for (const p of Object.values((j.query || {}).pages || {})) { const ii = (p.imageinfo || [])[0]; if (!ii || ii.mediatype !== "VIDEO") continue;
+      const m = ii.extmetadata || {}, lic = strip(m.LicenseShortName && m.LicenseShortName.value), cats = strip(m.Categories && m.Categories.value);
+      if (!/public domain|^PD\b|PD-/i.test(lic)) continue;
+      const ym = strip(m.DateTimeOriginal && m.DateTimeOriginal.value).match(/\b(18[89]\d|19[0-3]\d)\b/) || cats.match(/\b(18[89]\d|19[0-3]\d) (?:films|short films|documentary films|Summer Olympics)\b/i);
+      const yr = ym ? +ym[1] : null; if (!yr || yr > FILM_MAX_YEAR) continue;
+      if ((ii.duration || 0) < 25 || seen.has(ii.url)) continue; seen.add(ii.url);
+      const url = ii.url.split("?")[0], mm = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/);
+      const alts = mm ? [".720p.vp9.webm", ".480p.vp9.webm", ".720p.webm", ".480p.webm"].map(x => `https://upload.wikimedia.org/wikipedia/commons/transcoded/${mm[1]}/${mm[2]}/${mm[2]}${x}`) : [];
+      const title = p.title.slice(5).replace(/\.(webm|ogv|ogg|mp4|mpg)$/i, "").replace(/_/g, " ");
+      out.push({ src: alts[0] || url, alt: [...alts.slice(1), url], minWidth: 1, credit: "Public domain film · Wikimedia Commons", label: `${title.slice(0, 90)} (${yr})`, maxView: 3 }); }
+  } catch(e) {} }));
+  return out;
+}
+async function playlist(){
+  const SK = /interview|lecture|conference|podcast|trailer|news|crash|accident|fight|protest|war|weapon|game|wikimedia|ceremony|army|military|soldier|restoration|tram|vehicle|animation|meet |bauanleitung|fans|tutorial|how to/i;
+  const ONCC = /launch|liftoff|rocket|spacewalk|astronaut|marathon|runner|running|sprint|athlet|rowing|regatta|climb|bouldering|cycling|peloton|tour de|grand prix|summit of|mountaineer/i;
+  const [nasa, cc, films] = await Promise.all([
+    nasaVideos(),
+    COMMONS.videos(["filetype:video rocket launch", "filetype:video spacewalk", "filetype:video astronaut training", "filetype:video marathon runners",
+      "filetype:video athletics sprint", "filetype:video rowing race", "filetype:video rock climbing", "filetype:video cycling race", "filetype:video mountain summit"],
+      { minWidth:1280, minDur:15, skip: SK, maxView: 3 }).then(l => l.filter(c => ONCC.test(c.label))).catch(() => []),
+    oldFilms()]);
+  return [...nasa, ...cc, ...films.slice(0, 12)];
+}
+
+const PROG = (name, from, to, root, mode, beat, extra) => Object.assign({ name, from, to, root, mode, beat,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[14,22], cut:[700,1600], bell:[14,26], bellVol:.018, hum:0, video:.9,
+  dim:false, drone:.025, pad:.7 }, extra || {});
+
+EL.start({
+  id:"motivation", name:"MOTIVATION", tagline:"Live · real speeches · public domain wisdom · astronaut footage · beats generated live",
+  clockLabel:"Station time",
+  gateLines:["Real speeches, played from public domain recordings: Kennedy at Rice University, Franklin D. Roosevelt, Theodore Roosevelt, and Apollo mission audio.",
+    "Quotes copied word for word from public domain editions of Marcus Aurelius, Seneca, Epictetus, Emerson, Thoreau, Frederick Douglass and Benjamin Franklin, each with its source.",
+    "NASA astronaut training, launches and spacewalks, one challenge a day, and Benjamin Franklin's virtue of the week. The music and beats are generated live in your browser."],
+  footageSummary:"NASA and Wikimedia Commons contributors, credited per clip",
+  footer:"Music and beats generated live · footage: NASA (not affiliated with or endorsed by NASA) and Wikimedia Commons, credited per clip · speeches and quotes: public domain",
+  orb:["#ff9d3c","#1d0c03"], accent:"#ffc35a",
+  programs:{
+    hype:  PROG("Morning hype", 5, 10, 45, "ionian", "dnb", { style:"keys", chord:[10,16] }),
+    focus: PROG("Focus", 10, 17, 43, "dorian", "lofi", { style:"keys" }),
+    drive: PROG("Evening drive", 17, 21, 41, "mixolydian", "drive"),
+    calm:  PROG("Night calm", 21, 5, 38, "aeolian", null, { dim:true, video:.75, pad:1, chord:[20,32], bellVol:.014 })
+  },
+  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js", "words.js", "beat.js"],
+  playlist,
+  facts: [], cards: [], cardEvery: 100000, firstCard: 1e9,   // quotes and speeches run on their own order (segment)
+  panels: [virtuePanel, yearPanel], panelEvery: 24,
+  sideHTML:`<small class="k" id="sideK">Today's challenge</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async countdowns(){ const y = yearLeft(), ns = EL.nextSeason(new Date());
+    return [{ label:`New Year's Day ${y.y + 1}`, at: y.next, dateOnly:true }, { label: ns.name, at: ns.at, approx:true }]; },
+  commands:{ async challenge(){ const c = challenge(); return [c.do, c.src]; },
+    async quote(){ const q = nextQuote(); return [`“${q.text}” — ${q.by}`, q.work + (q.tr ? ", translated by " + q.tr : "")]; } },
+  async boot(el){
+    drawSide(); setInterval(drawSide, 30000);
+    const loop = () => { segment(); setTimeout(loop, EL.rand(180, 300) * 1000); };
+    setTimeout(loop, 45000);
+  }
+});
+</script>
+</body>
+</html>

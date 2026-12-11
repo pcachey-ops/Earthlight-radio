@@ -316,6 +316,7 @@ function recNext(){
   const r = REC.bag.pop(); REC.item = r; REC.k = 0;
   REC.el.src = r.src; recVol(true); if (M.on) REC.el.play().catch(()=>{});
   $("pieceTitle").textContent = r.title; $("pieceSub").textContent = r.sub || ""; $("block").textContent = r.credit || "";
+  $("musicLine").textContent = [r.title, r.sub].filter(Boolean).join(" · ");
   if (CFG.onRecord) CFG.onRecord(r);
 }
 function recFail(){ const r = REC.item; if (!r) return; const alt = r.alt || [];
@@ -435,12 +436,17 @@ function drawLand(g, W, H, proj, fill, edge){
   g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H);
   if (!LAND) { land().catch(() => {}); return; }
   g.beginPath();
-  for (const r of LAND) { let pl = null; r.forEach(([lo, la], i) => { const [x, y] = proj(lo, la); (i && Math.abs(lo - pl) < 180) ? g.lineTo(x, y) : g.moveTo(x, y); pl = lo; }); }   // no line across the date line
+  for (const r of LAND) {   // rings that cross the date line are unwrapped and drawn again one world-width over, so fills stay whole
+    let off = 0, pl = null, lo0 = 0, hi0 = 0; const pts = r.map(([lo, la]) => { if (pl != null && Math.abs(lo - pl) > 180) off += lo < pl ? 360 : -360; pl = lo; const u = lo + off; lo0 = Math.min(lo0, u); hi0 = Math.max(hi0, u); return [u, la]; });
+    for (const sh of [0, ...(hi0 > 180 ? [-360] : []), ...(lo0 < -180 ? [360] : [])]) pts.forEach(([lo, la], i) => { const [x, y] = proj(lo + sh, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); }
   g.fillStyle = fill || "#16202e"; g.fill(); g.strokeStyle = edge || "rgba(150,180,220,.25)"; g.lineWidth = 1.2; g.stroke();
 }
 function mapLabel(g, W, H, text, x, y) {   // keeps map labels out of the header, the title line and off the screen edges
   if (y < 250 || y > H - 160) return;
-  const w = g.measureText(text).width; if (x + w > W - 40) x = W - 40 - w; g.fillText(text, Math.max(40, x), y);
+  const w = g.measureText(text).width; if (x + w > W - 40) x = W - 40 - w; x = Math.max(40, x);
+  const now = performance.now(); if (!g.__lb || now - g.__lbT > 30) { g.__lb = []; } g.__lbT = now;   // labels drawn in the same frame never overlap
+  if (g.__lb.some(b => x < b[0] + b[2] && b[0] < x + w && Math.abs(y - b[1]) < 22)) return;
+  g.__lb.push([x, y, w]); g.fillText(text, x, y);
 }
 function mapTitle(g, W, H, text, sub){ // a small factual label in the lower middle of a data view
   g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(text, W / 2, H - 140);
@@ -689,7 +695,7 @@ function clipList(){
    MUSIC FOLLOWS THE DATA: CFG.mood() → { level: 0..1, label } every 5 minutes.
    Higher levels give a brighter filter, a quicker pulse and a darker mode at the top end; the key moves with it.
    ============================================================ */
-function musicLabel(){ if (P.keyName) $("musicLine").textContent = "Ambient music generated live · " + (P.style ? P.style.label + " · " : "") + "key of " + P.keyName + (M.mood && M.mood.label ? " · follows " + M.mood.label : ""); }
+function musicLabel(){ if (CFG.records) return; if (P.keyName) $("musicLine").textContent = "Ambient music generated live · " + (P.style ? P.style.label + " · " : "") + "key of " + P.keyName + (M.mood && M.mood.label ? " · follows " + M.mood.label : ""); }
 async function moodTick(){
   try { const m = await CFG.mood(api); if (m && isFinite(m.level)) { M.mood = { level: Math.max(0, Math.min(1, m.level)), label: m.label || "" }; musicLabel(); } } catch(e) {}
 }
@@ -733,7 +739,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Vintage","/vintage/"]];
+const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Sky","/sky/"],["Christmas Eve","/christmas/"],["New Year","/newyear/"],["Satellite","/satellite/"],["Wildfire","/wildfire/"],["Rivers","/rivers/"],["Ice","/ice/"],["Snow","/snow/"],["Solar System","/solarsystem/"],["Vintage","/vintage/"]];
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");
@@ -903,6 +909,7 @@ async function start(cfg){
   CFG = cfg;
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
   { const st = document.createElement("script"); st.src = ENGINE_DIR + "stations.js" + ENGINE_Q; document.head.appendChild(st); }
+  { const mz = document.createElement("script"); mz.src = ENGINE_DIR + "mapzoom.js" + ENGINE_Q; document.head.appendChild(mz); }
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
@@ -919,7 +926,7 @@ async function start(cfg){
   if (CFG.boot) { try { await CFG.boot(api); } catch(e) { console.warn(e); } }
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
     setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
-  if (CFG.panels && CFG.panels.length && !CFG.records) startPanels();
+  if (CFG.panels && CFG.panels.length) startPanels();
   if (CFG.sideHTML) setInterval(() => document.body.classList.toggle("altSide"), 20000);   // phones: the live card and the data panel take turns at the bottom
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }

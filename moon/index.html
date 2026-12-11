@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/moon-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#060608">
-<link rel="stylesheet" href="../engine/earthlight.css?v=29">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=29"></script>
-<script src="../engine/feeds.js?v=29"></script>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
 <script>
 "use strict";
 /* Earthlight Moon.
@@ -157,6 +157,20 @@ const ECLIPSES = [ // NASA eclipse catalog (Fred Espenak, NASA GSFC)
   ["2027-07-18","Penumbral lunar eclipse",""],["2027-08-02","Total solar eclipse","Spain, North Africa, Middle East"],["2027-08-17","Penumbral lunar eclipse",""],
   ["2028-01-12","Partial lunar eclipse",""],["2028-01-26","Annular solar eclipse","Ecuador, Peru, Brazil, Spain, Portugal"],["2028-07-06","Partial lunar eclipse",""],
   ["2028-07-22","Total solar eclipse","Australia, New Zealand"],["2028-12-31","Total lunar eclipse",""]];
+const LUNAR = [ // NASA GSFC: penumbral phase begins (P1), greatest eclipse, penumbral phase ends (P4), UT; all three 2027 lunar eclipses are penumbral only
+  { kind:"Penumbral lunar eclipse", p1:"2027-02-20T21:12:00Z", max:"2027-02-20T23:14:06Z", p4:"2027-02-21T01:13:00Z", where:"Moon overhead at 10° N, 15° E at greatest eclipse" },
+  { kind:"Penumbral lunar eclipse", p1:"2027-07-18T15:57:00Z", max:"2027-07-18T16:04:09Z", p4:"2027-07-18T16:09:00Z", where:"Moon overhead at 22° S, 121° E at greatest eclipse" },
+  { kind:"Penumbral lunar eclipse", p1:"2027-08-17T05:24:00Z", max:"2027-08-17T07:14:59Z", p4:"2027-08-17T09:03:00Z", where:"Moon overhead at 12° S, 108° W at greatest eclipse" }
+].map(e => ({ ...e, p1: new Date(e.p1), max: new Date(e.max), p4: new Date(e.p4) }));
+async function lunarEclipseCard(){ // shown in the week before a lunar eclipse and while it happens
+  const now = Date.now(), e = LUNAR.find(x => x.p4 > now && x.p1 - now < 7 * 864e5); if (!e) return null;
+  const on = now >= e.p1, ut = d => d.toUTCString().slice(17, 22) + " UT";
+  const rows = [["Penumbral phase begins", e.p1], ["Greatest eclipse", e.max], ["Penumbral phase ends", e.p4]];
+  return `<small class="k">${on ? "Lunar eclipse · in progress" : "Lunar eclipse · coming up"}</small><h3>${e.kind}${on ? " now" : " " + EL.untilText(e.p1 - now)}</h3>` +
+    `<table>${rows.map(([a, t]) => `<tr><td>${a}</td><td>${t.toUTCString().slice(5, 16)} · ${ut(t)}${t > now ? " · " + EL.untilText(t - now) : " · done"}</td></tr>`).join("")}</table>` +
+    `<p>In a penumbral eclipse the Moon passes through Earth's outer shadow only, so it dims slightly rather than turning red. ${e.where}.</p>` +
+    `<div class="src">Source: NASA Goddard eclipse tables</div>`;
+}
 async function eclipseCard(){
   const now = Date.now(), next = ECLIPSES.filter(e => new Date(e[0] + "T23:59:00Z") > now).slice(0, 4); if (!next.length) return null;
   const d = e => new Date(e[0] + "T12:00:00Z").toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" });
@@ -218,7 +232,7 @@ EL.start({
   playlist,
   factLabel:"Moon fact", facts: FACTS,
   cards: [], cardEvery: 240, firstCard: 60000,
-  panels: [phasesCard, skyCard, eclipseCard, distanceCard, meteorCard], panelEvery: 22,
+  panels: [lunarEclipseCard, phasesCard, skyCard, eclipseCard, distanceCard, meteorCard], panelEvery: 22,
   belowEvery: 120,
   async below(){
     const m = moonNow(new Date());
@@ -234,6 +248,11 @@ EL.start({
     const alt = Math.asin(sinD(p.lat)*sinD(dec) + cosD(p.lat)*cosD(dec)*cosD(gmst + p.lon - ra)) / R;
     return alt > 0 ? `The Moon is ${Math.round(alt)}° above the horizon in ${EL.esc(p.name)} right now.` : `The Moon is below the horizon in ${EL.esc(p.name)} right now.`; },
   async boot(el){
+    window.EL_MAP_ONCE = () => drawSide();
+    setInterval(() => { const now = Date.now(); // lunar eclipse phases, as they happen
+      for (const e of LUNAR) for (const [w, t] of [["begins", e.p1], ["greatest eclipse", e.max], ["ends", e.p4]]) if (now >= t && now - t < 3 * 60000)
+        el.takeover({ id:`lunar-${t.toISOString()}`, kind:"Lunar eclipse · now", title:`${e.kind}: ${w}`, secs:40,
+          html:`<h3>${e.kind}: ${w}</h3><p>${t.toUTCString().slice(5, 22)} UT. ${e.where}.</p><div class="src">Source: NASA Goddard eclipse tables</div>` }); }, 60000);
     setInterval(() => { // the moment of each principal phase
       for (const [a, n] of [[0, "New moon"], [90, "First quarter"], [180, "Full moon"], [270, "Last quarter"]]) {
         const t = EL.nextPhase(a, new Date(Date.now() - 15 * 60000)); if (!t || t > Date.now()) continue;

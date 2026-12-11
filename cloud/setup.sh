@@ -41,7 +41,11 @@ chmod 644 /etc/earthlight/content.json
 install -d -o earthlight -g earthlight -m 700 /etc/earthlight/youtube      # YouTube sign-in token, earthlight user only
 install -d -o earthlight -g earthlight -m 755 /var/lib/earthlight/rec /var/lib/earthlight/content
 # the content service may restart a station (for the 12-hour restart) and nothing else
-echo 'earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl restart earthlight@*' > /etc/sudoers.d/earthlight-content
+cat > /etc/sudoers.d/earthlight-content <<'SUDO'
+earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl restart earthlight@*
+earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl start earthlight@event
+earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl stop earthlight@event
+SUDO
 chmod 440 /etc/sudoers.d/earthlight-content && visudo -cf /etc/sudoers.d/earthlight-content >/dev/null
 systemctl daemon-reload
 systemctl enable --now earthlight-content >/dev/null

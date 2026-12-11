@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Rivers · Live river flow at famous U.S. rivers and waterfalls, waterfall footage, 24/7</title>
+<meta name="description" content="Earthlight Rivers and Waterfalls: live USGS streamflow and river levels at famous U.S. rivers and by Niagara, Yosemite and Yellowstone falls, waterfall and river footage credited on screen, and ambient music with a soft water sound generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/rivers/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/rivers/">
+<meta property="og:title" content="Earthlight Rivers · Live river flow at famous U.S. rivers and waterfalls, waterfall footage, 24/7">
+<meta property="og:description" content="Earthlight Rivers and Waterfalls: live USGS streamflow and river levels at famous U.S. rivers and by Niagara, Yosemite and Yellowstone falls, waterfall and river footage credited on screen, and ambient music with a soft water sound generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/rivers.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Rivers station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Rivers · Live river flow at famous U.S. rivers and waterfalls, waterfall footage, 24/7">
+<meta name="twitter:description" content="Earthlight Rivers and Waterfalls: live USGS streamflow and river levels at famous U.S. rivers and by Niagara, Yosemite and Yellowstone falls, waterfall and river footage credited on screen, and ambient music with a soft water sound generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/rivers.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/rivers/#page","url":"https://earthlightradio.com/rivers/","name":"Earthlight Rivers · Live river flow at famous U.S. rivers and waterfalls, waterfall footage, 24/7","description":"Earthlight Rivers and Waterfalls: live USGS streamflow and river levels at famous U.S. rivers and by Niagara, Yosemite and Yellowstone falls, waterfall and river footage credited on screen, and ambient music with a soft water sound generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/rivers.jpg","isBasedOn":[{"@type":"Organization","name":"USGS Water Data","url":"https://waterdata.usgs.gov/"},{"@type":"Organization","name":"National Weather Service","url":"https://www.weather.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Rivers","item":"https://earthlightradio.com/rivers/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#031420">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight Rivers & Waterfalls: how much water is flowing right now in famous U.S. rivers and above and below famous waterfalls.
+   Live data: USGS streamgages, the latest 15-minute discharge (cubic feet per second) and gage height (feet). U.S. government data,
+   public domain. Values are provisional, as USGS labels them. Floods: National Weather Service flood warnings.
+   Footage: Wikimedia Commons waterfall and river clips under PD/CC0/CC BY/CC BY-SA, with creator and license on screen, and NASA. */
+
+// site number, short name, state, lat, lon, and a note only where the gage's place relative to a waterfall is certain
+const GAGES = [
+  ["04216000", "Niagara River at Buffalo", "NY", 42.877, -78.906, "upstream of Niagara Falls"],
+  ["11264500", "Merced River at Happy Isles, Yosemite", "CA", 37.732, -119.558, "below Vernal Fall and Nevada Fall"],
+  ["12144500", "Snoqualmie River near Snoqualmie", "WA", 47.545, -121.842, "upstream of Snoqualmie Falls"],
+  ["06186500", "Yellowstone River at Yellowstone Lake outlet", "WY", 44.567, -110.380, "upstream of the Upper and Lower Falls"],
+  ["01646500", "Potomac River at Little Falls", "MD", 38.950, -77.128, "downstream of Great Falls"],
+  ["07010000", "Mississippi River at St. Louis", "MO", 38.629, -90.180, ""],
+  ["07374000", "Mississippi River at Baton Rouge", "LA", 30.446, -91.192, ""],
+  ["03294500", "Ohio River at Louisville", "KY", 38.280, -85.799, ""],
+  ["09380000", "Colorado River at Lees Ferry", "AZ", 36.865, -111.588, ""],
+  ["09402500", "Colorado River near Grand Canyon", "AZ", 36.101, -112.086, ""],
+  ["14105700", "Columbia River at The Dalles", "OR", 45.608, -121.172, ""],
+  ["06191500", "Yellowstone River at Corwin Springs", "MT", 45.112, -110.794, ""],
+  ["08313000", "Rio Grande at Otowi Bridge", "NM", 35.875, -106.142, ""],
+  ["01463500", "Delaware River at Trenton", "NJ", 40.222, -74.778, ""],
+  ["02037500", "James River near Richmond", "VA", 37.563, -77.547, ""],
+  ["01389500", "Passaic River at Little Falls", "NJ", 40.885, -74.226, ""]
+].map(([site, name, st, lat, lon, note]) => ({ site, name, st, lat, lon, note, q:null, h:null, at:null }));
+const BY = Object.fromEntries(GAGES.map(g => [g.site, g]));
+let LOADED = null;
+async function loadLegacy(){ // USGS Water Services instantaneous values (one request for every gage)
+  const j = await EL.getJSON(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${GAGES.map(g => g.site).join(",")}&parameterCd=00060,00065&siteStatus=active`);
+  for (const ts of (j.value && j.value.timeSeries) || []) {
+    const site = ts.sourceInfo.siteCode[0].value, g = BY[site]; if (!g) continue;
+    const code = ts.variable.variableCode[0].value, nd = ts.variable.noDataValue, v = ((ts.values[0] || {}).value || []).slice(-1)[0];
+    if (!v || +v.value === nd || !isFinite(+v.value)) continue;
+    if (code === "00060") g.q = +v.value; else if (code === "00065") g.h = +v.value; g.at = new Date(v.dateTime);
+  }
+}
+async function loadOgc(){ // the newer USGS Water Data API, used if the older service stops answering
+  const ids = GAGES.map(g => `'USGS-${g.site}'`).join(",");
+  const q = new URLSearchParams({ f:"json", limit:"500", "filter-lang":"cql-text", filter:`monitoring_location_id IN (${ids}) AND parameter_code IN ('00060','00065')` });
+  const j = await EL.getJSON("https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?" + q);
+  for (const f of j.features || []) { const p = f.properties, g = BY[String(p.monitoring_location_id || "").replace(/^USGS-/, "")]; if (!g || !isFinite(+p.value)) continue;
+    if (p.parameter_code === "00060") g.q = +p.value; else if (p.parameter_code === "00065") g.h = +p.value; g.at = new Date(p.time); }
+}
+async function load(){ try { await loadLegacy(); } catch(e) { try { await loadOgc(); } catch(e2) {} }
+  if (GAGES.some(g => g.q != null || g.h != null)) LOADED = new Date(); }
+const live = () => GAGES.filter(g => g.q != null);
+const cfs = n => n >= 1e5 ? Math.round(n / 1000).toLocaleString("en-US") + ",000 ft³/s" : Math.round(n).toLocaleString("en-US") + " ft³/s";
+const mtime = d => d ? new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: EL.TZ, timeZoneName:"short" }).format(d) : "";
+let floods = [];
+async function loadFloods(){ try { floods = await FEEDS.nwsAlerts("event=Flood%20Warning&status=actual"); } catch(e) {} }
+
+/* ---- side card: one gage at a time ---- */
+let SI = 0;
+function drawSide(){
+  const l = live(); if (!l.length) { EL.$("sideMain").textContent = LOADED ? "No readings right now" : "Loading USGS gages"; return; }
+  const g = l[SI++ % l.length];
+  EL.$("sideK").textContent = "Streamflow now · USGS";
+  EL.$("sideMain").textContent = g.name;
+  const rows = [["Flow", cfs(g.q)]]; if (g.h != null) rows.push(["Gage height", g.h.toFixed(2) + " ft"]);
+  if (g.note) rows.push(["Where", g.note]); rows.push(["Reading", mtime(g.at)]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `USGS streamgage ${g.site}, ${g.st} · provisional data`;
+}
+
+/* ---- full-screen map: every gage, sized by its flow ---- */
+const US = [-125, 25, -66, 50];
+const mapView = { secs:45, credit:"USGS streamgages · map drawn in this page", label:"River flow map",
+  draw(g, W, H, t){ const l = live(); if (!l.length) return false; const proj = EL.mapProj(W, H, US);
+    EL.drawLand(g, W, H, proj, "#0f1c26", "rgba(150,200,230,.22)");
+    g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    l.slice().sort((a, b) => b.q - a.q).forEach((s, i) => { const [x, y] = proj(s.lon, s.lat), r = 4 + Math.sqrt(s.q) / 22;
+      for (let k = 0; k < 3; k++) { const ph = ((t * .5 + k / 3 + i * .13) % 1); g.beginPath(); g.arc(x, y, r * (1 + ph * .8), 0, 7);
+        g.strokeStyle = `rgba(120,200,255,${.5 * (1 - ph)})`; g.lineWidth = 2; g.stroke(); }
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = "rgba(90,170,240,.55)"; g.fill();
+      g.fillStyle = "rgba(238,243,255,.9)"; EL.mapLabel(g, W, H, `${s.name.replace(/ (at|near) .*/, "")} · ${cfs(s.q)}`, x + r + 6, y + 6); });
+    EL.mapTitle(g, W, H, "River flow right now", "Circle size: discharge at each USGS streamgage, latest 15-minute reading · provisional data"); } };
+const barView = { secs:40, credit:"USGS streamgages · chart drawn in this page", label:"Flow chart",
+  draw(g, W, H, t){ const l = live().sort((a, b) => b.q - a.q).slice(0, 10); if (l.length < 3) return false;
+    g.fillStyle = "#05101a"; g.fillRect(0, 0, W, H); const top = 210, row = Math.min(42, 420 / l.length), max = Math.log10(l[0].q);
+    g.font = "21px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    l.forEach((s, i) => { const y = top + i * row, w = (W - 900) * Math.max(.02, Math.log10(Math.max(10, s.q)) / max) * Math.min(1, t / 3);
+      g.fillStyle = "rgba(238,243,255,.85)"; g.textAlign = "right"; g.fillText(s.name, 600, y + row * .65); g.textAlign = "left";
+      const gr = g.createLinearGradient(620, 0, 620 + w, 0); gr.addColorStop(0, "rgba(60,140,220,.5)"); gr.addColorStop(1, "rgba(130,210,255,.9)");
+      g.fillStyle = gr; g.fillRect(620, y + row * .2, w, row * .6); g.fillStyle = "rgba(238,243,255,.75)"; g.fillText(cfs(s.q), 630 + w, y + row * .65); });
+    EL.mapTitle(g, W, H, "The 10 largest flows now, cubic feet per second", "Bar length on a logarithmic scale · USGS streamgages, provisional data"); } };
+
+/* ---- panels ---- */
+async function bigCard(){ const l = live().sort((a, b) => b.q - a.q); if (!l.length) return null;
+  return `<small class="k">Largest flows now</small><h3>${EL.esc(l[0].name)}: ${cfs(l[0].q)}</h3><table>` +
+    l.slice(1, 6).map(g => `<tr><td>${EL.esc(g.name)}</td><td>${cfs(g.q)}</td></tr>`).join("") + `</table><div class="src">USGS streamgages, latest reading · provisional data</div>`; }
+async function fallsCard(){ const l = GAGES.filter(g => g.note && g.q != null); if (!l.length) return null;
+  return `<small class="k">Waterfalls</small><h3>Water flowing at gages by famous falls</h3><table>` +
+    l.map(g => `<tr><td>${EL.esc(g.name)}, ${EL.esc(g.note)}</td><td>${cfs(g.q)}</td></tr>`).join("") + `</table><div class="src">USGS streamgages, latest reading · provisional data</div>`; }
+async function heightCard(){ const l = GAGES.filter(g => g.h != null); if (!l.length) return null;
+  return `<small class="k">Gage height now</small><h3>River levels at ${l.length} gages</h3><table>` +
+    l.slice(0, 7).map(g => `<tr><td>${EL.esc(g.name)}</td><td>${g.h.toFixed(2)} ft</td></tr>`).join("") +
+    `</table><div class="src">Gage height is the water surface above each gage's own reference point, not the depth · USGS</div>`; }
+async function floodCard(){ const st = new Set(); for (const a of floods) for (const z of (a.geocode && a.geocode.UGC) || []) st.add(z.slice(0, 2));
+  return `<small class="k">Floods · National Weather Service</small><h3>${floods.length ? `${floods.length} flood warning${floods.length === 1 ? "" : "s"} in effect` : "No flood warnings in effect"}</h3>` +
+    (floods.length ? `<p>States: ${[...st].sort().join(", ")}.</p>` : "") + `<div class="src">Source: National Weather Service</div>`; }
+
+const FACTS = [
+  ["Cubic feet per second", "One cubic foot per second is about 7.48 gallons of water passing a point every second.", "USGS"],
+  ["Streamgages", "USGS runs thousands of streamgages across the United States. Most record the water level every 15 minutes.", "USGS"],
+  ["Niagara Falls", "During the tourist season, at least 100,000 cubic feet per second must flow over Niagara Falls in daytime under the 1950 Niagara River Treaty.", "International Joint Commission"],
+  ["Yosemite Falls", "Yosemite Falls drops 2,425 feet, one of the tallest waterfalls in North America.", "National Park Service"],
+  ["The Mississippi", "The Mississippi River drains all or part of 31 U.S. states and 2 Canadian provinces.", "National Park Service"],
+  ["Lower Falls", "The Lower Falls of the Yellowstone River drop 308 feet, nearly twice the height of Niagara Falls.", "National Park Service"],
+  ["Gage height", "Gage height, or stage, is the height of the water surface above a reference point at the gage. It is not the depth of the river.", "USGS"]
+];
+
+/* ---- footage ---- */
+const ONTOPIC = /water ?fall|falls|cascade|river|creek|stream|rapids|brook|gorge|canyon/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|news|press|game|simulat|music video|flood|drown|boat race|kayak race|fishing|wedding|protest|construction|bridge collapse|pollution|sewage/i;
+async function playlist(){
+  const c = await COMMONS.videos(["filetype:video waterfall", "filetype:video waterfalls", "filetype:video Niagara Falls", "filetype:video Yosemite Falls",
+    "filetype:video river flowing", "filetype:video mountain stream", "filetype:video cascade", "filetype:video rapids", "filetype:video creek water"],
+    { minWidth:1280, minDur:15, skip: SKIP, maxView: 4 }).catch(() => []);
+  return c.filter(x => ONTOPIC.test(x.label));
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,3,4,0],[0,5,3,4],[0,2,4,5]], chord:[18,30], cut:[600,1400], bell:[16,30], bellVol:.02, hum:0, video:.92,
+  dim:false, drone:.03, textures:{ water:.03 } }, extra||{});
+
+EL.start({
+  id:"rivers", name:"RIVERS", tagline:"Live · river flow at famous rivers and waterfalls · USGS streamgages · ambient music",
+  gateLines:["How much water is flowing right now at famous U.S. rivers and by famous waterfalls, from the latest 15-minute USGS streamgage readings.",
+    "Waterfall and river footage from Wikimedia Commons, with the creator and license shown for every clip.",
+    "The soundtrack is ambient music and a soft water sound, generated live in your browser, not a recording."],
+  footageSummary:"Wikimedia Commons contributors, credited per clip",
+  footer:"Music and water sound generated live by Earthlight · river data USGS (provisional) and NWS · footage from Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by USGS or NWS",
+  orb:["#2c8fc4","#031420"], accent:"#b8e4ff",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.76, bellVol:.013, textures:{ water:.02 } }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.86 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[mapView, barView], viewEvery: 4,
+  playlist,
+  factLabel:"River fact",
+  facts: FACTS,
+  cards: [],
+  panels: [bigCard, fallsCard, heightCard, floodCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k" id="sideK">Streamflow now · USGS</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const l = live(); if (!l.length) return null; const m = l.filter(g => g.note).reduce((a, g) => a + Math.log10(g.q + 1), 0) / Math.max(1, l.filter(g => g.note).length);
+    return { level: Math.max(.15, Math.min(1, (m - 2) / 3)), label: "the flow at the waterfall gages" }; },
+  async boot(el){
+    FEEDS.watch.extreme(el);
+    await Promise.all([load(), loadFloods()]); drawSide();
+    setInterval(async () => { await load(); }, 15 * 60 * 1000); setInterval(loadFloods, 10 * 60 * 1000); setInterval(drawSide, 25 * 1000);
+  }
+});
+</script>
+</body>
+</html>

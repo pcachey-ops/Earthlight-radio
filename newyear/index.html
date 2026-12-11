@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight New Year · New Year around the world, live countdowns to midnight in every time zone</title>
+<meta name="description" content="Earthlight New Year: a live countdown to midnight on January 1 in every time zone, from Kiritimati (UTC+14) to UTC−12, with a map of where the new year has begun, New Year footage credited on screen, and ambient music generated in your browser.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/newyear/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/newyear/">
+<meta property="og:title" content="Earthlight New Year · New Year around the world, live countdowns to midnight in every time zone">
+<meta property="og:description" content="Earthlight New Year: a live countdown to midnight on January 1 in every time zone, from Kiritimati (UTC+14) to UTC−12, with a map of where the new year has begun, New Year footage credited on screen, and ambient music generated in your browser.">
+<meta property="og:image" content="https://earthlightradio.com/og/newyear.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio New Year station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight New Year · New Year around the world, live countdowns to midnight in every time zone">
+<meta name="twitter:description" content="Earthlight New Year: a live countdown to midnight on January 1 in every time zone, from Kiritimati (UTC+14) to UTC−12, with a map of where the new year has begun, New Year footage credited on screen, and ambient music generated in your browser.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/newyear.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/newyear/#page","url":"https://earthlightradio.com/newyear/","name":"Earthlight New Year · New Year around the world, live countdowns to midnight in every time zone","description":"Earthlight New Year: a live countdown to midnight on January 1 in every time zone, from Kiritimati (UTC+14) to UTC−12, with a map of where the new year has begun, New Year footage credited on screen, and ambient music generated in your browser.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/newyear.jpg","isBasedOn":[{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"},{"@type":"Organization","name":"IANA time zone database","url":"https://www.iana.org/time-zones"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"New Year","item":"https://earthlightradio.com/newyear/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#0c0a1f">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script src="../engine/cities.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight New Year: midnight on January 1 as it reaches each time zone, from UTC+14 to UTC−12.
+   Data, all computed in this page: local date and time in each listed city's time zone (the browser's time zone database),
+   which time zones have reached the new year, which come next, and where solar midnight is. Cities: GeoNames, CC BY 4.0.
+   Picture: New Year and fireworks footage on Wikimedia Commons that is public domain, CC0, CC BY or CC BY-SA (creator and license on screen).
+   Sound: ambient music generated in the browser. */
+
+const NY = (() => { const d = new Date(); return d.getUTCMonth() === 0 && d.getUTCDate() <= 2 ? d.getUTCFullYear() : d.getUTCFullYear() + 1; })();
+
+/* ---- time zones and cities ---- */
+const REGION = (() => { try { return new Intl.DisplayNames(["en"], { type:"region" }); } catch(e) { return null; } })();
+const CITIES = (() => { const C = window.EL_CITIES; if (!C) return [];
+  const l = C.rows.split("\n").map((line, i) => { const [nm, cc, a1, la, lo, tz] = line.split("|"); return { name: nm.split("~")[0], cc, a1, lat:+la, lon:+lo, tz: C.tz[+tz], rank: i }; });
+  // small places in the first and last time zones, which the city list (larger cities) leaves out
+  const extra = [["Kiritimati", "KI", 1.87, -157.4, "Pacific/Kiritimati"], ["Waitangi, Chatham Islands", "NZ", -43.95, -176.56, "Pacific/Chatham"], ["Pago Pago", "AS", -14.28, -170.7, "Pacific/Pago_Pago"], ["Alofi", "NU", -19.06, -169.92, "Pacific/Niue"]]
+    .filter(([n]) => !l.some(c => c.name === n)).map(([name, cc, lat, lon, tz]) => ({ name, cc, a1:"", lat, lon, tz, rank: 50 }));
+  return extra.concat(l); })();
+const place = c => c.cc === "US" ? `${c.name}, ${c.a1}` : `${c.name}, ${REGION ? REGION.of(c.cc) : c.cc}`;
+const OFF = {};
+function offsetMin(tz, t){ // minutes ahead of UTC in that zone at time t
+  const k = tz + Math.floor(t / 36e5); if (OFF[k] != null) return OFF[k];
+  try { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle:"h23", year:"numeric", month:"numeric", day:"numeric", hour:"numeric", minute:"numeric" })
+      .formatToParts(new Date(t)).map(x => [x.type, +x.value]));
+    return OFF[k] = Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 60000) * 60000) / 60000); } catch(e) { return OFF[k] = 0; }
+}
+const fmtOff = m => `UTC${m >= 0 ? "+" : "−"}${Math.floor(Math.abs(m) / 60)}${Math.abs(m) % 60 ? ":" + String(Math.abs(m) % 60).padStart(2, "0") : ""}`;
+const midnight = m => Date.UTC(NY, 0, 1) - m * 60000;   // when January 1 begins in a zone m minutes ahead of UTC
+const ref = Date.UTC(NY - 1, 11, 31, 0);                  // offsets as they are on December 31
+function zones(){ const z = {}; for (const c of CITIES) { const m = offsetMin(c.tz, ref); (z[m] = z[m] || []).push(c); }
+  return Object.entries(z).map(([m, l]) => ({ m: +m, cities: l, at: midnight(+m) })).sort((a, b) => b.m - a.m); }
+const ZL = zones(), FIRST = ZL[0], LAST = ZL[ZL.length - 1];
+function status(t){ const done = ZL.filter(z => t >= z.at), next = ZL.filter(z => t < z.at);
+  const n = done.reduce((a, z) => a + z.cities.length, 0); return { done, next, n, share: n / CITIES.length }; }
+const rows = r => `<div class="rows">${r.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+const hms = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+
+/* ---- side card ---- */
+function drawSide(){
+  const t = Date.now(), s = status(t), nx = s.next[0];
+  if (!s.done.length) {
+    EL.$("sideK").textContent = "Countdown";
+    EL.$("sideMain").textContent = `${NY} begins first in ${fmtOff(FIRST.m)}`;
+    EL.$("sideStats").innerHTML = rows([["First midnight", `${new Date(FIRST.at).toUTCString().slice(5, 22)} UTC`], ["Starts", t > FIRST.at - 864e5 ? hms(FIRST.at - t) : EL.untilText(FIRST.at - t)],
+      ["Places", FIRST.cities.slice(0, 2).map(place).join(" · ")]]);
+  } else {
+    EL.$("sideK").textContent = `${NY} · arriving`;
+    EL.$("sideMain").textContent = nx ? `It is ${NY} in ${s.done.length} of ${ZL.length} time zones` : `It is ${NY} in every time zone`;
+    const r = [["Listed cities in " + NY, `${s.n.toLocaleString()} (${s.share > 0 && s.share < .005 ? "under 1" : Math.round(s.share * 100)}%)`]];
+    if (nx) r.push([`Next: ${fmtOff(nx.m)}`, hms(nx.at - t)], ["Including", nx.cities.slice(0, 2).map(place).join(" · ")]);
+    EL.$("sideStats").innerHTML = rows(r);
+  }
+  EL.$("sideSrc").textContent = "Local time from each city's time zone · computed in this page · cities: GeoNames";
+}
+
+/* ---- the last minute before each time zone's midnight: a large countdown ---- */
+function countdownTick(){
+  const t = Date.now(), nx = status(t).next[0], el = EL.$("nyCount"); if (!el) return;
+  const left = nx ? nx.at - t : Infinity;
+  if (left > 60000 || left <= 0) { el.classList.remove("on"); return; }
+  el.classList.add("on");
+  el.querySelector("b").textContent = Math.ceil(left / 1000);
+  el.querySelector("span").textContent = `Midnight, January 1, ${NY} in ${fmtOff(nx.m)} · ${nx.cities.slice(0, 2).map(c => c.name).join(" · ")}`;
+}
+
+/* ---- full-screen map ---- */
+const BOX = [-180, -58, 180, 78];
+function sunLon(t){ const n = t / 864e5 + 2440587.5 - 2451545, R = Math.PI / 180, g = (357.528 + .9856003 * n) * R, lam = (280.46 + .9856474 * n + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R;
+  const ra = Math.atan2(Math.cos(23.439 * R) * Math.sin(lam), Math.cos(lam)) / R, gm = 280.46061837 + 360.98564736629 * n; return ((ra - gm) % 360 + 540) % 360 - 180; }
+const nyView = { secs:50, credit:"Map drawn in this page", label:`${NY} around the world, right now`,
+  draw(g, W, H, t){ const proj = EL.mapProj(W, H, BOX), now = Date.now();
+    EL.drawLand(g, W, H, proj, "#14122b", "rgba(220,210,255,.2)");
+    const mid = ((sunLon(now) + 360) % 360) - 180, [mx] = proj(mid, 0), [, ytop] = proj(0, BOX[3]), [, ybot] = proj(0, BOX[1]);
+    const band = g.createLinearGradient(mx - 60, 0, mx + 60, 0); band.addColorStop(0, "rgba(255,214,110,0)"); band.addColorStop(.5, "rgba(255,214,110,.12)"); band.addColorStop(1, "rgba(255,214,110,0)");
+    g.fillStyle = band; g.fillRect(mx - 60, ytop, 120, ybot - ytop);
+    g.setLineDash([4, 8]); g.strokeStyle = "rgba(255,220,150,.45)"; g.beginPath(); g.moveTo(mx, ytop); g.lineTo(mx, ybot); g.stroke(); g.setLineDash([]);
+    g.font = "16px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(255,230,180,.75)"; EL.mapLabel(g, W, H, "Solar midnight", mx + 8, ytop + 260);
+    const s = status(now), recent = new Set(s.done.filter(z => now - z.at < 3600e3).map(z => z.m));
+    for (const c of CITIES) { if (c.rank > 2500) break; const off = offsetMin(c.tz, ref), on = now >= midnight(off), [x, y] = proj(c.lon, c.lat), sz = c.rank < 100 ? 4 : 3;
+      if (on && recent.has(off) && c.rank < 300) { const r = 4 + 10 * ((t * .7 + c.rank * .37) % 1); g.strokeStyle = `rgba(255,214,110,${.6 * (1 - ((t * .7 + c.rank * .37) % 1))})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); }
+      g.fillStyle = on ? "rgba(255,214,110,.9)" : "rgba(200,205,235,.28)"; g.fillRect(x - 1.5, y - 1.5, sz, sz); }
+    const nx = s.next[0]; g.font = "19px -apple-system,Segoe UI,Roboto,sans-serif";
+    if (nx) nx.cities.slice(0, 3).forEach(c => { const [x, y] = proj(c.lon, c.lat); g.beginPath(); g.arc(x, y, 7 + 3 * Math.sin(t * 2), 0, 7); g.strokeStyle = "rgba(255,230,160,.8)"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = "rgba(238,243,255,.92)"; EL.mapLabel(g, W, H, `${c.name} · midnight ${EL.untilText(nx.at - now)}`, x + 12, y + 6); });
+    EL.mapTitle(g, W, H, `${NY} around the world, right now`, `Gold: already ${NY} · rings: began within the hour · dashed line: solar midnight`); } };
+
+/* ---- panels ---- */
+async function arrivedCard(){ const t = Date.now(), s = status(t); if (!s.done.length) return null;
+  const last = s.done.slice().sort((a, b) => b.at - a.at).slice(0, 4);
+  return `<small class="k">${NY} has begun</small><h3>In ${s.done.length} of ${ZL.length} time zones</h3>` +
+    `<table>${last.map(z => `<tr><td>${fmtOff(z.m)}<br><small>${EL.esc(z.cities.slice(0, 2).map(place).join(" · "))}</small></td><td style="white-space:nowrap">${t - z.at < 60000 ? "midnight just now" : `midnight ${EL.untilText(t - z.at).replace(/^in /, "")} ago`}</td></tr>`).join("")}</table>` +
+    `<div class="src">Most recent first · computed in this page from time zones · cities: GeoNames</div>`; }
+async function nextCard(){ const t = Date.now(), s = status(t); if (!s.next.length) return null;
+  return `<small class="k">Next to reach midnight on January 1</small><h3>${fmtOff(s.next[0].m)} ${EL.untilText(s.next[0].at - t)}</h3>` +
+    `<table>${s.next.slice(0, 5).map(z => `<tr><td>${fmtOff(z.m)}<br><small>${EL.esc(z.cities.slice(0, 2).map(place).join(" · "))}</small></td><td style="white-space:nowrap">${EL.untilText(z.at - t)}</td></tr>`).join("")}</table>` +
+    `<div class="src">Computed in this page from time zones · cities: GeoNames</div>`; }
+async function clocksCard(){ const now = new Date(), l = [["Kiritimati", "Pacific/Kiritimati"], ["Auckland", "Pacific/Auckland"], ["Sydney", "Australia/Sydney"], ["Tokyo", "Asia/Tokyo"],
+    ["Dubai", "Asia/Dubai"], ["London", "Europe/London"], ["Rio de Janeiro", "America/Sao_Paulo"], ["New York", "America/New_York"], ["Los Angeles", "America/Los_Angeles"], ["Honolulu", "Pacific/Honolulu"]];
+  const f = tz => new Intl.DateTimeFormat("en-US", { timeZone: tz, month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }).format(now);
+  return `<small class="k">Local time around the world</small><h3>From the first time zone to the last</h3>` +
+    `<table>${l.map(([n, tz]) => `<tr><td>${n}</td><td>${f(tz)}</td></tr>`).join("")}</table><div class="src">Computed in this page</div>`; }
+async function spanCard(){ const t = Date.now(); if (t >= LAST.at) return null;
+  return `<small class="k">From first to last</small><h3>${Math.round((LAST.at - FIRST.at) / 36e5)} hours from the first midnight to the last</h3>` +
+    `<p>${NY} begins first in ${fmtOff(FIRST.m)} (${EL.esc(place(FIRST.cities[0]))}), ${t < FIRST.at ? EL.untilText(FIRST.at - t) : "which has already started"}. The last listed places, in ${fmtOff(LAST.m)} (${EL.esc(place(LAST.cities[0]))}), reach it ${EL.untilText(LAST.at - t)}.</p>` +
+    `<div class="src">Computed in this page from time zones</div>`; }
+
+const FACTS = [
+  ["First to midnight", "Kiritimati (Christmas Island) in Kiribati uses UTC+14, the earliest time zone. Kiribati moved its eastern islands to the west side of the date line at the start of 1995, skipping December 31, 1994 there.", "IANA time zone database"],
+  ["A skipped day", "Samoa skipped Friday, December 30, 2011, moving from the east side of the International Date Line to the west.", "IANA time zone database"],
+  ["Auld Lang Syne", "Robert Burns sent the words of \"Auld Lang Syne\" to the Scots Musical Museum in 1788.", "National Trust for Scotland"],
+  ["The ball drop", "The first New Year's Eve ball drop in New York's Times Square was on December 31, 1907.", "Times Square Alliance"],
+  ["January", "January is named for Janus, the Roman god of beginnings and doorways.", "Encyclopaedia Britannica"],
+  ["January 1", "The Julian calendar, introduced by Julius Caesar, took effect in 45 BC and began the year on January 1.", "Encyclopaedia Britannica"]
+];
+
+/* ---- picture ---- */
+const ONTOPIC = /new year|silvester|hogmanay|nouvel an|año nuevo|neujahr|firework|feuerwerk|fuegos|countdown|ball drop|celebrat/i;
+const SKIP = /protest|riot|fire (?!work)|crash|accident|attack|police|war|interview|news|advert|commercial|trailer|game|logo|brand|injur|explosion/i;
+async function playlist(){
+  const l = await COMMONS.videos(["filetype:video New Year fireworks", "filetype:video fireworks", "filetype:video New Year's Eve", "filetype:video Silvester Feuerwerk",
+    "filetype:video Hogmanay", "filetype:video New Year celebration", "filetype:video fireworks display night", "filetype:video réveillon fogos"],
+    { minWidth:1280, minDur:10, skip: SKIP, maxView: 3 }).catch(() => []);
+  return l.filter(c => ONTOPIC.test(c.label));
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[20,30], cut:[420,1100], bell:[16,30], bellVol:.018, hum:0, video:.95, dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"newyear", name:"NEW YEAR", tagline:`Live · ${NY} around the world · a countdown to midnight in every time zone`,
+  gateLines:[`Midnight on January 1, ${NY} as it reaches each time zone, from UTC+14 to UTC−12: who has started the new year and who is next, computed live in this page.`,
+    "The footage is New Year and fireworks video from Wikimedia Commons, credited on screen. The music is generated live in your browser."],
+  footageSummary:"Wikimedia Commons contributors, credited per clip",
+  footer:"Local times computed in this page from each city's time zone · cities: GeoNames (CC BY 4.0) · footage from Wikimedia Commons, creator and license shown with each clip · music generated live in the browser",
+  orb:["#ffd66e","#0c0a1f"], accent:"#ffe2a0",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "lydian", { video:.9, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 41, "ionian"),
+    day:     PROG("Afternoon", 12, 18, 40, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 39, "lydian")
+  },
+  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[nyView], viewEvery:3,
+  playlist,
+  factLabel:"New Year fact",
+  facts: FACTS,
+  cards: [],
+  panels: [nextCard, arrivedCard, spanCard, clocksCard], panelEvery: 22,
+  sideHTML:`<small class="k" id="sideK">Countdown</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const s = status(Date.now()); return { level: .3 + .5 * s.share, label: "the share of the world in " + NY }; },
+  async countdowns(){ const t = Date.now(), out = [];
+    for (const [n, tz] of [["Kiritimati", "Pacific/Kiritimati"], ["Sydney", "Australia/Sydney"], ["Tokyo", "Asia/Tokyo"], ["London", "Europe/London"], ["New York", "America/New_York"], ["Los Angeles", "America/Los_Angeles"]]) {
+      const at = new Date(midnight(offsetMin(tz, ref))); if (at > t) out.push({ label:`Midnight, January 1 in ${n}`, at }); }
+    return out; },
+  onCheckin(p){ const t = Date.now(), m = offsetMin(p.tz, ref), at = midnight(m);
+    return t >= at ? `It is already ${NY} there (${fmtOff(m)}).` : `${NY} begins there ${EL.untilText(at - t)} (${fmtOff(m)}).`; },
+  async boot(el){
+    const box = document.createElement("div"); box.id = "nyCount"; box.innerHTML = "<b></b><span></span>"; document.body.appendChild(box);
+    const st = document.createElement("style");
+    st.textContent = "#nyCount{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:60;text-align:center;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}" +
+      "#nyCount.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#nyCount b{display:block;font-size:min(34vh,300px);line-height:1;font-weight:600;color:#ffe2a0;text-shadow:0 0 40px rgba(255,200,90,.55),0 4px 30px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}" +
+      "#nyCount span{display:block;margin-top:10px;font-size:min(3.2vh,28px);letter-spacing:.06em;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8)}";
+    document.head.appendChild(st);
+    drawSide(); setInterval(drawSide, 1000); setInterval(countdownTick, 250);
+    const seen = new Set(ZL.filter(z => Date.now() >= z.at).map(z => z.m));
+    setInterval(() => { // midnight on January 1 reaching a new time zone
+      const t = Date.now(); for (const z of ZL) { if (seen.has(z.m) || t < z.at) continue; seen.add(z.m); if (t - z.at > 10 * 60000) continue;
+        const c = z.cities[0]; el.takeover({ id:`ny-${NY}-${z.m}`, kind:`${NY} · now`, title:`Midnight, January 1, ${NY} in ${c.name}`, secs:40,
+          html:`<h3>It is ${NY} in ${fmtOff(z.m)}</h3><p>Midnight on January 1 has reached ${EL.esc(z.cities.slice(0, 3).map(place).join(", "))}${z.cities.length > 3 ? ` and ${z.cities.length - 3} more listed cities` : ""}.</p><div class="src">Computed in this page from time zones</div>` }); }
+    }, 1000); }
+});
+</script>
+</body>
+</html>
