@@ -13,7 +13,7 @@ html,body{height:100%;background:#000;color:var(--ink);overflow:hidden;
 .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 5s ease;filter:brightness(var(--vb,1)) saturate(var(--vs,1.05))}
 .bg.on{opacity:1}
 .bgimg{background-size:cover;background-position:center;background-color:#02040a}
-.bgimg.on{animation:kb var(--kb,90s) linear both}
+.bgimg.kb{animation:kb var(--kb,90s) linear both}   /* kept through the fade-out, so the drift never jumps */
 @keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(var(--kx,-1.5%),var(--ky,1%))}}
 #stars{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 4s}
 #stars.on{opacity:1}
@@ -254,3 +254,27 @@ body.land #credit{font-size:24px;right:900px}
   #gate button{font-size:20px;padding:14px 44px;min-height:48px;margin-top:4px}
   #gate nav a{font-size:14px;padding:6px 12px}
 }
+
+/* ---- live event takeover: the feature card, larger and centered ---- */
+#feature.takeover{left:50%!important;right:auto!important;top:50%!important;width:980px;transform:translate(-50%,-46%);text-align:center;padding:40px 48px;border-color:var(--accent);
+  border-width:2px;background:rgba(6,10,20,.82)}
+#feature.takeover.show{transform:translate(-50%,-50%)}
+#feature.takeover small.k{color:var(--accent);font-size:18px}
+#feature.takeover h3{font-size:50px;margin-bottom:16px}
+#feature.takeover p{font-size:27px}
+body.portrait #feature.takeover{left:auto;top:auto;width:auto;transform:none;border-width:2px}
+body.portrait #feature.takeover h3{font-size:40px}
+body.land #feature.takeover{display:block!important;transform:translate(-50%,-50%) scale(1.5)}
+.msg.pin b:before{content:"📍 "}
+/* ---- clip log (?clips) ---- */
+#clips{position:fixed;inset:5vh 5vw;z-index:70;background:rgba(3,5,10,.97);border:1px solid var(--edge);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;font-size:16px}
+#clips .top{display:flex;justify-content:space-between;align-items:center}
+#clips button{font:inherit;color:var(--ink);background:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 14px}
+#clips textarea{flex:1;background:#000;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace}
+#clips p{color:var(--faint)}
+body.takeoverOn .card:not(#feature){opacity:.15;transition:opacity 1.2s}
+body:not(.takeoverOn) .card{transition:opacity 1.2s}
+/* mirrored stations: chat on the left, clear of the pop-up cards on the right */
+body.flip:not(.portrait) #chat{left:72px;right:auto}
+body.flip:not(.portrait) .msg{align-self:flex-start}
+body.flip:not(.portrait) #chatLabel{text-align:left}

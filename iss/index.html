@@ -286,8 +286,8 @@ body.land #credit{font-size:24px;right:900px}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=23"></script>
-<script src="../engine/stations.js?v=23"></script>
+<script src="../engine/swipe.js?v=25"></script>
+<script src="../engine/stations.js?v=25"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -816,6 +816,8 @@ function sunMoment(rise){
   const glow = $("sunglow"); glow.className = rise ? "rise on" : "set on";
   setTimeout(() => glow.classList.remove("on"), 14000);
   const n = Math.max(1, countToday(rise)), where = ISS.overShort ? " over " + ISS.overShort : "";
+  try { const l = JSON.parse(localStorage.getItem("el_clips") || "[]"); l.push({ at: new Date().toISOString(), station:"iss", kind:"Orbital " + (rise ? "sunrise" : "sunset"), title:`number ${n} today${where}` });
+    localStorage.setItem("el_clips", JSON.stringify(l.slice(-300))); } catch(e) {}   // logged for clipping (open any station with ?clips)
   const at = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(new Date());
   const h = rise ? "ISS sunrise" : "ISS sunset";
   const p = `The ISS ${rise ? "left" : "entered"} Earth's shadow${where} at ${at}. ${rise ? "Sunrise" : "Sunset"} ${n} of today (UTC) for the station.`;
@@ -833,7 +835,7 @@ function checkSun(){
    ?yt=VIDEO_ID&key=API_KEY  live chat of a YouTube live stream
    ?chat=demo                  pretend chat, to preview the look
    ============================================================ */
-const CHAT = { mode: Q.get("yt") && Q.get("key") ? "live" : (Q.get("chat") === "demo" ? "demo" : null),
+const CHAT = { mode: Q.get("yt") && Q.get("key") ? "live" : (Q.get("chat") === "demo" && !STREAM ? "demo" : null),   // demo (made-up messages) never runs in ?stream
   pins: [], geo: {}, seen: new Set(), queue: [], lastCard: 0 };
 const kmBetween = (la1, lo1, la2, lo2) => { const r = Math.PI/180, a = Math.sin((la2-la1)*r/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2; return 12742*Math.asin(Math.sqrt(a)); };
 function chatLine(cls, who, text){
@@ -850,15 +852,15 @@ function cityFrom(text){
   const c = m[1].trim(); if (/^(the|a|my|bed|work|school|home|class|space|orbit|here|there|chat)$/i.test(c)) return null;
   return c;
 }
-async function geocode(city){
-  const k = city.toLowerCase(); if (k in CHAT.geo) return CHAT.geo[k];
-  CHAT.geo[k] = null;
-  try {
-    const j = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(city))).json();
-    const r = j.results && j.results[0];
-    if (r) CHAT.geo[k] = { name: r.name, lat: r.latitude, lon: r.longitude, country: r.country_code };
-  } catch(e) {}
-  return CHAT.geo[k];
+async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=25"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  const C = window.EL_CITIES; if (!C) return null;
+  const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  if (!CHAT.idx) { CHAT.idx = new Map();
+    for (const line of C.rows.split("\n")) { const [nm, cc, a1, la, lo] = line.split("|"), [name, ascii] = nm.split("~"), rec = { name, cc, a1, lat:+la, lon:+lo };
+      for (const k of new Set([norm(name), norm(ascii || name)])) { if (!CHAT.idx.has(k)) CHAT.idx.set(k, []); CHAT.idx.get(k).push(rec); } } }
+  const [place, hint] = q.split(/\s*,\s*/), list = CHAT.idx.get(norm(place)); if (!list) return null;
+  return (hint && list.find(x => x.a1.toLowerCase() === norm(hint) || x.cc.toLowerCase() === norm(hint))) || list[0];
 }
 function addPin(user, place){
   CHAT.pins = CHAT.pins.filter(p => p.user !== user);

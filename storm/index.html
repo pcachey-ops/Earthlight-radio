@@ -7,13 +7,13 @@
 <meta name="description" content="Earthlight Storm: the live U.S. weather radar mosaic, the latest GOES-19 satellite view, National Park Service storm footage, and rain and thunder sounds driven by live National Weather Service observations.">
 <meta name="theme-color" content="#04070c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304070c'/%3E%3Cpath d='M18 34a10 10 0 0 1 4-19 13 13 0 0 1 24 4 8 8 0 0 1 0 15z' fill='%23506a8a'/%3E%3Cpath d='M34 34l-6 10h6l-4 10 10-14h-6l4-6z' fill='%23ffe08a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=23">
+<link rel="stylesheet" href="../engine/earthlight.css?v=25">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=23"></script>
-<script src="../engine/feeds.js?v=23"></script>
+<script src="../engine/earthlight.js?v=25"></script>
+<script src="../engine/feeds.js?v=25"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -183,6 +183,16 @@ async function obsCard(){
   return `<small class="k">Weather now · ${EL.esc(s.city)} (${s.id})</small><h3>${EL.esc(s.d || "No description reported")}</h3>` +
     `<p>Observed ${EL.fmtTime(s.t)} ${zone(s.t)}.</p><div class="src">Source: National Weather Service</div>`;
 }
+function tornadoWatch(el){ // a new tornado warning anywhere in the U.S. gets a large card
+  const run = async () => { try {
+    const a = (await FEEDS.nwsAlerts("event=Tornado%20Warning&status=actual&message_type=alert")).sort((x, y) => new Date(y.sent) - new Date(x.sent))[0]; if (!a) return;
+    if (Date.now() - new Date(a.sent) > 30 * 60000) return;
+    const area = (a.areaDesc || "").split(";").slice(0, 3).join(";");
+    el.takeover({ id:`tor-${a.id}`, kind:"Tornado warning · National Weather Service", title: area, sound:"none", secs:30,
+      html:`<h3>Tornado Warning</h3><p>${EL.esc(area)}. Issued ${EL.fmtTime(new Date(a.sent))} ${zone(new Date(a.sent))}${a.expires ? `, until ${EL.fmtTime(new Date(a.expires))} ${zone(new Date(a.expires))}` : ""}.</p><div class="src">Source: National Weather Service · follow local officials and weather.gov</div>` });
+  } catch(e) {} };
+  run(); setInterval(run, 3 * 60000);
+}
 const STATE = Object.fromEntries("AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|PR Puerto Rico|GU Guam|AS American Samoa|VI U.S. Virgin Islands|MP Northern Mariana Islands".split("|").map(x => [x.slice(0, 2), x.slice(3)]));
 const NHC = { TD:"Tropical Depression", STD:"Subtropical Depression", TS:"Tropical Storm", STS:"Subtropical Storm", HU:"Hurricane", MH:"Major Hurricane", TY:"Typhoon", PTC:"Potential Tropical Cyclone", PC:"Post-tropical Cyclone" };
 const zone = d => { try { return new Intl.DateTimeFormat("en-US", { timeZone: EL.TZ, timeZoneName:"short" }).formatToParts(d).find(p => p.type === "timeZoneName").value; } catch(e) { return ""; } };
@@ -253,7 +263,17 @@ EL.start({
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
-  async boot(){
+  async mood(){ return OBS.ok && { level: Math.min(1, OBS.wet / OBS.ok * 2.5), label: `precipitation at ${OBS.wet} of ${OBS.ok} airports` }; },
+  async countdowns(){ const now = new Date(), y = now.getUTCFullYear(), out = [], se = EL.nextSeason();
+    const start = new Date(Date.UTC(y + (now > new Date(Date.UTC(y, 5, 1, 4)) ? 1 : 0), 5, 1, 12));   // June 1
+    out.push({ label:"Atlantic hurricane season begins", at: start, dateOnly:true, src:"Season dates: NOAA National Hurricane Center (June 1 to November 30)" });
+    out.push({ label: se.name, at: se.at, approx:true });
+    return out; },
+  async onCheckin(p){ if (p.cc !== "US") return "";
+    const a = await FEEDS.nwsAlerts(`point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
+    return a.length ? `Active National Weather Service alerts there: ${a.slice(0, 2).map(x => EL.esc(x.event)).join(", ")}.` : `No active National Weather Service alerts for ${EL.esc(p.name)}.`; },
+  async boot(el){
+    tornadoWatch(el);
     try { await loadStates(); } catch(e) {}
     loadRadar(); setInterval(loadRadar, 5 * 60 * 1000);
     await loadObs(); setInterval(loadObs, 10 * 60 * 1000);

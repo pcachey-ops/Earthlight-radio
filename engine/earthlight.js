@@ -172,12 +172,15 @@ function ping(){ // sonar-style ping
 const P = { key:null, prog:null, root:0, start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0 };
 function newPiece(){
   const key = currentProgramKey(), pr = CFG.programs[key];
-  P.key = key; P.prog = pick(pr.progs); P.root = pr.root + pick([0,0,2,-2,3,-3,5]);
+  P.key = key; P.prog = pick(pr.progs);
+  const lv = M.mood ? M.mood.level : null;   // live data steers the key and mode when the station supplies it (CFG.mood)
+  P.root = pr.root + (lv == null ? pick([0,0,2,-2,3,-3,5]) : [-3,-2,0,2,3,5][Math.max(0, Math.min(5, Math.round(lv * 5)))]);
+  P.mode = lv == null ? pr.mode : lv > .72 ? (pr.darkMode || "aeolian") : lv < .18 ? (pr.brightMode || "lydian") : pr.mode;
   P.n++; P.chordIdx = 0; P.start = Date.now(); P.len = rand(6,10)*60*1000;
   const keyName = KEYS[(P.root%12+12)%12];
   $("pieceTitle").textContent = "Ambient music, generated live";
   $("pieceSub").textContent = "Key of " + keyName + " · started " + fmtTime(new Date()) + " " + tzAbbr();
-  $("musicLine").textContent = "Ambient music generated live · key of " + keyName;
+  P.keyName = keyName; musicLabel();
   $("block").textContent = pr.name + " schedule" + (pr.from === pr.to ? "" : " · " + hourLabel(pr.from) + " to " + hourLabel(pr.to) + " " + tzAbbr());
   document.body.classList.toggle("dim", !!pr.dim);
   if (M.ctx) {
@@ -191,7 +194,7 @@ function newPiece(){
   if (CFG.onPiece) CFG.onPiece(pr, key);
 }
 function chordNotes(deg){
-  const sc = MODES[CFG.programs[P.key].mode], out = [];
+  const sc = MODES[P.mode || CFG.programs[P.key].mode], out = [];
   const steps = [0,2,4,6]; if (Math.random()<.45) steps.push(8);
   for (const s of steps){ const d = deg + s; out.push(P.root + 12 + sc[d%7] + 12*Math.floor(d/7)); }
   return out.map(m => { while (m > P.root+30) m -= 12; while (m < P.root+9) m += 12; return m; }).sort((a,b)=>a-b);
@@ -199,7 +202,7 @@ function chordNotes(deg){
 function playChord(t, dur){
   const ctx = M.ctx, pr = CFG.programs[P.key], deg = P.prog[P.chordIdx % P.prog.length];
   const notes = chordNotes(deg), atk = Math.min(7, dur*.35), rel = 10, padLvl = pr.pad == null ? 1 : pr.pad;
-  M.padF.frequency.setTargetAtTime(rand(pr.cut[0], pr.cut[1]), t, 6);
+  M.padF.frequency.setTargetAtTime(rand(pr.cut[0], pr.cut[1]) * (M.mood ? .8 + M.mood.level * .6 : 1), t, 6);   // brighter when the data runs high
   const r = notes[0]; M.d1.frequency.setTargetAtTime(mhz(r-24), t, 3); M.d2.frequency.setTargetAtTime(mhz(r-12+7), t, 3);
   notes.forEach((m, i) => {
     const g = ctx.createGain(); g.gain.value = 0;
@@ -216,7 +219,7 @@ function playChord(t, dur){
   P.chordIdx++;
 }
 function playBell(t){
-  const ctx = M.ctx, pr = CFG.programs[P.key], sc = MODES[pr.mode];
+  const ctx = M.ctx, pr = CFG.programs[P.key], sc = MODES[P.mode || pr.mode];
   const penta = [0,1,2,4,5].map(i=>sc[i]);
   const m = P.root + 24 + pick(penta) + pick([0,12,12,24]);
   const g = ctx.createGain(); const peak = pr.bellVol * rand(.6,1);
@@ -233,8 +236,9 @@ function scheduler(){
   if (!M.ctx || !P.key) return;
   const t = M.ctx.currentTime, pr = CFG.programs[P.key];
   if (Date.now() - P.start > P.len || (progOverride==="auto" && currentProgramKey() !== P.key)) newPiece();
-  if (t + .5 >= P.nextChord) { const dur = rand(pr.chord[0], pr.chord[1]); playChord(P.nextChord, dur); P.nextChord += dur * .82; }
-  if (pr.bellVol > 0 && t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]); }
+  const pace = M.mood ? 1.15 - M.mood.level * .35 : 1;   // a quicker pulse when the data is busy
+  if (t + .5 >= P.nextChord) { const dur = rand(pr.chord[0], pr.chord[1]) * pace; playChord(P.nextChord, dur); P.nextChord += dur * .82; }
+  if (pr.bellVol > 0 && t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]) * pace; }
   if (pr.ping && Math.random() < 250/(pr.ping*1000)) ping();
   $("pieceBar").style.width = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(1)+"%";
 }
@@ -329,7 +333,7 @@ function nextView(){
   const item = (CFG.pickNext && CFG.pickNext()) || nextFromBag();
   if (!item) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 30000); return; }
   if (item.img) return showImage(item);
-  const el = V.els[1 - V.cur], old = V.els[V.cur], img = $("bgImg");
+  const el = V.els[1 - V.cur], old = V.els[V.cur], imgs = [$("bgImg"), $("bgImg2")];
   const srcs = [item.src, ...(item.alt||[])]; let k = 0, done = false;
   const fail = () => { if (done) return; if (++k < srcs.length) { el.src = srcs[k]; el.load(); return; }
     done = true; item.fails = (item.fails||0)+1; if (item.fails >= 2) item.dead = true; V.timer = setTimeout(nextView, 1500); };
@@ -347,7 +351,8 @@ function nextView(){
   el.oncanplay = () => {
     if (done) return; done = true; el.oncanplay = null;
     el.play().catch(()=>{});
-    el.classList.add("on"); old.classList.remove("on"); img.classList.remove("on");
+    el.classList.add("on"); old.classList.remove("on"); imgs.forEach(i => i.classList.remove("on"));
+    setTimeout(() => imgs.forEach(i => { if (!i.classList.contains("on")) i.classList.remove("kb"); }), 6000);
     setTimeout(() => { if (!old.classList.contains("on")) old.pause(); }, 6000);
     V.cur = 1 - V.cur; $("stars").classList.remove("on");
     showClip(item);
@@ -362,11 +367,13 @@ function nextView(){
   el.loop = false; el.src = srcs[0]; el.load();
 }
 function showImage(item){
-  const img = $("bgImg"), probe = new Image(); let done = false;
+  // two still layers take turns, so one picture crossfades into the next while both drift slowly (Ken Burns)
+  V.imgCur = 1 - (V.imgCur || 0); const img = $(V.imgCur ? "bgImg2" : "bgImg"), other = $(V.imgCur ? "bgImg" : "bgImg2"), probe = new Image(); let done = false;
   probe.onload = () => { if (done) return; done = true;
     img.style.backgroundImage = `url("${item.src}")`;
     img.style.setProperty("--kb", (item.secs||90) + "s"); img.style.setProperty("--kx", rand(-2.5,2.5).toFixed(2)+"%"); img.style.setProperty("--ky", rand(-1.5,1.5).toFixed(2)+"%");
-    img.classList.remove("on"); void img.offsetWidth; img.classList.add("on");
+    img.classList.remove("on", "kb"); void img.offsetWidth; img.classList.add("on", "kb"); other.classList.remove("on");
+    setTimeout(() => { if (!other.classList.contains("on")) other.classList.remove("kb"); }, 6000);
     V.els.forEach(e => e.classList.remove("on")); setTimeout(() => V.els.forEach(e => { if (!e.classList.contains("on")) e.pause(); }), 6000);
     $("stars").classList.remove("on"); showClip(item);
     V.timer = setTimeout(nextView, (item.secs||90) * 1000);
@@ -422,26 +429,93 @@ async function rotateFeature(){
 }
 
 /* ============================================================
-   LIVE CHAT (optional): ?yt=VIDEO_ID&key=API_KEY, or ?chat=demo
-   Shows viewers' own messages. Nothing is added by the station.
+   LIVE CHAT (optional): ?yt=VIDEO_ID&key=API_KEY (a YouTube Data API key and the live video's id)
+   Shows viewers' own messages. "hi from <city>" or "!city <city>" puts a pin on the station's map (where it has one),
+   a check-in card with the local time there, and a "Listening from" panel. Cities come from GeoNames (engine/cities.js).
+   ?chat=demo previews the look with made-up messages, and is refused in ?stream so it can never go out on air.
    ============================================================ */
-function chatLine(who, text){
-  const box = $("chat"), el = document.createElement("div"); el.className = "msg";
+const CHAT = { mode:null, pins:[], seen:new Set(), queue:[], lastCard:0, cities:null };
+function chatLine(who, text, cls){
+  const box = $("chat"); if (!box) return; const el = document.createElement("div"); el.className = "msg" + (cls ? " " + cls : "");
   if (who) { const b = document.createElement("b"); b.textContent = who; el.appendChild(b); }
   el.appendChild(document.createTextNode(text));
   box.insertBefore(el, $("chatLabel"));
   const msgs = box.querySelectorAll(".msg"); if (msgs.length > 7) msgs[0].remove();
   setTimeout(() => { el.classList.add("old"); setTimeout(() => el.remove(), 1600); }, 150000);
 }
+function cityFrom(text){
+  const m = text.match(/^!city\s+(.{2,60})$/i) || text.match(/\b(?:from|in)\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]{1,38}?(?:,\s*[A-Za-zÀ-ÿ .]{2,30}?)?)(?=\s*[!.?)]|\s+(?:and|with|here|today|tonight)\b|\s*$)/i);
+  if (!m) return null; const c = m[1].trim();
+  if (/^(the|a|my|bed|work|school|home|class|space|orbit|here|there|chat|love|bed now|my car|the car|the office)$/i.test(c)) return null;
+  return c;
+}
+async function loadCities(){
+  if (CHAT.cities) return CHAT.cities;
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = ENGINE_DIR + "cities.js" + ENGINE_Q; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  const C = window.EL_CITIES; if (!C) return null;
+  const norm = x => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  const idx = new Map();
+  for (const line of C.rows.split("\n")) { const [nm, cc, a1, la, lo, tz] = line.split("|"); const [name, ascii] = nm.split("~");
+    const rec = { name, cc, a1, lat:+la, lon:+lo, tz: C.tz[+tz] };
+    for (const k of new Set([norm(name), norm(ascii || name)])) { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(rec); } }   // rows are sorted by population, largest first
+  return CHAT.cities = { idx, norm };
+}
+const REGION = (() => { try { return new Intl.DisplayNames(["en"], { type:"region" }); } catch(e) { return null; } })();
+async function findCity(q){
+  const C = await loadCities(); if (!C) return null;
+  const [place, hint] = q.split(/\s*,\s*/), list = C.idx.get(C.norm(place)); if (!list) return null;
+  let r = list[0];
+  if (hint) { const h = C.norm(hint); r = list.find(x => x.a1.toLowerCase() === h || x.cc.toLowerCase() === h || (REGION && C.norm(REGION.of(x.cc) || "") === h)) || r; }
+  const country = REGION ? REGION.of(r.cc) : r.cc;
+  return { ...r, label: r.cc === "US" ? `${r.name}, ${r.a1}` : `${r.name}, ${country}` };
+}
+function addPin(user, place){
+  CHAT.pins = CHAT.pins.filter(p => p.user !== user);
+  CHAT.pins.push({ user, ...place, t: Date.now() });
+  if (CHAT.pins.length > 40) CHAT.pins.shift();
+}
+function drawPins(g, proj, max){ // for stations with a world map: a dot for every check-in, names for the newest
+  const pins = CHAT.pins.filter(p => Date.now() - p.t < 12*3600e3); if (!pins.length || !proj) return;
+  const recent = pins.slice(-(max || 4));
+  for (const p of pins) { const xy = proj([p.lon, p.lat]); if (!xy || !isFinite(xy[0])) continue; const [x, y] = xy;
+    g.beginPath(); g.arc(x, y, 6, 0, Math.PI*2); g.fillStyle = "#7ff0dc"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#062a2a"; g.stroke();
+    if (recent.includes(p)) { g.font = "600 20px Inter, -apple-system, sans-serif"; g.textBaseline = "middle"; const w = g.measureText(p.name).width, lx = x + w + 16 > g.canvas.width ? x - w - 12 : x + 12;
+      g.lineWidth = 4; g.strokeStyle = "rgba(2,6,16,.85)"; g.strokeText(p.name, lx, y); g.fillStyle = "#d9fff8"; g.fillText(p.name, lx, y); } }
+}
+async function checkinCard(user, place){
+  const now = new Date(), s = sunTimes(now, place.lat, place.lon), tz = place.tz;
+  let extra = ""; try { extra = CFG.onCheckin ? (await CFG.onCheckin(place)) || "" : ""; } catch(e) {}
+  return `<small class="k">Chat check-in</small><h3>${esc(user)} · ${esc(place.label)}</h3>` +
+    `<div class="facts"><span>Local time <b>${fmtTime(now, tz)}</b></span>${s.rise ? `<span>Sunrise <b>${fmtTime(s.rise, tz)}</b></span>` : ""}${s.set ? `<span>Sunset <b>${fmtTime(s.set, tz)}</b></span>` : ""}</div>` +
+    (extra ? `<p>${extra}</p>` : "") + `<div class="src">City: GeoNames · times computed in this page</div>`;
+}
+async function onChat(user, text){
+  const q = cityFrom(text), place = q ? await findCity(q) : null;
+  if (!place) { chatLine(user, text); return; }
+  chatLine(user, text, "pin"); addPin(user, place);
+  if (!CHAT.seen.has(user)) { CHAT.seen.add(user); CHAT.queue.push([await checkinCard(user, place), 20]); }
+}
+async function listeningPanel(){ // "Listening from": the latest check-ins, with the local time in each place
+  const pins = CHAT.pins.filter(p => Date.now() - p.t < 6*3600e3).slice(-6).reverse(); if (!pins.length) return null;
+  const now = new Date();
+  return `<small class="k">Listening from · live chat</small><h3>${pins.length} place${pins.length === 1 ? "" : "s"} checked in</h3>` +
+    `<table>${pins.map(p => `<tr><td>${esc(p.label)}</td><td>${fmtTime(now, p.tz)}</td></tr>`).join("")}</table><div class="src">Say "hi from" your city in the chat · city data: GeoNames</div>`;
+}
 function startChat(){
-  const mode = Q.get("yt") && Q.get("key") ? "live" : (Q.get("chat") === "demo" ? "demo" : null);
-  if (!mode) { $("chat").remove(); return; }
+  const demo = Q.get("chat") === "demo" && !STREAM;    // made-up messages: preview only, never in the stream
+  CHAT.mode = Q.get("yt") && Q.get("key") ? "live" : (demo ? "demo" : null);
+  if (!CHAT.mode) { $("chat").remove(); return; }
+  if (CFG.panels) CFG.panels.push(listeningPanel);
   const lab = document.createElement("div"); lab.id = "chatLabel";
-  lab.textContent = mode === "demo" ? "Live chat · demo" : "Live chat";
+  lab.textContent = (CHAT.mode === "demo" ? "Chat preview · made-up messages" : "Live chat") + " · say \"hi from\" your city";
   $("chat").appendChild(lab);
-  if (mode === "demo") {
-    const people = ["Maya","Leo","Aiko","Sam","Priya","Jonas","Ana","Kofi"], lines = ["hello from Chicago","listening from Lisbon","good night everyone","first time here","this helps me sleep","what was that clip?"];
-    const tick = () => { chatLine(pick(people), pick(lines)); setTimeout(tick, rand(9000, 22000)); }; setTimeout(tick, 4000);
+  setInterval(() => { // at most one chat card a minute, so the station's own cards still get a turn
+    if (!CHAT.queue.length || Date.now() - CHAT.lastCard < 60000 || Date.now() - (F.shownAt||0) < 30000 || TK.on) return;
+    const [html, secs] = CHAT.queue.shift(); CHAT.lastCard = Date.now(); showFeature(html, secs);
+  }, 3000);
+  if (CHAT.mode === "demo") {
+    const people = ["Maya","Leo","Aiko","Sam","Priya","Jonas","Ana","Kofi"], lines = ["hello from Chicago","listening from Lisbon","hi from Osaka","good night everyone","first time here","hi from Austin, TX","tuning in from Nairobi"];
+    const tick = () => { onChat(pick(people), pick(lines)); setTimeout(tick, rand(9000, 22000)); }; setTimeout(tick, 4000);
     return;
   }
   const vid = Q.get("yt"), key = Q.get("key"); let chatId = null, page = null, first = true;
@@ -456,12 +530,79 @@ function startChat(){
         if (j.error) { chatId = null; wait = 120000; }
         else { page = j.nextPageToken; wait = Math.max(wait, j.pollingIntervalMillis || 0);
           let items = (j.items || []).filter(m => m.snippet && m.snippet.type === "textMessageEvent"); if (first) items = items.slice(-4); first = false;
-          items.forEach((m, i) => setTimeout(() => chatLine(m.authorDetails.displayName.replace(/^@/, ""), m.snippet.displayMessage || ""), i * Math.min(4000, wait / Math.max(1, items.length)))); }
+          items.forEach((m, i) => setTimeout(() => onChat(m.authorDetails.displayName.replace(/^@/, ""), m.snippet.displayMessage || ""), i * Math.min(4000, wait / Math.max(1, items.length)))); }
       } else wait = 120000;
     } catch(e) { wait = 90000; }
     setTimeout(poll, wait);
   };
   poll();
+}
+
+/* ============================================================
+   LIVE EVENT TAKEOVERS: a real event (a geomagnetic storm, a large earthquake, a solar flare, a full moon...)
+   gets a large card and a sound cue. Stations call EL.takeover({ id, kind, title, html, secs, sound }).
+   The same id is never shown twice, and takeovers are at least 3 minutes apart.
+   Every takeover is logged as a moment worth clipping (see CLIP LOG).
+   ============================================================ */
+const TK = { on:false, seen:new Set(JSON.parse(sessionStorage.getItem("el_tk") || "[]")), last:0 };
+function bloom(){ // a soft swelling chord in the current key, through the reverb
+  if (!M.ctx || !M.on) return; const ctx = M.ctx, t = ctx.currentTime + .1, r = (P.root || 40) + 24;
+  [0, 7, 12, 16].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = mhz(r + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 / (i + 1.5), t + 3); g.gain.setTargetAtTime(0, t + 6, 2.5);
+    o.connect(g); g.connect(M.bus); o.start(t); o.stop(t + 16); });
+}
+function takeover(o){
+  if (!o || !o.id || TK.seen.has(o.id) || TK.on || Date.now() - TK.last < 180000 || document.body.classList.contains("clean")) return false;
+  TK.seen.add(o.id); try { sessionStorage.setItem("el_tk", JSON.stringify([...TK.seen].slice(-100))); } catch(e) {}
+  TK.on = true; TK.last = Date.now();
+  if (o.sound === "thunder") thunder(o.strength || .7); else if (o.sound !== "none") bloom();
+  const el = $("feature"); el.classList.add("takeover"); document.body.classList.add("takeoverOn");
+  showFeature(`<small class="k">${esc(o.kind || "Live event")}</small>${o.html}`, o.secs || 40);
+  setTimeout(() => { el.classList.remove("takeover"); document.body.classList.remove("takeoverOn"); TK.on = false; }, (o.secs || 40) * 1000 + 1700);
+  mark(o.kind || "Live event", o.title || "");
+  return true;
+}
+
+/* ============================================================
+   CLIP LOG: every takeover and station moment is saved with its time (UTC), in this browser, so Shorts can be
+   cut from the stream recording later. Open any station with ?clips in the browser that runs the stream to see
+   and copy the list. (A web page can't record its own screen without asking, so this logs times rather than video.)
+   ============================================================ */
+function mark(kind, title){
+  try { const k = "el_clips", list = JSON.parse(localStorage.getItem(k) || "[]");
+    list.push({ at: new Date().toISOString(), station: CFG.id, kind, title }); localStorage.setItem(k, JSON.stringify(list.slice(-300))); } catch(e) {}
+}
+function clipList(){
+  let list = []; try { list = JSON.parse(localStorage.getItem("el_clips") || "[]"); } catch(e) {}
+  const d = document.createElement("div"); d.id = "clips";
+  const txt = list.map(c => `${c.at.replace("T", " ").slice(0, 19)} UTC · ${c.station} · ${c.kind}${c.title ? " · " + c.title : ""}`).reverse().join("\n");
+  d.innerHTML = `<div class="top"><b>Moments to clip · ${list.length}</b><button type="button">Close</button></div><textarea readonly></textarea><p>Saved in this browser only. Times are UTC: match them to the stream recording.</p>`;
+  d.querySelector("textarea").value = txt || "Nothing logged yet."; d.querySelector("button").onclick = () => d.remove();
+  document.body.appendChild(d);
+}
+
+/* ============================================================
+   MUSIC FOLLOWS THE DATA: CFG.mood() → { level: 0..1, label } every 5 minutes.
+   Higher levels give a brighter filter, a quicker pulse and a darker mode at the top end; the key moves with it.
+   ============================================================ */
+function musicLabel(){ if (P.keyName) $("musicLine").textContent = "Ambient music generated live · key of " + P.keyName + (M.mood && M.mood.label ? " · follows " + M.mood.label : ""); }
+async function moodTick(){
+  try { const m = await CFG.mood(api); if (m && isFinite(m.level)) { M.mood = { level: Math.max(0, Math.min(1, m.level)), label: m.label || "" }; musicLabel(); } } catch(e) {}
+}
+
+/* ============================================================
+   COUNTDOWNS: CFG.countdowns() → [{ label, at: Date }] of real upcoming events; shown as a rotating panel.
+   ============================================================ */
+function untilText(ms){ const m = Math.round(ms / 60000); if (m < 1) return "now"; if (m < 60) return `in ${m} min`;
+  const h = Math.floor(m / 60), d = Math.floor(h / 24); return d >= 2 ? `in ${d} days` : d === 1 ? `in 1 day ${h - 24} h` : `in ${h} h ${m % 60} min`; }
+async function countdownPanel(){
+  const now = Date.now(), list = ((await CFG.countdowns(api)) || []).filter(x => x && x.at && x.at.getTime() > now).sort((a, b) => a.at - b.at).slice(0, 3);
+  if (!list.length) return null;
+  const day = d => d.toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric", timeZone: TZ });
+  return `<small class="k">Coming up</small><h3>${esc(list[0].label)} · ${untilText(list[0].at - now)}</h3>` +
+    `<p>${day(list[0].at)}${list[0].dateOnly ? "" : `, ${list[0].approx ? "about " : ""}${fmtTime(list[0].at)} ${tzAbbr()}`}</p>` +
+    `<table>${list.slice(1).map(x => `<tr><td>${esc(x.label)}</td><td>${day(x.at)}${x.dateOnly ? "" : `, ${x.approx ? "about " : ""}${fmtTime(x.at)} ${tzAbbr()}`}</td></tr>`).join("")}</table>` +
+    `<div class="src">${esc(list[0].src || "Computed in this page")}</div>`;
 }
 
 /* ============================================================
@@ -497,6 +638,7 @@ function layout(){
 <div id="wrap"><div id="stage">
   <canvas id="stars" width="1920" height="1080"></canvas>
   <div class="bg bgimg" id="bgImg"></div>
+  <div class="bg bgimg" id="bgImg2"></div>
   <video class="bg" id="vA" muted playsinline preload="auto"></video>
   <video class="bg" id="vB" muted playsinline preload="auto"></video>
   <div id="vdim"></div>
@@ -592,6 +734,23 @@ function moonPhase(date){ // Moon-Sun elongation from low-precision ephemerides 
   const el = norm(mlon - slon), illum = (1 - C(mlat)*C(el))/2;
   return { f: el/360, el, illum, name: phaseName(el) };
 }
+function nextPhase(target, from){ // next time the Moon-Sun elongation reaches target degrees (0 new, 90 first quarter, 180 full), to about 10 minutes
+  const norm = x => ((x % 360) + 360) % 360, gap = t => norm(moonPhase(new Date(t)).el - target);
+  let t = (from || new Date()).getTime(), prev = gap(t);
+  for (let h = 1; h < 24*31; h++) { const e = gap(t + h*36e5);
+    if (e < prev && e < 20 && prev > 340) { let a = t + (h-1)*36e5, b = t + h*36e5;   // the crossing is in this hour: halve it down
+      for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (gap(m) > 180) a = m; else b = m; } return new Date(b); }
+    prev = e; }
+  return null;
+}
+function nextSeason(from){ // next equinox or solstice: the Sun's ecliptic longitude reaching a multiple of 90° (low precision, within about 15 minutes)
+  const R = Math.PI/180, lon = t => { const n = t/864e5 + 2440587.5 - 2451545, g = 357.528 + .9856003*n; return (((280.46 + .9856474*n + 1.915*Math.sin(g*R) + .02*Math.sin(2*g*R)) % 360) + 360) % 360; };
+  const names = ["March equinox", "June solstice", "September equinox", "December solstice"];
+  let t = (from || new Date()).getTime(); const q = Math.floor(lon(t) / 90), target = ((q + 1) % 4) * 90;
+  const gap = x => (((lon(x) - target) % 360) + 360) % 360;   // near 360 before the moment, near 0 after
+  let a = t, b = t + 100 * 864e5; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (gap(m) > 180) a = m; else b = m; }
+  return { name: names[(q + 1) % 4], at: new Date(b) };
+}
 async function worldMap(){
   const world = await getJSON("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
   return { countries: topojson.feature(world, world.objects.countries).features, land: topojson.feature(world, world.objects.land) };
@@ -647,7 +806,10 @@ async function start(cfg){
   setVideoBrightness(pr.video);
   document.body.classList.toggle("dim", !!pr.dim);
   setInterval(scheduler, 250);
+  if (CFG.countdowns) { CFG.panels = CFG.panels || []; CFG.panels.push(countdownPanel); }
   startChat();
+  if (CFG.mood) { moodTick(); setTimeout(moodTick, 25000); setInterval(moodTick, 5 * 60 * 1000); }   // again once the station's data has loaded
+  if (Q.has("clips")) setTimeout(clipList, 500);
   try { V.list = await CFG.playlist(); } catch(e) { V.list = []; }
   if (CFG.boot) { try { await CFG.boot(api); } catch(e) { console.warn(e); } }
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
@@ -665,6 +827,7 @@ async function start(cfg){
 
 window.EL_showPanel = () => showPanel();
 const api = { start, Q, STREAM, LITE, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
-  sunTimes, moonPhase, phaseName, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
+  takeover, mark, drawPins, untilText, get pins(){ return CHAT.pins; },
+  sunTimes, moonPhase, phaseName, nextPhase, nextSeason, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
 return api;
 })();
