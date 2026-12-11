@@ -316,6 +316,7 @@ function recNext(){
   const r = REC.bag.pop(); REC.item = r; REC.k = 0;
   REC.el.src = r.src; recVol(true); if (M.on) REC.el.play().catch(()=>{});
   $("pieceTitle").textContent = r.title; $("pieceSub").textContent = r.sub || ""; $("block").textContent = r.credit || "";
+  $("musicLine").textContent = [r.title, r.sub].filter(Boolean).join(" · ");
   if (CFG.onRecord) CFG.onRecord(r);
 }
 function recFail(){ const r = REC.item; if (!r) return; const alt = r.alt || [];
@@ -694,7 +695,7 @@ function clipList(){
    MUSIC FOLLOWS THE DATA: CFG.mood() → { level: 0..1, label } every 5 minutes.
    Higher levels give a brighter filter, a quicker pulse and a darker mode at the top end; the key moves with it.
    ============================================================ */
-function musicLabel(){ if (P.keyName) $("musicLine").textContent = "Ambient music generated live · " + (P.style ? P.style.label + " · " : "") + "key of " + P.keyName + (M.mood && M.mood.label ? " · follows " + M.mood.label : ""); }
+function musicLabel(){ if (CFG.records) return; if (P.keyName) $("musicLine").textContent = "Ambient music generated live · " + (P.style ? P.style.label + " · " : "") + "key of " + P.keyName + (M.mood && M.mood.label ? " · follows " + M.mood.label : ""); }
 async function moodTick(){
   try { const m = await CFG.mood(api); if (m && isFinite(m.level)) { M.mood = { level: Math.max(0, Math.min(1, m.level)), label: m.label || "" }; musicLabel(); } } catch(e) {}
 }
@@ -738,7 +739,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Sky","/sky/"],["Vintage","/vintage/"]];
+const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Sky","/sky/"],["Christmas Eve","/christmas/"],["New Year","/newyear/"],["Vintage","/vintage/"]];
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");
@@ -925,7 +926,7 @@ async function start(cfg){
   if (CFG.boot) { try { await CFG.boot(api); } catch(e) { console.warn(e); } }
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
     setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
-  if (CFG.panels && CFG.panels.length && !CFG.records) startPanels();
+  if (CFG.panels && CFG.panels.length) startPanels();
   if (CFG.sideHTML) setInterval(() => document.body.classList.toggle("altSide"), 20000);   // phones: the live card and the data panel take turns at the bottom
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
