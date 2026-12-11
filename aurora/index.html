@@ -7,12 +7,13 @@
 <meta name="description" content="Earthlight Aurora: NOAA's live aurora forecast and geomagnetic data, NASA night time-lapses from the International Space Station, and ambient music generated live.">
 <meta name="theme-color" content="#020806">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23020806'/%3E%3Cpath d='M8 40q12-22 24-8t24-10' fill='none' stroke='%2366ffb0' stroke-width='5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script>
 "use strict";
 /* Earthlight Aurora.
@@ -86,9 +87,20 @@ function drawSide(){
 
 async function kpCard(){
   if (!A.kp.length) return null;
-  const rows = A.kp.map(([t, k]) => `<span>${EL.fmtTime(t, "UTC")} UTC: <b>${k.toFixed(2)}</b></span>`).join("");
-  return `<small class="k">Planetary K-index · last 24 hours</small><h3>3-hour values</h3><div class="facts">${rows}</div><div class="src">Source: NOAA Space Weather Prediction Center</div>`;
+  const rows = A.kp.slice(-4).map(([t, k]) => `<span>${EL.fmtTime(t, "UTC")} UTC: <b>${k.toFixed(2)}</b></span>`).join("");
+  return `<small class="k">Planetary K-index · last 24 hours</small><h3>Latest 3-hour values</h3><div class="facts">${rows}</div><div class="src">Source: NOAA Space Weather Prediction Center</div>`;
 }
+const VIEW = [["Fairbanks, Alaska",64.84,-147.72],["Yellowknife, Canada",62.45,-114.37],["Reykjavík, Iceland",64.15,-21.94],["Tromsø, Norway",69.65,18.96],
+  ["Rovaniemi, Finland",66.50,25.73],["Anchorage, Alaska",61.22,-149.90],["Edinburgh, Scotland",55.95,-3.19],["Hobart, Tasmania",-42.88,147.33],["Queenstown, New Zealand",-45.03,168.66]];
+async function citiesCard(){ // OVATION probability at the grid cell nearest each place (needs the full grid, so it is fetched again here)
+  const o = await FEEDS.get(SWPC + "json/ovation_aurora_latest.json", 300), g = {};
+  for (const [lon, lat, p] of o.coordinates) g[lon + "," + lat] = p;
+  const rows = VIEW.map(([n, la, lo]) => [n, g[((Math.round(lo) + 360) % 360) + "," + Math.round(la)] || 0]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return `<small class="k">Aurora chance by place · NOAA OVATION</small><h3>Best right now: ${EL.esc(rows[0][0])}, ${rows[0][1]}%</h3>` +
+    `<table>${rows.slice(1).map(([n, p]) => `<tr><td>${EL.esc(n)}</td><td>${p}%</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: NOAA SWPC OVATION model, forecast for ${EL.fmtTime(new Date(o["Forecast Time"]), "UTC")} UTC; darkness and clouds not included</div>`;
+}
+
 const FACTS = [
   ["What an aurora is", "Auroras happen when charged particles from the Sun reach Earth's upper atmosphere and make its gases glow.", "NOAA Space Weather Prediction Center"],
   ["Colors", "In auroras, oxygen gives off green and red light, and nitrogen gives off blue and purple light.", "NOAA Space Weather Prediction Center"],
@@ -120,7 +132,8 @@ EL.start({
   maxView: 5, minView: 45,
   playlist,
   factLabel:"Aurora fact", facts: FACTS,
-  cards: [kpCard], cardEvery: 240, firstCard: 60000,
+  cards: [], cardEvery: 240, firstCard: 60000,
+  panels: [kpCard, citiesCard, () => PANELS.kpOutlook(), () => PANELS.solarWind(), () => PANELS.scales(), () => PANELS.alert()], panelEvery: 22,
   belowEvery: 120,
   async below(){
     if (!A.at) return null;

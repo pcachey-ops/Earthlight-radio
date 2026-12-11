@@ -7,10 +7,11 @@
 <meta name="description" content="Earthlight Wild: National Park Service footage from Grand Canyon and Joshua Tree, live park weather, sunrise and sunset times, and ambient music generated live.">
 <meta name="theme-color" content="#07080a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2307080a'/%3E%3Cpath d='M6 46l16-18 10 10 8-8 18 16z' fill='%23c98a55'/%3E%3Ccircle cx='44' cy='20' r='5' fill='%23ffd9a0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script>
 "use strict";
 /* Earthlight Wild: national parks stream.
@@ -159,6 +160,29 @@ function soundFor(it){
   EL.texture("rain", rain ? .04 : 0, 6);
 }
 
+/* ---- panels ---- */
+async function forecastCard(){ // NWS forecast for the park the footage is from
+  const p = PARKS[curPark], pt = await FEEDS.get(`https://api.weather.gov/points/${p.lat.toFixed(4)},${p.lon.toFixed(4)}`, 86400);
+  const f = await FEEDS.get(pt.properties.forecast, 1800), per = (f.properties.periods || []).slice(0, 3); if (!per.length) return null;
+  return `<small class="k">Forecast · ${EL.esc(p.name)}</small><h3>${EL.esc(per[0].name)}: ${EL.esc(per[0].shortForecast)}, ${per[0].temperature}°${per[0].temperatureUnit}</h3>` +
+    `<table>${per.slice(1).map(x => `<tr><td>${EL.esc(x.name)}: ${EL.esc(x.shortForecast)}</td><td>${x.temperature}°${x.temperatureUnit}</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: National Weather Service forecast for ${EL.esc(p.place)}</div>`;
+}
+async function parkAlertCard(){
+  const p = PARKS[curPark], a = await FEEDS.nwsAlerts(`point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
+  return `<small class="k">Weather alerts · ${EL.esc(p.name)}</small><h3>${a.length ? a.slice(0, 2).map(x => EL.esc(x.event)).join(" · ") : "No active weather alerts"}</h3>` +
+    (a.length ? `<p>${EL.esc(a[0].headline || "")}</p>` : "") + `<div class="src">Source: National Weather Service</div>`;
+}
+async function daylightCard(){
+  const now = new Date(), rows = Object.values(PARKS).map(p => { const s = EL.sunTimes(now, p.lat, p.lon); const len = s.rise && s.set ? (s.set - s.rise) / 6e4 : 0;
+    return `<tr><td>${EL.esc(p.name)}</td><td>${Math.floor(len / 60)} h ${Math.round(len % 60)} min</td></tr>`; });
+  return `<small class="k">Daylight today</small><h3>Hours of daylight at each park</h3><table>${rows.join("")}</table><div class="src">Sunrise to sunset, computed in this page</div>`;
+}
+async function moonParkCard(){
+  const m = EL.moonPhase(new Date());
+  return `<small class="k">Tonight's sky over the parks</small><h3>${m.name} · ${Math.round(m.illum * 100)}% illuminated</h3><p>Both parks are certified International Dark Sky Parks: Grand Canyon in 2019 and Joshua Tree in 2017.</p><div class="src">Moon computed in this page · Dark Sky status: National Park Service</div>`;
+}
+
 const FACTS = [
   ["Grand Canyon National Park", "Grand Canyon became a national park on February 26, 1919.", "National Park Service"],
   ["277 river miles", "The Colorado River runs for 277 miles through Grand Canyon.", "National Park Service"],
@@ -196,6 +220,7 @@ EL.start({
   factLabel:"Park fact",
   facts: FACTS,
   cards: [],
+  panels: [forecastCard, daylightCard, parkAlertCard, moonParkCard], panelEvery: 22,
   belowEvery: 60,
   async below(){
     const p = PARKS[curPark], now = new Date();

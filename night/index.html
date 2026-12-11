@@ -7,13 +7,14 @@
 <meta name="description" content="Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station's live position, aurora data from NOAA, and quiet music generated live for sleep.">
 <meta name="theme-color" content="#03050b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2303050b'/%3E%3Ccircle cx='32' cy='38' r='20' fill='%230b1f3d'/%3E%3Cpath d='M12 38a20 20 0 0 1 40 0' fill='none' stroke='%239fb6ff' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script src="../engine/iss.js"></script>
 <script>
 "use strict";
@@ -71,6 +72,25 @@ function orbitCard(){
   return `<small class="k">Space station today</small><h3>${n} orbital sunset${n===1?"":"s"} so far today (UTC)</h3><p>Currently ${EL.esc(ISSMOD.S.over.replace(/^Over/,"over"))}, ${Math.round(ISSMOD.S.alt)} km up, ${ISSMOD.S.sunlit ? "in sunlight" : "in Earth's shadow"}.</p><div class="src">Computed from the CelesTrak orbit data</div>`;
 }
 
+/* where it is night right now: sun altitude computed for each city (below -6 degrees = civil darkness) */
+const CITIES = [["Tokyo",35.68,139.69,"Asia/Tokyo"],["Sydney",-33.87,151.21,"Australia/Sydney"],["Mumbai",19.08,72.88,"Asia/Kolkata"],["Cairo",30.04,31.24,"Africa/Cairo"],
+  ["London",51.51,-0.13,"Europe/London"],["São Paulo",-23.55,-46.63,"America/Sao_Paulo"],["New York",40.71,-74.01,"America/New_York"],["Los Angeles",34.05,-118.24,"America/Los_Angeles"],["Honolulu",21.31,-157.86,"Pacific/Honolulu"]];
+function sunAlt(lat, lon, d){
+  const R = Math.PI/180, n = d.getTime()/864e5 + 2440587.5 - 2451545, L = (280.46 + .9856474*n) % 360, g = (357.528 + .9856003*n) * R;
+  const lam = (L + 1.915*Math.sin(g) + .02*Math.sin(2*g)) * R, eps = 23.439 * R;
+  const ra = Math.atan2(Math.cos(eps)*Math.sin(lam), Math.cos(lam)), dec = Math.asin(Math.sin(eps)*Math.sin(lam));
+  const ha = ((280.46061837 + 360.98564736629*n) * R + lon*R) - ra;
+  return Math.asin(Math.sin(lat*R)*Math.sin(dec) + Math.cos(lat*R)*Math.cos(dec)*Math.cos(ha)) / R;
+}
+function darkCard(){
+  const now = new Date(), rows = CITIES.map(([n, la, lo, tz]) => { const a = sunAlt(la, lo, now);
+    return [n, a < -6 ? "night" : a < 0 ? "twilight" : "day", new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz}).format(now)]; });
+  const dark = rows.filter(r => r[1] !== "day").length;
+  return `<small class="k">Night around the world now</small><h3>${dark} of ${rows.length} cities are in darkness or twilight</h3>` +
+    `<table>${rows.filter(r => r[1] !== "day").concat(rows.filter(r => r[1] === "day")).slice(0, 6).map(r => `<tr><td>${r[0]} · ${r[2]}</td><td>${r[1]}</td></tr>`).join("")}</table>` +
+    `<div class="src">Sun position computed in this page (twilight: Sun 0–6° below the horizon)</div>`;
+}
+
 const FACTS = [
   ["An orbit about every 90 minutes","The International Space Station circles Earth about every 90 minutes, about 16 times a day.","NASA"],
   ["17,500 miles per hour","The space station travels at about 17,500 mph (28,000 km/h).","NASA"],
@@ -105,8 +125,8 @@ EL.start({
   playlist,
   factLabel:"Fact",
   facts: FACTS,
-  cards: [auroraCard, async () => moonCard(), async () => crewCard(), async () => orbitCard()],
-  cardEvery: 300, firstCard: 60000,
+  cards: [], cardEvery: 300, firstCard: 60000,
+  panels: [async () => crewCard(), async () => darkCard(), auroraCard, () => PANELS.kpOutlook(), async () => moonCard(), async () => orbitCard()], panelEvery: 22,
   sideHTML:`<small class="k">International Space Station · live position</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Finding the station…</div><div id="sideStats"></div><div id="sideSrc">Orbit data: CelesTrak · position computed in this page</div>`,
   watchFiles:["../engine/iss.js"],
   belowEvery: 20,

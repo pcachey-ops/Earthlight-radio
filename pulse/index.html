@@ -7,12 +7,13 @@
 <meta name="description" content="Earthlight Pulse: earthquakes around the world as USGS reports them, U.S. volcano alert levels, NASA footage of Earth from the International Space Station, and ambient music generated live.">
 <meta name="theme-color" content="#0a0504">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0504'/%3E%3Cpath d='M6 34h14l5-12 8 22 6-14 4 4h15' fill='none' stroke='%23ff8a5c' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -122,7 +123,8 @@ EL.start({
   maxView: 6, minView: 60,
   playlist,
   factLabel:"Earth fact", facts: FACTS,
-  cards: [significantCard, countCard, volcanoCard], cardEvery: 200, firstCard: 50000,
+  cards: [], cardEvery: 200, firstCard: 50000, flip: true,
+  panels: [significantCard, () => PANELS.quakeHours(), () => PANELS.quakeBands(), volcanoCard, () => PANELS.quakeWeek()], panelEvery: 22,
   belowEvery: 60,
   async below(){
     const q = Q.list.reduce((a, b) => (!a || b.time > a.time) ? b : a, null); if (!q) return null;

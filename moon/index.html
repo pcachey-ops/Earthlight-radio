@@ -7,12 +7,13 @@
 <meta name="description" content="Earthlight Moon: NASA Apollo and lunar footage, the Moon's live phase, distance and position computed in your browser, and ambient music generated live.">
 <meta name="theme-color" content="#060608">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23060608'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23d8d6cf'/%3E%3Ccircle cx='40' cy='28' r='16' fill='%23060608'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script>
 "use strict";
 /* Earthlight Moon.
@@ -128,6 +129,38 @@ async function distanceCard(){
   const m = moonNow(new Date()), mi = m.km * 0.621371, sec = m.km / 299792.458;
   return `<small class="k">The Moon now</small><h3>${Math.round(m.km).toLocaleString()} km away</h3><p>That is ${Math.round(mi).toLocaleString()} miles. Light from the Moon takes ${sec.toFixed(2)} seconds to reach Earth.</p><div class="src">Computed in this page (center of Earth to center of the Moon)</div>`;
 }
+const ECLIPSES = [ // NASA eclipse catalog (Fred Espenak, NASA GSFC)
+  ["2027-02-06","Annular solar eclipse","South America, Atlantic, Africa"],["2027-02-20","Penumbral lunar eclipse",""],
+  ["2027-07-18","Penumbral lunar eclipse",""],["2027-08-02","Total solar eclipse","Spain, North Africa, Middle East"],["2027-08-17","Penumbral lunar eclipse",""],
+  ["2028-01-12","Partial lunar eclipse",""],["2028-01-26","Annular solar eclipse","Ecuador, Peru, Brazil, Spain, Portugal"],["2028-07-06","Partial lunar eclipse",""],
+  ["2028-07-22","Total solar eclipse","Australia, New Zealand"],["2028-12-31","Total lunar eclipse",""]];
+async function eclipseCard(){
+  const now = Date.now(), next = ECLIPSES.filter(e => new Date(e[0] + "T23:59:00Z") > now).slice(0, 4); if (!next.length) return null;
+  const d = e => new Date(e[0] + "T12:00:00Z").toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" });
+  return `<small class="k">Coming eclipses · NASA</small><h3>${next[0][1]}, ${d(next[0])}</h3>${next[0][2] ? `<p>Path or best view: ${next[0][2]}.</p>` : ""}` +
+    `<table>${next.slice(1).map(e => `<tr><td>${e[1]}</td><td>${d(e)}</td></tr>`).join("")}</table><div class="src">Source: NASA eclipse catalog (Fred Espenak, NASA GSFC)</div>`;
+}
+const SHOWERS = [["Quadrantids",0,3,120],["Lyrids",3,22,18],["Eta Aquariids",4,6,50],["Perseids",7,12,100],["Orionids",9,21,20],["Leonids",10,17,15],["Geminids",11,14,150],["Ursids",11,22,10]];
+async function meteorCard(){
+  const now = new Date(), list = [];
+  for (const y of [now.getUTCFullYear(), now.getUTCFullYear() + 1]) for (const [n, m, d, z] of SHOWERS) { const t = new Date(Date.UTC(y, m, d, 12)); if (t > now - 864e5) list.push([n, t, z]); }
+  list.sort((a, b) => a[1] - b[1]); const nx = list.slice(0, 3);
+  const lit = t => Math.round(moonNow(t).illum * 100);
+  return `<small class="k">Next meteor showers</small><h3>${nx[0][0]} peak about ${day(nx[0][1], "UTC")}</h3>` +
+    `<table>${nx.map(([n, t, z]) => `<tr><td>${n} · up to ~${z}/hour · Moon ${lit(t)}% lit</td><td>${t.toLocaleDateString("en-US", { month:"short", day:"numeric", timeZone:"UTC" })}</td></tr>`).join("")}</table>` +
+    `<div class="src">Peak dates and rates: International Meteor Organization · Moon computed in this page</div>`;
+}
+const SKY = [["New York",40.71,-74.01,"America/New_York"],["London",51.51,-0.13,"Europe/London"],["Tokyo",35.68,139.69,"Asia/Tokyo"],["Sydney",-33.87,151.21,"Australia/Sydney"],["Los Angeles",34.05,-118.24,"America/Los_Angeles"],["Cairo",30.04,31.24,"Africa/Cairo"]];
+async function skyCard(){
+  const now = new Date(), m = moonPos(now), { ra, dec } = toEq(m.lon, m.lat), gmst = norm(280.46061837 + 360.98564736629*(jd(now) - 2451545));
+  const rows = SKY.map(([n, la, lo, tz]) => { const H = gmst + lo - ra, alt = Math.asin(sinD(la)*sinD(dec) + cosD(la)*cosD(dec)*cosD(H)) / R;
+    return [n, alt, new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone:tz }).format(now)]; }).sort((a, b) => b[1] - a[1]);
+  const up = rows.filter(r => r[1] > 0).length;
+  return `<small class="k">Where the Moon is up now</small><h3>Above the horizon in ${up} of ${rows.length} cities</h3>` +
+    `<table>${rows.map(([n, a, t]) => `<tr><td>${n} · ${t}</td><td>${a > 0 ? Math.round(a) + "° up" : "below horizon"}</td></tr>`).join("")}</table>` +
+    `<div class="src">Moon altitude computed in this page</div>`;
+}
+
 const FACTS = [
   ["Average distance", "The Moon's average distance from Earth is 238,855 miles (384,400 km).", "NASA"],
   ["Size", "The Moon is about a quarter of Earth's diameter: 2,159 miles (3,475 km) across.", "NASA"],
@@ -161,7 +194,8 @@ EL.start({
   maxView: 4, minView: 40, minVideoWidth: 1280, // HD 720p or better only (most Apollo film transfers are not 1080p)
   playlist,
   factLabel:"Moon fact", facts: FACTS,
-  cards: [phasesCard, distanceCard], cardEvery: 240, firstCard: 60000,
+  cards: [], cardEvery: 240, firstCard: 60000,
+  panels: [phasesCard, skyCard, eclipseCard, distanceCard, meteorCard], panelEvery: 22,
   belowEvery: 120,
   async below(){
     const m = moonNow(new Date());

@@ -7,12 +7,13 @@
 <meta name="description" content="Earthlight Storm: the live U.S. weather radar mosaic, the latest GOES-19 satellite view, National Park Service storm footage, and rain and thunder sounds driven by live National Weather Service observations.">
 <meta name="theme-color" content="#04070c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304070c'/%3E%3Cpath d='M18 34a10 10 0 0 1 4-19 13 13 0 0 1 24 4 8 8 0 0 1 0 15z' fill='%23506a8a'/%3E%3Cpath d='M34 34l-6 10h6l-4 10 10-14h-6l4-6z' fill='%23ffe08a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=20">
+<link rel="stylesheet" href="../engine/earthlight.css?v=21">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=20"></script>
+<script src="../engine/earthlight.js?v=21"></script>
+<script src="../engine/feeds.js?v=21"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -182,6 +183,33 @@ async function obsCard(){
   return `<small class="k">Weather now · ${EL.esc(s.city)} (${s.id})</small><h3>${EL.esc(s.d || "No description reported")}</h3>` +
     `<p>Observed ${EL.fmtTime(s.t)}.</p><div class="src">Source: National Weather Service</div>`;
 }
+async function countCard(){
+  const c = await FEEDS.nwsCount(); if (c.total == null) return null;
+  const top = Object.entries(c.areas || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `<small class="k">All active alerts · National Weather Service</small><h3>${(+c.total).toLocaleString()} alerts in effect</h3>` +
+    `<div class="facts"><span>Land <b>${c.land}</b></span><span>Marine <b>${c.marine}</b></span></div>` +
+    (top.length ? `<table>${top.map(([k, n]) => `<tr><td>Most in ${EL.esc(k)}</td><td>${n}</td></tr>`).join("")}</table>` : "") +
+    `<div class="src">Source: api.weather.gov (watches, warnings and advisories of every kind)</div>`;
+}
+async function skyCard(){ // what the airports report right now, grouped
+  if (OBS.ok < 5) return null;
+  const g = {}; for (const o of OBS.list) { const k = (o.d || "Not reported").replace(/^(Light|Heavy) /, "").replace(/ and .*$/, ""); g[k] = (g[k] || 0) + 1; }
+  const rows = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return `<small class="k">Sky over ${OBS.ok} U.S. airports now</small><h3>Most common: ${EL.esc(rows[0][0].toLowerCase())}</h3>` +
+    `<table>${rows.map(([k, n]) => `<tr><td>${EL.esc(k)}</td><td>${n}</td></tr>`).join("")}</table><div class="src">Source: National Weather Service observations</div>`;
+}
+async function thunderCard(){
+  const t = OBS.list.filter(o => o.thunder); if (!OBS.ok) return null;
+  return `<small class="k">Thunder reported · NWS</small><h3>${t.length ? `Thunder at ${t.length} airport${t.length === 1 ? "" : "s"}` : `No thunder at any of ${OBS.ok} airports`}</h3>` +
+    (t.length ? `<p>${EL.esc(t.map(o => o.city).join(", "))}.</p>` : "") + `<div class="src">Source: National Weather Service observations</div>`;
+}
+async function tropicsCard(){ // NOAA National Hurricane Center active storms (Atlantic and Pacific)
+  const j = await FEEDS.get("https://www.nhc.noaa.gov/CurrentStorms.json", 900), st = j.activeStorms || [];
+  return `<small class="k">Tropics · National Hurricane Center</small><h3>${st.length ? `${st.length} active tropical system${st.length === 1 ? "" : "s"}` : "No active tropical cyclones"}</h3>` +
+    (st.length ? `<table>${st.slice(0, 4).map(x => `<tr><td>${EL.esc(x.classification)} ${EL.esc(x.name)}</td><td>${x.intensity ? x.intensity + " kt" : ""}</td></tr>`).join("")}</table>` : `<p>Covers the Atlantic, eastern Pacific and central Pacific.</p>`) +
+    `<div class="src">Source: NOAA National Hurricane Center</div>`;
+}
+
 const FACTS = [
   ["Counting to the storm", "When you see lightning, count the seconds until you hear thunder. Every 5 seconds is about 1 mile.", "National Weather Service"],
   ["Hotter than the Sun", "Lightning can heat the air around it to about 50,000°F, about five times hotter than the surface of the Sun.", "National Weather Service"],
@@ -217,7 +245,8 @@ EL.start({
   playlist, pickNext,
   factLabel:"Weather fact",
   facts: FACTS,
-  cards: [alertCard],
+  cards: [],
+  panels: [alertCard, countCard, skyCard, thunderCard, tropicsCard], panelEvery: 22,
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
