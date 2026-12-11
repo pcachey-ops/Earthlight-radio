@@ -11,7 +11,8 @@ NAME="${1:?usage: earthlight-add <name> <url>}"; URL="${2:?usage: earthlight-add
 ENV="/etc/earthlight/$NAME.env"
 # A list of pages ("/wild/ /sun/ /moon/") makes a rotating slot: one page per 12 hours.
 ROT=""
-if [[ "$URL" =~ ^/ ]]; then
+if [[ "$URL" == "rot" ]]; then URL="https://earthlightradio.com/?stream"   # rotating slot: page list from engine/rotation.json
+elif [[ "$URL" =~ ^/ ]]; then
   for p in $URL; do [[ "$p" =~ ^/[a-z0-9-]+/$ ]] || { echo "Rotation pages look like /wild/ (got '$p')"; exit 1; }; done
   ROT="$URL"; set -- $URL; URL="https://earthlightradio.com$1?stream"
 fi

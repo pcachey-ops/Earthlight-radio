@@ -46,6 +46,25 @@ earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl restart earthlight@*
 earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl start earthlight@event
 earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl stop earthlight@event
 SUDO
+# Rotating slots switch page exactly at 00:00 and 12:00 UTC (try-restart: only slots that are running,
+# so a rotation2 paused for an event stays paused).
+install -m 644 "$HERE/../engine/rotation.json" /opt/earthlight/rotation.json
+cat > /etc/systemd/system/earthlight-rotate.service <<'UNIT'
+[Unit]
+Description=Earthlight: switch rotating slots to the next page
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl try-restart earthlight@rotation1.service earthlight@rotation2.service
+UNIT
+cat > /etc/systemd/system/earthlight-rotate.timer <<'UNIT'
+[Unit]
+Description=Earthlight: rotating slots change at 00:00 and 12:00 UTC
+[Timer]
+OnCalendar=*-*-* 00,12:00:05 UTC
+Persistent=false
+[Install]
+WantedBy=timers.target
+UNIT
 # An event takes over rotating slot 2 (same YouTube key) and gives it back when the event ends.
 install -d /etc/systemd/system/earthlight@event.service.d
 cat > /etc/systemd/system/earthlight@event.service.d/takeover.conf <<'UNIT'
@@ -57,6 +76,7 @@ UNIT
 chmod 440 /etc/sudoers.d/earthlight-content && visudo -cf /etc/sudoers.d/earthlight-content >/dev/null
 systemctl daemon-reload
 systemctl enable --now earthlight-content >/dev/null
+systemctl enable --now earthlight-rotate.timer >/dev/null
 systemctl restart earthlight-content
 
 echo "== firewall: SSH only (streams only go OUT, nothing needs to come in)"
@@ -68,5 +88,5 @@ timedatectl set-ntp true || true
 
 echo
 echo "Done. Next:  earthlight-add iss https://earthlightradio.com/iss/?stream"
-echo "Rotating slot: earthlight-add rotation1 \"/wild/ /sun/ /moon/\"   (a list of pages; changes every 12 hours)"
+echo "Rotating slots: earthlight-add rotation1 rot   and   earthlight-add rotation2 rot   (pages come from engine/rotation.json)"
 echo "Content pipeline: earthlight-content status   (review mode until go-live; see content/README.md)"
