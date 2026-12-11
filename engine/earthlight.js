@@ -407,7 +407,7 @@ function startChat(){
    ============================================================ */
 const UPD = { base:null, pending:null };
 async function versionText(){
-  const urls = [location.pathname, "../engine/earthlight.js", "../engine/earthlight.css", ...(CFG.watchFiles||[])];
+  const urls = [location.pathname, "../engine/earthlight.js", "../engine/earthlight.css", "../engine/swipe.js", ...(CFG.watchFiles||[])];
   const parts = await Promise.all(urls.map(u => fetch(u + (u.includes("?")?"&":"?") + "check=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.text() : "").catch(()=>"")));
   return parts.map(t => t.length + ":" + t.slice(-400)).join("|");
 }
@@ -537,8 +537,10 @@ async function commonsCategory(cat, limit){ // files in a Wikimedia Commons cate
 /* ============================================================
    START
    ============================================================ */
+const ENGINE_DIR = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
 async function start(cfg){
   CFG = cfg;
+  { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js"; document.head.appendChild(sw); }
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
