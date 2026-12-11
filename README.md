@@ -1,0 +1,1 @@
+Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135). Written by .github/workflows/data-mirror.yml on main.
