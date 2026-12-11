@@ -112,6 +112,13 @@ A station is retitled only for event types its page shows (`retitle` in `station
 | New Year around the world | | New /newyear/ page (3 dedicated streams) |
 | Christmas Eve | | /christmas/ page (already queued) |
 
+## Lineup, schedule and subscribe line
+- `events/lineup.json` is the on-air lineup: the fixed slots (`weather` shows the Storm page) and the two rotating slots. A rotating slot's titles, thumbnails, replays and playlists follow the station it shows. Each 12-hour title is made for the planned page, and if a restart changes the page early the live title is corrected.
+- Every live description lists the schedule in Eastern Time: the 24/7 streams, what each rotating stream shows now and next with the switch times, and the next dedicated event streams (with their links once scheduled). It ends with a subscribe link (`?sub_confirmation=1`). Replays keep only the subscribe line, because a schedule goes stale.
+- Every `chat_schedule_hours` (default 6, `0` turns it off) each live stream gets one chat message with what's on now and next, the next event stream and the subscribe link. Each message costs 50 units.
+- Events take over `rotation2`: its 12-hour stream ends with its replay saved, the planned next block is removed, and after the event a fresh block starts.
+- Quota: the two servers share the channel's 10,000 units a day, so each server's default budget is now 4,500.
+
 ## What it can't do (yet)
 - **Live Redirect** (sending viewers to another live stream when one ends) is set in YouTube Studio by hand. The API has no call for it.
 - **Vertical live streams** next to the horizontal one: wait until YouTube offers it on this channel.

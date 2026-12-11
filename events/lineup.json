@@ -1,0 +1,48 @@
+{
+  "_about": "The on-air lineup. The servers' rotating slots must list the same pages (earthlight-add rotation1 \"/wild/ /sun/ ...\"). A rotating slot shows pages[block % n], where block = whole 12-hour UTC blocks since 1970, starting at the slot's first start in that block (the restarts at restart_local_hours in timezone, each slot stagger_minutes x its position in fixed + rotations later than the one before). Pages, descriptions and chat use this file to show the schedule.",
+  "block_hours": 12,
+  "timezone": "America/New_York",
+  "restart_local_hours": [
+    6,
+    18
+  ],
+  "stagger_minutes": 7,
+  "fixed": [
+    {
+      "slot": "iss",
+      "station": "iss"
+    },
+    {
+      "slot": "night",
+      "station": "night"
+    },
+    {
+      "slot": "abyss",
+      "station": "abyss"
+    },
+    {
+      "slot": "weather",
+      "station": "storm"
+    }
+  ],
+  "rotations": {
+    "rotation1": [
+      "wild",
+      "sun",
+      "moon",
+      "pulse",
+      "train",
+      "ship"
+    ],
+    "rotation2": [
+      "aurora",
+      "mars",
+      "volcano",
+      "satellite",
+      "vintage",
+      "motivation"
+    ]
+  },
+  "event_host": "rotation2",
+  "channel_url": "https://www.youtube.com/@EarthlightRadio"
+}

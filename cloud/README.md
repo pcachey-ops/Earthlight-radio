@@ -56,7 +56,7 @@ earthlight-add rotation1 "/wild/ /sun/ /moon/ /pulse/ /train/ /ship/"
 earthlight-add rotation2 "/aurora/ /mars/ /volcano/ /satellite/ /vintage/ /motivation/"
 earthlight-add event https://earthlightradio.com/sky/?stream     # paste the SAME key as rotation2
 ```
-A rotating slot moves to the next page at its first start in each new 12-hour block (UTC 00:00 and 12:00), so a crash restart stays on the same page. When the content service starts `earthlight@event`, systemd stops `rotation2` (`Conflicts=`) and starts it again when the event ends. Both use the same YouTube key, so the channel keeps one stream there.
+A rotating slot shows page number (block % pages), where block counts 12-hour UTC blocks (00:00 and 12:00). It switches at its first start in a new block (the 6 AM / 6 PM ET restarts), and a crash restart stays on the same page. Because the order is fixed, the site, the YouTube descriptions and the chat can all show the schedule. Keep the lists here the same as `events/lineup.json`; the content service warns in its review log when they differ. When the content service starts `earthlight@event`, systemd stops `rotation2` (`Conflicts=`) and starts it again when the event ends. Both use the same YouTube key, so the channel keeps one stream there.
 
 ## Measured CPU use (tested 2026-12-11)
 Tested on a 4-vCPU Intel Xeon at 2.3 GHz with a 1080p30 H.264 video playing under the Night station page, output 720p30:

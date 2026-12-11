@@ -79,7 +79,7 @@ class Calendar(unittest.TestCase):
 
     def test_calendar_file(self):
         path = os.path.join(os.path.dirname(util.REPO_CONTENT), "events", "calendar.json")
-        ev = {e["id"]: e for e in json.load(open(path))["events"]}
+        with open(path) as f: ev = {e["id"]: e for e in json.load(f)["events"]}
         self.assertIn("Closest Full Moon of 2026", ev["full-moon-2026-12-24"]["title"])
         self.assertTrue(ev["total-solar-2027-08-02"]["dedicated"]); self.assertEqual(ev["total-solar-2027-08-02"]["page"], "/sky/")
         ny = [ev[f"new-year-2027-part{i}"] for i in (1, 2, 3)]
@@ -101,6 +101,7 @@ class Slot(unittest.TestCase):
     def test_review_only_and_one_at_a_time(self):
         p = daemon.Pipeline()
         p.page_ready = lambda page: page != "/newyear/"
+        daemon.active_stations = lambda: ["weather", "rotation2"]
         t0 = util.now()
         p.calendar = lambda: [
             {"id": "a", "key": "meteors", "title": "Geminid Meteor Shower Peak, Dec 13–14, 2026", "at": t0, "start": t0 + dt.timedelta(days=1),
@@ -129,5 +130,61 @@ class Slot(unittest.TestCase):
         self.assertNotIn("event with no page to show it", flat)
         self.assertNotIn('"station": "storm", "title": "🔴 LIVE: Hurricane', flat)
         self.assertIn("hurricanes", hu[0]["stations"])
+
+class Lineup(unittest.TestCase):
+    def test_slots_schedule_chat(self):
+        p = daemon.Pipeline()
+        L = p.lineup()
+        self.assertEqual(p.station_of("weather"), "storm"); self.assertEqual(p.station_of("iss"), "iss")
+        for slot, ids in L["rotations"].items():
+            for i in ids: self.assertIn(i, p.cat)                       # every rotating page has titles
+        t = util.parse_time("2026-12-12T11:28:00Z")                       # rotation1 restart (6 AM ET + 4 x 7 min)
+        blk = int(t.timestamp() // 43200)
+        self.assertEqual(p.station_of("rotation1", t), L["rotations"]["rotation1"][blk % 6])
+        # what the server really opened wins over the plan
+        d = os.path.join(util.VAR, "rotation1"); os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "rotation"), "w") as f: f.write(f"{blk} 2 /moon/\n")
+        self.assertEqual(p.station_of("rotation1"), "moon"); self.assertEqual(p.st("rotation1")["name"], "Moon")
+        txt = p.schedule_text(t)
+        self.assertIn("Live 24/7: Space Station, Night, Abyss, Storm", txt)
+        self.assertIn("Rotating stream 1:", txt); self.assertIn("sub_confirmation=1", txt)
+        self.assertIn("Event stream: Geminid Meteor Shower Peak", txt)
+        T.check(txt.splitlines()[1][2:])
+        c = p.chat_text("rotation1")
+        self.assertLessEqual(len(c), 200); self.assertTrue(c.startswith("Now: Moon. Next, at "), c)
+        self.assertIn("youtube.com/@EarthlightRadio", c)
+
+    def test_event_takes_over_host(self):
+        from earthlight_content import youtube as YT
+        p = daemon.Pipeline(); calls = []
+        orig = {k: getattr(YT, k) for k in ("transition", "delete_broadcast", "set_video_meta", "add_to_playlist")}
+        YT.transition = lambda bid, st: calls.append(("transition", bid, st))
+        YT.delete_broadcast = lambda bid: calls.append(("delete", bid))
+        YT.set_video_meta = lambda *a, **k: calls.append(("meta", a[0]))
+        YT.add_to_playlist = lambda *a: calls.append(("playlist", a[1]))
+        p.playlist = lambda *a: "PL1"
+        t0 = util.now()
+        try:
+            p.save_block("rotation2", "current", {"bid": "cur", "start": util.iso(t0 - dt.timedelta(hours=3)), "end": util.iso(t0 + dt.timedelta(hours=9)),
+                                                  "title": "x", "events": [], "station": "aurora"})
+            p.save_block("rotation2", "next", {"bid": "nxt", "start": util.iso(t0 + dt.timedelta(hours=9)), "end": util.iso(t0 + dt.timedelta(hours=21)),
+                                               "title": "y", "events": [], "station": "mars"})
+            p.s.set("slot", {"scheduled": {"g": {"id": "g", "bid": "ev1", "title": "t", "start": util.iso(t0 + dt.timedelta(minutes=5)),
+                                                 "end": util.iso(t0 + dt.timedelta(hours=8)), "key": "meteors", "page": "/sky/"}}, "current": None})
+            self.assertTrue(p.event_busy())                       # the host's 12-hour restart waits for the event
+            p.hand_over_host({"title": "t"})
+        finally:
+            for k, v in orig.items(): setattr(YT, k, v)
+        self.assertIn(("transition", "cur", "complete"), calls); self.assertIn(("delete", "nxt"), calls)
+        self.assertIn(("playlist", "cur"), calls)                 # the host's replay is saved first
+        self.assertEqual(p.s.get("blocks")["rotation2"], {"current": None, "next": None, "pending_live": None})
+        p.s.set("slot", {"scheduled": {}, "current": None})
+
+    def test_lineup_matches_cloud_readme(self):
+        L = daemon.Pipeline().lineup()
+        with open(os.path.join(os.path.dirname(util.REPO_CONTENT), "cloud", "README.md")) as f: readme = f.read()
+        cat = util.catalog()[0]
+        for slot, ids in L["rotations"].items():
+            self.assertIn(f'earthlight-add {slot} "{" ".join(cat[i]["path"] for i in ids)}"', readme)
 
 if __name__ == "__main__": unittest.main()

@@ -28,9 +28,9 @@ DEFAULTS = {
     "longform": {"enabled": True, "start_hour": 21, "hours_cycle": [10, 8, 9], "video_kbps": 2500,
                  "max_cpu_load": 0.7},
     "recap": {"enabled": True, "weekday": 6, "hour": 18, "min_events": 3},   # Sunday 6 PM local
-    "quota": {"units_per_day": 8000, "uploads_per_day": 20},                    # YouTube allows 10,000 and 100
+    "quota": {"units_per_day": 4500, "uploads_per_day": 20},   # per server; YouTube allows 10,000 and 100 for the channel (two servers)
     "keep": {"segments_hours": 3, "clips_days": 9, "outbox_days": 10},
-    "event_slot": True, "category_id": "28",                # Science & Technology
+    "event_slot": True, "chat_schedule_hours": 6, "category_id": "28",                # Science & Technology
     "site": "https://earthlightradio.com",
     "stations": {}                      # per-station overrides of stations.json, e.g. {"iss": {"stream_title": "ISS key"}}
 }
