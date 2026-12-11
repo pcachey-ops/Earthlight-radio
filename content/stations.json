@@ -396,6 +396,79 @@
       ],
       "retitle": [],
       "longform": null
+    },
+    "floods": {
+      "name": "Floods",
+      "color": "#2fd06a",
+      "path": "/floods/",
+      "title": "Floods · River Flood Gauges & Flood Warnings Across the U.S.",
+      "about": "Where rivers are in flood in the United States right now from NOAA river gauges, with National Weather Service flood and flash flood warnings. Not an official warning source.",
+      "sources": [
+        "NOAA National Water Prediction Service",
+        "National Weather Service",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "flood map",
+        "flood warning",
+        "river levels",
+        "flash flood",
+        "weather live"
+      ],
+      "retitle": [
+        "nws_extreme"
+      ],
+      "longform": null
+    },
+    "hurricanes": {
+      "name": "Hurricanes",
+      "color": "#ff7a2e",
+      "path": "/hurricanes/",
+      "title": "Hurricanes · Tropical Storms, NHC Forecast Cones & Satellite",
+      "about": "Every active tropical storm and hurricane from the NOAA National Hurricane Center, with forecast cones, the 7-day outlook and GOES satellite views of the tropics. Not an official warning source.",
+      "sources": [
+        "NOAA National Hurricane Center",
+        "NOAA GOES",
+        "NASA",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "hurricane tracker",
+        "tropical storm",
+        "hurricane live",
+        "NHC",
+        "hurricane satellite"
+      ],
+      "retitle": [
+        "hurricane",
+        "nws_extreme"
+      ],
+      "longform": null
+    },
+    "tornadoes": {
+      "name": "Tornadoes",
+      "color": "#e67f7f",
+      "path": "/tornadoes/",
+      "title": "Tornadoes · Tornado Warnings, Watches & Storm Reports",
+      "about": "Tornado warnings and watches in effect in the United States from the National Weather Service, with today's NOAA Storm Prediction Center outlook and storm reports. Not an official warning source.",
+      "sources": [
+        "National Weather Service",
+        "NOAA Storm Prediction Center",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "tornado warning",
+        "tornado map",
+        "tornado watch",
+        "severe weather live",
+        "storm reports"
+      ],
+      "retitle": [
+        "tornado",
+        "tornado_outbreak",
+        "tornado_emergency"
+      ],
+      "longform": null
     }
   },
   "_needs_page": {
