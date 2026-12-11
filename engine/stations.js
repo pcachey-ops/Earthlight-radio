@@ -4,7 +4,7 @@
   "use strict";
   const S = window.EARTHLIGHT_STATIONS = [
     { id:"iss", name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
-    { id:"night", name:"Night", path:"/night/", line:"Night time-lapses photographed from the space station", src:"NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
+    { id:"night", name:"Night", path:"/night/", line:"The night side of Earth live: city lights wherever the Sun is down, night skies and slow music for sleep", src:"Computed in the page · Wikimedia Commons · NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
     { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
     { id:"storm", name:"Storm", path:"/storm/", line:"Storm footage, live radar, airport weather and warnings", src:"NPS · NOAA · National Weather Service", c:["#5c6f86","#0b0f15"] },
     { id:"wild", name:"Wild", path:"/wild/", line:"Grand Canyon and Joshua Tree, with live park weather", src:"National Park Service · National Weather Service", c:["#c98a55","#1a0f07"] },
