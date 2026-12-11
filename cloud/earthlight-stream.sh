@@ -23,6 +23,17 @@ if [[ "$NAME" == "event" && -r /var/lib/earthlight/content/event-page ]]; then
   EP="$(head -c 200 /var/lib/earthlight/content/event-page)"
   if [[ "$EP" =~ ^/[a-z0-9-]+/\?event=[a-z0-9-]+$ ]]; then STATION_URL="https://earthlightradio.com${EP%%\?*}?stream&${EP#*\?}"; fi
 fi
+# Rotating slots: ROTATION="/wild/ /sun/ /moon/" in the station's .env. The slot shows one page per
+# ROTATE_HOURS block (default 12) and moves to the next page at the first start in a new block, so a
+# crash restart stays on the same page. State is kept in $STATE_DIR/<name>/rotation.
+if [[ -n "${ROTATION:-}" ]]; then
+  read -ra RLIST <<<"$ROTATION"; RFILE="${STATE_DIR:-/var/lib/earthlight}/$NAME/rotation"; mkdir -p "$(dirname "$RFILE")"
+  BLOCK=$(( $(date +%s) / (${ROTATE_HOURS:-12} * 3600) )); LAST=-1; IDX=-1
+  [[ -r "$RFILE" ]] && read -r LAST IDX < "$RFILE"
+  if [[ "$LAST" != "$BLOCK" ]]; then IDX=$(( (IDX + 1) % ${#RLIST[@]} )); echo "$BLOCK $IDX" > "$RFILE"; fi
+  RP="${RLIST[$IDX]}"
+  if [[ "$RP" =~ ^/[a-z0-9-]+/$ ]]; then STATION_URL="https://earthlightradio.com${RP}?stream"; fi
+fi
 : "${DISPLAY_NUM:=99}"            # each station needs its own number
 : "${WIDTH:=1280}"                # 1280x720 = 720p (the page scales its 1920x1080 stage to fit)
 : "${HEIGHT:=720}"
