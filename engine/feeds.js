@@ -107,6 +107,28 @@
         `<table>${top.slice(1).map(x => `<tr><td>${esc(x.place)}</td><td>M${x.mag.toFixed(1)}</td></tr>`).join("")}</table>` +
         `<div class="src">Source: U.S. Geological Survey · ${q.length} earthquakes of M4.5+ this week</div>`;
     },
+    async cyclones(){ // NOAA National Hurricane Center: active tropical cyclones, Atlantic and Pacific
+      const l = (await F.cyclones()).sort((a, b) => (b.kt || 0) - (a.kt || 0)), c = l[0];
+      if (!c) return `<small class="k">Tropics · National Hurricane Center</small><h3>No active tropical cyclones</h3><p>Covers the Atlantic, eastern Pacific and central Pacific.</p><div class="src">Source: NOAA National Hurricane Center</div>`;
+      return `<small class="k">Tropics · National Hurricane Center</small><h3>${esc(F.cycloneTitle(c))}</h3>` +
+        `<table><tr><td>Maximum sustained wind</td><td>${c.kt} kt (about ${c.mph} mph)</td></tr>${c.pos ? `<tr><td>Position</td><td>${esc(c.pos)}</td></tr>` : ""}` +
+        `${c.move ? `<tr><td>Movement</td><td>${esc(c.move.replace(/^moving /, ""))}</td></tr>` : ""}${isFinite(c.hpa) ? `<tr><td>Pressure</td><td>${c.hpa} mb</td></tr>` : ""}` +
+        `${l.slice(1, 3).map(x => `<tr><td>${esc(F.cycloneTitle(x))}</td><td>${x.kt} kt</td></tr>`).join("")}</table>` +
+        `<div class="src">Source: NOAA National Hurricane Center${c.at ? " · updated " + tm(c.at) + " UTC" : ""} · category: Saffir-Simpson scale</div>`;
+    },
+    async extreme(){ // NWS warnings of extreme severity, other than tornado warnings
+      const l = await F.extremeAlerts(); if (!l.length) return null;
+      const g = {}; for (const a of l) (g[a.event] = g[a.event] || []).push(a);
+      return `<small class="k">Extreme-severity warnings · NWS</small><h3>${l.length} active</h3>` +
+        `<table>${Object.entries(g).slice(0, 5).map(([e, a]) => `<tr><td>${esc(e)}</td><td>${esc((a[0].areaDesc || "").split(";")[0])}${a.length > 1 ? ` and ${a.length - 1} more` : ""}</td></tr>`).join("")}</table>` +
+        `<div class="src">Source: National Weather Service · alerts the NWS rates Extreme in severity</div>`;
+    },
+    async tsunami(){ // NOAA tsunami warning centers: the latest message
+      const l = await F.tsunami(), m = l[0]; if (!m) return null;
+      return `<small class="k">Tsunami messages · NOAA</small><h3>${esc(m.title)}</h3><p>${esc(m.sum)}</p>` +
+        `<p>${m.serious ? "Follow local officials and tsunami.gov." : "Information statements mean no tsunami threat is expected from the event described."}</p>` +
+        `<div class="src">Source: ${m.center}, issued ${tm(m.at)} UTC ${day(m.at)} · tsunami.gov</div>`;
+    },
     async quakeHours(){
       const q = await F.quakes("2.5_day"); if (!q.length) return null;
       const now = Date.now(), h = Array(24).fill(0); for (const x of q) { const k = Math.floor((now - x.time) / 36e5); if (k >= 0 && k < 24) h[23 - k]++; }
@@ -122,6 +144,28 @@
 (function(){
   "use strict";
   const F = window.FEEDS, esc = window.PANELS.esc, tm = window.PANELS.tm;
+  /* ---- tropical cyclones (NOAA NHC), extreme warnings (NWS), tsunami messages (NOAA tsunami.gov) ---- */
+  const NHC = { TD:"Tropical Depression", STD:"Subtropical Depression", TS:"Tropical Storm", STS:"Subtropical Storm", HU:"Hurricane", MH:"Major Hurricane", TY:"Typhoon", PTC:"Potential Tropical Cyclone", PC:"Post-tropical Cyclone" };
+  const category = kt => kt >= 137 ? 5 : kt >= 113 ? 4 : kt >= 96 ? 3 : kt >= 83 ? 2 : kt >= 64 ? 1 : 0;   // Saffir-Simpson, sustained wind in knots
+  F.cyclones = async () => { const j = await F.get("https://www.nhc.noaa.gov/CurrentStorms.json", 600);
+    return (j.activeStorms || []).map(x => { const kt = F.num(x.intensity), cat = /HU|MH|TY/.test(x.classification) ? category(kt) : 0;
+      return { id: x.id, name: x.name, kind: NHC[x.classification] || x.classification, cls: x.classification, kt, mph: isFinite(kt) ? Math.round(kt * 1.15078 / 5) * 5 : NaN, cat,
+        pos: x.latitude && x.longitude ? `${x.latitude}, ${x.longitude}` : "", lat: F.num(x.latitudeNumeric), lon: F.num(x.longitudeNumeric),
+        move: x.movementDir != null && x.movementSpeed != null ? `moving ${x.movementDir}° at ${x.movementSpeed} mph` : "", hpa: F.num(x.pressure), at: x.lastUpdate ? new Date(x.lastUpdate) : null }; }); };
+  F.cycloneTitle = c => c.cat ? `Hurricane ${c.name}, Category ${c.cat}` : `${c.kind} ${c.name}`;
+  F.extremeAlerts = async () => (await F.nwsAlerts("severity=Extreme&status=actual&message_type=alert")).filter(a => !/tornado warning/i.test(a.event || ""));
+  const TSU_CACHE = {}, TSU = ["https://www.tsunami.gov/events/xml/PAAQAtom.xml", "https://www.tsunami.gov/events/xml/PHEBAtom.xml"];
+  F.tsunami = async () => { // the latest messages from the National and the Pacific Tsunami Warning Centers
+    const out = [];
+    for (const u of TSU) { try { const c = TSU_CACHE[u]; let x = c && Date.now() - c.t < 300e3 ? c.v : null;
+      if (!x) { const r = await fetch(u); if (!r.ok) continue; x = new DOMParser().parseFromString(await r.text(), "text/xml"); TSU_CACHE[u] = { t: Date.now(), v: x }; }
+      for (const e of [...x.getElementsByTagName("entry")].slice(0, 5)) { const txt = k => ((e.getElementsByTagName(k)[0] || {}).textContent || "").trim();
+        const title = txt("title"), sum = txt("summary").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), at = new Date(txt("updated"));
+        const level = (title.match(/warning|advisory|watch|threat|information statement|cancellation/i) || ["message"])[0];
+        out.push({ center: u.includes("PAAQ") ? "National Tsunami Warning Center" : "Pacific Tsunami Warning Center", title, sum: sum.slice(0, 240), at, level: level.toLowerCase(),
+          serious: /warning|advisory|watch|threat/i.test(level) && !/cancel/i.test(title) }); } } catch(e) {} }
+    return out.filter(m => !isNaN(m.at)).sort((a, b) => b.at - a.at);
+  };
   const every = (fn, mins) => { fn(); setInterval(fn, mins * 60000); };
   F.watch = {
     kp(EL){ // a geomagnetic storm: the latest 3-hour planetary K-index of 5 or more (G1+)
@@ -140,6 +184,30 @@
         EL.takeover({ id:`flare-${f.max_time}`, kind:"Solar flare · NOAA GOES", title:`${f.max_class} flare`,
           html:`<h3>${esc(f.max_class)} solar flare</h3><p>X-ray brightness peaked at ${tm(t)} UTC, measured by NOAA's GOES satellite. ${f.max_class[0] === "X" ? "X-class flares are the strongest class." : "M-class flares are the second-strongest class, after X."}</p><div class="src">Source: NOAA Space Weather Prediction Center</div>` });
       } catch(e) {} }, 5);
+    },
+    cyclones(EL){ // a tropical cyclone that becomes a hurricane, or moves up a category
+      const seen = {}; let first = true;
+      every(async () => { try { for (const c of await F.cyclones()) { const was = seen[c.id]; seen[c.id] = c.cat;
+        if (first || !c.cat || (was != null && c.cat <= was)) continue;
+        EL.takeover({ id:`hu-${c.id}-${c.cat}`, kind:"Hurricane · NOAA National Hurricane Center", title: F.cycloneTitle(c), secs:35,
+          html:`<h3>${esc(F.cycloneTitle(c))}</h3><p>Maximum sustained wind ${c.kt} knots (about ${c.mph} mph)${c.pos ? `, at ${esc(c.pos)}` : ""}${c.move ? `, ${esc(c.move)}` : ""}.</p><div class="src">Source: NOAA National Hurricane Center</div>` }); }
+        first = false; } catch(e) {} }, 10);
+    },
+    extreme(EL){ // a new NWS warning of extreme severity (tornado warnings have their own card on Storm)
+      const seen = new Set(); let first = true;
+      every(async () => { try { for (const a of await F.extremeAlerts()) { if (seen.has(a.id)) continue; seen.add(a.id); if (first) continue;
+        const area = (a.areaDesc || "").split(";").slice(0, 3).join(";");
+        EL.takeover({ id:`ext-${a.id}`, kind:"Extreme warning · National Weather Service", title:`${a.event}: ${area}`, secs:30,
+          html:`<h3>${esc(a.event)}</h3><p>${esc(area)}. Issued ${tm(new Date(a.sent))} UTC${a.expires ? `, until ${tm(new Date(a.expires))} UTC` : ""}.</p><div class="src">Source: National Weather Service</div>` }); }
+        first = false; } catch(e) {} }, 5);
+    },
+    tsunami(EL){ // a new tsunami warning, advisory, watch or threat message
+      const seen = new Set(); let first = true;
+      every(async () => { try { for (const m of await F.tsunami()) { const k = m.center + m.at.toISOString(); if (seen.has(k)) continue; seen.add(k);
+        if (first || !m.serious || Date.now() - m.at > 6 * 36e5) continue;
+        EL.takeover({ id:`tsu-${k}`, kind:`Tsunami ${m.level} · ${m.center}`, title: m.title, sound:"none", secs:40,
+          html:`<h3>${esc(m.title)}</h3><p>${esc(m.sum)}</p><p>Issued ${tm(m.at)} UTC. Follow local officials and tsunami.gov.</p><div class="src">Source: ${m.center} (NOAA)</div>` }); }
+        first = false; } catch(e) {} }, 3);
     },
     quakes(EL, min){ // the largest new earthquake of magnitude min or more in the past hour
       every(async () => { try {

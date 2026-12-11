@@ -28,13 +28,13 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304070c'/%3E%3Cpath d='M18 34a10 10 0 0 1 4-19 13 13 0 0 1 24 4 8 8 0 0 1 0 15z' fill='%23506a8a'/%3E%3Cpath d='M34 34l-6 10h6l-4 10 10-14h-6l4-6z' fill='%23ffe08a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=30">
+<link rel="stylesheet" href="../engine/earthlight.css?v=31">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=30"></script>
-<script src="../engine/feeds.js?v=30"></script>
+<script src="../engine/earthlight.js?v=31"></script>
+<script src="../engine/feeds.js?v=31"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -215,7 +215,6 @@ function tornadoWatch(el){ // a new tornado warning anywhere in the U.S. gets a 
   run(); setInterval(run, 3 * 60000);
 }
 const STATE = Object.fromEntries("AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|PR Puerto Rico|GU Guam|AS American Samoa|VI U.S. Virgin Islands|MP Northern Mariana Islands".split("|").map(x => [x.slice(0, 2), x.slice(3)]));
-const NHC = { TD:"Tropical Depression", STD:"Subtropical Depression", TS:"Tropical Storm", STS:"Subtropical Storm", HU:"Hurricane", MH:"Major Hurricane", TY:"Typhoon", PTC:"Potential Tropical Cyclone", PC:"Post-tropical Cyclone" };
 const zone = d => { try { return new Intl.DateTimeFormat("en-US", { timeZone: EL.TZ, timeZoneName:"short" }).formatToParts(d).find(p => p.type === "timeZoneName").value; } catch(e) { return ""; } };
 async function countCard(){
   const c = await FEEDS.nwsCount(); if (c.total == null) return null;
@@ -236,12 +235,6 @@ async function thunderCard(){
   const t = OBS.list.filter(o => o.thunder); if (!OBS.ok) return null;
   return `<small class="k">Thunder reported · NWS</small><h3>${t.length ? `Thunder at ${t.length} airport${t.length === 1 ? "" : "s"}` : `No thunder at any of ${OBS.ok} airports`}</h3>` +
     (t.length ? `<p>${EL.esc(t.map(o => o.city).join(", "))}.</p>` : "") + `<div class="src">Source: National Weather Service observations</div>`;
-}
-async function tropicsCard(){ // NOAA National Hurricane Center active storms (Atlantic and Pacific)
-  const j = await FEEDS.get("https://www.nhc.noaa.gov/CurrentStorms.json", 900), st = j.activeStorms || [];
-  return `<small class="k">Tropics · National Hurricane Center</small><h3>${st.length ? `${st.length} active tropical system${st.length === 1 ? "" : "s"}` : "No active tropical cyclones"}</h3>` +
-    (st.length ? `<table>${st.slice(0, 4).map(x => `<tr><td>${EL.esc(NHC[x.classification] || x.classification)} ${EL.esc(x.name)}</td><td>${x.intensity ? x.intensity + " knots" : ""}</td></tr>`).join("")}</table>` : `<p>Covers the Atlantic, eastern Pacific and central Pacific.</p>`) +
-    `<div class="src">Source: NOAA National Hurricane Center</div>`;
 }
 
 const FACTS = [
@@ -280,7 +273,7 @@ EL.start({
   factLabel:"Weather fact",
   facts: FACTS,
   cards: [],
-  panels: [alertCard, countCard, skyCard, thunderCard, tropicsCard], panelEvery: 22,
+  panels: [alertCard, countCard, skyCard, thunderCard, () => PANELS.cyclones(), () => PANELS.extreme()], panelEvery: 22,
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
@@ -294,7 +287,7 @@ EL.start({
     const a = await FEEDS.nwsAlerts(`point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
     return a.length ? `Active National Weather Service alerts there: ${a.slice(0, 2).map(x => EL.esc(x.event)).join(", ")}.` : `No active National Weather Service alerts for ${EL.esc(p.name)}.`; },
   async boot(el){
-    tornadoWatch(el);
+    tornadoWatch(el); FEEDS.watch.cyclones(el); FEEDS.watch.extreme(el);
     try { await loadStates(); } catch(e) {}
     loadRadar(); setInterval(loadRadar, 5 * 60 * 1000);
     await loadObs(); setInterval(loadObs, 10 * 60 * 1000);
