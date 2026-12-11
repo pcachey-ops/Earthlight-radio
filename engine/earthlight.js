@@ -345,21 +345,25 @@ const V = { els:[], cur:0, list:[], bag:[], item:null, timer:null, guard:null, f
 function setVideoBrightness(b){ b = b == null ? 1 : b; // in light mode a plain black layer dims the video, which costs far less than a CSS filter
   document.documentElement.style.setProperty("--vb", b); document.documentElement.style.setProperty("--vdim", Math.max(0, 1 - b).toFixed(3)); }
 function nextFromBag(){
-  if (!V.bag.length) { V.bag = V.list.map((_,i)=>i).filter(i => !V.list[i].dead).sort(()=>Math.random()-.5); }
+  if (!V.bag.length) { const now = Date.now(), recent = i => now - (V.list[i].shownAt || 0) < 3600e3;   // anything shown in the past hour goes last
+    V.bag = V.list.map((_,i)=>i).filter(i => !V.list[i].dead).sort(()=>Math.random()-.5).sort((a, b) => recent(b) - recent(a)); }
   if (!V.bag.length) return null;
   let i = V.bag.pop(); if (V.list[i] === V.item && V.bag.length) i = V.bag.pop();
   return V.list[i];
 }
 function showClip(item){
-  V.item = item; V.fails = 0;
+  V.item = item; V.fails = 0; item.shownAt = Date.now(); if (!item.draw) dvOff();
   $("footage").textContent = item.credit + (item.label ? " · " + item.label : "");
   if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, credit: item.credit || "", label: item.label || "" })); } catch(e) {} // credits for video descriptions
   if (CFG.onClip) CFG.onClip(item);
 }
 function nextView(){
-  clearTimeout(V.timer); clearTimeout(V.guard);
-  const item = (CFG.pickNext && CFG.pickNext()) || nextFromBag();
+  clearTimeout(V.timer); clearTimeout(V.guard); V.n = (V.n || 0) + 1;
+  const views = (CFG.views || []).filter(v => !v.off);
+  let item = (CFG.pickNext && CFG.pickNext()) || (views.length && V.n % (CFG.viewEvery || 4) === 0 && views[(V.vi = ((V.vi || 0) + 1)) % views.length]) || nextFromBag();
+  if (!item && views.length) item = views[(V.vi = ((V.vi || 0) + 1)) % views.length];   // no footage: show a live data view rather than an empty screen
   if (!item) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 30000); return; }
+  if (item.draw) return showDraw(item);
   if (item.img) return showImage(item);
   const el = V.els[1 - V.cur], old = V.els[V.cur], imgs = [$("bgImg"), $("bgImg2")];
   const srcs = [item.src, ...(item.alt||[])]; let k = 0, done = false;
@@ -394,6 +398,55 @@ function nextView(){
   V.guard = setTimeout(() => { if (!done) { k = srcs.length; fail(); } }, 25000);
   el.loop = false; el.src = srcs[0]; el.load();
 }
+/* ---------- live data views: full-screen animated maps and charts drawn in the page (CFG.views) ----------
+   each: { draw(g, W, H, secondsSinceStart) → false if there is nothing to draw yet, secs, credit, label } */
+const DV = { raf:null, item:null };
+function dvOff(){ const c = $("dv"); if (c) c.classList.remove("on"); cancelAnimationFrame(DV.raf); DV.raf = null; DV.item = null; }
+function showDraw(item){
+  const c = $("dv"), g = c.getContext("2d"), t0 = performance.now(), fps = LITE ? 8 : 15; let last = 0;
+  try { if (item.draw(g, c.width, c.height, 0) === false) { V.timer = setTimeout(nextView, 500); return; } } catch(e) { item.off = true; V.timer = setTimeout(nextView, 500); return; }
+  DV.item = item; cancelAnimationFrame(DV.raf);
+  const loop = now => { if (DV.item !== item) return; DV.raf = requestAnimationFrame(loop);
+    if (now - last < 1000 / fps) return; last = now; try { item.draw(g, c.width, c.height, (now - t0) / 1000); } catch(e) {} };
+  DV.raf = requestAnimationFrame(loop);
+  c.classList.add("on"); $("stars").classList.remove("on");
+  V.els.forEach(e => e.classList.remove("on")); $("bgImg").classList.remove("on"); $("bgImg2").classList.remove("on");
+  setTimeout(() => V.els.forEach(e => { if (!e.classList.contains("on")) e.pause(); }), 6000);
+  showClip(item); V.timer = setTimeout(nextView, (item.secs || 45) * 1000);
+}
+/* world land outlines from world-atlas (TopoJSON), decoded here so no map library is needed */
+let LAND = null;
+async function land(){
+  if (LAND) return LAND;
+  const w = await getJSON("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"), tr = w.transform;
+  const arcs = w.arcs.map(a => { let x = 0, y = 0; return a.map(([dx, dy]) => { x += dx; y += dy; return tr ? [x * tr.scale[0] + tr.translate[0], y * tr.scale[1] + tr.translate[1]] : [dx, dy]; }); });
+  const ring = r => { const out = []; r.forEach((i, k) => { const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i]; out.push(...(k ? a.slice(1) : a)); }); return out; };
+  const geo = w.objects.land.geometries || [w.objects.land], rings = [];
+  for (const gm of geo) { const polys = gm.type === "Polygon" ? [gm.arcs] : gm.type === "MultiPolygon" ? gm.arcs : []; for (const p of polys) for (const r of p) rings.push(ring(r)); }
+  return LAND = rings;
+}
+/* a lon/lat box drawn to fill the canvas (equirectangular, widths scaled by the middle latitude) */
+function mapProj(W, H, box){
+  const [w, s, e, n] = box || [-180, -60, 180, 80], k = Math.cos((s + n) / 2 * Math.PI / 180), sx = W / ((e - w) * k), sy = H / (n - s), sc = Math.min(sx, sy);
+  const ox = (W - (e - w) * k * sc) / 2, oy = (H - (n - s) * sc) / 2;
+  return (lon, lat) => [ox + (lon - w) * k * sc, oy + (n - lat) * sc];
+}
+function drawLand(g, W, H, proj, fill, edge){
+  g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H);
+  if (!LAND) { land().catch(() => {}); return; }
+  g.beginPath();
+  for (const r of LAND) { let pl = null; r.forEach(([lo, la], i) => { const [x, y] = proj(lo, la); (i && Math.abs(lo - pl) < 180) ? g.lineTo(x, y) : g.moveTo(x, y); pl = lo; }); }   // no line across the date line
+  g.fillStyle = fill || "#16202e"; g.fill(); g.strokeStyle = edge || "rgba(150,180,220,.25)"; g.lineWidth = 1.2; g.stroke();
+}
+function mapLabel(g, W, H, text, x, y) {   // keeps map labels out of the header, the title line and off the screen edges
+  if (y < 250 || y > H - 160) return;
+  const w = g.measureText(text).width; if (x + w > W - 40) x = W - 40 - w; g.fillText(text, Math.max(40, x), y);
+}
+function mapTitle(g, W, H, text, sub){ // a small factual label in the lower middle of a data view
+  g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(text, W / 2, H - 140);
+  if (sub) { g.fillStyle = "rgba(238,243,255,.5)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(sub, W / 2, H - 110); }
+  g.textAlign = "left";
+}
 function showImage(item){
   // two still layers take turns, so one picture crossfades into the next while both drift slowly (Ken Burns)
   V.imgCur = 1 - (V.imgCur || 0); const img = $(V.imgCur ? "bgImg2" : "bgImg"), other = $(V.imgCur ? "bgImg" : "bgImg2"), probe = new Image(); let done = false;
@@ -403,7 +456,7 @@ function showImage(item){
     img.classList.remove("on", "kb"); void img.offsetWidth; img.classList.add("on", "kb"); other.classList.remove("on");
     setTimeout(() => { if (!other.classList.contains("on")) other.classList.remove("kb"); }, 6000);
     V.els.forEach(e => e.classList.remove("on")); setTimeout(() => V.els.forEach(e => { if (!e.classList.contains("on")) e.pause(); }), 6000);
-    $("stars").classList.remove("on"); showClip(item);
+    $("stars").classList.remove("on"); dvOff(); showClip(item);
     V.timer = setTimeout(nextView, (item.secs||90) * 1000);
   };
   probe.onerror = () => { if (done) return; done = true; item.dead = true; V.timer = setTimeout(nextView, 1500); };
@@ -519,7 +572,20 @@ async function checkinCard(user, place){
     `<div class="facts"><span>Local time <b>${fmtTime(now, tz)}</b></span>${s.rise ? `<span>Sunrise <b>${fmtTime(s.rise, tz)}</b></span>` : ""}${s.set ? `<span>Sunset <b>${fmtTime(s.set, tz)}</b></span>` : ""}</div>` +
     (extra ? `<p>${extra}</p>` : "") + `<div class="src">City: GeoNames · times computed in this page</div>`;
 }
+const COMMANDS = { // "!moon" and the like in chat: the answer is live or computed data, shown as a card
+  async moon(){ const m = moonPhase(new Date()); return [`${m.name} · ${Math.round(m.illum * 100)}% illuminated`, "Computed in this page"]; },
+  async kp(){ const k = await FEEDS.kpNow(); return k && [`Planetary K-index ${k.k.toFixed(2)}`, `NOAA SWPC · ${fmtTime(k.at, "UTC")} UTC`]; },
+  async quake(){ const q = (await FEEDS.quakes("2.5_day"))[0]; return q && [`M${q.mag.toFixed(1)} · ${q.place}`, `USGS · ${fmtTime(q.time)} ${tzAbbr()}`]; },
+  async time(){ return [`${fmtTime(new Date(), "UTC")} UTC`, "Station clock"]; }
+};
+async function onCommand(user, text){
+  const name = text.slice(1).split(/\s/)[0].toLowerCase(), f = (CFG.commands || {})[name] || COMMANDS[name]; if (!f) return false;
+  if (Date.now() - (CHAT.cmdAt || 0) < 20000) return true; CHAT.cmdAt = Date.now();   // one answer every 20 s at most
+  try { const r = await f(api); if (r) CHAT.queue.unshift([`<small class="k">Chat asked: !${esc(name)}</small><h3>${esc(r[0])}</h3><div class="src">Asked by ${esc(user)} · ${esc(r[1] || "")}</div>`, 16]); } catch(e) {}
+  return true;
+}
 async function onChat(user, text){
+  if (/^![a-z]+/i.test(text.trim())) { chatLine(user, text); onCommand(user, text.trim()); return; }
   const q = cityFrom(text), place = q ? await findCity(q) : null;
   if (!place) { chatLine(user, text); return; }
   chatLine(user, text, "pin"); addPin(user, place);
@@ -677,6 +743,7 @@ function layout(){
   <canvas id="stars" width="1920" height="1080"></canvas>
   <div class="bg bgimg" id="bgImg"></div>
   <div class="bg bgimg" id="bgImg2"></div>
+  <canvas class="bg" id="dv" width="1920" height="1080"></canvas>
   <video class="bg" id="vA" muted playsinline preload="auto"></video>
   <video class="bg" id="vB" muted playsinline preload="auto"></video>
   <div id="vdim"></div>
@@ -866,7 +933,7 @@ async function start(cfg){
 
 window.EL_showPanel = () => showPanel();
 const api = { start, Q, STREAM, LITE, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
-  takeover, mark, drawPins, untilText, get pins(){ return CHAT.pins; },
+  takeover, mark, drawPins, land, mapProj, drawLand, mapTitle, mapLabel, untilText, get pins(){ return CHAT.pins; },
   sunTimes, moonPhase, phaseName, nextPhase, nextSeason, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
 return api;
 })();
