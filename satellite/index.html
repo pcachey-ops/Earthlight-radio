@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Satellite · The whole Earth live from GOES East and GOES West, new images every 10 minutes, 24/7</title>
+<meta name="description" content="Earthlight Satellite: the latest full-disk images of the Earth from NOAA&#x27;s GOES-19 (GOES East) and GOES-18 (GOES West) weather satellites, refreshed every 10 minutes, a time-lapse of the last four hours, NASA EPIC&#x27;s view from 1.5 million km, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/satellite/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/satellite/">
+<meta property="og:title" content="Earthlight Satellite · The whole Earth live from GOES East and GOES West, new images every 10 minutes, 24/7">
+<meta property="og:description" content="Earthlight Satellite: the latest full-disk images of the Earth from NOAA&#x27;s GOES-19 (GOES East) and GOES-18 (GOES West) weather satellites, refreshed every 10 minutes, a time-lapse of the last four hours, NASA EPIC&#x27;s view from 1.5 million km, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/satellite.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Satellite station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Satellite · The whole Earth live from GOES East and GOES West, new images every 10 minutes, 24/7">
+<meta name="twitter:description" content="Earthlight Satellite: the latest full-disk images of the Earth from NOAA&#x27;s GOES-19 (GOES East) and GOES-18 (GOES West) weather satellites, refreshed every 10 minutes, a time-lapse of the last four hours, NASA EPIC&#x27;s view from 1.5 million km, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/satellite.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/satellite/#page","url":"https://earthlightradio.com/satellite/","name":"Earthlight Satellite · The whole Earth live from GOES East and GOES West, new images every 10 minutes, 24/7","description":"Earthlight Satellite: the latest full-disk images of the Earth from NOAA's GOES-19 (GOES East) and GOES-18 (GOES West) weather satellites, refreshed every 10 minutes, a time-lapse of the last four hours, NASA EPIC's view from 1.5 million km, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/satellite.jpg","isBasedOn":[{"@type":"Organization","name":"NOAA GOES imagery (NESDIS STAR)","url":"https://www.star.nesdis.noaa.gov/goes/"},{"@type":"Organization","name":"NASA EPIC","url":"https://epic.gsfc.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Satellite","item":"https://earthlightradio.com/satellite/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#04101f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304101f'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%232f7fd0'/%3E%3Cpath d='M18 28c6-4 12 2 18-2s8 0 10 4' stroke='%23e8f4ff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight Satellite: the whole Earth as NOAA's two operational geostationary weather satellites see it right now.
+   Imagery: the latest GOES-19 (GOES East) and GOES-18 (GOES West) ABI GeoColor images from NOAA NESDIS STAR, public domain.
+   Full-disk images are taken every 10 minutes; the page checks for new ones every 5 minutes and builds a time-lapse of the
+   last few hours from the same images. NASA EPIC (DSCOVR) shows the sunlit side of Earth from 1.5 million km, public domain.
+   Footage: GOES loops on Wikimedia Commons (NOAA, public domain) and Commons clips under PD/CC0/CC BY/CC BY-SA, credited on screen. */
+
+const STAR = "https://cdn.star.nesdis.noaa.gov/";
+const SATS = {
+  east: { key:"east", sat:"GOES-19", role:"GOES East", lon:-75.2, dir:"GOES19", launched:"June 25, 2024", since:"April 7, 2025" },
+  west: { key:"west", sat:"GOES-18", role:"GOES West", lon:-137.0, dir:"GOES18", launched:"March 1, 2022", since:"January 4, 2023" }
+};
+const FD = "1808x1808", LOOP_N = 24;   // 24 full-disk images, 10 minutes apart: the last 4 hours
+const S = { east:{ files:[], frames:[], at:null }, west:{ files:[], frames:[], at:null }, conus:null, epic:null };
+const stamp = s => { const y = +s.slice(0, 4), d = +s.slice(4, 7), H = +s.slice(7, 9), M = +s.slice(9, 11); return new Date(Date.UTC(y, 0, d, H, M)); };
+const utcHM = d => d.toISOString().slice(11, 16) + " UTC";
+const ago = d => { const m = Math.round((Date.now() - d) / 60000); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+
+async function listing(dir, product, sector, size){ // the file names in a STAR CDN folder, oldest first
+  const html = await (await fetch(STAR + dir)).text();
+  const re = new RegExp(`(\\d{11})_${product}-ABI-${sector}-GEOCOLOR-${size}\\.jpg`, "g");
+  return [...new Set([...html.matchAll(re)].map(m => m[1]))].sort();
+}
+async function refresh(key){
+  const s = SATS[key], st = S[key], dir = `${s.dir}/ABI/FD/GEOCOLOR/`;
+  try {
+    const names = await listing(dir, s.dir, "FD", FD);
+    st.files = names.slice(-LOOP_N).map(n => ({ src: STAR + dir + `${n}_${s.dir}-ABI-FD-GEOCOLOR-${FD}.jpg`, at: stamp(n) }));
+  } catch(e) { // no folder listing: use the "latest" copy the CDN keeps, with no time-lapse
+    st.files = [{ src: STAR + dir + `${FD}.jpg?t=${Math.floor(Date.now() / 300000)}`, at: null }];
+  }
+  // keep frames already loaded, load the new ones
+  const have = new Map(st.frames.map(f => [f.src, f]));
+  st.frames = st.files.map(f => have.get(f.src) || (() => { const im = new Image(); im.src = f.src; return { src: f.src, at: f.at, im }; })());
+  const last = st.files[st.files.length - 1]; st.at = last && last.at;
+}
+async function refreshConus(){
+  const dir = "GOES19/ABI/CONUS/GEOCOLOR/";
+  try { const n = (await listing(dir, "GOES19", "CONUS", "2500x1500")).pop();
+    S.conus = n ? { src: STAR + dir + `${n}_GOES19-ABI-CONUS-GEOCOLOR-2500x1500.jpg`, at: stamp(n) } : null; }
+  catch(e) { S.conus = { src: STAR + dir + `2500x1500.jpg?t=${Math.floor(Date.now() / 300000)}`, at: null }; }
+}
+async function refreshEpic(){
+  try { const a = await EL.getJSON("https://epic.gsfc.nasa.gov/api/natural"); const im = a[a.length - 1]; if (!im) return;
+    const d = im.date.slice(0, 10).replace(/-/g, "/");
+    S.epic = { src:`https://epic.gsfc.nasa.gov/archive/natural/${d}/jpg/${im.image}.jpg`, at: new Date(im.date.replace(" ", "T") + "Z"),
+      lat: im.centroid_coordinates && im.centroid_coordinates.lat, lon: im.centroid_coordinates && im.centroid_coordinates.lon, n: a.length }; } catch(e) {}
+}
+
+/* ---- full-screen views, drawn so the whole round disk of the Earth fits the screen ---- */
+function fitDisk(g, W, H, im, t, secs){
+  const s = Math.min(W, H) * 1.0, z = 1 + .06 * Math.min(1, t / (secs || 60));   // a slow push in
+  const w = s * z, x = (W - w) / 2, y = (H - w) / 2;
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(im, x, y, w, w);
+}
+function stillView(key){
+  const s = SATS[key];
+  return { secs:60, label:"", get credit(){ return `NOAA ${s.sat} (${s.role}) · NESDIS STAR`; },
+    draw(g, W, H, t){ const st = S[key], f = st.frames[st.frames.length - 1]; if (!f || !f.im.complete || !f.im.naturalWidth) return false;
+      fitDisk(g, W, H, f.im, t, 60);
+      EL.mapTitle(g, W, H, `${s.sat} (${s.role}) · full disk, GeoColor`, `${f.at ? "Captured " + utcHM(f.at) + ", " + ago(f.at) : "Latest image"} · centered on ${Math.abs(s.lon)}° W over the equator · NOAA NESDIS STAR`); } };
+}
+function loopView(key){
+  const s = SATS[key];
+  return { secs:50, label:"", get credit(){ return `NOAA ${s.sat} (${s.role}) · NESDIS STAR · time-lapse built in this page`; },
+    draw(g, W, H, t){ const fr = S[key].frames.filter(f => f.im.complete && f.im.naturalWidth && f.at); if (fr.length < 6) return false;
+      const k = Math.floor(t * 4) % (fr.length + 6), f = fr[Math.min(k, fr.length - 1)];   // 4 frames a second, a short hold on the newest
+      fitDisk(g, W, H, f.im, 0, 60);
+      EL.mapTitle(g, W, H, `${s.sat} (${s.role}) · the last ${Math.round((fr[fr.length - 1].at - fr[0].at) / 36e5 * 10) / 10} hours`,
+        `${fr.length} full-disk images, 10 minutes apart · this frame: ${utcHM(f.at)} · NOAA NESDIS STAR`); } };
+}
+const epicView = { secs:45, label:"", credit:"NASA EPIC team · NOAA DSCOVR",
+  im: null,
+  draw(g, W, H, t){ if (!S.epic) return false; if (!this.im || this.im.src !== S.epic.src) { this.im = new Image(); this.im.src = S.epic.src; }
+    if (!this.im.complete || !this.im.naturalWidth) return false;
+    fitDisk(g, W, H, this.im, t, 45);
+    EL.mapTitle(g, W, H, "Earth from DSCOVR, 1.5 million km away", `NASA EPIC camera · ${S.epic.at.toUTCString().slice(5, 22)} UTC${S.epic.lat != null ? ` · center of the image: ${Math.abs(S.epic.lat).toFixed(1)}° ${S.epic.lat >= 0 ? "N" : "S"}, ${Math.abs(S.epic.lon).toFixed(1)}° ${S.epic.lon >= 0 ? "E" : "W"}` : ""}`); } };
+const VIEWS = { east: stillView("east"), west: stillView("west"), eastLoop: loopView("east"), westLoop: loopView("west"), epic: epicView };
+
+/* the rotation: live images most of the time, with footage in between */
+const ORDER = ["east", "eastLoop", null, "west", "westLoop", null, "conus", "epic", null];
+let step = -1;
+function pickNext(){
+  step = (step + 1) % ORDER.length; const k = ORDER[step];
+  if (!k) return null;
+  if (k === "conus") return S.conus ? { img:true, src: S.conus.src, secs: 60, credit:"NOAA GOES-19 (GOES East) · NESDIS STAR",
+    label:`Continental United States, GeoColor${S.conus.at ? " · captured " + utcHM(S.conus.at) : ""}` } : null;
+  return VIEWS[k];
+}
+
+/* ---- side card: the newest image of each satellite ---- */
+function drawSide(){
+  const rows = ["east", "west"].map(k => [`${SATS[k].sat} · ${SATS[k].role}`, S[k].at ? `${utcHM(S[k].at)} · ${ago(S[k].at)}` : "loading"]);
+  if (S.epic) rows.push(["NASA EPIC (DSCOVR)", S.epic.at.toISOString().slice(0, 10) + " · " + utcHM(S.epic.at)]);
+  EL.$("sideMain").textContent = "Newest full-disk images";
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = "GOES full disk every 10 minutes · NOAA NESDIS STAR · NASA EPIC";
+}
+
+/* ---- panels ---- */
+async function satCard(){ const rows = Object.values(SATS).map(s => [s.sat, `${s.role} since ${s.since}`]);
+  return `<small class="k">The two satellites</small><h3>NOAA's operational geostationary satellites</h3>` +
+    `<table>${Object.values(SATS).map(s => `<tr><td>${s.sat} (${s.role})</td><td>${Math.abs(s.lon)}° W · launched ${s.launched}</td></tr>`).join("")}</table>` +
+    `<p>Both orbit about 35,786 km (22,236 miles) above the equator.</p><div class="src">Source: NOAA NESDIS</div>`; }
+async function cadenceCard(){
+  return `<small class="k">How often</small><h3>Scan times of the Advanced Baseline Imager</h3>` +
+    `<table><tr><td>Full disk</td><td>every 10 minutes</td></tr><tr><td>Continental U.S. (GOES East)</td><td>every 5 minutes</td></tr><tr><td>Mesoscale sectors</td><td>every 60 seconds</td></tr></table>` +
+    `<p>The imager has 16 spectral bands: 2 visible, 4 near-infrared and 10 infrared.</p><div class="src">Source: NOAA NESDIS GOES-R program</div>`; }
+async function loopCard(){ const e = S.east.frames.length, w = S.west.frames.length; if (!e && !w) return null;
+  return `<small class="k">Time-lapse</small><h3>${e + w} full-disk images loaded</h3><table>` +
+    ["east", "west"].map(k => { const f = S[k].files; return f.length && f[0].at ? `<tr><td>${SATS[k].sat}</td><td>${utcHM(f[0].at)} to ${utcHM(f[f.length - 1].at)}</td></tr>` : ""; }).join("") +
+    `</table><div class="src">Images: NOAA NESDIS STAR · time-lapse assembled in this page</div>`; }
+async function epicCard(){ if (!S.epic) return null;
+  return `<small class="k">Earth from 1.5 million km</small><h3>NASA EPIC took ${S.epic.n} image${S.epic.n === 1 ? "" : "s"} of Earth on ${S.epic.at.toUTCString().slice(5, 16)}</h3>` +
+    `<p>The EPIC camera rides on NOAA's DSCOVR spacecraft at the Sun–Earth L1 point and photographs the sunlit side of Earth.</p><div class="src">Source: NASA EPIC team</div>`; }
+
+const FACTS = [
+  ["Geostationary orbit", "A satellite about 35,786 km (22,236 miles) above the equator circles Earth once a day, so it stays over the same spot.", "NOAA NESDIS"],
+  ["GOES-19", "GOES-19 launched on June 25, 2024 and became NOAA's operational GOES East satellite on April 7, 2025.", "NOAA NESDIS"],
+  ["GOES-18", "GOES-18 launched on March 1, 2022 and became NOAA's operational GOES West satellite on January 4, 2023.", "NOAA NESDIS"],
+  ["GeoColor", "GeoColor shows daytime in approximate true color and nighttime in infrared, with city lights from a separate static layer.", "NOAA / CIRA"],
+  ["Lightning mapper", "Each GOES-R satellite carries a Geostationary Lightning Mapper that detects lightning across the Western Hemisphere.", "NOAA NESDIS"],
+  ["Sixteen bands", "The Advanced Baseline Imager sees in 16 spectral bands, 2 visible, 4 near-infrared and 10 infrared.", "NOAA NESDIS"],
+  ["DSCOVR", "DSCOVR orbits the Sun–Earth Lagrange point L1, about 1.5 million km from Earth, so its camera always sees the sunlit side.", "NASA"],
+  ["First weather satellite", "TIROS-1, the first successful weather satellite, launched on April 1, 1960.", "NASA"]
+];
+
+/* ---- footage between the live images ---- */
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|launch|press|game|simulat|music video/i;
+async function playlist(){
+  const c = await COMMONS.videos(["filetype:video GOES full disk", "filetype:video GOES GeoColor", "filetype:video GOES-16 loop", "filetype:video GOES-18",
+    "filetype:video Earth from space timelapse", "filetype:video Himawari full disk"], { minWidth:1280, minDur:10, skip: SKIP, maxView: 3 }).catch(() => []);
+  // Himawari is JMA's satellite: keep only clips whose license the helper accepted (PD/CC0/CC BY/BY-SA)
+  return c.filter(x => /goes|earth|satellite|disk|himawari|noaa/i.test(x.label));
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[18,28], cut:[500,1300], bell:[16,30], bellVol:.018, hum:0, video:.95,
+  dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"satellite", name:"SATELLITE", tagline:"Live · the whole Earth from GOES East and GOES West · new images every 10 minutes · ambient music",
+  gateLines:["The latest full-disk images of the Earth from NOAA's GOES-19 (GOES East) and GOES-18 (GOES West) weather satellites, 35,786 km above the equator, with a time-lapse of the last four hours.",
+    "New images arrive every 10 minutes. NASA's EPIC camera adds the sunlit side of the Earth from 1.5 million km away.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NOAA GOES and NASA EPIC, public domain; Commons clips credited per clip",
+  footer:"Music generated live by Earthlight · images NOAA NESDIS STAR and NASA EPIC, public domain · Commons clips: creator and license shown with each clip · not affiliated with or endorsed by NOAA or NASA",
+  orb:["#2f7fd0","#04101f"], accent:"#bfe0ff",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.8, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.88 })
+  },
+  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[VIEWS.east, VIEWS.west], viewEvery: 50,
+  playlist, pickNext,
+  factLabel:"Satellite fact",
+  facts: FACTS,
+  cards: [],
+  panels: [satCard, loopCard, cadenceCard, epicCard, () => PANELS.cyclones()], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">GOES · live</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async countdowns(){ const ns = EL.nextSeason(new Date()); return [{ label: ns.name, at: ns.at, approx:true }]; },
+  async onCheckin(p){ const lon = p.lon, k = Math.abs(lon - SATS.east.lon) < Math.abs(lon - SATS.west.lon) ? "east" : "west";
+    return `Closest to the view of ${SATS[k].sat} (${SATS[k].role}), centered at ${Math.abs(SATS[k].lon)}° W.`; },
+  async boot(el){
+    FEEDS.watch.cyclones(el);
+    const all = () => Promise.all([refresh("east"), refresh("west"), refreshConus()]).then(drawSide).catch(drawSide);
+    await all(); refreshEpic().then(drawSide);
+    setInterval(all, 5 * 60 * 1000); setInterval(() => refreshEpic().then(drawSide), 60 * 60 * 1000); setInterval(drawSide, 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>

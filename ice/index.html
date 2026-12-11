@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Ice · Arctic and Antarctic sea ice today against the average, polar footage, 24/7</title>
+<meta name="description" content="Earthlight Ice: today&#x27;s Arctic and Antarctic sea ice extent from the NSIDC Sea Ice Index, compared with the 1981–2010 average and every year since 1979, glacier and ice sheet facts, NASA and Wikimedia Commons polar footage credited on screen, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/ice/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/ice/">
+<meta property="og:title" content="Earthlight Ice · Arctic and Antarctic sea ice today against the average, polar footage, 24/7">
+<meta property="og:description" content="Earthlight Ice: today&#x27;s Arctic and Antarctic sea ice extent from the NSIDC Sea Ice Index, compared with the 1981–2010 average and every year since 1979, glacier and ice sheet facts, NASA and Wikimedia Commons polar footage credited on screen, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/ice.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Ice station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Ice · Arctic and Antarctic sea ice today against the average, polar footage, 24/7">
+<meta name="twitter:description" content="Earthlight Ice: today&#x27;s Arctic and Antarctic sea ice extent from the NSIDC Sea Ice Index, compared with the 1981–2010 average and every year since 1979, glacier and ice sheet facts, NASA and Wikimedia Commons polar footage credited on screen, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/ice.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/ice/#page","url":"https://earthlightradio.com/ice/","name":"Earthlight Ice · Arctic and Antarctic sea ice today against the average, polar footage, 24/7","description":"Earthlight Ice: today's Arctic and Antarctic sea ice extent from the NSIDC Sea Ice Index, compared with the 1981–2010 average and every year since 1979, glacier and ice sheet facts, NASA and Wikimedia Commons polar footage credited on screen, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/ice.jpg","isBasedOn":[{"@type":"Organization","name":"NSIDC Sea Ice Index","url":"https://nsidc.org/data/g02135"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Ice","item":"https://earthlightradio.com/ice/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#061620">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061620'/%3E%3Cpath d='M14 40l10-16 6 8 6-14 14 22z' fill='%23d6f0ff'/%3E%3Cpath d='M10 44h44' stroke='%239fd4f0' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight Ice: sea ice at both poles, today, against the 1981–2010 average.
+   Live data: NSIDC Sea Ice Index, Version 4 (G02135), daily sea ice extent for the Arctic and the Antarctic, 1978 to yesterday,
+   and its 1981–2010 daily climatology. Produced by NSIDC with NOAA; free to use with credit.
+   Footage: NASA polar videos (public domain) and Wikimedia Commons clips under PD/CC0/CC BY/CC BY-SA, with creator and license on screen. */
+
+const HOSTS = ["https://noaadata.apps.nsidc.org/NOAA/G02135/", "https://masie_web.apps.nsidc.org/pub/DATASETS/NOAA/G02135/"];
+const POLE = { N:{ key:"N", name:"Arctic", dir:"north", rows:[], clim:{} }, S:{ key:"S", name:"Antarctic", dir:"south", rows:[], clim:{} } };
+const nums = line => line.split(",").map(s => s.trim());
+async function fetchText(path){ for (const h of HOSTS) { try { const r = await fetch(h + path); if (r.ok) return await r.text(); } catch(e) {} } throw new Error("unreachable"); }
+async function loadPole(p){
+  const daily = await fetchText(`${p.dir}/daily/data/${p.key}_seaice_extent_daily_v4.0.csv`);
+  p.rows = daily.split(/\r?\n/).map(nums).filter(c => /^\d{4}$/.test(c[0]) && isFinite(+c[3]) && +c[3] > 0)
+    .map(c => ({ d: new Date(Date.UTC(+c[0], +c[1] - 1, +c[2])), ext: +c[3] }));
+  try { const cl = await fetchText(`${p.dir}/daily/data/${p.key}_seaice_extent_climatology_1981-2010_v4.0.csv`);
+    for (const c of cl.split(/\r?\n/).map(nums)) if (/^\d+$/.test(c[0]) && isFinite(+c[1])) p.clim[+c[0]] = { avg:+c[1], sd:+c[2], p10:+c[3], p90:+c[7] }; } catch(e) {}
+}
+const doy = d => Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
+const day = d => d.toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" });
+const mkm = x => x.toFixed(2) + " million km²";
+const msq = x => (x * 0.386102).toFixed(2) + " million mi²";
+function latest(p){ const r = p.rows[p.rows.length - 1]; if (!r) return null;
+  const c = p.clim[Math.min(365, doy(r.d))], same = p.rows.filter(x => x.d.getUTCMonth() === r.d.getUTCMonth() && x.d.getUTCDate() === r.d.getUTCDate());
+  const byYear = {}; for (const x of same) byYear[x.d.getUTCFullYear()] = x.ext;   // one value per year for this date
+  const sorted = Object.entries(byYear).sort((a, b) => a[1] - b[1]), rank = sorted.findIndex(([y]) => +y === r.d.getUTCFullYear()) + 1;
+  const week = p.rows.find(x => r.d - x.d === 7 * 864e5);
+  return { ...r, avg: c && c.avg, diff: c ? r.ext - c.avg : null, rank, years: sorted.length, first: sorted.length && Math.min(...sorted.map(s => +s[0])), week: week ? r.ext - week.ext : null,
+    lowest: sorted[0], highest: sorted[sorted.length - 1] }; }
+function yearMinMax(p, y){ const l = p.rows.filter(x => x.d.getUTCFullYear() === y); if (!l.length) return null;
+  return { min: l.reduce((a, b) => b.ext < a.ext ? b : a), max: l.reduce((a, b) => b.ext > a.ext ? b : a) }; }
+function recordLow(p){ return p.rows.filter(x => x.d.getUTCFullYear() >= 1979).reduce((a, b) => !a || b.ext < a.ext ? b : a, null); }
+const ordinal = n => n + (["th","st","nd","rd"][(n % 100 - 20) % 10] || ["th","st","nd","rd"][n % 100] || "th");
+
+/* ---- side card ---- */
+let SI = 0;
+function drawSide(){
+  const p = [POLE.N, POLE.S][SI++ % 2], L = latest(p);
+  EL.$("sideK").textContent = `${p.name} sea ice · NSIDC`;
+  if (!L) { EL.$("sideMain").textContent = "Loading the Sea Ice Index"; return; }
+  EL.$("sideMain").textContent = mkm(L.ext);
+  const rows = [["Date", day(L.d)]];
+  if (L.diff != null) rows.push(["vs. 1981–2010 average", `${L.diff >= 0 ? "+" : "−"}${Math.abs(L.diff).toFixed(2)} million km²`]);
+  if (L.rank) rows.push([`Rank for ${L.d.toLocaleDateString("en-US", { month:"short", day:"numeric", timeZone:"UTC" })}`, `${ordinal(L.rank)} lowest of ${L.years} years`]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = "Daily sea ice extent · NSIDC Sea Ice Index, Version 4";
+}
+
+/* ---- full-screen chart: this year against the average and the 10th–90th percentile range ---- */
+function chartView(key){ const p = POLE[key];
+  return { secs:45, credit:"NSIDC Sea Ice Index, Version 4 · chart drawn in this page", label:`${p.name} sea ice chart`,
+    draw(g, W, H, t){ if (!p.rows.length || !Object.keys(p.clim).length) return false;
+      const y = p.rows[p.rows.length - 1].d.getUTCFullYear(), x0 = 260, x1 = W - 260, y0 = 200, y1 = H - 450;
+      const cur = p.rows.filter(r => r.d.getUTCFullYear() === y), prev = p.rows.filter(r => r.d.getUTCFullYear() === y - 1);
+      const vals = Object.values(p.clim).flatMap(c => [c.p10, c.p90]).concat(cur.map(r => r.ext), prev.map(r => r.ext)).filter(isFinite);
+      const lo = Math.floor(Math.min(...vals)) - .5, hi = Math.ceil(Math.max(...vals)) + .5;
+      const X = d => x0 + (d - 1) / 365 * (x1 - x0), Y = v => y1 - (v - lo) / (hi - lo) * (y1 - y0);
+      g.fillStyle = "#04101a"; g.fillRect(0, 0, W, H);
+      g.font = "17px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillStyle = "rgba(238,243,255,.45)"; g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 1;
+      for (let v = Math.ceil(lo); v <= hi; v += (hi - lo > 12 ? 4 : 2)) { g.beginPath(); g.moveTo(x0, Y(v)); g.lineTo(x1, Y(v)); g.stroke(); g.fillText(v + "", x0 - 40, Y(v) + 6); }
+      ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].forEach((m, i) => g.fillText(m, X(i * 30.4 + 12), y1 + 30));
+      g.fillText("million km²", x0 - 40, y0 - 20);
+      const days = Object.keys(p.clim).map(Number).sort((a, b) => a - b);
+      g.beginPath(); days.forEach((d, i) => { const v = p.clim[d].p90; i ? g.lineTo(X(d), Y(v)) : g.moveTo(X(d), Y(v)); });
+      days.slice().reverse().forEach(d => g.lineTo(X(d), Y(p.clim[d].p10))); g.closePath(); g.fillStyle = "rgba(150,200,240,.12)"; g.fill();
+      const line = (pts, col, w, frac) => { g.beginPath(); pts.slice(0, Math.max(2, Math.floor(pts.length * frac))).forEach(([d, v], i) => i ? g.lineTo(X(d), Y(v)) : g.moveTo(X(d), Y(v))); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+      line(days.map(d => [d, p.clim[d].avg]), "rgba(200,220,240,.7)", 2, 1);
+      line(prev.map(r => [doy(r.d), r.ext]), "rgba(140,170,255,.55)", 2, 1);
+      line(cur.map(r => [doy(r.d), r.ext]), "#ffffff", 4, Math.min(1, t / 6));
+      const last = cur[cur.length - 1]; if (last && t > 6) { g.beginPath(); g.arc(X(doy(last.d)), Y(last.ext), 8, 0, 7); g.fillStyle = "#fff"; g.fill(); }
+      g.fillStyle = "rgba(255,255,255,.9)"; g.fillText(`${y}`, x1 + 16, Y(cur.length ? cur[cur.length - 1].ext : lo));
+      g.fillStyle = "rgba(140,170,255,.9)"; g.fillText(`${y - 1}`, x1 + 16, Y(prev.length ? prev[prev.length - 1].ext : lo) + 22);
+      EL.mapTitle(g, W, H, `${p.name} sea ice extent, ${y}`, `White: ${y} · blue: ${y - 1} · gray line: 1981–2010 average · band: 10th to 90th percentile · NSIDC Sea Ice Index`); } };
+}
+const VIEWS = [chartView("N"), chartView("S")];
+
+/* ---- panels ---- */
+function poleCard(key){ return async () => { const p = POLE[key], L = latest(p); if (!L) return null;
+  const rows = [["Extent", `${mkm(L.ext)} (${msq(L.ext)})`]];
+  if (L.avg) rows.push(["1981–2010 average for the date", mkm(L.avg)]);
+  if (L.week != null) rows.push(["Change in the past week", `${L.week >= 0 ? "+" : "−"}${Math.round(Math.abs(L.week) * 1e6).toLocaleString("en-US")} km²`]);
+  if (L.lowest) rows.push([`Lowest for this date`, `${L.lowest[0]}: ${(+L.lowest[1]).toFixed(2)} million km²`]);
+  return `<small class="k">${p.name} sea ice · ${day(L.d)}</small><h3>${L.rank ? `${ordinal(L.rank)} lowest for the date in ${L.years} years` : mkm(L.ext)}</h3>` +
+    `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table><div class="src">NSIDC Sea Ice Index, Version 4 · daily extent, million km²</div>`; }; }
+async function recordCard(){ const n = POLE.N, s = POLE.S, rn = recordLow(n), rs = recordLow(s); if (!rn || !rs) return null;
+  const y = new Date().getUTCFullYear() - 1, mn = yearMinMax(n, y), ms = yearMinMax(s, y);
+  return `<small class="k">Records since 1979</small><h3>Lowest sea ice extent in the daily record</h3><table>` +
+    `<tr><td>Arctic</td><td>${mkm(rn.ext)}, ${day(rn.d)}</td></tr><tr><td>Antarctic</td><td>${mkm(rs.ext)}, ${day(rs.d)}</td></tr>` +
+    (mn ? `<tr><td>Arctic ${y}: lowest / highest</td><td>${mn.min.ext.toFixed(2)} / ${mn.max.ext.toFixed(2)}</td></tr>` : "") +
+    (ms ? `<tr><td>Antarctic ${y}: lowest / highest</td><td>${ms.min.ext.toFixed(2)} / ${ms.max.ext.toFixed(2)}</td></tr>` : "") +
+    `</table><div class="src">Computed from the NSIDC Sea Ice Index daily values, million km²</div>`; }
+async function globalCard(){ const n = latest(POLE.N), s = latest(POLE.S); if (!n || !s || !n.avg || !s.avg) return null;
+  const tot = n.ext + s.ext, avg = n.avg + s.avg;
+  return `<small class="k">Both poles together</small><h3>${mkm(tot)} of sea ice</h3><table><tr><td>1981–2010 average for the date</td><td>${mkm(avg)}</td></tr>` +
+    `<tr><td>Difference</td><td>${tot - avg >= 0 ? "+" : "−"}${Math.abs(tot - avg).toFixed(2)} million km²</td></tr></table><div class="src">Sum of the Arctic and Antarctic values · NSIDC Sea Ice Index</div>`; }
+
+const FACTS = [
+  ["Sea ice extent", "Sea ice extent is the area of ocean where at least 15 percent of the surface is covered by ice.", "NSIDC"],
+  ["Arctic seasons", "Arctic sea ice usually reaches its largest extent in March and its smallest in September.", "NSIDC"],
+  ["Antarctic seasons", "Antarctic sea ice usually reaches its largest extent in September and its smallest in February.", "NSIDC"],
+  ["Greenland", "If the whole Greenland ice sheet melted, global sea level would rise about 7.4 meters (24 feet).", "NSIDC"],
+  ["Antarctica", "If the whole Antarctic ice sheet melted, global sea level would rise about 58 meters (190 feet).", "NSIDC"],
+  ["Glaciers", "Glaciers and ice sheets cover about 10 percent of Earth's land area.", "NSIDC"],
+  ["Sea ice and sea level", "Sea ice forms from frozen ocean water and already floats, so melting sea ice does not raise sea level directly.", "NSIDC"],
+  ["Glacier National Park", "Glacier National Park in Montana had about 150 glaciers in 1850.", "USGS"],
+  ["Satellite record", "Continuous satellite measurements of sea ice began in late 1978, using passive microwave sensors.", "NSIDC"]
+];
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const ONTOPIC = /ice|glacier|iceberg|antarctic|arctic|greenland|polar|frozen|icefield|snow/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|news|press|launch|game|simulat|music video|hockey|skating|ice cream|curling|europa|enceladus|comet|mars|moon|lunar/i;
+async function nasaIce(){ const out = [], seen = new Set();
+  for (const q of ["sea ice", "Antarctica ice", "Greenland glacier", "IceBridge", "iceberg", "Arctic sea ice"]) {
+    try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "")) continue; seen.add(d.nasa_id);
+        const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:8, tail:8, label:(d.title || "").slice(0, 110), maxView: 3 }); } } catch(e) {} }
+  return out; }
+async function playlist(){
+  const [c, n] = await Promise.all([
+    COMMONS.videos(["filetype:video glacier", "filetype:video iceberg", "filetype:video sea ice", "filetype:video Antarctica", "filetype:video Greenland ice",
+      "filetype:video ice shelf", "filetype:video Arctic ice", "filetype:video glacier calving"], { minWidth:1280, minDur:15, skip: SKIP, maxView: 4 }).catch(() => []),
+    nasaIce()]);
+  return [...c.filter(x => ONTOPIC.test(x.label)), ...n];
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[20,32], cut:[700,1600], bell:[14,26], bellVol:.022, hum:0, video:.92,
+  dim:false, drone:.03, textures:{ wind:.012 } }, extra||{});
+
+EL.start({
+  id:"ice", name:"ICE", tagline:"Live · sea ice at both poles against the average · glaciers and ice sheets · ambient music",
+  gateLines:["How much sea ice covers the Arctic and Antarctic oceans, from NSIDC's daily Sea Ice Index, compared with the 1981–2010 average and with every year since 1979.",
+    "Polar footage from NASA and Wikimedia Commons, with the creator and license shown for every Commons clip.",
+    "The soundtrack is ambient music and a soft wind, generated live in your browser, not a recording."],
+  footageSummary:"NASA and Wikimedia Commons contributors, credited per clip",
+  footer:"Music and wind generated live by Earthlight · sea ice data NSIDC Sea Ice Index, Version 4 · footage NASA and Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by NSIDC, NOAA or NASA",
+  orb:["#9fd4f0","#061620"], accent:"#d6f0ff",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.74, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 44, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 42, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.86 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views: VIEWS, viewEvery: 4,
+  playlist,
+  factLabel:"Ice fact",
+  facts: FACTS,
+  cards: [],
+  panels: [poleCard("N"), poleCard("S"), globalCard, recordCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k" id="sideK">Sea ice · NSIDC</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const n = latest(POLE.N); return n && n.avg ? { level: Math.max(.15, Math.min(.9, .5 + n.diff / 3)), label:"Arctic sea ice against its average" } : null; },
+  async countdowns(){ const ns = EL.nextSeason(new Date()); return [{ label: ns.name, at: ns.at, approx:true }]; },
+  async boot(el){
+    await Promise.all([loadPole(POLE.N).catch(() => {}), loadPole(POLE.S).catch(() => {})]); drawSide();
+    setInterval(drawSide, 25 * 1000);
+    setInterval(() => { loadPole(POLE.N).catch(() => {}); loadPole(POLE.S).catch(() => {}); }, 6 * 3600 * 1000);
+  }
+});
+</script>
+</body>
+</html>
