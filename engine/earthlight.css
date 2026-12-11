@@ -180,3 +180,5 @@ body.portrait.short #chat{max-height:150px}
 body.portrait.featureOn #chat,body.portrait.featureOn.short #now{display:none}
 body.portrait #ctrl{top:200px;left:30px;right:30px;transform:none;flex-wrap:wrap;justify-content:center;border-radius:24px}
 body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12px 18px}
+
+body.records #meter{display:none}

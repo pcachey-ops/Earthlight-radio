@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Vintage · Public domain records from 1925 and earlier, 24/7</title>
+<meta name="description" content="Earthlight Vintage: sound recordings made in 1925 or earlier and silent films from 1930 or earlier, all public domain in the United States, played around the clock.">
+<meta name="theme-color" content="#0c0906">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0906'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23221a12' stroke='%23d9b77a' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23d9b77a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="../engine/earthlight.js"></script>
+<script>
+"use strict";
+/* Earthlight Vintage.
+   Sound: recordings on Wikimedia Commons marked public domain whose recording year is 1925 or earlier.
+     In the United States, sound recordings first published before 1926 are in the public domain as of January 1, 2026
+     (Music Modernization Act, 17 U.S.C. 1401). 1926 recordings follow on January 1, 2027.
+   Picture: films on Wikimedia Commons marked public domain whose year is 1930 or earlier, shown muted.
+   Every file is checked here for a public domain license and a year before it is used; anything without both is skipped. */
+
+const REC_MAX_YEAR = new Date().getUTCFullYear() - 101;   // 1925 in 2026, 1926 in 2027
+const FILM_MAX_YEAR = new Date().getUTCFullYear() - 96;   // films published 1930 or earlier in 2026
+const API = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&generator=search&gsrnamespace=6&gsrlimit=50" +
+  "&prop=imageinfo&iiprop=url|mediatype|size|extmetadata&iiextmetadatafilter=LicenseShortName|DateTimeOriginal|Artist|ObjectName&gsrsearch=";
+const strip = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+function yearOf(meta, title){
+  const m = strip(meta.DateTimeOriginal && meta.DateTimeOriginal.value).match(/\b(18[89]\d|19[0-3]\d)\b/) || title.match(/\b(18[89]\d|19[0-3]\d)\b/);
+  return m ? +m[1] : null;
+}
+const isPD = meta => /public domain|^PD\b|PD-/i.test(strip(meta.LicenseShortName && meta.LicenseShortName.value));
+async function search(q){
+  const j = await EL.getJSON(API + encodeURIComponent(q)), out = [];
+  for (const p of Object.values((j.query || {}).pages || {})) {
+    const ii = (p.imageinfo || [])[0]; if (!ii) continue;
+    const meta = ii.extmetadata || {}, title = p.title.slice(5);
+    out.push({ title, url: ii.url.split("?")[0], type: ii.mediatype, dur: ii.duration || 0, w: ii.width || 0, meta, year: yearOf(meta, title), pd: isPD(meta) });
+  }
+  return out;
+}
+const clean = t => t.replace(/\.(ogg|oga|opus|flac|wav|mp3|webm|ogv|mid)$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+function mp3(url){ // Commons serves an MP3 copy of each audio file, which every phone can play
+  const m = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/); return m ? `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}.mp3` : url; }
+
+const REC_QUERIES = ["filetype:audio Edison Blue Amberol", "filetype:audio Victor Talking Machine", "filetype:audio 78 rpm 1910s", "filetype:audio ragtime recording",
+  "filetype:audio phonograph cylinder", "filetype:audio Columbia Records 1915", "filetype:audio Library of Congress National Jukebox", "filetype:audio 1920s jazz record"];
+async function records(){
+  const seen = new Set(), list = [];
+  for (const q of REC_QUERIES) {
+    try {
+      for (const f of await search(q)) {
+        if (seen.has(f.url) || f.type !== "AUDIO" || !f.pd || !f.year || f.year > REC_MAX_YEAR || f.year < 1890) continue;
+        if (/\.mid$/i.test(f.url) || (f.dur && (f.dur < 60 || f.dur > 900))) continue;
+        seen.add(f.url);
+        const artist = strip(f.meta.Artist && f.meta.Artist.value).slice(0, 80);
+        list.push({ src: /\.mp3$/i.test(f.url) ? f.url : mp3(f.url), alt:[f.url], title: clean(strip(f.meta.ObjectName && f.meta.ObjectName.value) || f.title).slice(0, 90),
+          sub: [artist, "recorded " + f.year].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", year: f.year });
+      }
+    } catch(e) {}
+  }
+  return list;
+}
+
+const FILM_QUERIES = ["filetype:video Edison film", "filetype:video silent film 1900s street", "filetype:video Lumière", "filetype:video Library of Congress paper print",
+  "filetype:video 1910s newsreel", "filetype:video silent film 1920s city", "filetype:video Prelinger 1920s"];
+async function playlist(){
+  const seen = new Set(), list = [];
+  for (const q of FILM_QUERIES) {
+    try {
+      for (const f of await search(q)) {
+        if (seen.has(f.url) || f.type !== "VIDEO" || !f.pd || !f.year || f.year > FILM_MAX_YEAR || f.year < 1888) continue;
+        if (f.dur && f.dur < 30) continue;
+        seen.add(f.url);
+        list.push({ src: f.url, credit:"Public domain film · Wikimedia Commons", label: `${clean(f.title).slice(0, 90)} (${f.year})`, maxView: 5 });
+      }
+    } catch(e) {}
+  }
+  return list;
+}
+
+const FACTS = [
+  ["Public domain recordings", "In the United States, sound recordings first published before 1926 are in the public domain as of January 1, 2026.", "U.S. Copyright Office (Music Modernization Act)"],
+  ["The phonograph", "Thomas Edison demonstrated his phonograph, which recorded and played back sound on tinfoil, in 1877.", "Library of Congress"],
+  ["Flat discs", "Emile Berliner patented the gramophone, which played flat discs instead of cylinders, in 1887.", "Library of Congress"],
+  ["Acoustic recording", "Before about 1925, records were made acoustically: performers played into a large horn, with no microphone or electricity.", "Library of Congress"],
+  ["Electrical recording", "Electrical recording with microphones replaced the acoustic horn at major labels in 1925.", "Library of Congress"],
+  ["78 rpm", "Most shellac discs of this era were made to play at about 78 revolutions per minute, holding around three minutes per side.", "Library of Congress"],
+  ["Silent films", "Films of the silent era had no recorded soundtrack. Theaters added live music.", "Library of Congress"]
+];
+
+const PROG = (name, from, to, extra) => Object.assign({ name, from, to, root:40, mode:"dorian", progs:[[0,3,4,0]], chord:[30,40], cut:[400,900], bell:[30,60], bellVol:0, hum:0, video:.85, dim:false, drone:0 }, extra||{});
+
+EL.start({
+  id:"vintage", name:"VINTAGE", tagline:"Live · public domain records from " + REC_MAX_YEAR + " and earlier",
+  gateLines:["Sound recordings made in " + REC_MAX_YEAR + " or earlier, all in the public domain in the United States.",
+    "Silent films from " + FILM_MAX_YEAR + " or earlier play with the sound off.",
+    "Each title, performer and year comes from the file's record on Wikimedia Commons."],
+  footageSummary:"Public domain films, Wikimedia Commons",
+  footer:"Recordings and films in the public domain in the United States, via Wikimedia Commons · not affiliated with or endorsed by the Wikimedia Foundation",
+  orb:["#c9a46a","#1a120a"], accent:"#e9cf9c",
+  programs:{ all: PROG("Vintage", 0, 0) },
+  maxView: 5, minView: 40,
+  records, playlist,
+  factLabel:"Record history", facts: FACTS,
+  cards: [], cardEvery: 240, firstCard: 70000
+});
+</script>
+</body>
+</html>
