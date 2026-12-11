@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Volcano · Live volcano webcams, USGS alert levels and lava footage, 24/7</title>
+<meta name="description" content="Earthlight Volcano: live USGS Hawaiian Volcano Observatory webcam images, U.S. volcano alert levels and the latest USGS volcano notices, earthquakes near volcanoes, lava footage from USGS, NASA and Wikimedia Commons, and ambient music generated live.">
+<meta name="theme-color" content="#0c0503">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0503'/%3E%3Cpath d='M8 52l16-24h16l16 24z' fill='%234a2a22'/%3E%3Cpath d='M26 28l6 10 6-10z' fill='%23ff6a2a'/%3E%3Cpath d='M32 26q-6-8 0-16q6 8 0 16' fill='%23ffb070'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=26">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=26"></script>
+<script src="../engine/feeds.js?v=26"></script>
+<script src="../engine/commons.js?v=26"></script>
+<script>
+"use strict";
+/* Earthlight Volcano.
+   Hero: the latest images from USGS Hawaiian Volcano Observatory webcams (public domain), refreshed each time they show.
+   Footage: lava and eruption videos from Wikimedia Commons (public domain, CC0, CC BY or CC BY-SA; creator and license shown per clip,
+   most are USGS) and NASA volcano videos (public domain).
+   Live data: USGS Volcano Hazards Program (elevated volcanoes and the latest notices from the observatories), USGS earthquake feed. */
+
+const HANS = "https://volcanoes.usgs.gov/hans-public/api/";
+const CAMS = [ // USGS HVO webcams; a camera whose image does not load is left out
+  ["K2cam", "Kaluapele (Kīlauea caldera) from Uēkahuna bluff"],
+  ["KIcam", "Kīlauea summit"],
+  ["HPcam", "Kīlauea summit"],
+  ["S2cam", "Nāpau Crater, east rift zone of Kīlauea"],
+  ["M1cam", "Mauna Loa summit"]
+];
+const camItem = ([id, what]) => ({ img:true, secs:60, cam:id, credit:"USGS Hawaiian Volcano Observatory webcam",
+  label:`${id} · ${what} · latest image`, get src(){ return `https://volcanoes.usgs.gov/observatories/hvo/cams/${id}/images/M.jpg?t=${Math.floor(Date.now() / 60000)}`; } });
+
+const VOLCS = [ // for earthquakes near volcanoes and chat check-ins
+  ["Kīlauea", 19.421, -155.287, 20], ["Mauna Loa", 19.475, -155.608, 25], ["Mount St. Helens", 46.200, -122.189, 20], ["Mount Rainier", 46.853, -121.760, 20],
+  ["Mount Hood", 45.374, -121.696, 20], ["Mount Shasta", 41.409, -122.193, 20], ["Lassen Peak", 40.488, -121.505, 20], ["Long Valley Caldera", 37.700, -118.870, 30],
+  ["Yellowstone", 44.430, -110.670, 45], ["Mount Spurr", 61.299, -152.251, 25], ["Great Sitkin", 52.076, -176.130, 25], ["Shishaldin", 54.756, -163.970, 25]
+].map(([name, lat, lon, km]) => ({ name, lat, lon, km }));
+const kmTo = (a, b) => { const R = Math.PI/180, x = Math.sin((b.lat-a.lat)*R/2)**2 + Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lon-a.lon)*R/2)**2; return 12742 * Math.asin(Math.sqrt(x)); };
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const SKIP = /interview|press|briefing|conference|lecture|podcast|livestream|q&a|trailer|victim|dead|death|killed|injur|news/i;
+async function nasaVolcano(){
+  const out = [], seen = new Set();
+  for (const q of ["volcano eruption", "Kilauea", "lava"]) {
+    try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        if (!/volcan|lava|eruption|kilauea|kīlauea|mauna loa/i.test(d.title || "") || SKIP.test(d.title || "")) continue;
+        seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:12, tail:12, label:(d.title || "").slice(0, 110), maxView: 4 }); }
+    } catch(e) {}
+  }
+  return out;
+}
+async function playlist(){
+  const [commons, nasa] = await Promise.all([
+    COMMONS.videos(["filetype:video Kilauea", "filetype:video lava lake", "filetype:video lava flow", "filetype:video lava fountain", "filetype:video Halemaumau",
+      "filetype:video Mauna Loa eruption", "filetype:video volcanic eruption", "filetype:video USGS volcano"],
+      { minWidth:1280, minDur:15, skip: SKIP, maxView: 4 }).catch(() => []),
+    nasaVolcano()]);
+  return [...commons.filter(c => /volcan|lava|erupt|kilauea|kīlauea|halema|mauna|fissure|vent|crater|caldera|magma/i.test(c.label)), ...nasa];
+}
+let viewN = 0, camI = 0;
+const liveCams = CAMS.map(camItem);
+function pickNext(){ // every other view is a live webcam image
+  viewN++; if (viewN % 2) return null;
+  const ok = liveCams.filter(c => !c.dead); if (!ok.length) return null;
+  return ok[camI++ % ok.length];
+}
+
+/* ---- live data ---- */
+const VD = { elevated:null, notices:null, quakes:[], at:null };
+async function loadVolcanoes(){
+  try { const j = await EL.getJSON(HANS + "volcano/getElevatedVolcanoes");
+    const list = (Array.isArray(j) ? j : []).filter(v => v.volcano_name && v.alert_level);
+    if (VD.elevated) for (const v of list) { // a change of alert level or aviation color code gets a takeover
+      const old = VD.elevated.find(o => o.volcano_name === v.volcano_name);
+      if (!old || old.alert_level !== v.alert_level || old.color_code !== v.color_code) changed(v, old); }
+    VD.elevated = list; VD.at = new Date();
+  } catch(e) {}
+  try { const j = await EL.getJSON(HANS + "notice/getNewestOrRecent"); VD.notices = Array.isArray(j) ? j : null; } catch(e) {}
+  drawSide();
+}
+function changed(v, old){
+  EL.takeover({ id:`alert-${v.volcano_name}-${v.alert_level}-${v.color_code}`, kind:"USGS volcano alert level", title:`${v.volcano_name}: ${v.alert_level}`, sound:"thunder", strength:.4, secs:30,
+    html:`<h3>${EL.esc(v.volcano_name)}: ${EL.esc(v.alert_level)}${v.color_code ? " / " + EL.esc(v.color_code) : ""}</h3>` +
+      `<p>${old ? `Was ${EL.esc(old.alert_level)}${old.color_code ? " / " + EL.esc(old.color_code) : ""}.` : "Newly above normal."}</p><div class="src">Source: USGS Volcano Hazards Program</div>` });
+}
+async function loadQuakes(){
+  try { const j = await EL.getJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson");
+    VD.quakes = j.features.filter(f => f.properties.mag != null).map(f => ({ mag:f.properties.mag, time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1] }));
+  } catch(e) {}
+}
+const nearCounts = () => VOLCS.map(v => ({ v, n: VD.quakes.filter(q => kmTo(v, q) <= v.km).length, max: Math.max(0, ...VD.quakes.filter(q => kmTo(v, q) <= v.km).map(q => q.mag)) }));
+const color = c => ({ RED:"#ff5a4a", ORANGE:"#ff9a3a", YELLOW:"#ffd84a", GREEN:"#6fd08a" })[String(c || "").toUpperCase()] || "#cfd6e6";
+function drawSide(){
+  const e = VD.elevated;
+  if (!e) { EL.$("sideMain").textContent = "Waiting for USGS data"; return; }
+  EL.$("sideMain").textContent = e.length ? `${e.length} U.S. volcano${e.length === 1 ? "" : "es"} above normal` : "All U.S. volcanoes at normal";
+  EL.$("sideStats").innerHTML = `<div class="rows">${e.slice(0, 7).map(v => `<div><span>${EL.esc(v.volcano_name)}</span><b style="color:${color(v.color_code)}">${EL.esc(v.alert_level)}${v.color_code ? " · " + EL.esc(v.color_code) : ""}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `Volcano alert level · aviation color code · Source: USGS Volcano Hazards Program · checked ${EL.fmtTime(VD.at)}`;
+}
+
+/* ---- panels ---- */
+async function noticeCard(){
+  const n = (VD.notices || [])[0]; if (!n) return null;
+  const sec = (n.sections || [])[0] || {}, syn = String(sec.synopsis || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const sent = new Date(String(n.sentUtc).replace(" ", "T") + "Z");
+  return `<small class="k">Latest USGS volcano notice · ${EL.esc(n.obsFullname || "")}</small><h3>${EL.esc(n.noticeType || "Notice")}: ${EL.esc(n.volcanoes || sec.volcanoName || "")}</h3>` +
+    (syn ? `<p>${EL.esc(syn.length > 260 ? syn.slice(0, 257).replace(/\s\S*$/, "") + "…" : syn)}</p>` : "") +
+    `<div class="src">Sent ${sent.toLocaleDateString("en-US", { month:"short", day:"numeric", timeZone:EL.TZ })}, ${EL.fmtTime(sent)} · Source: USGS Volcano Hazards Program</div>`;
+}
+async function noticeListCard(){
+  const list = (VD.notices || []).slice(0, 5); if (list.length < 2) return null;
+  return `<small class="k">Recent USGS volcano notices</small><h3>${list.length} most recent</h3>` +
+    `<table>${list.map(n => `<tr><td>${EL.esc(n.volcanoes || "")}</td><td>${EL.esc(n.noticeType || "")}</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: USGS Volcano Hazards Program</div>`;
+}
+async function quakeNearCard(){
+  if (!VD.quakes.length) return null;
+  const rows = nearCounts().filter(x => x.n).sort((a, b) => b.n - a.n);
+  return `<small class="k">Earthquakes near volcanoes · past 24 hours</small><h3>${rows.length ? rows.reduce((a, b) => a + b.n, 0) + " near the listed volcanoes" : "None near the listed volcanoes"}</h3>` +
+    (rows.length ? `<table>${rows.slice(0, 6).map(x => `<tr><td>${EL.esc(x.v.name)} (within ${x.v.km} km)</td><td>${x.n} · largest M${x.max.toFixed(1)}</td></tr>`).join("")}</table>` : "") +
+    `<div class="src">Source: U.S. Geological Survey, all magnitudes · distance computed in this page</div>`;
+}
+
+const FACTS = [
+  ["Active volcanoes", "The United States has about 161 potentially active volcanoes, one of the largest numbers of any country.", "U.S. Geological Survey"],
+  ["Alert levels", "USGS volcano alert levels are Normal, Advisory, Watch and Warning. Aviation color codes run Green, Yellow, Orange and Red.", "U.S. Geological Survey"],
+  ["Mount St. Helens", "Mount St. Helens in Washington erupted on May 18, 1980.", "U.S. Geological Survey"],
+  ["Mauna Loa", "Mauna Loa is the largest active volcano on Earth. Its most recent eruption ran from November 27 to December 10, 2022.", "U.S. Geological Survey"],
+  ["Kīlauea in 2018", "Kīlauea's 2018 lower East Rift Zone eruption destroyed more than 700 homes.", "U.S. Geological Survey"],
+  ["Pele's hair", "Pele's hair is thin strands of volcanic glass, drawn out from lava and carried by the wind.", "U.S. Geological Survey"],
+  ["How hot", "Lava erupting at Kīlauea is about 1,150°C (2,100°F).", "U.S. Geological Survey"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,6],[0,3,6,4],[0,6,5,3],[0,4,3,5]], chord:[24,36], cut:[340,880], bell:[20,40], bellVol:.015, hum:.016, video:.86,
+  dim:false, drone:.055, wave:"triangle" }, extra||{});
+
+EL.start({
+  id:"volcano", name:"VOLCANO", tagline:"Live · USGS volcano webcams and alert levels · lava footage · ambient music",
+  gateLines:["The latest images from USGS Hawaiian Volcano Observatory webcams, with lava footage from USGS, NASA and Wikimedia Commons (creator and license shown with each clip).",
+    "Live U.S. volcano alert levels, the latest USGS volcano notices and earthquakes near volcanoes. A change of alert level plays a low rumble.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"USGS webcams; USGS, NASA and Wikimedia Commons footage, credited per clip",
+  footer:"Music generated live by Earthlight · webcam images USGS · footage USGS, NASA and Wikimedia Commons, credit and license shown with each clip · data USGS · not affiliated with or endorsed by USGS or NASA",
+  orb:["#c0441e","#1a0603"], accent:"#ffb070",
+  programs:{
+    night:   PROG("Night", 22, 6, 37, "phrygian", { dim:true, video:.74, bellVol:.011 }),
+    morning: PROG("Morning", 6, 12, 41, "dorian"),
+    day:     PROG("Afternoon", 12, 18, 42, "aeolian"),
+    evening: PROG("Evening", 18, 22, 39, "phrygian", { video:.8 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  playlist, pickNext,
+  factLabel:"Volcano fact", facts: FACTS,
+  cards: [], cardEvery: 220, firstCard: 55000,
+  panels: [noticeCard, quakeNearCard, noticeListCard], panelEvery: 24,
+  sideHTML:`<small class="k">U.S. volcanoes · live</small><div id="sideMain">Loading USGS data</div><div id="sideStats"></div><div id="sideSrc">Source: USGS</div>`,
+  async mood(){ if (!VD.quakes.length) return null; const n = nearCounts().reduce((a, b) => a + b.n, 0);
+    return { level: n / 40, label: `earthquakes near the listed volcanoes in the past 24 hours (${n})` }; },
+  onCheckin(p){ const n = VOLCS.map(v => [v, kmTo(p, v)]).sort((a, b) => a[1] - b[1])[0];
+    return `The nearest volcano on this station's list is ${EL.esc(n[0].name)}, about ${Math.round(n[1]).toLocaleString()} km away.`; },
+  async boot(){
+    await Promise.all([loadVolcanoes(), loadQuakes()]);
+    setInterval(loadVolcanoes, 10 * 60 * 1000); setInterval(loadQuakes, 5 * 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>
