@@ -5,7 +5,7 @@ const col = {}, short = {}; for (const m of src.matchAll(/id:"(\w+)".*?src:"([^"
 const svg = fs.readFileSync(R + '/favicon.svg', 'utf8');
 const e = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
 function card(name, line, srcs, c, id) {
-  const ic = id && fs.existsSync(`${R}/brand/icons/${id}.svg`) ? 'data:image/svg+xml;base64,' + fs.readFileSync(`${R}/brand/icons/${id}.svg`).toString('base64') : '';
+  const ic = id && fs.existsSync(`${R}/brand/icons/png/${id}-512.png`) ? 'data:image/png;base64,' + fs.readFileSync(`${R}/brand/icons/png/${id}-512.png`).toString('base64') : '';
   return `<html><body style="margin:0;width:1200px;height:630px;overflow:hidden;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#eef3ff;
   background:radial-gradient(ellipse at 80% 30%,${c[0]}55 0%,transparent 55%),radial-gradient(ellipse at 50% -10%,#14305a 0%,#070b16 55%,#05070d 100%)">
   <canvas id=s width=1200 height=630 style="position:absolute;inset:0"></canvas>

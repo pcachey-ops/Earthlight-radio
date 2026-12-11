@@ -26,7 +26,7 @@ def block(url, title, desc, img, alt, ld, icon=None):
       f'<meta name="twitter:description" content="{esc(desc)}">',
       f'<meta name="twitter:image" content="{img}">',
       '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False, separators=(",",":")).replace("</","<\\/") + '</script>',
-      f'<link rel="icon" href="/brand/icons/png/{icon}-48.png" type="image/png" sizes="48x48">\n<link rel="icon" href="/brand/icons/{icon}.svg" type="image/svg+xml">' if icon else '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">',
+      f'<link rel="icon" href="/brand/icons/png/{icon}-48.png" type="image/png" sizes="48x48">' if icon else '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">',
       END])
 
 def inject(path, url, img, alt, ld, title=None, desc=None, icon=None):
@@ -52,7 +52,7 @@ for s in S:
            "breadcrumb":{"@type":"BreadcrumbList","itemListElement":[
              {"@type":"ListItem","position":1,"name":"Earthlight Radio","item":BASE+"/"},
              {"@type":"ListItem","position":2,"name":s["name"],"item":url}]}}]}
-    meta[s["id"]] = inject(f"{R}/{s['id']}/index.html", url, f"{BASE}/og/{s['id']}.jpg", f"Earthlight Radio {s['name']} station card", ld, s.get("title"), s.get("desc"), s["id"] if os.path.exists(f"{R}/brand/icons/{s['id']}.svg") else None)
+    meta[s["id"]] = inject(f"{R}/{s['id']}/index.html", url, f"{BASE}/og/{s['id']}.jpg", f"Earthlight Radio {s['name']} station card", ld, s.get("title"), s.get("desc"), s["id"] if os.path.exists(f"{R}/brand/icons/png/{s['id']}-512.png") else None)
 
 # home
 def hld(T, D):
