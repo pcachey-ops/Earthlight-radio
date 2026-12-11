@@ -215,6 +215,54 @@ body.land #credit{font-size:24px;right:900px}
   #gate p{font-size:clamp(14px,4.4vh,20px);margin:0}
   #gate button{font-size:20px;padding:14px 44px;min-height:48px;margin-top:4px}
 }
+/* ---- HUD layout: small cards on the edges, open middle; chat is its own window (Chat button, or 40 s after a message in ?stream) ---- */
+#now{width:420px;padding:18px 22px 16px}
+#iss{width:470px;padding:18px 22px 16px}
+#map{width:100%;height:auto}
+#issOver{font-size:24px;margin-top:10px}
+#issStats{font-size:16px}
+small.k{font-size:13px;margin-bottom:8px}
+#feature:not(.takeover),#below{width:600px;padding:20px 24px;top:210px}
+#feature:not(.takeover) h3,#below h3{font-size:26px}
+#feature:not(.takeover) p,#below p,#below .facts{font-size:19px}
+#feature:not(.takeover) img{width:150px;height:150px}
+#feature:not(.takeover) .src,#below .src{font-size:14px}
+#chat{top:232px;right:72px;width:440px;height:auto;display:none;flex-direction:column;gap:0;overflow:hidden;
+  -webkit-mask-image:none;mask-image:none;background:rgba(6,10,22,.78);border:1px solid var(--edge);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+body.chatOpen #chat,body.chatPeek #chat{display:flex}
+#chatHead{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--edge)}
+#chatHead b{font-size:14px;letter-spacing:.25em;text-transform:uppercase;color:var(--glow);font-weight:600;white-space:nowrap}
+#chatHead #chatLabel{flex:1;font-size:13px;letter-spacing:.04em;text-transform:none;text-align:left;color:var(--faint)}
+#chatX{font:600 14px/1 inherit;color:#eef3ff;background:none;border:1px solid var(--edge);border-radius:999px;padding:8px 12px;cursor:pointer}
+body.stream #chatX{display:none}
+#chatMsgs{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:12px 14px;min-height:120px;max-height:320px;overflow:hidden}
+#chatMsgs .msg{align-self:flex-start;font-size:17px;padding:9px 14px;background:rgba(255,255,255,.06);backdrop-filter:none;-webkit-backdrop-filter:none}
+#chatBtn{position:fixed;right:262px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:13;
+  font:600 14px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eef3ff;background:rgba(8,12,24,.55);
+  border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:10px 14px;cursor:pointer}
+#chatBtn.unread{border-color:var(--glow);color:var(--glow)}
+body.chatOpen #chatBtn{background:rgba(255,255,255,.18)}
+body.watch #chatBtn{display:none}
+body.portrait #now{display:none}
+body.portrait #feature:not(.takeover),body.portrait #below{position:absolute;top:178px;left:30px;right:30px;width:auto;padding:16px 20px}
+body.portrait #feature:not(.takeover) h3,body.portrait #below h3{font-size:25px}
+body.portrait #feature:not(.takeover) p,body.portrait #below p,body.portrait #below .facts{font-size:20px}
+body.portrait #feature:not(.takeover) img{width:110px;height:110px}
+body.portrait.featureOn #below{display:none}
+body.portrait #iss{padding:18px 22px}
+body.portrait #chat{position:absolute;order:0;top:178px;left:30px;right:30px;width:auto;max-height:none;z-index:6}
+body.portrait.chatOpen #chat{display:flex!important}
+body.portrait.chatOpen #feature:not(.takeover),body.portrait.chatOpen #below,body.portrait.chatOpen #upnext{display:none!important}
+body.portrait.featureOn #upnext{display:none}
+body.portrait:has(#upnext.show) #below{display:none}
+body.portrait #chatMsgs{max-height:520px}
+body.portrait #chatMsgs .msg{font-size:21px}
+body.portrait #chatBtn{right:16px}
+body.portrait.hasSwiped #chatBtn{bottom:calc(70px + env(safe-area-inset-bottom))}
+body.land #chatBtn{right:16px;bottom:calc(64px + env(safe-area-inset-bottom))}
+body.portrait #credit{margin-bottom:96px}
+body.portrait .logo{font-size:27px;letter-spacing:.24em}
+body.portrait .logo b{letter-spacing:.24em}
 </style>
 </head>
 <body>
@@ -839,11 +887,13 @@ const CHAT = { mode: Q.get("yt") && Q.get("key") ? "live" : (Q.get("chat") === "
   pins: [], geo: {}, seen: new Set(), queue: [], lastCard: 0 };
 const kmBetween = (la1, lo1, la2, lo2) => { const r = Math.PI/180, a = Math.sin((la2-la1)*r/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2; return 12742*Math.asin(Math.sqrt(a)); };
 function chatLine(cls, who, text){
-  const box = $("chat"), el = document.createElement("div"); el.className = "msg " + cls;
+  const box = $("chatMsgs"); if (!box) return; const el = document.createElement("div"); el.className = "msg " + cls;
   if (who) { const b = document.createElement("b"); b.textContent = who; el.appendChild(b); }
   el.appendChild(document.createTextNode(text));
-  box.insertBefore(el, $("chatLabel"));
+  box.appendChild(el);
   const msgs = box.querySelectorAll(".msg"); if (msgs.length > 7) msgs[0].remove();
+  if (STREAM) { document.body.classList.add("chatPeek"); clearTimeout(CHAT.peek); CHAT.peek = setTimeout(() => document.body.classList.remove("chatPeek"), 40000); }
+  else if (!document.body.classList.contains("chatOpen")) { CHAT.unread = (CHAT.unread || 0) + 1; const b = $("chatBtn"); if (b) { b.textContent = "Chat · " + CHAT.unread; b.classList.add("unread"); } }
   setTimeout(() => { el.classList.add("old"); setTimeout(() => el.remove(), 1600); }, 150000);
 }
 function cityFrom(text){
@@ -963,9 +1013,12 @@ function demoChat(){
 }
 function startChat(){
   if (!CHAT.mode) { $("chat").remove(); return; }
-  const lab = document.createElement("div"); lab.id = "chatLabel";
-  lab.textContent = CHAT.mode === "demo" ? "Chat · demo · \"from\" + city adds a map pin" : "Live chat · \"from\" + city adds a map pin";
-  $("chat").appendChild(lab);
+  $("chat").innerHTML = `<div id="chatHead"><b>${CHAT.mode === "demo" ? "Chat preview" : "Live chat"}</b><span id="chatLabel">${CHAT.mode === "demo" ? "made-up messages · " : ""}"from" + city adds a map pin</span><button id="chatX" type="button">Close</button></div><div id="chatMsgs"></div>`;
+  if (!STREAM) {
+    const btn = document.createElement("button"); btn.id = "chatBtn"; btn.type = "button"; btn.textContent = "Chat"; document.body.appendChild(btn);
+    const set = on => { document.body.classList.toggle("chatOpen", on); if (on) { CHAT.unread = 0; btn.textContent = "Chat"; btn.classList.remove("unread"); } };
+    btn.onclick = () => set(!document.body.classList.contains("chatOpen")); $("chatX").onclick = () => set(false);
+  }
   if (CHAT.mode === "live") liveChat(); else demoChat();
   setInterval(checkFlyovers, 5000);
 }

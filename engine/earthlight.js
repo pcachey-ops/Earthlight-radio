@@ -436,11 +436,13 @@ async function rotateFeature(){
    ============================================================ */
 const CHAT = { mode:null, pins:[], seen:new Set(), queue:[], lastCard:0, cities:null };
 function chatLine(who, text, cls){
-  const box = $("chat"); if (!box) return; const el = document.createElement("div"); el.className = "msg" + (cls ? " " + cls : "");
+  const box = $("chatMsgs"); if (!box) return; const el = document.createElement("div"); el.className = "msg" + (cls ? " " + cls : "");
   if (who) { const b = document.createElement("b"); b.textContent = who; el.appendChild(b); }
   el.appendChild(document.createTextNode(text));
-  box.insertBefore(el, $("chatLabel"));
+  box.appendChild(el);
   const msgs = box.querySelectorAll(".msg"); if (msgs.length > 7) msgs[0].remove();
+  if (STREAM) { document.body.classList.add("chatPeek"); clearTimeout(CHAT.peek); CHAT.peek = setTimeout(() => document.body.classList.remove("chatPeek"), 40000); }
+  else if (!document.body.classList.contains("chatOpen")) { CHAT.unread = (CHAT.unread || 0) + 1; const b = $("chatBtn"); if (b) { b.textContent = "Chat · " + CHAT.unread; b.classList.add("unread"); } }
   setTimeout(() => { el.classList.add("old"); setTimeout(() => el.remove(), 1600); }, 150000);
 }
 function cityFrom(text){
@@ -506,9 +508,13 @@ function startChat(){
   CHAT.mode = Q.get("yt") && Q.get("key") ? "live" : (demo ? "demo" : null);
   if (!CHAT.mode) { $("chat").remove(); return; }
   if (CFG.panels) CFG.panels.push(listeningPanel);
-  const lab = document.createElement("div"); lab.id = "chatLabel";
-  lab.textContent = (CHAT.mode === "demo" ? "Chat preview · made-up messages" : "Live chat") + " · say \"hi from\" your city";
-  $("chat").appendChild(lab);
+  // chat is its own window: a Chat button opens and closes it (in ?stream it shows for 40 s after each new message)
+  $("chat").innerHTML = `<div id="chatHead"><b>${CHAT.mode === "demo" ? "Chat preview" : "Live chat"}</b><span id="chatLabel">${CHAT.mode === "demo" ? "made-up messages · " : ""}say "hi from" your city</span><button id="chatX" type="button">Close</button></div><div id="chatMsgs"></div>`;
+  if (!STREAM) {
+    const btn = document.createElement("button"); btn.id = "chatBtn"; btn.type = "button"; btn.textContent = "Chat"; document.body.appendChild(btn);
+    const set = on => { document.body.classList.toggle("chatOpen", on); if (on) { CHAT.unread = 0; btn.textContent = "Chat"; btn.classList.remove("unread"); } };
+    btn.onclick = () => set(!document.body.classList.contains("chatOpen")); $("chatX").onclick = () => set(false);
+  }
   setInterval(() => { // at most one chat card a minute, so the station's own cards still get a turn
     if (!CHAT.queue.length || Date.now() - CHAT.lastCard < 60000 || Date.now() - (F.shownAt||0) < 30000 || TK.on) return;
     const [html, secs] = CHAT.queue.shift(); CHAT.lastCard = Date.now(); showFeature(html, secs);
@@ -815,6 +821,7 @@ async function start(cfg){
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
     setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
   if (CFG.panels && CFG.panels.length && !CFG.records) startPanels();
+  if (CFG.sideHTML) setInterval(() => document.body.classList.toggle("altSide"), 20000);   // phones: the live card and the data panel take turns at the bottom
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
   nextView();
