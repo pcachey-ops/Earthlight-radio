@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earthlight Radio · Event stream</title>
+<style>body{margin:0;background:#05070d;color:#cfd6e4;font:16px/1.4 system-ui,sans-serif;display:grid;place-items:center;height:100vh}</style>
+</head>
+<body>
+<p id="m">Loading the event schedule…</p>
+<script>
+/* The "event" stream slot opens this page. It reads /events/calendar.json and opens the page of the
+   scheduled event that is on now (10 minutes early is fine), keeping ?stream. With no event on, it opens /iss/. */
+(function(){
+  "use strict";
+  var q = new URLSearchParams(location.search), keep = q.has("stream") ? "stream&" : "";
+  function go(path, id){ location.replace(path + "?" + keep + (id ? "event=" + encodeURIComponent(id) : "")); }
+  fetch("/events/calendar.json?t=" + Date.now()).then(function(r){ return r.json(); }).then(function(d){
+    var now = Date.now(), best = null;
+    (d.events || []).forEach(function(e){
+      if (!e.dedicated || !e.page) return;
+      var a = Date.parse(e.start) - 600000, b = Date.parse(e.end);
+      if (now >= a && now < b && (!best || e.score > best.score)) best = e;
+    });
+    if (q.get("event")) (d.events || []).forEach(function(e){ if (e.id === q.get("event")) best = e; });
+    if (best) go(best.page, best.id); else go("/iss/");
+  }).catch(function(){ document.getElementById("m").textContent = "Schedule not reachable. Retrying…"; setTimeout(function(){ location.reload(); }, 30000); });
+})();
+</script>
+</body>
+</html>

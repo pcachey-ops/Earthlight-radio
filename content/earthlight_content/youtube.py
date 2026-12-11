@@ -240,3 +240,8 @@ def _resume_pos(session, size):
         if e.code == 308:
             rng = e.headers.get("Range"); return int(rng.split("-")[1]) + 1 if rng else 0
     return 0
+
+def update_broadcast(bid, title, start):
+    """Move a scheduled broadcast (used when a launch time changes)."""
+    return call("PUT", "liveBroadcasts", {"part": "snippet"},
+                {"id": bid, "snippet": {"title": title, "scheduledStartTime": start}})

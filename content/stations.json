@@ -1,5 +1,5 @@
 {
-  "_about": "What each station is called on YouTube. Every word must be checkable on screen or in the source data (Peter's rule). Titles: subject + LIVE + what is measured, no adjectives. {year_pd} is the last public-domain recording year.",
+  "_about": "What each station is called on YouTube. Every word must be checkable on screen or in the source data (Peter's rule). Titles: subject + LIVE + what is measured, no adjectives. {year_pd} is the last public-domain recording year. 'retitle' lists the event kinds the station's page really shows; only those can retitle it.",
   "channel": "Earthlight Radio",
   "common_tags": [
     "Earthlight Radio",
@@ -26,7 +26,10 @@
         "ISS tracker",
         "space ambient"
       ],
-      "retitle": [],
+      "retitle": [
+        "eva",
+        "docking"
+      ],
       "longform": {
         "title": "Earth from the Space Station · {hours} Hours of NASA Footage · Ambient Music",
         "sleep": false
@@ -102,7 +105,9 @@
         "sleep"
       ],
       "retitle": [
-        "tornado"
+        "tornado",
+        "tornado_outbreak",
+        "tornado_emergency"
       ],
       "longform": {
         "title": "Storm Footage · {hours} Hours · Sleep Ambient Music",
@@ -150,7 +155,8 @@
         "the sun today"
       ],
       "retitle": [
-        "flare"
+        "flare",
+        "kp"
       ],
       "longform": null
     },
@@ -325,5 +331,16 @@
       "retitle": [],
       "longform": null
     }
+  },
+  "_needs_page": {
+    "hurricane": "Storm: an NHC card (name, category, wind, position) and the NHC cone or radar over the storm",
+    "tsunami": "Pulse and Abyss: a tsunami.gov message card (level, area, issuing center)",
+    "nws_extreme": "Storm: a card for extreme NWS warnings other than tornadoes (hurricane, extreme wind, storm surge, flash flood emergency)",
+    "launch": "a /launch/ page: Launch Library 2 countdown, rocket, mission, pad, status",
+    "meteors": "a /sky/ page: radiant, ZHR, peak countdown from the IMO calendar, moon phase",
+    "eclipse": "a /sky/ eclipse mode: NASA path and times, countdown, live NASA SDO / GOES imagery where it applies",
+    "lunar eclipse on Moon": "Moon: show the eclipse phases and times (NASA) when one is on",
+    "newyear": "a /newyear/ page: the midnight line moving around the world, cities as they reach midnight",
+    "christmas": "the Christmas Eve page (already queued)"
   }
 }

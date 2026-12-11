@@ -30,7 +30,7 @@ The page prints one line per event card (`EL_MARK`) and one per footage clip (`E
 - It never sees a stream key. It finds each station's key by the **name** you gave the key in YouTube Studio and only asks YouTube for names and status, never the key itself.
 
 ## One-time steps for Peter (about 20 minutes, all on his own accounts)
-1. **YouTube Studio**: create one stream key per station and name it after the station (`iss`, `night`, `pulse`...). In Settings > Channel > Feature eligibility, make sure intermediate features are on (phone verification): custom thumbnails need it.
+1. **YouTube Studio**: create one stream key per station and name it after the station (`iss`, `night`, `pulse`...), plus one more named `event` for the dedicated event streams. On the server add it like the others (`earthlight-add event https://earthlightradio.com/event/?stream`); it stays off until an event starts. In Settings > Channel > Feature eligibility, make sure intermediate features are on (phone verification): custom thumbnails need it.
 2. **Google Cloud Console** (console.cloud.google.com), signed in as the account that owns the channel:
    - Create a project named "Earthlight Radio". Under APIs & Services > Library, enable **YouTube Data API v3**.
    - OAuth consent screen: User type **External**, app name "Earthlight Radio", your email as the contact. Then click **Publish app** so the status is "In production". (In "Testing", Google expires the sign-in every 7 days.) The app doesn't need Google's verification for personal use.
@@ -72,6 +72,46 @@ How the pipeline stays clear:
 - **Replays are the live streams themselves**, not re-uploads.
 - **Risk to watch:** footage that someone else has registered in Content ID. Claims on public-domain NASA clips happen now and then; dispute them with the NASA source link. The music can't be claimed.
 
+## Event desk (big events, to catch high-traffic searches)
+Two parts, both factual and both in review mode until go-live.
+
+**Unplanned events** (`earthlight_content/desk.py`, polled directly, so it works even when no station page shows the event yet):
+
+| Feed | What triggers | How often |
+|---|---|---|
+| USGS significant_day + 4.5_day | M6.0+ or significance 600+, within 6 h; PAGER orange/red scores higher | 2 min |
+| tsunami.gov (NTWC, PTWC Atom) | Warning, Watch, Advisory (information statements ignored) | 2 min |
+| NOAA NHC CurrentStorms.json | Hurricanes (category from NHC wind) and tropical storms | 15 min |
+| NWS api.weather.gov alerts | 10+ tornado warnings at once, any tornado emergency, extreme warnings | 3 min |
+| USGS HANS elevated volcanoes | WATCH or WARNING | 15 min |
+| NOAA SWPC | Kp 7+ (G3-G5), X-class flares | 5 min |
+| Launch Library 2 | Crewed launches and big rockets (next 10 days), spacewalks, dockings | 1 h (free tier is about 15 calls an hour) |
+
+A station is retitled only for event types its page shows (`retitle` in `stations.json`), with score 75 or more, and never over a bigger event still in its title. Event types no page shows yet are logged in the review log as "event with no page to show it", with what the page needs (`_needs_page`).
+
+**Scheduled events** (`events/calendar.json`, rebuilt with `python3 content/tools/build_calendar.py`; dates from NASA eclipse tables, IMO meteor calendar, NWS seasons, computed full moons):
+- Events on a station's own subject change that station's 12-hour title ahead of time (full moon on Moon, solstice on Sun).
+- Big ones get a **dedicated stream** on the `event` key: the broadcast is scheduled 3 days ahead (so it shows as Upcoming in search), the server starts `earthlight@event` 3 minutes before, goes live at the start time, ends it at the end time and puts the replay in the "Earthlight live events" playlist. One event at a time. Each stays under 12 hours (New Year is split in three parts for that reason). Crewed and big launches from the desk are added the same way and follow launch-time changes.
+- A dedicated stream is scheduled only once its page answers on earthlightradio.com; until then the review log says "event stream waiting for its page".
+
+| Event | Retitle only (page exists) | Needs a page or card first |
+|---|---|---|
+| Earthquakes M6+ | Pulse, Abyss | |
+| Tornado outbreak / emergency | Storm | |
+| G3-G5 storms, X flares | Aurora, Night, Sun | |
+| Volcano WATCH/WARNING | Volcano | |
+| Full moons, closest full moon | Moon | |
+| Solstices, equinoxes | Sun | |
+| Spacewalks, dockings | Space Station (says "position live", not video) | |
+| Hurricanes | | Storm: NHC card |
+| Tsunami messages | | Pulse/Abyss: tsunami card |
+| Extreme NWS warnings | | Storm: warning card |
+| Lunar eclipses | | Moon: eclipse phases |
+| Meteor showers, solar eclipses | | New /sky/ page (dedicated stream) |
+| Crewed and big launches | | New /launch/ page (dedicated stream) |
+| New Year around the world | | New /newyear/ page (3 dedicated streams) |
+| Christmas Eve | | /christmas/ page (already queued) |
+
 ## What it can't do (yet)
 - **Live Redirect** (sending viewers to another live stream when one ends) is set in YouTube Studio by hand. The API has no call for it.
 - **Vertical live streams** next to the horizontal one: wait until YouTube offers it on this channel.
@@ -82,13 +122,14 @@ How the pipeline stays clear:
 | File | What |
 |---|---|
 | `stations.json` | Titles, descriptions, tags, sources, which events retitle which station, long-video settings |
-| `calendar.json` | Optional sourced sky events for titles (full moons are computed) |
+| `../events/calendar.json` | Scheduled events (built by `tools/build_calendar.py`); pages can read it too |
+| `earthlight_content/desk.py` | The event desk feeds |
 | `earthlight_content/daemon.py` | The service loop |
 | `earthlight_content/titles.py` | Titles, descriptions, tags and the factual guard |
 | `earthlight_content/events.py` | Reads EL_MARK / EL_CLIP lines and scores events |
 | `earthlight_content/media.py` | ffmpeg: clips, Shorts, thumbnails, checks, recap, remux |
 | `earthlight_content/youtube.py` | YouTube Data API with device sign-in, quota ledger, resumable upload |
-| `earthlight_content/sky.py` | Full-moon times (Meeus) |
+| `earthlight_content/sky.py` | Full moons, Moon distance, solstices and equinoxes (Meeus), calendar matching |
 | `earthlight_content/cli.py` | `earthlight-content` commands |
 | `tests/` | `python3 -m unittest discover -s content/tests` (about 2 minutes, needs ffmpeg) |
 
