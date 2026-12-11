@@ -43,7 +43,7 @@ body.watch #stationsBtn{display:none}
 #stationsPick span{display:block;font-size:14px;color:#a9b6d3;line-height:1.35}
 #stationsPick a.home{grid-column:1/-1;justify-content:center;font-size:15px;color:#a9b6d3}`;
   document.head.appendChild(css);
-  const card = s => `<a href="${s.path}"${here === s.path ? ' class="here"' : ""}><i style="background:radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div><b>${s.name}</b><span>${s.line}</span></div></a>`;
+  const card = s => `<a href="${s.path}"${here === s.path ? ' class="here"' : ""}><i style="background:url(/brand/icons/${s.id}.svg) center/cover no-repeat,radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div><b>${s.name}</b><span>${s.line}</span></div></a>`;
   const pick = document.createElement("div"); pick.id = "stationsPick";
   pick.innerHTML = `<div class="top"><h2>STATIONS</h2><button class="x" type="button">Close</button></div><div class="grid">${S.map(card).join("")}<a class="home" href="/">Earthlight Radio home</a></div>`;
   const btn = document.createElement("button"); btn.id = "stationsBtn"; btn.type = "button"; btn.textContent = "Stations";

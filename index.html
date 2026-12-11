@@ -76,7 +76,7 @@ footer{margin-top:36px;font-size:13px;color:var(--faint)}
 (function(){
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
   document.getElementById("homeGrid").innerHTML = (window.EARTHLIGHT_STATIONS || []).map(s =>
-    `<a href="${s.path}"><i style="background:radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div>` +
+    `<a href="${s.path}"><i style="background:url(/brand/icons/${s.id}.svg) center/cover no-repeat,radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div>` +
     `<b>${esc(s.name)}<span class="live">LIVE</span></b><span class="line">${esc(s.line)}</span><span class="src">${esc(s.src)}</span></div></a>`).join("");
   const c = document.getElementById("stars"), g = c.getContext("2d");
   function draw(){ c.width = innerWidth; c.height = innerHeight; g.clearRect(0, 0, c.width, c.height);
