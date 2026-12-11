@@ -6,7 +6,7 @@ import WebKit
 final class EarthlightSaverView: ScreenSaverView {
     private static let moduleName = "com.earthlightradio.screensaver"
     private var web: WKWebView?
-    private var preview: NSImageView?
+    private var previewCard: NSImageView?
     private var rotateTimer: Timer?
     private var sheet: NSWindow?
     private var stationPopup: NSPopUpButton?
@@ -110,13 +110,13 @@ final class EarthlightSaverView: ScreenSaverView {
         }
     }
 
-    /// System Settings shows a small preview; a still card keeps it light instead of running a whole station.
+    /// System Settings shows a small previewCard; a still card keeps it light instead of running a whole station.
     private func showPreviewCard() {
-        guard preview == nil else { return }
+        guard previewCard == nil else { return }
         let iv = NSImageView(frame: bounds)
         iv.autoresizingMask = [.width, .height]
         iv.imageScaling = .scaleProportionallyUpOrDown
-        addSubview(iv); preview = iv
+        addSubview(iv); previewCard = iv
         let url = URL(string: "/og/\(currentStation().id).jpg", relativeTo: Station.site)!.absoluteURL
         URLSession.shared.dataTask(with: url) { data, _, _ in
             guard let data = data, let img = NSImage(data: data) else { return }
@@ -183,7 +183,7 @@ final class EarthlightSaverView: ScreenSaverView {
         if let r = rotatePopup?.indexOfSelectedItem, r >= 0 { rotateMinutes = EarthlightSaverView.rotateChoices[r] }
         soundOn = soundBox?.state == .on
         endSheet()
-        if isPreview, let iv = preview { iv.removeFromSuperview(); preview = nil; showPreviewCard() }
+        if isPreview, let iv = previewCard { iv.removeFromSuperview(); previewCard = nil; showPreviewCard() }
     }
 
     @objc private func cancelSheet(_ sender: Any?) { endSheet() }
