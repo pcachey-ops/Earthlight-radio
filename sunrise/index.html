@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Sunrise · Sunrise and sunset footage, where the Sun is rising and setting right now, 24/7</title>
+<meta name="description" content="Earthlight Sunrise: sunrise and sunset footage from NASA and Wikimedia Commons (credited on screen), the cities where the sun is rising and setting right now, a live day and night map, twilight phases and countdowns, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/sunrise/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/sunrise/">
+<meta property="og:title" content="Earthlight Sunrise · Sunrise and sunset footage, where the Sun is rising and setting right now, 24/7">
+<meta property="og:description" content="Earthlight Sunrise: sunrise and sunset footage from NASA and Wikimedia Commons (credited on screen), the cities where the sun is rising and setting right now, a live day and night map, twilight phases and countdowns, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/sunrise.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Sunrise station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Sunrise · Sunrise and sunset footage, where the Sun is rising and setting right now, 24/7">
+<meta name="twitter:description" content="Earthlight Sunrise: sunrise and sunset footage from NASA and Wikimedia Commons (credited on screen), the cities where the sun is rising and setting right now, a live day and night map, twilight phases and countdowns, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/sunrise.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/sunrise/#page","url":"https://earthlightradio.com/sunrise/","name":"Earthlight Sunrise · Sunrise and sunset footage, where the Sun is rising and setting right now, 24/7","description":"Earthlight Sunrise: sunrise and sunset footage from NASA and Wikimedia Commons (credited on screen), the cities where the sun is rising and setting right now, a live day and night map, twilight phases and countdowns, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/sunrise.jpg","isBasedOn":[{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"},{"@type":"Organization","name":"U.S. Naval Observatory","url":"https://aa.usno.navy.mil/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Sunrise","item":"https://earthlightradio.com/sunrise/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#140904">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23140904'/%3E%3Ccircle cx='32' cy='40' r='13' fill='%23ffb35c'/%3E%3Crect x='6' y='40' width='52' height='18' fill='%23140904'/%3E%3Cpath d='M10 44h44' stroke='%23ffcf8a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=30">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=30"></script>
+<script src="../engine/feeds.js?v=30"></script>
+<script src="../engine/commons.js?v=30"></script>
+<script src="../engine/cities.js?v=30"></script>
+<script>
+"use strict";
+/* Earthlight Sunrise: it is always sunrise and sunset somewhere.
+   Footage: sunrise and sunset videos on Wikimedia Commons that are public domain, CC0, CC BY or CC BY-SA (creator and license
+   shown on screen with each clip), and NASA videos of sunrises and sunsets seen from orbit (public domain).
+   Live data, all computed in this page: the Sun's position (low-precision solar formulas, good to about a minute),
+   the cities where the Sun is rising or setting right now, twilight phases and day length. Cities: GeoNames, CC BY 4.0. */
+
+const R = Math.PI / 180, norm180 = x => ((x % 360) + 540) % 360 - 180;
+function sunPos(date){ // the point on Earth where the Sun is straight overhead
+  const n = date.getTime() / 864e5 + 2440587.5 - 2451545, g = (357.528 + .9856003 * n) * R;
+  const lam = (280.46 + .9856474 * n + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, eps = (23.439 - 4e-7 * n) * R;
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / R, dec = Math.asin(Math.sin(eps) * Math.sin(lam)) / R;
+  const gmst = 280.46061837 + 360.98564736629 * n;
+  return { lat: dec, lon: norm180(ra - gmst) };
+}
+function elev(lat, lon, s){ // the Sun's height above the horizon, in degrees (geometric, no refraction)
+  return Math.asin(Math.sin(lat * R) * Math.sin(s.lat * R) + Math.cos(lat * R) * Math.cos(s.lat * R) * Math.cos((lon - s.lon) * R)) / R;
+}
+const morning = (lon, s) => norm180(lon - s.lon) < 0;
+
+/* ---- cities ---- */
+const REGION = (() => { try { return new Intl.DisplayNames(["en"], { type:"region" }); } catch(e) { return null; } })();
+const CITIES = (() => { const C = window.EL_CITIES; if (!C) return [];
+  return C.rows.split("\n").map((line, i) => { const [nm, cc, a1, la, lo, tz] = line.split("|"), name = nm.split("~")[0];
+    return { name, cc, a1, lat:+la, lon:+lo, tz: C.tz[+tz], rank: i }; }); })();   // rows are sorted by population, largest first
+const place = c => c.cc === "US" ? `${c.name}, ${c.a1}` : `${c.name}, ${REGION ? REGION.of(c.cc) : c.cc}`;
+const BIG = CITIES.slice(0, 40);
+
+let NOW = { rising: [], setting: [], phases: null, day: 0, at: 0 };
+function scan(){ // which cities see the Sun rise or set within 4 minutes of now, and how many are in each phase of light
+  const now = new Date(), s = sunPos(now), rising = [], setting = [], ph = { day:0, golden:0, civil:0, nautical:0, astro:0, night:0 };
+  let dayBig = 0;
+  for (const c of CITIES) {
+    const e = elev(c.lat, c.lon, s), am = morning(c.lon, s);
+    if (e > 6) ph.day++; else if (e > -0.833) ph.golden++; else if (e > -6) ph.civil++; else if (e > -12) ph.nautical++; else if (e > -18) ph.astro++; else ph.night++;
+    if (c.rank < 200 && e > -0.833) dayBig++;
+    if (e > -3 && e < 1.5) { const t = EL.sunTimes(now, c.lat, c.lon); if (!t) continue;
+      for (const d of [-864e5, 0, 864e5]) {   // the event may fall on the neighbouring UTC day
+        const at = am ? t.rise : t.set; if (!at) continue; const x = new Date(at.getTime() + d);
+        if (Math.abs(x - now) < 4 * 60000) { (am ? rising : setting).push({ ...c, at: x }); break; } } }
+  }
+  NOW = { rising: rising.sort((a, b) => a.rank - b.rank), setting: setting.sort((a, b) => a.rank - b.rank), phases: ph, day: dayBig / 200, at: Date.now(), sun: s };
+}
+function nextEvents(n){ // the next sunrises and sunsets among the largest listed cities
+  const now = new Date(), out = [];
+  for (const c of BIG) for (const d of [0, 1]) { const t = EL.sunTimes(new Date(now.getTime() + d * 864e5), c.lat, c.lon); if (!t) continue;
+    if (t.rise > now) out.push({ c, w:"Sunrise", at: t.rise }); if (t.set > now) out.push({ c, w:"Sunset", at: t.set }); }
+  return out.sort((a, b) => a.at - b.at).slice(0, n);
+}
+
+/* ---- side card: where the Sun is rising or setting now ---- */
+let SIDE = 0;
+function drawSide(){
+  if (Date.now() - NOW.at > 50000) scan();
+  const lists = [["rising", "Sunrise now", NOW.rising], ["setting", "Sunset now", NOW.setting]].filter(x => x[2].length);
+  if (!lists.length) { EL.$("sideMain").textContent = "Searching"; return; }
+  const [, label, list] = lists[SIDE % lists.length], c = list[0];
+  EL.$("sideK").textContent = label;
+  EL.$("sideMain").textContent = place(c);
+  const rows = [["Local time", EL.fmtTime(new Date(), c.tz)], [label.startsWith("Sunrise") ? "Sunrise" : "Sunset", EL.fmtTime(c.at, c.tz)],
+    ["Also now", list.slice(1, 3).map(place).join(" · ") || "none of the listed cities"]];
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `${list.length} listed ${list.length === 1 ? "city" : "cities"} within 4 minutes of ${label.toLowerCase()} · computed in this page · cities: GeoNames`;
+}
+
+/* ---- full-screen day and night map, in the rotation ---- */
+const BOX = [-180, -58, 180, 78];
+let SHADE = null, SHADE_AT = 0;
+function shade(W, H, proj){ // night, with the three twilights fading in, drawn on a small canvas and scaled up
+  const [x0, y0] = proj(BOX[0], BOX[3]), [x1, y1] = proj(BOX[2], BOX[1]), w = 320, h = Math.round(w * (y1 - y0) / (x1 - x0));
+  const cv = SHADE && SHADE.width === w ? SHADE : Object.assign(document.createElement("canvas"), { width: w, height: h }), g = cv.getContext("2d");
+  const img = g.createImageData(w, h), s = sunPos(new Date());
+  for (let j = 0; j < h; j++) { const lat = BOX[3] - (j + .5) / h * (BOX[3] - BOX[1]);
+    for (let i = 0; i < w; i++) { const lon = BOX[0] + (i + .5) / w * 360, e = elev(lat, lon, s), k = (j * w + i) * 4;
+      const warm = e > -6 && e < 3 ? 1 - Math.abs(e + 1.5) / 4.5 : 0;   // a warm band along the line between day and night
+      if (e > 0) { const d = Math.min(1, e / 30); img.data[k] = 120 + 60 * warm; img.data[k + 1] = 150 + 20 * warm; img.data[k + 2] = 190 - 60 * warm; img.data[k + 3] = Math.round(255 * (.16 + .12 * d + .2 * warm)); }
+      else { const a = e < -18 ? .7 : .7 * Math.pow(-e / 18, .6); img.data[k] = 3 + 200 * warm; img.data[k + 1] = 5 + 90 * warm; img.data[k + 2] = 20 + 10 * warm; img.data[k + 3] = Math.round(255 * Math.max(a, warm * .38)); } } }
+  g.putImageData(img, 0, 0); SHADE = cv; SHADE_AT = Date.now();
+  return { x0, y0, x1, y1 };
+}
+let SH_BOX = null;
+const dayView = { secs:45, credit:"Map drawn in this page", label:"Day and night right now",
+  draw(g, W, H, t){ const proj = EL.mapProj(W, H, BOX);
+    EL.drawLand(g, W, H, proj, "#3a3022", "rgba(255,220,180,.25)");
+    if (!SHADE || Date.now() - SHADE_AT > 20000 || !SH_BOX) SH_BOX = shade(W, H, proj);
+    g.imageSmoothingEnabled = true; g.drawImage(SHADE, SH_BOX.x0, SH_BOX.y0, SH_BOX.x1 - SH_BOX.x0, SH_BOX.y1 - SH_BOX.y0);
+    if (Date.now() - NOW.at > 50000) scan();
+    const s = NOW.sun || sunPos(new Date()), [sx, sy] = proj(s.lon, s.lat), pulse = 1 + .08 * Math.sin(t * 1.6);
+    const glow = g.createRadialGradient(sx, sy, 0, sx, sy, 70 * pulse); glow.addColorStop(0, "rgba(255,226,150,.85)"); glow.addColorStop(1, "rgba(255,180,90,0)");
+    g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, 70 * pulse, 0, 7); g.fill(); g.fillStyle = "#ffe9b0"; g.beginPath(); g.arc(sx, sy, 11, 0, 7); g.fill();
+    g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    for (const [list, col] of [[NOW.rising, "#ffd27a"], [NOW.setting, "#ff8a4c"]]) list.slice(0, 40).forEach((c, i) => { const [x, y] = proj(c.lon, c.lat);
+      g.beginPath(); g.arc(x, y, i < 3 ? 7 : 4, 0, 7); g.fillStyle = col; g.fill();
+      if (i < 3) { g.fillStyle = "rgba(238,243,255,.9)"; EL.mapLabel(g, W, H, `${c.name} · ${list === NOW.rising ? "sunrise" : "sunset"} ${EL.fmtTime(c.at, c.tz)}`, x + 12, y + 6); } });
+    EL.mapTitle(g, W, H, "Day and night on Earth right now", "Night and twilight shading computed in this page · gold: sunrise now · orange: sunset now · the bright dot is where the Sun is overhead"); } };
+
+/* ---- panels ---- */
+function cityTable(list, word){
+  return `<table>${list.slice(0, 6).map(c => `<tr><td>${EL.esc(place(c))}</td><td>${word} ${EL.fmtTime(c.at, c.tz)}</td></tr>`).join("")}</table>`;
+}
+async function risingCard(){ if (Date.now() - NOW.at > 50000) scan(); const l = NOW.rising; if (!l.length) return null;
+  return `<small class="k">Sunrise now</small><h3>The Sun is rising in ${l.length} listed ${l.length === 1 ? "city" : "cities"}</h3>${cityTable(l, "sunrise")}` +
+    `<div class="src">Sunrise within 4 minutes of now, local time · computed in this page · cities: GeoNames</div>`; }
+async function settingCard(){ if (Date.now() - NOW.at > 50000) scan(); const l = NOW.setting; if (!l.length) return null;
+  return `<small class="k">Sunset now</small><h3>The Sun is setting in ${l.length} listed ${l.length === 1 ? "city" : "cities"}</h3>${cityTable(l, "sunset")}` +
+    `<div class="src">Sunset within 4 minutes of now, local time · computed in this page · cities: GeoNames</div>`; }
+async function phasesCard(){ if (Date.now() - NOW.at > 50000) scan(); const p = NOW.phases; if (!p) return null;
+  const tot = CITIES.length, pc = x => Math.round(100 * x / tot) + "%";
+  const rows = [["Sun 6° or more above the horizon", p.day], ["Sun 0–6° up (low sun, golden hour)", p.golden], ["Civil twilight (0–6° below)", p.civil],
+    ["Nautical twilight (6–12° below)", p.nautical], ["Astronomical twilight (12–18° below)", p.astro], ["Night (more than 18° below)", p.night]];
+  return `<small class="k">Light around the world now</small><h3>${tot.toLocaleString()} listed cities by the Sun's height</h3>` +
+    `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${pc(b)}</td></tr>`).join("")}</table>` +
+    `<div class="src">Twilight definitions: U.S. Naval Observatory · computed in this page · cities: GeoNames</div>`; }
+async function nextCard(){ const ev = nextEvents(6); if (!ev.length) return null;
+  return `<small class="k">Coming up</small><h3>Next sunrises and sunsets in large cities</h3>` +
+    `<table>${ev.map(e => `<tr><td>${e.w}, ${EL.esc(place(e.c))}</td><td>${EL.untilText(e.at - Date.now())}</td></tr>`).join("")}</table>` +
+    `<div class="src">The 40 largest listed cities · computed in this page · cities: GeoNames</div>`; }
+async function dayLengthCard(){ const now = new Date(), s = sunPos(now);
+  const rows = [60, 40, 20, 0, -20, -40, -60].map(lat => { const t = EL.sunTimes(now, lat, 0); let v;
+    if (t) { const m = Math.round((t.set - t.rise) / 60000); v = `${Math.floor(m / 60)} h ${m % 60} min`; } else v = lat * s.lat > 0 ? "24 h (Sun stays up)" : "0 h (Sun stays down)";
+    return [lat === 0 ? "Equator" : `${Math.abs(lat)}° ${lat > 0 ? "north" : "south"}`, v]; });
+  const ns = EL.nextSeason(now);
+  return `<small class="k">Length of day today</small><h3>From 60° north to 60° south</h3>` +
+    `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
+    `<div class="src">Sunrise to sunset · computed in this page · next: ${ns.name}, ${ns.at.toUTCString().slice(5, 16)}</div>`; }
+
+const FACTS = [
+  ["Three twilights", "Civil twilight lasts until the Sun is 6° below the horizon, nautical twilight until 12°, and astronomical twilight until 18°.", "U.S. Naval Observatory"],
+  ["When sunrise starts", "Sunrise and sunset are timed for the moment the top edge of the Sun touches the horizon, allowing for the atmosphere bending the light.", "NOAA Global Monitoring Laboratory"],
+  ["Sixteen a day", "Astronauts on the International Space Station see about 16 sunrises and 16 sunsets every day, one each orbit.", "NASA"],
+  ["Why sunsets are red", "Near the horizon, sunlight crosses much more air. Blue light is scattered away along the path, leaving more red and orange.", "NOAA SciJinks"],
+  ["The green flash", "Just as the Sun sets or rises, its top edge can turn green for a second or two, because the atmosphere bends green light more than red.", "NOAA"],
+  ["One sunrise a year", "At the North Pole the Sun rises once a year, around the March equinox, and sets once, around the September equinox.", "NOAA"],
+  ["The shortest day", "The December solstice is the shortest day of the year in the Northern Hemisphere and the longest in the Southern Hemisphere.", "National Weather Service"],
+  ["Earliest sunset", "At mid-northern latitudes the earliest sunset comes in early December and the latest sunrise in early January, not on the solstice itself.", "U.S. Naval Observatory"]
+];
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const ONTOPIC = /sunrise|sunset|sun ?rise|sun ?set|dawn|dusk|daybreak|twilight|golden hour|orbital (sun|night)|terminator/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|livestream|trailer|news|launch|countdown|press|eclipse|protest|fire|crash|game|simulat|music video/i;
+async function nasaSunVideos(){ // NASA Image and Video Library: sunrises and sunsets seen from orbit (public domain)
+  const out = [], seen = new Set();
+  for (const q of ["orbital sunrise", "sunrise space station", "sunset space station", "sunrise from orbit", "sunset Earth from space"]) {
+    try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "")) continue;
+        seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:6, tail:6, label:(d.title || "").slice(0, 110), maxView: 4 }); }
+    } catch(e) {}
+  }
+  return out;
+}
+const REELS = [ // used only if too few clips are found: NASA Earth reels, which include orbital sunrises and sunsets
+  ["jsc2023m000111_Earth_in_4K_Space_Station_Expedition_67_68_Edition", "Earth in 4K, Expeditions 67–68"],
+  ["jsc2022m000172_Earth_in_4K_Expedition_65_Edition", "Earth from Space in 4K, Expedition 65"]
+];
+async function playlist(){
+  const [commons, nasa] = await Promise.all([
+    COMMONS.videos(["filetype:video sunrise", "filetype:video sunset", "filetype:video sunrise timelapse", "filetype:video sunset timelapse",
+      "filetype:video sunset sea", "filetype:video sunrise mountains", "filetype:video dawn", "filetype:video dusk", "filetype:video sunset beach"],
+      { minWidth:1280, minDur:15, skip: SKIP, maxView: 4 }).catch(() => []),
+    nasaSunVideos()]);
+  const list = [...commons.filter(c => ONTOPIC.test(c.label)), ...nasa];
+  if (list.length >= 3) return list;
+  return [...list, ...REELS.map(([id, label]) => ({ src: NASA + encodeURI(id) + "/" + encodeURI(id) + "~large.mp4", credit:"NASA/JSC", label, maxView: 6 }))];
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[18,28], cut:[500,1300], bell:[16,30], bellVol:.02, hum:0, video:.92,
+  dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"sunrise", name:"SUNRISE", tagline:"Live · sunrise and sunset footage · where the Sun is rising and setting now · ambient music",
+  gateLines:["Sunrise and sunset footage: NASA views from orbit, and clips from Wikimedia Commons that are public domain or under a Creative Commons license that allows reuse, with the creator and license on screen.",
+    "It is always sunrise somewhere. The cities where the Sun is rising or setting right now, the line between day and night, and the twilight phases are computed live in this page.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA and Wikimedia Commons contributors, credited per clip",
+  footer:"Music generated live by Earthlight · footage from NASA and Wikimedia Commons, creator and license shown with each clip · cities: GeoNames (CC BY 4.0)",
+  orb:["#d9783a","#1a0a04"], accent:"#ffd9a0",
+  liveTextures:["wind"],
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.75, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.86 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[dayView], viewEvery:4,
+  playlist,
+  factLabel:"Sun fact",
+  facts: FACTS,
+  cards: [],
+  panels: [risingCard, settingCard, phasesCard, nextCard, dayLengthCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k" id="sideK">Sunrise now</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ if (Date.now() - NOW.at > 50000) scan(); return { level: .25 + .5 * NOW.day,
+    label: `the share of the 200 largest listed cities in daylight now (${Math.round(NOW.day * 100)}%)` }; },
+  async countdowns(){ const out = nextEvents(4).map(e => ({ label:`${e.w}, ${place(e.c)}`, at: e.at }));
+    const ns = EL.nextSeason(new Date()); out.push({ label: ns.name, at: ns.at, approx:true }); return out; },
+  onCheckin(p){ const now = new Date(), t = EL.sunTimes(now, p.lat, p.lon), tz = p.tz;
+    if (!t) return "The Sun does not rise or set there today."; const next = [["sunrise", t.rise], ["sunset", t.set]].map(([w, a]) => [w, a < now ? new Date(a.getTime() + 864e5) : a]).sort((a, b) => a[1] - b[1])[0];
+    return `Next ${next[0]} there: ${EL.fmtTime(next[1], tz)} local time, ${EL.untilText(next[1] - now)}.`; },
+  async boot(el){
+    EL.texture("wind", .01, 6);
+    scan(); drawSide();
+    setInterval(() => { // a large city's sunrise or sunset, as it happens
+      const now = Date.now();
+      for (const c of BIG.slice(0, 15)) { const t = EL.sunTimes(new Date(), c.lat, c.lon); if (!t) continue;
+        for (const [w, at] of [["Sunrise", t.rise], ["Sunset", t.set]]) if (at && now >= at && now - at < 3 * 60000)
+          el.takeover({ id:`${c.name}-${w}-${at.toISOString().slice(0, 10)}`, kind:`${w} · now`, title:`${w} in ${c.name}`, secs:30,
+            html:`<h3>${w} in ${EL.esc(place(c))}</h3><p>${EL.fmtTime(at, c.tz)} local time. It is one of the 15 largest cities in the GeoNames list.</p><div class="src">Computed in this page</div>` }); }
+    }, 60000);
+    setInterval(() => { scan(); SIDE++; drawSide(); }, 30 * 1000); setInterval(drawSide, 60 * 1000); }
+});
+</script>
+</body>
+</html>
