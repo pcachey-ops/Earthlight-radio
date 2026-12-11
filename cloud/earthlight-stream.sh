@@ -18,6 +18,11 @@ ENV_FILE="${ENV_FILE:-/etc/earthlight/$NAME.env}"
 if [[ -z "${STATION_URL:-}" && -r "$ENV_FILE" ]]; then set -a; . "$ENV_FILE"; set +a; fi
 
 : "${STATION_URL:?STATION_URL missing (see $ENV_FILE)}"
+# The event slot opens the page of the event the content service is about to stream (written just before it starts).
+if [[ "$NAME" == "event" && -r /var/lib/earthlight/content/event-page ]]; then
+  EP="$(head -c 200 /var/lib/earthlight/content/event-page)"
+  if [[ "$EP" =~ ^/[a-z0-9-]+/\?event=[a-z0-9-]+$ ]]; then STATION_URL="https://earthlightradio.com${EP%%\?*}?stream&${EP#*\?}"; fi
+fi
 : "${DISPLAY_NUM:=99}"            # each station needs its own number
 : "${WIDTH:=1280}"                # 1280x720 = 720p (the page scales its 1920x1080 stage to fit)
 : "${HEIGHT:=720}"

@@ -15,12 +15,13 @@ Every 10 seconds it
 In "review" mode (the default) nothing at all is sent to YouTube: every title, retitle and video is written
 to the outbox and the review log so it can be checked first."""
 import os, glob, json, time, shutil, signal, subprocess, threading, datetime as dt
-from . import events as EV, media, titles as T, youtube as YT, sky
-from .util import (CONTENT, VAR, REC, UTC, settings, catalog, tz, now, iso, parse_time, nice_utc, nice_date,
+from . import events as EV, media, titles as T, youtube as YT, sky, desk as DESK
+from .util import (CONTENT, VAR, REC, UTC, REPO_CONTENT, settings, catalog, tz, now, iso, parse_time, nice_utc, nice_date,
                    State, load_json, save_json, log)
 
 TD = dt.timedelta
-HOLD_HOURS = {"quake": 6, "kp": 6, "flare": 4, "volcano": 12, "tornado": 1, "moon": 6}
+HOLD_HOURS = {"quake": 6, "kp": 6, "flare": 4, "volcano": 12, "tornado": 1, "moon": 6, "tsunami": 6, "hurricane": 12,
+              "tornado_outbreak": 3, "tornado_emergency": 2, "nws_extreme": 6, "eva": 7, "docking": 3}
 RETITLE_MIN_SCORE = 75
 SHORT_MIN_SCORE = 40           # events at or above this become Shorts (within the daily cap)
 FILL_MIN_SCORE = 20            # if a day has no event Short, the best visual moment of the day can fill it
@@ -207,7 +208,10 @@ class Pipeline:
         cnt = self.s.get("retitles", {})
         if cnt.get("day") != loc: cnt = {"day": loc, "n": 0}
         if cnt["n"] >= self.cfg["retitles_per_day"]: review("retitle skipped", event=ev["title"], why="daily cap"); return
-        st, blk = self.st(ev["station"]), (self.s.get("blocks", {}).get(stream) or {}).get("current")
+        st, blk = self.st(stream) or self.st(ev["station"]), (self.s.get("blocks", {}).get(stream) or {}).get("current")
+        if blk and blk.get("retitle_until") and parse_time(blk["retitle_until"]) > now() and \
+           (blk.get("event") or {}).get("score", 0) >= ev["score"]:
+            review("retitle skipped", station=stream, event=ev["title"], why="a bigger event is still in the title"); return
         start = parse_time(blk["start"]) if blk else now()
         end = parse_time(blk["end"]) if blk else now() + TD(hours=12)
         try: title = T.live_title(st, start, end, tz(), ev)
@@ -224,6 +228,7 @@ class Pipeline:
         except (YT.ApiError, YT.QuotaLimit, RuntimeError) as e:
             review("retitle failed", station=stream, error=str(e)); return
         cnt["n"] += 1; self.s.set("retitles", cnt)
+        blk = (self.s.get("blocks", {}).get(stream) or {}).get("current") or blk
         blk.setdefault("events", []).append({"dkey": ev["dkey"], "score": ev["score"]})
         blk["retitle_until"] = iso(until); blk["event"] = _ev_to_json(ev)
         self.save_block(stream, "current", blk)
@@ -300,18 +305,20 @@ class Pipeline:
         return {"bid": b["id"], "start": iso(start), "end": iso(end), "title": title, "events": []}
 
     def calendar(self):
+        """events/calendar.json (built by content/tools/build_calendar.py) plus launches the desk found."""
+        path = os.path.join(os.path.dirname(REPO_CONTENT), "events", "calendar.json")
         out = []
-        for e in load_json(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calendar.json"), {}).get("events", []):
+        for e in (load_json(path, {}) or {}).get("events", []) + list((self.s.get("dyn_calendar", {}) or {}).values()):
             try:
-                out.append({"station": e["station"], "key": "other", "kind": e["source"], "title": e["title"], "id": e["title"],
-                            "at": parse_time(e["at"]), "fields": {}, "score": e.get("score", 40)})
+                e = dict(e); e["at"], e["start"], e["end"] = parse_time(e["at"]), parse_time(e["start"]), parse_time(e["end"])
+                out.append(e)
             except (KeyError, ValueError): pass
         return out
 
     def rotations(self):
         streams = active_stations()
         for stream in streams:
-            if stream not in self.cat: continue
+            if stream not in self.cat or stream == "event": continue
             b = (self.s.get("blocks", {}) or {}).get(stream, {})
             cur = b.get("current")
             due = parse_time(cur["end"]) if cur else None
@@ -612,6 +619,128 @@ class Pipeline:
         self.s.update("outbox", lambda l: [o for o in (l or []) if parse_time(o["created"]) > now() - TD(days=30)], [])
         self.s.update("events", lambda l: [e for e in (l or []) if parse_time(e["at"]) > now() - TD(days=14)], [])
 
+    # ---------------- 9. the event desk: feeds watched directly ----------------
+    def desk_tick(self):
+        last = self.s.get("desk_last", {}) or {}
+        found, bad = DESK.poll(last)
+        self.s.set("desk_last", last)
+        for name, err in bad.items(): log("desk feed failed:", name, err)
+        if not found: return
+        seen = set(self.s.get("desk_seen", []) or [])
+        streams = set(active_stations())
+        dyn = self.s.get("dyn_calendar", {}) or {}
+        for ev in found:
+            if ev["key"] == "launch" and ev["score"] >= 75:            # big and crewed launches get a dedicated stream
+                f = ev["fields"]
+                dyn[ev["id"]] = {"id": ev["id"], "key": "launch", "title": T.fit([T.event_phrase(ev), f"{nice_date(ev['at'])}"]),
+                                 "at": iso(ev["at"]), "start": iso(ev["at"] - TD(minutes=50)), "end": iso(ev["at"] + TD(minutes=70)),
+                                 "source": "Launch Library 2", "url": ev.get("link", ""), "line": T.event_line(ev), "score": ev["score"],
+                                 "stations": [], "dedicated": True, "page": "/launch/", "lead_days": 3}
+            if ev["id"] in seen or ev["at"] > now() + TD(minutes=10): continue   # future events wait until they start
+            seen.add(ev["id"])
+            ev["dkey"] = EV.dedupe_key(ev); ev["first"] = True
+            log(f"desk: {ev['kind']} · {ev['title']} (score {ev['score']})")
+            shown = False
+            for sid in ev["stations"]:
+                st = self.st(sid)
+                if not st or ev["key"] not in (st.get("retitle") or []): continue
+                shown = True
+                if sid in streams and ev["score"] >= RETITLE_MIN_SCORE:
+                    self.retitle(sid, dict(ev, station=sid, stream=sid))
+            if not shown and ev["score"] >= 60:
+                review("event with no page to show it", event=ev["title"], type=ev["key"], score=ev["score"],
+                       needs=self.catfile.get("_needs_page", {}).get(ev["key"], "a page that shows it"))
+        self.s.set("dyn_calendar", {k: v for k, v in dyn.items() if parse_time(v["end"]) > now() - TD(days=1)})
+        self.s.set("desk_seen", sorted(seen)[-2000:])
+
+    # ---------------- 10. dedicated event streams (the "event" stream key) ----------------
+    def page_ready(self, page):
+        try:
+            req = DESK.urllib.request.Request(self.cfg["site"] + page, method="HEAD", headers={"User-Agent": DESK.UA})
+            with DESK.urllib.request.urlopen(req, timeout=15) as r: return r.status == 200
+        except Exception: return False
+
+    def slot_tick(self):
+        slot = self.s.get("slot", {}) or {"scheduled": {}, "current": None}
+        cal = [e for e in self.calendar() if e.get("dedicated") and e["end"] > now()]
+        cal.sort(key=lambda e: (e["start"], -e["score"]))
+        cur = slot.get("current")
+        if cur and now() >= parse_time(cur["end"]):
+            self.slot_finish(slot, cur); return
+        for e in cal:
+            lead = TD(days=e.get("lead_days", 3))
+            if now() < e["start"] - lead: continue
+            sch = slot["scheduled"].get(e["id"])
+            if not sch:
+                clash = [x for x in slot["scheduled"].values() if parse_time(x["start"]) < e["end"] and parse_time(x["end"]) > e["start"]]
+                if clash: continue                                   # one event stream at a time: the first scheduled keeps it
+                if not self.page_ready(e["page"]):
+                    if not self.s.get(f"slot_nopage_{e['id']}"):
+                        self.s.set(f"slot_nopage_{e['id']}", True)
+                        review("event stream waiting for its page", event=e["title"], page=e["page"],
+                               needs=self.catfile.get("_needs_page", {}).get(e["key"], ""))
+                    continue
+                title = T.check(T.fit([T.LIVE + e["title"], sky.SOURCE_LABEL.get(e.get("source", ""), "")]))
+                desc = T.description(self.catfile, {"about": "A dedicated Earthlight Radio stream for this event.", "path": e["page"],
+                                     "sources": [e["source"]] if e.get("source") else ["Earthlight Radio"]}, self.cfg["site"],
+                                     lead=e.get("line", "") + (f"\nSource: {e['url']}" if e.get("url") else ""))
+                if not (self.live() and self.cfg.get("event_slot")):
+                    if not self.s.get(f"slot_rev_{e['id']}"):
+                        self.s.set(f"slot_rev_{e['id']}", True)
+                        review("event stream (review only)", title=title, start=e["start"], end=e["end"], page=e["page"])
+                    continue
+                sid = self.stream_id("event")
+                if not sid: continue
+                try:
+                    b = YT.create_broadcast(title, desc, iso(e["start"]))
+                    YT.bind(b["id"], sid)
+                except Exception as ex: review("event stream not scheduled", event=e["title"], error=str(ex)[:200]); continue
+                slot["scheduled"][e["id"]] = {"id": e["id"], "bid": b["id"], "title": title, "start": iso(e["start"]), "end": iso(e["end"]),
+                                              "key": e["key"], "page": e["page"]}
+                self.s.set("slot", slot)
+                review("event stream scheduled", title=title, start=e["start"], url=f"https://youtu.be/{b['id']}")
+            elif e["key"] == "launch" and abs((parse_time(sch["start"]) - e["start"]).total_seconds()) > 600 and not cur:
+                try:                                                  # launch time moved: move the broadcast
+                    YT.update_broadcast(sch["bid"], sch["title"], iso(e["start"]))
+                    sch["start"], sch["end"] = iso(e["start"]), iso(e["end"]); self.s.set("slot", slot)
+                    review("event stream moved", title=sch["title"], start=e["start"])
+                except Exception as ex: review("event stream move failed", error=str(ex)[:200])
+        if not cur and self.live() and self.cfg.get("event_slot"):
+            due = [x for x in slot["scheduled"].values() if parse_time(x["start"]) - TD(minutes=4) <= now() < parse_time(x["end"])]
+            if due and "event" not in self.rotating:
+                self.rotating.add("event")
+                threading.Thread(target=self.slot_start, args=(due[0],), daemon=True).start()
+
+    def slot_start(self, x):
+        try:
+            with open(os.path.join(CONTENT, "event-page"), "w") as f: f.write(f"{x['page']}?event={x['id']}")
+            subprocess.run(["sudo", "-n", "systemctl", "start", "earthlight@event"], check=False)
+            sid = self.stream_id("event")
+            for _ in range(30):
+                if YT.stream_status(sid).get("streamStatus") == "active": break
+                time.sleep(10)
+            while now() < parse_time(x["start"]) - TD(seconds=30): time.sleep(5)
+            for _ in range(6):
+                try: YT.transition(x["bid"], "live"); break
+                except YT.ApiError as e:
+                    if e.reason == "redundantTransition": break
+                    time.sleep(15)
+            slot = self.s.get("slot", {}) or {}; slot["current"] = x; self.s.set("slot", slot)
+            review("event stream live", title=x["title"], url=f"https://youtu.be/{x['bid']}")
+        except Exception as e: review("event stream start failed", error=repr(e)[:300])
+        finally: self.rotating.discard("event")
+
+    def slot_finish(self, slot, x):
+        try: YT.transition(x["bid"], "complete")
+        except Exception as e: review("event stream end", note=str(e)[:200])
+        subprocess.run(["sudo", "-n", "systemctl", "stop", "earthlight@event"], check=False)
+        try:
+            YT.set_video_meta(x["bid"], x["title"].replace(T.LIVE, ""), None)
+            YT.add_to_playlist(self.playlist("Earthlight live events", "Dedicated Earthlight Radio streams for eclipses, meteor showers, launches and holidays."), x["bid"])
+        except Exception as e: review("event replay update failed", error=str(e)[:200])
+        slot["current"] = None; slot["scheduled"].pop(x["id"], None); self.s.set("slot", slot)
+        review("event stream ended", title=x["title"], url=f"https://youtu.be/{x['bid']}")
+
     # ---------------- the loop ----------------
     def media_worker(self):
         while not self.stop:
@@ -635,7 +764,8 @@ class Pipeline:
         last_house = 0
         signal.signal(signal.SIGTERM, lambda *a: setattr(self, "stop", True))
         while not self.stop:
-            for fn in (self.read_logs, self.revert_titles, self.rotations, self.longform_tick, self.recap_tick, self.daily_fill):
+            for fn in (self.read_logs, self.desk_tick, self.revert_titles, self.rotations, self.slot_tick,
+                       self.longform_tick, self.recap_tick, self.daily_fill):
                 try: fn()
                 except Exception as e: review("step failed", step=fn.__name__, error=repr(e)[:400])
             if not up.is_alive():

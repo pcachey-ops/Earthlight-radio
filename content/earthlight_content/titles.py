@@ -75,11 +75,22 @@ def event_phrase(ev):
     if k == "tornado": return f"Tornado Warning, {f['area']}"
     if k == "moon": return f"{f['phase']} at {ev['at'].astimezone(UTC):%H:%M} UTC, {ev['at'].astimezone(UTC):%b} {ev['at'].astimezone(UTC).day}, {ev['at'].year}"
     if k == "orbital": return f"Orbital {f['which']} from the Space Station"
+    if k == "hurricane":
+        return (f"Hurricane {f['name']}, Category {f['cat']}, {f['mph']} mph" if f.get("cls") == "HU"
+                else f"Tropical Storm {f['name']}, {f['mph']} mph")
+    if k == "tsunami": return f"Tsunami {f['level']}, {f['area']}"
+    if k == "tornado_outbreak": return f"{f['n']} Tornado Warnings in Effect" + (f", {f['states']}" if f.get("states") else "")
+    if k == "tornado_emergency": return f"Tornado Emergency, {f['area']}"
+    if k == "launch": return f"{f['rocket']} Launch, {f['mission']}"
+    if k in ("eva", "docking"): return f"ISS Position Live During {f['name']}"
     return ev["title"]
 
 def event_source(ev):
+    if ev.get("source_label"): return ev["source_label"]
     return {"quake": "USGS Data", "kp": "NOAA Data", "flare": "NOAA GOES Data", "volcano": "USGS Data",
-            "tornado": "NWS Warnings", "moon": "Computed Live"}.get(ev["key"], "")
+            "tornado": "NWS Warnings", "moon": "Computed Live", "hurricane": "NOAA NHC Data", "tsunami": "NOAA Tsunami Centers",
+            "tornado_outbreak": "NWS Warnings", "tornado_emergency": "NWS Warnings", "nws_extreme": "NWS Alerts",
+            "launch": "Launch Library 2 Data", "eva": "Launch Library 2 Data", "docking": "Launch Library 2 Data"}.get(ev["key"], "")
 
 def event_line(ev):
     """One factual sentence for descriptions and Shorts."""
@@ -92,6 +103,14 @@ def event_line(ev):
     if k == "flare": return f"{f['cls']} solar flare measured by NOAA's GOES satellite. Shown on the stream at {nice_utc(at)}.\nNOAA flare data: https://www.swpc.noaa.gov/products/goes-x-ray-flux"
     if k == "volcano": return f"USGS volcano alert level for {f['volcano']}: {f['level']}. Shown on the stream at {nice_utc(at)}.\nUSGS volcano updates: https://volcanoes.usgs.gov/hans2/view/notices"
     if k == "tornado": return f"National Weather Service tornado warning: {f['area']}. Shown on the stream at {nice_utc(at)}.\nNWS alerts: https://www.weather.gov/alerts"
+    if k == "hurricane": return f"{event_phrase(ev)} (maximum sustained wind {f['kt']} kt), from the National Hurricane Center's latest advisory as of {nice_utc(at)}.\nNHC advisory: {ev.get('link') or 'https://www.nhc.noaa.gov/'}"
+    if k == "tsunami": return f"Tsunami {f['level']} message from the NOAA {f['center']} Tsunami Warning Center, issued {nice_utc(at)}.\nhttps://www.tsunami.gov/"
+    if k == "tornado_outbreak": return f"{f['n']} National Weather Service tornado warnings were in effect at {nice_utc(at)}.\nNWS alerts: https://www.weather.gov/alerts"
+    if k == "tornado_emergency": return f"National Weather Service tornado emergency (catastrophic damage threat): {f['area']}, issued {nice_utc(at)}.\nNWS alerts: https://www.weather.gov/alerts"
+    if k == "nws_extreme": return f"National Weather Service {ev['title']}, in effect at {nice_utc(at)}.\nNWS alerts: https://www.weather.gov/alerts"
+    if k == "launch": return f"{f['rocket']} launch of {f['mission']}" + (f" from {f['pad']}" if f.get("pad") else "") + f". Target time {nice_utc(at)}, per Launch Library 2 (The Space Devs); launch times often change.\n{ev.get('link') or ''}"
+    if k in ("eva", "docking"): return f"{f['name']}, scheduled {nice_utc(at)} per Launch Library 2 (The Space Devs). The stream shows the space station's position, computed live; it does not show video of the {'spacewalk' if k == 'eva' else 'docking'}."
+    if ev.get("line"): return ev["line"]
     return f"{ev['kind']}: {ev['title']}. Shown on the stream at {nice_utc(at)}."
 
 def short_title(ev, st):

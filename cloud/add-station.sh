@@ -39,6 +39,12 @@ if [[ -z "$KEY" ]]; then
   ls -lh "/var/lib/earthlight/$NAME-test.flv" 2>/dev/null && echo "Copy it to your computer to check:  scp root@SERVER:/var/lib/earthlight/$NAME-test.flv ."
   exit 0
 fi
+if [ "$NAME" = "event" ]; then
+  # The event slot only runs during scheduled events: the content service starts and stops it.
+  systemctl disable "earthlight@event" >/dev/null 2>&1 || true
+  echo "Event slot saved. It stays off until a scheduled event (eclipse, meteor shower, launch, holiday) starts."
+  exit 0
+fi
 systemctl enable "earthlight@$NAME" >/dev/null
 systemctl restart "earthlight@$NAME"
 echo "Station '$NAME' is starting. In about 20 seconds YouTube Studio should show it as receiving."
