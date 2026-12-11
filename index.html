@@ -132,6 +132,24 @@ body.night .card{background:rgba(4,7,15,.42)}
 #chatLabel{font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);text-align:right}
 @keyframes msgIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
+/* (below card styles follow) */
+
+/* below the station */
+#below{position:absolute;left:72px;top:250px;width:640px;padding:26px 30px;opacity:0;transition:opacity 1.2s}
+#below.on{opacity:1}
+body.featureOn #below{opacity:0}
+#below h3{font-size:34px;font-weight:600;line-height:1.2;margin-bottom:8px}
+#below p{font-size:22px;line-height:1.45;color:#dfe7fb;margin-top:4px}
+#below .facts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:22px;color:var(--dim);margin-top:4px}
+#below .facts b{color:var(--ink);font-weight:600}
+#below .src{margin-top:12px;font-size:16px;color:var(--faint)}
+body.portrait #below{position:relative;left:auto;top:auto;width:auto;order:2;flex:none;padding:22px 28px}
+body.portrait.featureOn #below{display:none}
+body.portrait #below h3{font-size:32px}
+body.portrait #below p,body.portrait #below .facts{font-size:23px}
+body.portrait #below .src{font-size:18px}
+body.portrait.tiny #below{display:none}
+
 /* ---------- portrait phones: a 720px-wide stage, stacked ---------- */
 body.portrait #stage{width:720px;height:var(--ph,1280px);display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:0 30px 26px}
 body.portrait #brand{left:30px;top:34px;gap:10px}
@@ -207,6 +225,7 @@ body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12p
   <div id="upnext" class="ui"></div>
   <section id="chat" class="ui" aria-live="polite"></section>
 
+  <section id="below" class="card ui"></section>
   <section id="feature" class="card"></section>
 
   <footer id="credit" class="ui">
@@ -266,7 +285,7 @@ function fit(){
   document.body.classList.toggle("portrait", portrait);
   if (portrait) { // a 720px-wide stage as tall as the screen, so nothing is letterboxed
     const ph = Math.round(720 * h / w); de.style.setProperty("--ph", ph + "px"); de.style.setProperty("--s", w / 720);
-    document.body.classList.toggle("short", ph < 1450);
+    document.body.classList.toggle("short", ph < 1450); document.body.classList.toggle("tiny", ph < 1300);
   } else de.style.setProperty("--s", Math.min(w/1920, h/1080));
 }
 addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 300)); addEventListener("load", fit);
@@ -364,7 +383,7 @@ function newPiece(reason){
   const keyName = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"][(P.root%12+12)%12];
   $("pieceTitle").textContent = P.title;
   const started = new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ,timeZoneName:"short"}).format(new Date());
-  $("pieceSub").textContent = "Key of " + keyName + " " + pr.mode + " · started " + started;
+  $("pieceSub").textContent = "Key of " + keyName + " · started " + started;
   $("block").textContent = pr.name + " · " + pr.about + " " + tzAbbr();
   document.body.classList.toggle("night", key==="night");
   if (M.ctx) {
@@ -557,10 +576,10 @@ function placeName(lat, lon){
     for (const f of MAP.countries) if (d3.geoContains(f, [lon, lat])) {
       let nm = f.properties.name || "land";
       if (nm === "United States of America") nm = "United States";
-      return { long:"Over " + nm, short:nm };
+      return { long:"Over " + nm, short:nm, id: f.id };
     }
   }
-  const o = oceanName(lat, lon); return { long:"Over the " + o, short:"the " + o };
+  const o = oceanName(lat, lon); return { long:"Over the " + o, short:"the " + o, sea:true };
 }
 function computeTrack(){
   if (!ISS.rec) return; const now = Date.now(), pts = [];
@@ -915,6 +934,63 @@ function startChat(){
 }
 
 /* ============================================================
+   BELOW THE STATION: what the ISS is passing over, with sourced facts
+   Countries: capital, population and area from REST Countries
+   (restcountries.com). Oceans: NOAA Ocean Service facts.
+   ============================================================ */
+const OCEAN_FACTS = {
+  "Pacific Ocean": ["The largest and deepest of Earth's ocean basins.", "Its Challenger Deep, in the Mariana Trench, is the deepest known point on Earth, about 10,935 m (35,876 ft) down."],
+  "Atlantic Ocean": ["The second largest of Earth's ocean basins.", "The Mid-Atlantic Ridge, a mountain range on the sea floor, runs down its middle."],
+  "Indian Ocean": ["The third largest of Earth's ocean basins.", "It is bordered by Africa, Asia, Australia and the Southern Ocean."],
+  "Southern Ocean": ["The ocean that surrounds Antarctica, reaching north to 60° South.", "It is home to the Antarctic Circumpolar Current, the strongest ocean current on Earth."],
+  "Arctic Ocean": ["The smallest and shallowest of Earth's ocean basins.", "Much of it is covered by sea ice for most of the year."]
+};
+const SEA_PARENT = { "Mediterranean Sea":"Atlantic Ocean", "Gulf of Mexico":"Atlantic Ocean", "Caribbean Sea":"Atlantic Ocean", "Arabian Sea":"Indian Ocean", "Bay of Bengal":"Indian Ocean" };
+const BELOW = { key:null, cache:{} };
+const fmtBig = n => n >= 1e9 ? (n/1e9).toFixed(2).replace(/\.?0+$/,"") + " billion" : n >= 1e6 ? (n/1e6).toFixed(1).replace(/\.0$/,"") + " million" : n.toLocaleString();
+async function countryData(id){
+  if (id in BELOW.cache) return BELOW.cache[id];
+  BELOW.cache[id] = null;
+  try {
+    const r = await fetch(`https://restcountries.com/v3.1/alpha/${encodeURIComponent(id)}?fields=name,capital,population,area,timezones`);
+    if (r.ok) { let j = await r.json(); if (Array.isArray(j)) j = j[0]; BELOW.cache[id] = j || null; }
+  } catch(e) {}
+  return BELOW.cache[id];
+}
+function localTimeFor(tz){ // "UTC+03:00" -> local clock time
+  const m = /^UTC(?:([+-])(\d\d):(\d\d))?$/.exec(tz || ""); if (!m) return null;
+  const off = m[1] ? (m[1] === "-" ? -1 : 1) * (+m[2]*60 + +m[3]) : 0;
+  const d = new Date(Date.now() + off*60000);
+  return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"UTC"});
+}
+async function updateBelow(){
+  if (!ISS.rec || !ISS.overShort) return;
+  const pl = placeName(ISS.lat, ISS.lon), key = pl.id || pl.short;
+  if (key === BELOW.key) return; BELOW.key = key;
+  const el = $("below"); let html = "";
+  if (pl.sea) {
+    const name = pl.short.replace(/^the /, ""), parent = SEA_PARENT[name] || name, f = OCEAN_FACTS[parent];
+    html = `<small class="k">Below the station now</small><h3>${name}</h3>` +
+      (parent !== name ? `<p>Part of the ${parent}.</p>` : "") +
+      (f ? f.map(t => `<p>${t}</p>`).join("") + `<div class="src">Source: NOAA Ocean Service</div>` : "");
+  } else {
+    html = `<small class="k">Below the station now</small><h3>${esc(pl.short)}</h3>`;
+    el.innerHTML = html; el.classList.add("on");
+    const d = pl.id ? await countryData(pl.id) : null;
+    if (BELOW.key !== key) return;
+    if (d) {
+      const rows = [];
+      if (d.capital && d.capital.length) rows.push(`Capital: <b>${esc(d.capital[0])}</b>`);
+      if (d.population) rows.push(`Population: <b>${fmtBig(d.population)}</b>`);
+      if (d.area) rows.push(`Area: <b>${Math.round(d.area).toLocaleString()} km²</b>`);
+      if (d.timezones && d.timezones.length === 1) { const t = localTimeFor(d.timezones[0]); if (t) rows.push(`Local time: <b>${t}</b>`); }
+      html += `<div class="facts">${rows.map(r => `<span>${r}</span>`).join("")}</div><div class="src">Source: REST Countries (restcountries.com)</div>`;
+    }
+  }
+  el.innerHTML = html; el.classList.add("on");
+}
+
+/* ============================================================
    CONTROLS
    ============================================================ */
 function start(){
@@ -978,6 +1054,7 @@ if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpda
   computeTrack(); tickISS(); drawMap();
   setInterval(tickISS, 1000); setInterval(drawMap, 250); setInterval(computeTrack, 30000);
   setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
+  updateBelow(); setInterval(updateBelow, 10000);
   computeUpNext(); setInterval(computeUpNext, 20000); setInterval(renderUpNext, 5000);
   startChat();
   setTimeout(rotateFeature, 45000); setInterval(rotateFeature, 3*60*1000);
