@@ -15,10 +15,18 @@ jobs:
   build:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
-        run: native/mac/build.sh
-      - uses: actions/upload-artifact@v4
+        run: |
+          set -o pipefail
+          if ! native/mac/build.sh 2>&1 | tee build.log; then
+            # show the end of the log as an annotation, so it is readable from the pull request
+            msg=$(grep -E "error|Error|warning: unable|No such|not found" build.log | head -30; echo "---- last lines ----"; tail -25 build.log)
+            msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"; msg="${msg//$'\r'/'%0D'}"
+            echo "::error title=Mac build failed::$msg"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v5
         with:
           name: earthlight-mac-apps
           path: native/mac/build/*.zip
