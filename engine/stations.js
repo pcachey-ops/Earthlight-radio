@@ -28,6 +28,8 @@
     { id:"ice", name:"Ice", path:"/ice/", line:"Arctic and Antarctic sea ice today, against the average and every year since 1979", src:"NSIDC · NASA · Wikimedia Commons", c:["#9fd4f0","#061620"] },
     { id:"snow", name:"Snow", path:"/snow/", line:"Where it is snowing in the U.S. right now, winter alerts and snow depth", src:"National Weather Service · NOAA NOHRSC · NPS", c:["#cfe0f5","#0b1220"] },
     { id:"solarsystem", name:"Solar System", path:"/solarsystem/", line:"Where the planets are right now, their distance and light time, the next oppositions", src:"NASA JPL · computed in the page", c:["#e8c79a","#0a0716"] },
+    { id:"air", name:"Air", path:"/air/", line:"Air quality across the U.S. right now, at thousands of monitors", src:"U.S. EPA AirNow · National Weather Service", c:["#7ec8e8","#071520"] },
+    { id:"launch", name:"Launch", path:"/launch/", line:"Every rocket launch coming up, with live countdowns", src:"Launch Library 2 · NASA", c:["#ff9a4a","#120a06"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
   /* Installable app: register the service worker (offline shell). Not in ?stream (OBS) or the Mac screensaver. */

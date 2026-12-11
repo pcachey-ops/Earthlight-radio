@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Launch · Every rocket launch coming up, live countdowns, launch footage, 24/7</title>
+<meta name="description" content="Earthlight Launch: every orbital rocket launch coming up with live countdowns, rocket, mission, launch site and status from Launch Library 2 by The Space Devs, a map of the next launch sites, NASA and Wikimedia Commons launch footage credited on screen, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/launch/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/launch/">
+<meta property="og:title" content="Earthlight Launch · Every rocket launch coming up, live countdowns, launch footage, 24/7">
+<meta property="og:description" content="Earthlight Launch: every orbital rocket launch coming up with live countdowns, rocket, mission, launch site and status from Launch Library 2 by The Space Devs, a map of the next launch sites, NASA and Wikimedia Commons launch footage credited on screen, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/launch.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Launch station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Launch · Every rocket launch coming up, live countdowns, launch footage, 24/7">
+<meta name="twitter:description" content="Earthlight Launch: every orbital rocket launch coming up with live countdowns, rocket, mission, launch site and status from Launch Library 2 by The Space Devs, a map of the next launch sites, NASA and Wikimedia Commons launch footage credited on screen, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/launch.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/launch/#page","url":"https://earthlightradio.com/launch/","name":"Earthlight Launch · Every rocket launch coming up, live countdowns, launch footage, 24/7","description":"Earthlight Launch: every orbital rocket launch coming up with live countdowns, rocket, mission, launch site and status from Launch Library 2 by The Space Devs, a map of the next launch sites, NASA and Wikimedia Commons launch footage credited on screen, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/launch.jpg","isBasedOn":[{"@type":"Organization","name":"Launch Library 2 (The Space Devs)","url":"https://thespacedevs.com/llapi"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Launch","item":"https://earthlightradio.com/launch/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#120a06">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120a06'/%3E%3Cpath d='M32 10c7 8 8 18 6 28H26c-2-10-1-20 6-28z' fill='%23eef3ff'/%3E%3Cpath d='M26 38l-5 8h7M38 38l5 8h-7' fill='%23ff9a4a'/%3E%3Cpath d='M29 44h6l-3 10z' fill='%23ff9a4a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight Launch: every orbital rocket launch coming up, with live countdowns.
+   Live data: Launch Library 2 by The Space Devs (ll.thespacedevs.com), the upcoming and recent launches: rocket, mission, provider,
+   pad, scheduled time (NET) and status. Free to use; credited on screen. Fetched at most every 20 minutes per browser and cached,
+   well inside the free limit of 15 calls an hour. Launch Library images are not used.
+   With ?event=launch-<id> (from the event desk) the page follows that one launch.
+   Footage: NASA launch videos (public domain) and Wikimedia Commons clips under PD/CC0/CC BY/CC BY-SA, credited on screen. */
+
+const LL = "https://ll.thespacedevs.com/2.2.0/launch/";
+const D = { up:[], past:[], at:null };
+async function cached(path, maxAge){ const k = "el_ll_" + path;
+  try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Date.now() - c.t < maxAge) return c.v; } catch(e) {}
+  try { const v = await EL.getJSON(LL + path); try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch(e) {} return v; }
+  catch(e) { try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c) return c.v; } catch(e2) {} throw e; } }
+function norm(l){ const pad = l.pad || {}, loc = pad.location || {}, mis = l.mission || {}, conf = (l.rocket && l.rocket.configuration) || {};
+  return { id: l.id, name: l.name || "", rocket: conf.full_name || conf.name || (l.name || "").split("|")[0].trim(), mission: mis.name || (l.name || "").split("|")[1] || "",
+    orbit: mis.orbit && mis.orbit.name || "", type: mis.type || "", desc: mis.description || "", provider: (l.launch_service_provider || {}).name || "",
+    status: (l.status || {}).name || "", abbrev: (l.status || {}).abbrev || "", net: new Date(l.net), winEnd: l.window_end ? new Date(l.window_end) : null,
+    pad: pad.name || "", place: loc.name || "", country: loc.country_code || "", lat: +pad.latitude, lon: +pad.longitude, crewed: /human|crew/i.test(mis.type || "") || /crew/i.test(l.name || ""),
+    precision: (l.net_precision && l.net_precision.name) || "" }; }
+async function load(){
+  try { const j = await cached("upcoming/?limit=20&mode=normal&hide_recent_previous=true", 20 * 60e3); D.up = (j.results || []).map(norm).filter(l => l.net > Date.now() - 3 * 3600e3); D.at = new Date(); } catch(e) {}
+  try { const j = await cached("previous/?limit=10&mode=normal", 30 * 60e3); D.past = (j.results || []).map(norm); } catch(e) {} }
+const EVENT = (EL.Q.get("event") || "").replace(/^launch-/, "");
+const focus = () => (EVENT && D.up.find(l => l.id === EVENT)) || D.up.find(l => l.net > Date.now() - 600e3) || D.up[0];
+const tz = d => new Intl.DateTimeFormat("en-US", { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZone: EL.TZ, timeZoneName:"short" }).format(d);
+function tminus(ms){ const s = Math.abs(Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (ms >= 0 ? "T−" : "T+") + (d ? `${d}d ` : "") + `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`; }
+const exact = l => /^(go|go for launch)$/i.test(l.status) || /second|minute/i.test(l.precision);   // a firm time: count down to the second
+const when = l => exact(l) || !l.precision ? tz(l.net) : `${l.precision}: ${tz(l.net)}`;
+
+/* ---- side card: the next launch, with a live countdown ---- */
+function drawSide(){ const l = focus();
+  if (!l) { EL.$("sideMain").textContent = D.at ? "No upcoming launches listed" : "Loading Launch Library 2"; return; }
+  EL.$("sideK").textContent = EVENT && l.id === EVENT ? "Launch · event" : "Next launch";
+  EL.$("sideMain").innerHTML = `${EL.esc(l.rocket)}<br><span style="font-size:.8em;opacity:.85">${EL.esc(l.mission)}</span>`;
+  const rows = [["Countdown", exact(l) ? tminus(l.net - Date.now()) : EL.untilText(l.net - Date.now())], ["Status", l.status], ["Provider", l.provider], ["Pad", `${l.pad}${l.country ? " · " + l.country : ""}`]];
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `${when(l)} · data: Launch Library 2 (The Space Devs)`;
+}
+
+/* ---- full-screen views ---- */
+const bigView = { secs:40, credit:"Launch Library 2 (The Space Devs) · countdown computed in this page", label:"Countdown",
+  draw(g, W, H, t){ const l = focus(); if (!l) return false;
+    g.fillStyle = "#04060c"; g.fillRect(0, 0, W, H); const glow = g.createRadialGradient(W / 2, H * .62, 0, W / 2, H * .62, W * .5);
+    glow.addColorStop(0, "rgba(255,150,70,.16)"); glow.addColorStop(1, "rgba(255,150,70,0)"); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.6)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    g.fillText(((EVENT && l.id === EVENT) ? "THIS LAUNCH" : "NEXT LAUNCH") + " · " + l.status.toUpperCase(), W / 2, 300);
+    g.fillStyle = "#fff"; g.font = "700 64px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(l.rocket, W / 2, 390);
+    g.fillStyle = "rgba(238,243,255,.85)"; g.font = "36px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(l.mission.slice(0, 70), W / 2, 450);
+    g.fillStyle = "#ffd9a8"; g.font = "600 120px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+    g.fillText(exact(l) ? tminus(l.net - Date.now()) : EL.untilText(l.net - Date.now()), W / 2, 610);
+    g.fillStyle = "rgba(238,243,255,.75)"; g.font = "26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    g.fillText(`${l.provider} · ${l.pad}${l.place ? ", " + l.place.split(",")[0] : ""}`, W / 2, 680); g.fillText(when(l) + (l.orbit ? ` · to ${l.orbit}` : ""), W / 2, 720);
+    g.textAlign = "left"; EL.mapTitle(g, W, H, "", "Scheduled time (NET, no earlier than) and status from Launch Library 2 · times change often"); } };
+const mapView = { secs:45, credit:"Launch Library 2 (The Space Devs) · map drawn in this page", label:"Launch sites",
+  draw(g, W, H, t){ const l = D.up.filter(x => isFinite(x.lat) && x.net > Date.now() - 600e3).slice(0, 12); if (!l.length) return false;
+    const proj = EL.mapProj(W, H, [-180, -50, 180, 70]); EL.drawLand(g, W, H, proj, "#1a1f2b", "rgba(200,210,255,.22)");
+    g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    l.forEach((x, i) => { const [px, py] = proj(x.lon, x.lat); for (let k = 0; k < 2; k++) { const ph = (t * .5 + k / 2 + i * .1) % 1; g.beginPath(); g.arc(px, py, 8 + ph * 26, 0, 7); g.strokeStyle = `rgba(255,170,90,${.5 * (1 - ph)})`; g.lineWidth = 2; g.stroke(); }
+      g.beginPath(); g.arc(px, py, i ? 6 : 9, 0, 7); g.fillStyle = i ? "#ffb070" : "#fff"; g.fill();
+      g.fillStyle = "rgba(238,243,255,.9)"; EL.mapLabel(g, W, H, `${x.rocket} · ${EL.untilText(x.net - Date.now())}`, px + 14, py + 6); });
+    EL.mapTitle(g, W, H, `The next ${l.length} launches`, "Launch pads, with the time until each scheduled launch · Launch Library 2 (The Space Devs)"); } };
+
+/* ---- panels ---- */
+async function nextCard(){ const l = D.up.filter(x => x.net > Date.now() - 600e3).slice(0, 6); if (!l.length) return null;
+  return `<small class="k">Upcoming launches</small><h3>${EL.esc(l[0].rocket)} · ${EL.esc(l[0].mission)}</h3><table>` +
+    l.slice(1).map(x => `<tr><td>${EL.esc(x.rocket)} · ${EL.esc(x.mission.slice(0, 34))}</td><td>${EL.untilText(x.net - Date.now())}</td></tr>`).join("") +
+    `</table><div class="src">Scheduled times (NET) from Launch Library 2 (The Space Devs)</div>`; }
+async function missionCard(){ const l = focus(); if (!l || !l.desc) return null;
+  return `<small class="k">The mission · ${EL.esc(l.provider)}</small><h3>${EL.esc(l.mission)}</h3><p>${EL.esc(l.desc.length > 300 ? l.desc.slice(0, 297).replace(/\s+\S*$/, "") + "…" : l.desc)}</p>` +
+    `<div class="src">Mission description: Launch Library 2 (The Space Devs)${l.orbit ? " · orbit: " + EL.esc(l.orbit) : ""}</div>`; }
+async function recentCard(){ if (!D.past.length) return null;
+  return `<small class="k">Recent launches</small><h3>${EL.esc(D.past[0].rocket)}: ${EL.esc(D.past[0].status)}</h3><table>` +
+    D.past.slice(1, 6).map(x => `<tr><td>${EL.esc(x.rocket)} · ${EL.esc(x.mission.slice(0, 30))}</td><td>${EL.esc(x.status.replace(/^Launch /, ""))}</td></tr>`).join("") +
+    `</table><div class="src">Launch Library 2 (The Space Devs)</div>`; }
+async function providerCard(){ const l = D.up.filter(x => x.net - Date.now() < 30 * 864e5 && x.net > Date.now()); if (l.length < 2) return null;
+  const by = {}; for (const x of l) by[x.provider] = (by[x.provider] || 0) + 1; const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return `<small class="k">Next 30 days, of the listed launches</small><h3>${l.length} launches scheduled</h3><table>` + rows.map(([p, n]) => `<tr><td>${EL.esc(p)}</td><td>${n}</td></tr>`).join("") +
+    `</table><div class="src">The next 20 launches in Launch Library 2 (The Space Devs)</div>`; }
+
+const FACTS = [
+  ["Orbital speed", "To stay in low Earth orbit, a spacecraft must travel about 17,500 mph (28,000 km/h).", "NASA"],
+  ["NET", "Launch times are given as NET, \"no earlier than\": the launch can slip later but not earlier.", "Launch Library 2"],
+  ["Launch Complex 39A", "Apollo 11 lifted off from Launch Complex 39A at Kennedy Space Center on July 16, 1969.", "NASA"],
+  ["Sputnik", "Sputnik 1, the first artificial satellite, was launched on October 4, 1957.", "NASA"],
+  ["Why launch east", "Rockets launched eastward get a boost from Earth's rotation, which is about 1,000 mph at the equator.", "NASA"],
+  ["Space Shuttle", "The Space Shuttle flew 135 missions between 1981 and 2011.", "NASA"],
+  ["Max Q", "Max Q is the moment in flight when aerodynamic pressure on the rocket is greatest.", "NASA"],
+  ["The Kármán line", "The Kármán line, 100 km (62 miles) up, is a commonly used boundary of space.", "FAI"]
+];
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const ONTOPIC = /launch|liftoff|lift-off|lifts off|blast ?off/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|press|news|game|simulat|music video|animation|preview|replay of|broadcast|webcast|countdown clock|rollout|roll ?out|test fire|hot fire|static fire|engine test|abort test|explosion|anomaly|mishap/i;
+async function nasaLaunches(){ const out = [], seen = new Set();
+  for (const q of ["Artemis I launch", "Space Shuttle launch", "Apollo launch", "launch Kennedy Space Center", "Atlas V launch", "liftoff"]) {
+    try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "") || /spacex|united launch|ula\b|blue origin|rocket lab|boeing|©/i.test((d.secondary_creator || "") + " " + (d.photographer || ""))) continue;
+        seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:4, tail:4, label:(d.title || "").slice(0, 110), maxView: 3 }); } } catch(e) {} }
+  return out; }
+async function playlist(){
+  const [c, n] = await Promise.all([COMMONS.videos(["filetype:video rocket launch", "filetype:video launch Falcon 9", "filetype:video Space Shuttle launch", "filetype:video Saturn V launch", "filetype:video rocket liftoff"],
+    { minWidth:1280, minDur:10, skip: SKIP, maxView: 3 }).catch(() => []), nasaLaunches()]);
+  return [...c.filter(x => ONTOPIC.test(x.label)), ...n];
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[18,28], cut:[500,1300], bell:[16,30], bellVol:.02, hum:0, video:.94,
+  dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"launch", name:"LAUNCH", tagline:"Live · every rocket launch coming up · countdowns · ambient music",
+  gateLines:["Every orbital rocket launch coming up, with live countdowns, the rocket, mission, launch site and status, from Launch Library 2 by The Space Devs.",
+    "Launch footage from NASA and from Wikimedia Commons, with the creator and license shown for every Commons clip.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA and Wikimedia Commons contributors, credited per clip",
+  footer:"Music generated live by Earthlight · launch data Launch Library 2 by The Space Devs · footage NASA and Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by NASA, The Space Devs or any launch provider",
+  orb:["#ff9a4a","#120a06"], accent:"#ffd9a8",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.8, bellVol:.013 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.88 })
+  },
+  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[bigView, mapView], viewEvery: 3,
+  playlist,
+  factLabel:"Launch fact",
+  facts: FACTS,
+  cards: [],
+  panels: [nextCard, missionCard, recentCard, providerCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k" id="sideK">Next launch</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const l = focus(); if (!l) return null; const h = (l.net - Date.now()) / 3600e3; return { level: Math.max(.2, Math.min(.9, .9 - h / 48)), label:"the time until the next launch" }; },
+  async countdowns(){ return D.up.filter(l => l.net > Date.now()).slice(0, 4).map(l => ({ label:`${l.rocket} · ${l.mission}`.slice(0, 60), at: l.net, approx: !exact(l), src:"Scheduled times (NET) from Launch Library 2 (The Space Devs)" })); },
+  async boot(el){
+    await load(); drawSide(); setInterval(drawSide, 1000);
+    const done = new Set(D.past.map(l => l.id));
+    setInterval(async () => { await load();   // a launch reported successful in the last 3 hours
+      for (const l of D.past) { if (done.has(l.id)) continue; done.add(l.id);
+        if (/success/i.test(l.status) && Date.now() - l.net < 3 * 3600e3) el.takeover({ id:`ll-ok-${l.id}`, kind:"Launch · Launch Library 2", title:`${l.rocket}: ${l.status}`, secs:30,
+          html:`<h3>${EL.esc(l.rocket)}: ${EL.esc(l.status)}</h3><p>${EL.esc(l.mission)} · ${EL.esc(l.provider)} · ${EL.esc(l.pad)}. Launched ${tz(l.net)}.</p><div class="src">Source: Launch Library 2 (The Space Devs)</div>` }); } }, 10 * 60 * 1000);
+    setInterval(() => { const l = focus(); if (!l) return; const dt = l.net - Date.now();   // the scheduled time arriving for a launch that is Go
+      if (dt <= 0 && dt > -120e3 && /^go/i.test(l.status)) el.takeover({ id:`ll-t0-${l.id}-${l.net.toISOString()}`, kind:"Scheduled launch time · Launch Library 2", title:`${l.rocket} · ${l.mission}`, secs:40,
+        html:`<h3>${EL.esc(l.rocket)} · ${EL.esc(l.mission)}</h3><p>The scheduled launch time, ${tz(l.net)}, has arrived. Last listed status: ${EL.esc(l.status)}. ${EL.esc(l.pad)}.</p><div class="src">Source: Launch Library 2 (The Space Devs) · status may lag the launch</div>` }); }, 15000);
+  }
+});
+</script>
+</body>
+</html>

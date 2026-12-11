@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Air · Live air quality across the U.S., AQI at thousands of monitors, 24/7</title>
+<meta name="description" content="Earthlight Air: the Air Quality Index right now at monitors across the United States from U.S. EPA AirNow (preliminary data), National Weather Service air quality alerts, the latest GOES-19 view of the country, sky and cloud footage credited on screen, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/air/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/air/">
+<meta property="og:title" content="Earthlight Air · Live air quality across the U.S., AQI at thousands of monitors, 24/7">
+<meta property="og:description" content="Earthlight Air: the Air Quality Index right now at monitors across the United States from U.S. EPA AirNow (preliminary data), National Weather Service air quality alerts, the latest GOES-19 view of the country, sky and cloud footage credited on screen, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/air.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Air station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Air · Live air quality across the U.S., AQI at thousands of monitors, 24/7">
+<meta name="twitter:description" content="Earthlight Air: the Air Quality Index right now at monitors across the United States from U.S. EPA AirNow (preliminary data), National Weather Service air quality alerts, the latest GOES-19 view of the country, sky and cloud footage credited on screen, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/air.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/air/#page","url":"https://earthlightradio.com/air/","name":"Earthlight Air · Live air quality across the U.S., AQI at thousands of monitors, 24/7","description":"Earthlight Air: the Air Quality Index right now at monitors across the United States from U.S. EPA AirNow (preliminary data), National Weather Service air quality alerts, the latest GOES-19 view of the country, sky and cloud footage credited on screen, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/air.jpg","isBasedOn":[{"@type":"Organization","name":"U.S. EPA AirNow","url":"https://www.airnow.gov/"},{"@type":"Organization","name":"National Weather Service","url":"https://www.weather.gov/"},{"@type":"Organization","name":"NOAA GOES imagery (NESDIS STAR)","url":"https://www.star.nesdis.noaa.gov/goes/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Air","item":"https://earthlightradio.com/air/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#071520">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23071520'/%3E%3Cpath d='M12 26h28a6 6 0 1 0-6-6M12 34h36a6 6 0 1 1-6 6M12 42h18' stroke='%23bfe6ff' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=33">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=33"></script>
+<script src="../engine/feeds.js?v=33"></script>
+<script src="../engine/commons.js?v=33"></script>
+<script>
+"use strict";
+/* Earthlight Air: the air quality across the United States right now.
+   Live data: U.S. EPA AirNow hourly observations (HourlyAQObs files on files.airnowtech.org, no key needed), from federal, state,
+   local and tribal air agencies. Preliminary data, labeled as such; AQI shown as received, in EPA's AQI colors. If the hourly
+   file can't be read, the AirNow API is used when the page has a key (?airnowkey=KEY in the URL of the stream computer only;
+   never committed). National Weather Service Air Quality Alerts and Dense Smoke Advisories (api.weather.gov).
+   Pollen is not shown: no free source that allows commercial use was found.
+   Footage: Wikimedia Commons sky and cloud clips under PD/CC0/CC BY/CC BY-SA, with creator and license on screen; NOAA GOES-19 images. */
+
+const CAT = [ // EPA AQI categories and colors (EPA Technical Assistance Document for the Reporting of Daily Air Quality)
+  [50, "Good", "#00e400"], [100, "Moderate", "#ffff00"], [150, "Unhealthy for Sensitive Groups", "#ff7e00"],
+  [200, "Unhealthy", "#ff0000"], [300, "Very Unhealthy", "#8f3f97"], [1e9, "Hazardous", "#7e0023"]];
+const cat = aqi => CAT.find(c => aqi <= c[0]);
+const AQ = { sites:[], at:null, src:"" };
+function parseHourly(text){ // HourlyAQObs: comma-separated, quoted strings, possibly a header row
+  const out = [];
+  for (const line of text.split(/\r?\n/)) { if (!line || /^"?AQSID/i.test(line)) continue;
+    const v = line.match(/("([^"]*)"|[^,]*)(,|$)/g).map(s => s.replace(/,$/, "").replace(/^"|"$/g, ""));
+    if (v.length < 22 || v[8] !== "US") continue;
+    const o3 = parseFloat(v[14]), pm = parseFloat(v[16]), lat = +v[4], lon = +v[5];
+    const best = [["Ozone", o3], ["PM2.5", pm], ["PM10", parseFloat(v[15])]].filter(x => isFinite(x[1]) && x[1] >= 0).sort((a, b) => b[1] - a[1])[0];
+    if (!best || !isFinite(lat)) continue;
+    out.push({ id: v[0], name: v[1], state: v[9], lat, lon, aqi: Math.round(best[1]), param: best[0], area: (v[13] || "").split("|")[0], date: v[10], time: v[11] });
+  }
+  return out; }
+async function loadHourly(){
+  for (const back of [1, 2, 3]) { const d = new Date(Date.now() - back * 3600e3), y = d.getUTCFullYear(), md = String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0"), h = String(d.getUTCHours()).padStart(2, "0");
+    try { const r = await fetch(`https://files.airnowtech.org/airnow/${y}/${y}${md}/HourlyAQObs_${y}${md}${h}.dat`); if (!r.ok) continue;
+      const s = parseHourly(await r.text()); if (s.length > 50) { AQ.sites = s; AQ.at = new Date(Date.UTC(y, d.getUTCMonth(), d.getUTCDate(), +h)); AQ.src = "AirNow hourly file"; return true; } } catch(e) {} }
+  return false; }
+async function loadApi(){ const key = EL.Q.get("airnowkey"); if (!key) return false;
+  const d = new Date(Date.now() - 2 * 3600e3), hh = d.toISOString().slice(0, 13);
+  try { const j = await EL.getJSON(`https://www.airnowapi.org/aq/data/?startDate=${hh}&endDate=${hh}&parameters=OZONE,PM25&BBOX=-125,24,-66,50&dataType=A&format=application/json&verbose=1&monitorType=0&includerawconcentrations=0&API_KEY=${encodeURIComponent(key)}`);
+    const by = {}; for (const x of j) { const id = x.FullAQSCode || x.SiteName; if (!by[id] || x.AQI > by[id].aqi) by[id] = { id, name: x.SiteName, state:"", lat: x.Latitude, lon: x.Longitude, aqi: x.AQI, param: x.Parameter === "OZONE" ? "Ozone" : x.Parameter, area:"" }; }
+    AQ.sites = Object.values(by).filter(s => s.aqi >= 0); AQ.at = new Date(hh + ":00:00Z"); AQ.src = "AirNow API"; return AQ.sites.length > 0; } catch(e) { return false; } }
+async function load(){ if (!(await loadHourly())) await loadApi(); }
+let ALERTS = [], SMOKE = [];
+async function loadAlerts(){ try { ALERTS = await FEEDS.nwsAlerts("event=Air%20Quality%20Alert&status=actual"); } catch(e) {}
+  try { SMOKE = await FEEDS.nwsAlerts("event=Dense%20Smoke%20Advisory&status=actual"); } catch(e) {} }
+const statesOf = l => { const s = new Set(); for (const a of l) for (const z of (a.geocode && a.geocode.UGC) || []) s.add(z.slice(0, 2)); return [...s].sort(); };
+const hourStr = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", timeZone: EL.TZ, timeZoneName:"short" }).format(d);
+const PRELIM = "U.S. EPA AirNow · preliminary data from federal, state, local and tribal air agencies";
+const counts = () => { const c = CAT.map(x => [x[1], 0, x[2]]); for (const s of AQ.sites) c[CAT.indexOf(cat(s.aqi))][1]++; return c; };
+
+/* ---- side card ---- */
+const ALL = [-125, 24, -66, 50];
+function drawSide(){
+  const n = AQ.sites.length;
+  if (!n) { EL.$("sideMain").textContent = "Loading AirNow observations"; return; }
+  const good = AQ.sites.filter(s => s.aqi <= 50).length, worst = AQ.sites.slice().sort((a, b) => b.aqi - a.aqi)[0];
+  EL.$("sideMain").textContent = `${Math.round(100 * good / n)}% of ${n.toLocaleString()} monitors: Good`;
+  const rows = [["Highest AQI", `${worst.aqi} · ${worst.param} · ${worst.name}${worst.state ? ", " + worst.state : ""}`], ["Hour", hourStr(AQ.at)],
+    ["Air quality alerts (NWS)", ALERTS.length ? `${ALERTS.length} · ${statesOf(ALERTS).slice(0, 6).join(" ")}` : "none"]];
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = PRELIM;
+  drawMini();
+}
+function dots(g, W, H, proj, r, t){ for (const s of AQ.sites.slice().sort((a, b) => a.aqi - b.aqi)) { if (s.lon < -126) continue; const [x, y] = proj(s.lon, s.lat), c = cat(s.aqi);
+  g.beginPath(); g.arc(x, y, r * (s.aqi > 100 ? 1.5 : 1) * (s.aqi > 100 && t != null ? 1 + .15 * Math.sin(t * 3) : 1), 0, 7); g.fillStyle = c[2]; g.globalAlpha = .85; g.fill(); g.globalAlpha = 1; } }
+function drawMini(){ const cv = EL.$("map"); if (!cv) return; const g = cv.getContext("2d"), W = cv.width, H = cv.height, proj = EL.mapProj(W, H, ALL);
+  EL.drawLand(g, W, H, proj, "#1c2430", "rgba(200,220,255,.25)"); dots(g, W, H, proj, 4); }
+window.EL_MAP_ONCE = drawMini;
+
+/* ---- full-screen map ---- */
+const mapView = { secs:45, credit:"U.S. EPA AirNow (preliminary) · map drawn in this page", label:"Air quality map",
+  draw(g, W, H, t){ if (!AQ.sites.length) return false; const proj = EL.mapProj(W, H, ALL);
+    EL.drawLand(g, W, H, proj, "#1a222d", "rgba(200,220,255,.22)"); dots(g, W, H, proj, 6, t);
+    const c = counts(); let x = W / 2 - 520; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    for (const [name, n, col] of c) { if (!n) continue; g.fillStyle = col; g.fillRect(x, H - 205, 16, 16); g.fillStyle = "rgba(238,243,255,.85)"; const s = `${name} ${n}`; g.fillText(s, x + 22, H - 191); x += g.measureText(s).width + 50; }
+    EL.mapTitle(g, W, H, `Air Quality Index at ${AQ.sites.length.toLocaleString()} monitors, ${hourStr(AQ.at)}`, "Highest AQI of ozone, PM2.5 and PM10 at each monitor · EPA AQI colors · " + PRELIM); } };
+
+/* the latest GOES-19 GeoColor image of the U.S. (smoke and haze show in it), every few views */
+const STAR = "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/GEOCOLOR/";
+let goes = null, nView = 0;
+async function loadGoes(){ try { const html = await (await fetch(STAR)).text(); const n = [...html.matchAll(/(\d{11})_GOES19-ABI-CONUS-GEOCOLOR-2500x1500\.jpg/g)].map(m => m[1]).sort().pop();
+  if (n) { goes = { src: STAR + `${n}_GOES19-ABI-CONUS-GEOCOLOR-2500x1500.jpg`, at: new Date(Date.UTC(+n.slice(0, 4), 0, +n.slice(4, 7), +n.slice(7, 9), +n.slice(9, 11))) }; return; } } catch(e) {}
+  goes = { src: STAR + "2500x1500.jpg?t=" + Math.floor(Date.now() / 300000), at: null }; }
+function pickNext(){ nView++; if (nView % 7 === 5 && goes) return { img:true, src: goes.src, secs: 50, credit:"NOAA GOES-19 · NESDIS STAR",
+  label:`Continental United States, GeoColor${goes.at ? " · captured " + goes.at.toISOString().slice(11, 16) + " UTC" : ""}` }; return null; }
+
+/* ---- panels ---- */
+async function worstCard(){ if (!AQ.sites.length) return null; const l = AQ.sites.slice().sort((a, b) => b.aqi - a.aqi).slice(0, 6);
+  return `<small class="k">Highest AQI now · ${hourStr(AQ.at)}</small><h3>${l[0].aqi} (${cat(l[0].aqi)[1]}) at ${EL.esc(l[0].name)}${l[0].state ? ", " + EL.esc(l[0].state) : ""}</h3><table>` +
+    l.slice(1).map(s => `<tr><td>${EL.esc(s.name)}${s.state ? ", " + EL.esc(s.state) : ""}</td><td>${s.aqi} · ${s.param}</td></tr>`).join("") + `</table><div class="src">${PRELIM}</div>`; }
+async function countCard(){ if (!AQ.sites.length) return null; const c = counts();
+  return `<small class="k">AQI categories now</small><h3>${AQ.sites.length.toLocaleString()} monitors reporting</h3><table>` +
+    c.filter(x => x[1]).map(([n, k, col]) => `<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${col};margin-right:8px"></span>${n}</td><td>${k.toLocaleString()}</td></tr>`).join("") +
+    `</table><div class="src">${PRELIM}</div>`; }
+const BIG = [["New York","NY",40.71,-74.01],["Los Angeles","CA",34.05,-118.24],["Chicago","IL",41.88,-87.63],["Houston","TX",29.76,-95.37],["Phoenix","AZ",33.45,-112.07],
+  ["Philadelphia","PA",39.95,-75.17],["San Antonio","TX",29.42,-98.49],["San Diego","CA",32.72,-117.16],["Dallas","TX",32.78,-96.80],["Denver","CO",39.74,-104.99],
+  ["Seattle","WA",47.61,-122.33],["Atlanta","GA",33.75,-84.39],["Miami","FL",25.76,-80.19],["Detroit","MI",42.33,-83.05],["Salt Lake City","UT",40.76,-111.89]];
+function nearest(lat, lon){ let b = null, bd = 1e9; for (const s of AQ.sites) { const d = (s.lat - lat) ** 2 + ((s.lon - lon) * Math.cos(lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; b = s; } } return bd < .09 ? b : null; }
+async function citiesCard(){ if (!AQ.sites.length) return null; const rows = BIG.map(([c, st, la, lo]) => [c, st, nearest(la, lo)]).filter(x => x[2]).slice(0, 7);
+  return `<small class="k">Large cities</small><h3>AQI at the nearest monitor</h3><table>` +
+    rows.map(([c, st, s]) => `<tr><td>${c}, ${st}</td><td>${s.aqi} · ${cat(s.aqi)[1]}</td></tr>`).join("") + `</table><div class="src">Monitor within about 30 km of downtown · ${PRELIM}</div>`; }
+async function alertCard(){ const st = statesOf(ALERTS), sm = statesOf(SMOKE);
+  return `<small class="k">National Weather Service</small><h3>${ALERTS.length ? `${ALERTS.length} air quality alert${ALERTS.length === 1 ? "" : "s"} in effect` : "No air quality alerts in effect"}</h3>` +
+    `<table><tr><td>Air Quality Alerts</td><td>${st.join(", ") || "none"}</td></tr><tr><td>Dense Smoke Advisories</td><td>${sm.join(", ") || "none"}</td></tr></table>` +
+    `<div class="src">Air quality alerts are issued by the NWS on behalf of state and local air agencies · source: National Weather Service</div>`; }
+async function scaleCard(){ return `<small class="k">The Air Quality Index</small><h3>What the numbers mean</h3><table>` +
+  CAT.map((c, i) => `<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c[2]};margin-right:8px"></span>${c[1]}</td><td>${i ? CAT[i - 1][0] + 1 : 0}${c[0] < 1e8 ? "–" + c[0] : "+"}</td></tr>`).join("") +
+  `</table><div class="src">Source: U.S. EPA, AirNow</div>`; }
+
+const FACTS = [
+  ["AQI 100", "An AQI value of 100 generally corresponds to the national air quality standard for the pollutant.", "U.S. EPA AirNow"],
+  ["Five pollutants", "The AQI is calculated for ground-level ozone, particle pollution (PM2.5 and PM10), carbon monoxide, sulfur dioxide and nitrogen dioxide.", "U.S. EPA AirNow"],
+  ["PM2.5", "PM2.5 particles are 2.5 micrometers across or smaller, about 30 times smaller than the width of a human hair.", "U.S. EPA"],
+  ["Ozone", "Ground-level ozone forms when pollutants from cars, power plants and other sources react in sunlight, so it tends to peak on hot, sunny afternoons.", "U.S. EPA"],
+  ["Wildfire smoke", "The biggest health threat from wildfire smoke comes from fine particles.", "U.S. EPA AirNow"],
+  ["Preliminary data", "AirNow data are reported in near real time and are not fully verified; official data come later from EPA's Air Quality System.", "U.S. EPA AirNow"],
+  ["Clean Air Act", "The Clean Air Act requires EPA to set national ambient air quality standards for six common pollutants.", "U.S. EPA"]
+];
+
+/* ---- footage ---- */
+const ONTOPIC = /sky|cloud|wind|breeze|haze|fog|mist|sunset|sunrise|timelapse|time-lapse|air|blue/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|trailer|news|press|game|simulat|music video|airport|aircraft|airplane|airline|air show|airshow|crash|fire|smoke stack|explosion|protest/i;
+async function playlist(){
+  const c = await COMMONS.videos(["filetype:video clouds timelapse", "filetype:video cloud time-lapse", "filetype:video sky timelapse", "filetype:video blue sky clouds",
+    "filetype:video cumulus clouds", "filetype:video clouds moving", "filetype:video fog timelapse"], { minWidth:1280, minDur:15, skip: SKIP, maxView: 4 }).catch(() => []);
+  return c.filter(x => ONTOPIC.test(x.label));
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,3,4,0],[0,5,3,4],[0,2,4,5]], chord:[18,30], cut:[600,1400], bell:[16,30], bellVol:.02, hum:0, video:.92,
+  dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"air", name:"AIR", tagline:"Live · air quality across the U.S. · AQI at thousands of monitors · ambient music",
+  gateLines:["The Air Quality Index right now at monitors across the United States, from U.S. EPA AirNow (preliminary data from federal, state, local and tribal air agencies), in EPA's AQI colors.",
+    "National Weather Service air quality alerts, the latest GOES-19 view of the country, and sky and cloud footage from Wikimedia Commons with the creator and license shown.",
+    "The soundtrack is ambient music and a soft wind, generated live in your browser, not a recording."],
+  footageSummary:"Wikimedia Commons contributors, credited per clip; NOAA GOES-19",
+  footer:"Music and wind generated live by Earthlight · air quality: U.S. EPA AirNow, preliminary data · alerts NWS · images NOAA · footage Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by EPA, NOAA or NWS",
+  orb:["#7ec8e8","#071520"], accent:"#d2f0ff",
+  liveTextures:["wind"],
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.76, bellVol:.013 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.86 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[mapView], viewEvery: 3,
+  playlist, pickNext,
+  factLabel:"Air fact",
+  facts: FACTS,
+  cards: [],
+  panels: [countCard, worstCard, citiesCard, alertCard, scaleCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">Air quality · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ if (!AQ.sites.length) return null; const g = AQ.sites.filter(s => s.aqi <= 50).length / AQ.sites.length; return { level: .2 + .5 * g, label:`the share of monitors at Good (${Math.round(g * 100)}%)` }; },
+  async onCheckin(p){ if (p.cc !== "US" || !AQ.sites.length) return ""; const s = nearest(p.lat, p.lon); return s ? `AQI at the nearest monitor: ${s.aqi} (${cat(s.aqi)[1]}), ${s.param}.` : ""; },
+  async boot(el){
+    EL.texture("wind", .01, 6);
+    await Promise.all([load(), loadAlerts(), loadGoes()]); drawSide();
+    const seen = new Set(ALERTS.map(a => a.id));
+    setInterval(async () => { await load(); drawSide();   // a monitor reaching Very Unhealthy or worse, once a day per monitor
+      for (const s of AQ.sites) if (s.aqi > 200) el.takeover({ id:`aq-${s.id}-${new Date().toISOString().slice(0, 10)}`, kind:"Air quality · U.S. EPA AirNow", title:`AQI ${s.aqi} at ${s.name}`, secs:30,
+        html:`<h3>AQI ${s.aqi}: ${cat(s.aqi)[1]}</h3><p>${EL.esc(s.name)}${s.state ? ", " + EL.esc(s.state) : ""} · ${s.param} · ${hourStr(AQ.at)}.</p><div class="src">${PRELIM}</div>` }); }, 20 * 60 * 1000);
+    setInterval(async () => { await loadAlerts(); drawSide();
+      for (const a of ALERTS) { if (seen.has(a.id)) continue; seen.add(a.id);
+        el.takeover({ id:`aqa-${a.id}`, kind:"Air quality alert · National Weather Service", title:(a.areaDesc || "").split(";")[0], secs:25, sound:"none",
+          html:`<h3>Air quality alert</h3><p>${EL.esc((a.areaDesc || "").split(";").slice(0, 3).join(";"))}. Issued ${EL.fmtTime(new Date(a.sent), "UTC")} UTC.</p><div class="src">Source: National Weather Service</div>` }); } }, 10 * 60 * 1000);
+    setInterval(loadGoes, 30 * 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>
