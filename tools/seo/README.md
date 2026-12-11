@@ -11,3 +11,14 @@ node    tools/seo/img.js   "$PWD"                      # og/<id>.jpg share cards
 ```
 
 Also add a card for it to the static list inside `<div id="homeGrid">` on the home page, so search engines see the link before JavaScript runs.
+
+## Station icons
+
+Station icons are ChatGPT-made badges in the style of the Earthlight emblem (one chat, one image per station, square, round badge on black, no text). Save each as `earthlight-gpt-NN-<id>.png` in one folder, then run:
+
+```
+python3 tools/icons/from_art.py <folder>   # brand/icons/png/<id>-512|180|128|48.png
+python3 tools/icons/sheet.py               # brand/icons/preview.png
+```
+
+`gen.py` then points that station's favicon and apple-touch icon at them, and `img.js` puts the icon on its share card. The Stations menu and home grid load `/brand/icons/png/<id>-128.png` by id, so nothing else needs editing.
