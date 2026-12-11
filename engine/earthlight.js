@@ -105,8 +105,9 @@ function initAudio(){
   { const n = loopNoise("brown"); const f = ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=320;
     T.hum = ctx.createGain(); T.hum.gain.value = 0; n.connect(f).connect(T.hum).connect(M.master); }
   { // rain: white noise shaped high, plus random drops
-    const n = loopNoise("white", 6); const hp = ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=600;
-    const lp = ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=7000;
+    // pink noise, gently band-limited, so it reads as rain on a roof rather than radio static
+    const n = loopNoise("pink", 6); const hp = ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=400;
+    const lp = ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=2600;
     T.rain = ctx.createGain(); T.rain.gain.value = 0; n.connect(hp).connect(lp).connect(T.rain).connect(M.master);
     const n2 = loopNoise("pink", 6); const lp2 = ctx.createBiquadFilter(); lp2.type="lowpass"; lp2.frequency.value=900;
     T.rainLow = ctx.createGain(); T.rainLow.gain.value = 0; n2.connect(lp2).connect(T.rainLow).connect(M.master); }
@@ -120,8 +121,8 @@ function initAudio(){
     const l = ctx.createOscillator(); l.frequency.value = .05; const lg = ctx.createGain(); lg.gain.value = 260; l.connect(lg).connect(bp.frequency); l.start();
     T.wind = ctx.createGain(); T.wind.gain.value = 0; n.connect(bp).connect(T.wind).connect(M.master); }
   { // water: bright trickle (streams, rivers)
-    const n = loopNoise("white", 5); const bp = ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800; bp.Q.value=.6;
-    const l = ctx.createOscillator(); l.frequency.value = .9; const lg = ctx.createGain(); lg.gain.value = 500; l.connect(lg).connect(bp.frequency); l.start();
+    const n = loopNoise("pink", 5); const bp = ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=900; bp.Q.value=.7;
+    const l = ctx.createOscillator(); l.frequency.value = .4; const lg = ctx.createGain(); lg.gain.value = 250; l.connect(lg).connect(bp.frequency); l.start();
     T.water = ctx.createGain(); T.water.gain.value = 0; n.connect(bp).connect(T.water).connect(M.master); }
   setInterval(dropTick, 90);
 }

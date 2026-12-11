@@ -154,9 +154,9 @@ function soundFor(it){
   const t = it.label || "";
   const water = /river|rapid|creek|falls|water|raft|kayak|whitewater|lava falls|deer creek|redwall cavern|confluence|motor rig|flatwater/i.test(t);
   const rain = /rain/i.test(t);
-  EL.texture("water", water ? .05 : 0, 6);
-  EL.texture("wind", water ? .012 : .03, 6);
-  EL.texture("rain", rain ? .06 : 0, 6);
+  EL.texture("water", water ? .03 : 0, 6);
+  EL.texture("wind", water ? .008 : .018, 6);
+  EL.texture("rain", rain ? .04 : 0, 6);
 }
 
 const FACTS = [

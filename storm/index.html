@@ -151,7 +151,8 @@ async function loadObs(){
 }
 function applySound(){
   const frac = OBS.ok ? OBS.wet / OBS.ok : 0;
-  EL.texture("rain", .025 + .16 * Math.min(1, frac * 2.5), 8);
+  // silent when no airport reports precipitation; at most a soft rain bed otherwise
+  EL.texture("rain", OBS.wet ? .03 + .07 * Math.min(1, frac * 2.5) : 0, 8);
   OBS.storm = OBS.list.some(s => s.thunder);
 }
 setInterval(() => { if (OBS.storm && Math.random() < 1/9) EL.thunder(EL.rand(.35, .8)); }, 10000);
@@ -195,7 +196,7 @@ const FACTS = [
 
 const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
   progs:[[0,5,3,6],[0,3,4,0],[0,6,5,3],[0,2,5,4]], chord:[22,32], cut:[400,1000], bell:[24,46], bellVol:.016, hum:.012, video:.8,
-  dim:false, drone:.04, textures:{ wind:.02 } }, extra||{});
+  dim:false, drone:.04, textures:{ wind:.01 } }, extra||{});
 
 EL.start({
   id:"storm", name:"STORM", tagline:"Live · U.S. weather radar · rain sounds from live observations",
