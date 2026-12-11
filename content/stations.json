@@ -139,20 +139,23 @@
       }
     },
     "sun": {
-      "name": "Sun",
+      "name": "Space Weather",
       "color": "#ff9b3d",
       "path": "/sun/",
-      "title": "The Sun Today · Latest NASA SDO Images · Live Solar Flare Data",
-      "about": "The latest images of the Sun in ten wavelengths from NASA's Solar Dynamics Observatory, with live flare and solar-wind data from NOAA.",
+      "title": "Space Weather · The Sun, Solar Wind & Aurora Forecast · NOAA Kp & X-ray Flux",
+      "about": "Animated views of the Sun from GOES-19 SUVI and SOHO, NOAA's aurora forecast and solar wind model, live X-ray flux, Kp and NOAA space weather scales, with aurora footage.",
       "sources": [
         "NASA SDO",
-        "NOAA Space Weather Prediction Center"
+        "GOES-19 SUVI (NOAA)",
+        "SOHO (ESA/NASA)",
+        "NOAA Space Weather Prediction Center",
+        "Wikimedia Commons"
       ],
       "tags": [
-        "sun live",
-        "solar flare",
-        "NASA SDO",
         "space weather",
+        "solar flare",
+        "aurora forecast",
+        "kp index",
         "the sun today"
       ],
       "retitle": [
