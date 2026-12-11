@@ -4,7 +4,7 @@
   "use strict";
   const S = window.EARTHLIGHT_STATIONS = [
     { id:"iss", name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
-    { id:"night", name:"Night", path:"/night/", line:"Night time-lapses photographed from the space station", src:"NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
+    { id:"night", name:"Night", path:"/night/", line:"The night side of Earth live: city lights wherever the Sun is down, night skies and slow music for sleep", src:"Computed in the page · Wikimedia Commons · NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
     { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
     { id:"storm", name:"Storm", path:"/storm/", line:"Storm footage, live radar, airport weather and warnings", src:"NPS · NOAA · National Weather Service", c:["#5c6f86","#0b0f15"] },
     { id:"wild", name:"Wild", path:"/wild/", line:"Grand Canyon and Joshua Tree, with live park weather", src:"National Park Service · National Weather Service", c:["#c98a55","#1a0f07"] },
@@ -16,7 +16,7 @@
     { id:"volcano", name:"Volcano", path:"/volcano/", line:"Live USGS volcano webcams, alert levels and lava footage", src:"USGS · NASA · Wikimedia Commons", c:["#e0552a","#1a0603"] },
     { id:"train", name:"Train", path:"/train/", line:"Train footage with credit, and live weather along long-distance U.S. rail routes", src:"Wikimedia Commons · National Weather Service", c:["#b8743a","#1a1108"] },
     { id:"ship", name:"Ship", path:"/ship/", line:"Ship footage with credit, and live conditions at U.S. cruise ports", src:"Wikimedia Commons · NOAA · National Weather Service", c:["#3a7fb8","#050d16"] },
-    { id:"motivation", name:"Motivation", path:"/motivation/", line:"Real public domain speeches, word-for-word wisdom, astronaut footage and live beats", src:"Wikimedia Commons · Project Gutenberg · NASA · GeoNames", c:["#ff9d3c","#1d0c03"] },
+    { id:"motivation", name:"Motivation", path:"/motivation/", line:"Real public domain speeches, word-for-word wisdom, astronaut footage and live beats", src:"Wikimedia Commons · Project Gutenberg · NASA · CDC", c:["#ff9d3c","#1d0c03"] },
     { id:"sunrise", name:"Sunrise", path:"/sunrise/", line:"Sunrise and sunset footage, and where the Sun is rising and setting right now", src:"NASA · Wikimedia Commons · computed in the page", c:["#ff8f5a","#1f0b10"] },
     { id:"sky", name:"Sky", path:"/sky/", line:"Meteor showers and eclipses: countdowns, and where the radiant is up right now", src:"International Meteor Organization · NASA · computed in the page", c:["#7fa8ff","#040814"] },
     { id:"christmas", name:"Christmas Eve", path:"/christmas/", line:"Christmas Eve around the world: where it is already Christmas Day, and who reaches midnight next", src:"Computed in the page from time zones · Wikimedia Commons · GeoNames", c:["#e2b04a","#0b1d14"] },
