@@ -8,7 +8,7 @@
     { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
     { id:"storm", name:"Weather", path:"/storm/", line:"Live U.S. weather: radar loop, satellite color loops, warnings, hurricanes, rivers and snow on one map with a key", src:"NWS · NOAA · NHC · NPS", c:["#5c6f86","#0b0f15"] },
     { id:"wild", name:"Wild", path:"/wild/", line:"Grand Canyon and Joshua Tree, with live park weather", src:"National Park Service · National Weather Service", c:["#c98a55","#1a0f07"] },
-    { id:"sun", name:"Sun", path:"/sun/", line:"The latest images of the Sun in ten wavelengths, live solar data", src:"NASA SDO · NOAA SWPC", c:["#ff9b3d","#3a1404"] },
+    { id:"sun", name:"Space Weather", path:"/sun/", line:"Live space weather: the Sun in motion, eruptions, the solar wind forecast and the aurora, with NOAA's scales", src:"NOAA SWPC · NASA SDO · SOHO", c:["#ff9b3d","#3a1404"] },
     { id:"aurora", name:"Aurora", path:"/aurora/", line:"The live aurora forecast for both poles and the K-index", src:"NOAA SWPC · NASA", c:["#1f8f63","#031510"] },
     { id:"moon", name:"Moon", path:"/moon/", line:"The Moon's phase, distance and position right now", src:"NASA · computed in the page", c:["#bdbab0","#121216"] },
     { id:"mars", name:"Mars", path:"/mars/", line:"The time and sol at NASA's two Mars rovers right now", src:"NASA/JPL-Caltech · computed in the page", c:["#d0643a","#1c0904"] },
