@@ -1,0 +1,55 @@
+# Copies two public U.S. government feeds that browsers can't read from another website (their servers send no CORS header)
+# to the "data" branch, where pages read them through raw.githubusercontent.com (which allows any website):
+#   - NOAA National Hurricane Center CurrentStorms.json            -> /hurricanes/, engine/feeds.js
+#   - NSIDC Sea Ice Index v4 daily extent and climatology CSVs      -> /ice/
+# The data branch holds a single commit that is replaced each time something changed, so it never grows.
+# The page falls back to the original sources if the mirror is missing.
+name: Data mirror
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          mkdir old new
+          # what the data branch holds now (empty on the first run)
+          if git ls-remote --exit-code "$REMOTE" refs/heads/data >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch data "$REMOTE" old
+          fi
+          fetch(){ # fetch(path, url): the new copy, or keep the old one if the source is down
+            mkdir -p "new/$(dirname "$1")"
+            if curl -fsSL --retry 3 --retry-delay 5 --max-time 90 -A "EarthlightRadio-data-mirror" -o "new/$1" "$2" && [ -s "new/$1" ]; then return 0; fi
+            echo "::warning::could not fetch $2"
+            if [ -f "old/$1" ]; then cp "old/$1" "new/$1"; else rm -f "new/$1"; fi
+          }
+          fetch nhc/CurrentStorms.json https://www.nhc.noaa.gov/CurrentStorms.json
+          python3 -c "import json,sys; json.load(open('new/nhc/CurrentStorms.json'))" 2>/dev/null || { echo "::warning::NHC JSON did not parse"; rm -f new/nhc/CurrentStorms.json; [ -f old/nhc/CurrentStorms.json ] && cp old/nhc/CurrentStorms.json new/nhc/ || true; }
+          N=https://noaadata.apps.nsidc.org/NOAA/G02135
+          for p in north:N south:S; do d=${p%%:*}; k=${p##*:}
+            fetch "nsidc/$d/daily/data/${k}_seaice_extent_daily_v4.0.csv" "$N/$d/daily/data/${k}_seaice_extent_daily_v4.0.csv"
+            fetch "nsidc/$d/daily/data/${k}_seaice_extent_climatology_1981-2010_v4.0.csv" "$N/$d/daily/data/${k}_seaice_extent_climatology_1981-2010_v4.0.csv"
+          done
+          printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135). Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
+          if [ -d old/.git ] && diff -rq --exclude=.git old new >/dev/null; then echo "No change"; exit 0; fi
+          cd new
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Data mirror $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "$REMOTE" data:data
+          echo "Published"

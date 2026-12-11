@@ -3,10 +3,18 @@
 (function(){
   "use strict";
   const cache = {};
+  /* sources whose servers don't let other websites read them (no CORS header): a GitHub Action copies them every 15 minutes
+     to the repository's "data" branch (.github/workflows/data-mirror.yml), read here first, with the source itself as fallback */
+  const MIRROR = "https://raw.githubusercontent.com/pcachey-ops/earthlight-radio/data/";
+  const MIRRORED = { "https://www.nhc.noaa.gov/CurrentStorms.json": MIRROR + "nhc/CurrentStorms.json" };
   async function get(url, ttl){ // JSON with a time-to-live in seconds
     const c = cache[url]; if (c && Date.now() - c.t < (ttl || 300) * 1000) return c.v;
-    const r = await fetch(url, { headers: url.includes("weather.gov") ? { Accept:"application/geo+json" } : {} });
-    if (!r.ok) throw new Error(r.status); const v = await r.json(); cache[url] = { t: Date.now(), v }; return v;
+    let err;
+    for (const u of MIRRORED[url] ? [MIRRORED[url], url] : [url]) {
+      try { const r = await fetch(u, { headers: u.includes("weather.gov") ? { Accept:"application/geo+json" } : {} });
+        if (!r.ok) throw new Error(r.status); const v = await r.json(); cache[url] = { t: Date.now(), v }; return v; } catch(e) { err = e; }
+    }
+    throw err;
   }
   const SWPC = "https://services.swpc.noaa.gov/", USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";
   const rows = j => { // SWPC products come as arrays with a header row, or as arrays of objects
@@ -16,7 +24,7 @@
   const num = (...v) => { for (const x of v) { const n = parseFloat(x); if (isFinite(n)) return n; } return NaN; }; // first real number (0 counts)
   const utc = s => new Date(String(s).replace(" ", "T").replace(/(\d)$/, "$1Z").replace(/ZZ$/, "Z"));
   const F = window.FEEDS = {
-    get, rows, utc, num, SWPC, USGS,
+    get, rows, utc, num, SWPC, USGS, MIRROR,
     async kpForecast(){ // NOAA 3-day planetary K-index forecast: max predicted Kp per UTC day
       const r = rows(await get(SWPC + "products/noaa-planetary-k-index-forecast.json", 900)).filter(x => /predicted/i.test(x.observed || ""));
       const days = {}; for (const x of r) { const t = utc(x.time_tag), d = t.toISOString().slice(0, 10); days[d] = Math.max(days[d] || 0, +x.kp); }

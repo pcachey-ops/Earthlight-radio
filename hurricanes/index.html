@@ -87,7 +87,7 @@ let SI = 0;
 function drawSide(){
   EL.$("sideK").textContent = "Tropical cyclones now · NOAA NHC";
   if (!D.storms.length) { const s = season();
-    EL.$("sideMain").textContent = D.at ? "No active tropical cyclones" : "Loading the National Hurricane Center";
+    EL.$("sideMain").textContent = D.at ? "No active tropical cyclones" : D.failed ? "The National Hurricane Center can't be reached right now" : "Loading the National Hurricane Center";
     EL.$("sideStats").innerHTML = `<div class="rows"><div><span>Atlantic season</span><b>${s.atOn ? "on now" : "starts " + s.atNext.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" })}</b></div><div><span>Eastern Pacific season</span><b>${s.epOn ? "on now" : "starts " + s.epNext.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" })}</b></div></div>`;
     EL.$("sideSrc").textContent = "NOAA National Hurricane Center · not an official warning source"; return; }
   const s = FOCUS ? D.storms[0] : D.storms[SI++ % D.storms.length];
@@ -223,7 +223,7 @@ EL.start({
     return l.sort((a, b) => a.at - b.at); },
   async boot(el){
     FEEDS.watch.cyclones(el);
-    await Promise.all([loadStorms().catch(() => {}), loadOutlook()]); drawSide(); watch(el);
+    await Promise.all([loadStorms().catch(() => { D.failed = true; }), loadOutlook()]); drawSide(); watch(el);
     setInterval(() => { for (const s of D.storms) loadShapes(s).catch(() => {}); loadOutlook(); }, 30 * 60 * 1000);
     setInterval(drawSide, 25 * 1000);
   }

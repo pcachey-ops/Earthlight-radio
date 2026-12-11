@@ -358,3 +358,12 @@ body.portrait.featureOn #upnext{display:none}
 body.portrait:has(#upnext.show) #below{display:none}
 body.portrait .logo{font-size:27px;letter-spacing:.24em}
 body.portrait .logo b{letter-spacing:.24em}
+
+/* ---------- text never runs into the clock or under the buttons ---------- */
+#brand .live{max-width:1440px;flex-wrap:nowrap;line-height:1.45;align-items:flex-start}   /* a long tagline wraps before the clock */
+#brand .live i{flex:none;margin-top:5px}
+body.land #brand .live{max-width:900px}   /* shown 1.5x on landscape phones */
+body.portrait .logo{flex-wrap:wrap;max-width:470px;row-gap:6px}   /* a long station name goes to a second line instead of under the clock */
+body:not(.portrait):not(.stream):not(.land) #credit{right:400px}   /* clear of the Stations and Full screen buttons */
+body.portrait #brand .live{max-width:440px}
+body.land #musicLine{display:none!important}   /* landscape phones: no room beside the 1.5x clock */

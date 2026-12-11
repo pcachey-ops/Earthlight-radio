@@ -41,8 +41,10 @@
    and its 1981–2010 daily climatology. Produced by NSIDC with NOAA; free to use with credit.
    Footage: NASA polar videos (public domain) and Wikimedia Commons clips under PD/CC0/CC BY/CC BY-SA, with creator and license on screen. */
 
-const HOSTS = ["https://noaadata.apps.nsidc.org/NOAA/G02135/", "https://masie_web.apps.nsidc.org/pub/DATASETS/NOAA/G02135/"];
+// NSIDC sends no CORS header, so browsers read the copy the data-mirror GitHub Action keeps on the "data" branch first
+const HOSTS = ["https://raw.githubusercontent.com/pcachey-ops/earthlight-radio/data/nsidc/", "https://noaadata.apps.nsidc.org/NOAA/G02135/", "https://masie_web.apps.nsidc.org/pub/DATASETS/NOAA/G02135/"];
 const POLE = { N:{ key:"N", name:"Arctic", dir:"north", rows:[], clim:{} }, S:{ key:"S", name:"Antarctic", dir:"south", rows:[], clim:{} } };
+let FAILED = false;
 const nums = line => line.split(",").map(s => s.trim());
 async function fetchText(path){ for (const h of HOSTS) { try { const r = await fetch(h + path); if (r.ok) return await r.text(); } catch(e) {} } throw new Error("unreachable"); }
 async function loadPole(p){
@@ -73,7 +75,7 @@ let SI = 0;
 function drawSide(){
   const p = [POLE.N, POLE.S][SI++ % 2], L = latest(p);
   EL.$("sideK").textContent = `${p.name} sea ice · NSIDC`;
-  if (!L) { EL.$("sideMain").textContent = "Loading the Sea Ice Index"; return; }
+  if (!L) { EL.$("sideMain").textContent = FAILED ? "The NSIDC Sea Ice Index can't be reached right now" : "Loading the Sea Ice Index"; return; }
   EL.$("sideMain").textContent = mkm(L.ext);
   const rows = [["Date", day(L.d)]];
   if (L.diff != null) rows.push(["vs. 1981–2010 average", `${L.diff >= 0 ? "+" : "−"}${Math.abs(L.diff).toFixed(2)} million km²`]);
@@ -192,7 +194,7 @@ EL.start({
   async mood(){ const n = latest(POLE.N); return n && n.avg ? { level: Math.max(.15, Math.min(.9, .5 + n.diff / 3)), label:"Arctic sea ice against its average" } : null; },
   async countdowns(){ const ns = EL.nextSeason(new Date()); return [{ label: ns.name, at: ns.at, approx:true }]; },
   async boot(el){
-    await Promise.all([loadPole(POLE.N).catch(() => {}), loadPole(POLE.S).catch(() => {})]); drawSide();
+    await Promise.all([loadPole(POLE.N).catch(() => {}), loadPole(POLE.S).catch(() => {})]); FAILED = !POLE.N.rows.length && !POLE.S.rows.length; drawSide();
     setInterval(drawSide, 25 * 1000);
     setInterval(() => { loadPole(POLE.N).catch(() => {}); loadPole(POLE.S).catch(() => {}); }, 6 * 3600 * 1000);
   }
