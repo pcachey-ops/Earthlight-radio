@@ -124,7 +124,7 @@ const CLIPS = [
 const AV = "https://www.nps.gov/nps-audiovideo/audiovideo/";
 async function playlist(){
   return CLIPS.map(([id, p, t]) => ({ src: AV + id + "1080p.mp4", alt:[AV + id + "720p.mp4", AV + id + "480p.mp4"],
-    credit:"National Park Service", park:p, label: (t ? t + " · " : "") + PARKS[p].name }));
+    skip:8, tail:4, credit:"National Park Service", park:p, label: (t ? t + " · " : "") + PARKS[p].name }));
 }
 
 /* ---- live park panel ---- */
@@ -178,7 +178,9 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"wild", name:"WILD", tagline:"Live · national park footage from the NPS · ambient music",
-  gateText:"National Park Service footage from Grand Canyon and Joshua Tree, live park weather and sun times, and ambient music generated live.",
+  gateLines:["Real National Park Service footage from Grand Canyon and Joshua Tree.",
+    "Live park weather comes from the National Weather Service, with sunrise and sunset times for each park.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
   footageSummary:"National Park Service, public domain",
   footer:"Music generated live by Earthlight · footage courtesy of the National Park Service, public domain · no NPS endorsement implied",
   orb:["#8a5a34","#1a1008"], accent:"#ffd9a0",
@@ -194,6 +196,16 @@ EL.start({
   factLabel:"Park fact",
   facts: FACTS,
   cards: [],
+  belowEvery: 60,
+  async below(){
+    const p = PARKS[curPark], now = new Date();
+    const ev = [0, 1].flatMap(d => { const s = EL.sunTimes(new Date(now.getTime() + d*864e5), p.lat, p.lon); return [["Sunrise", s.rise], ["Sunset", s.set]]; })
+      .filter(e => e[1] && e[1] > now).sort((a, b) => a[1] - b[1])[0];
+    if (!ev) return null;
+    const mins = Math.round((ev[1] - now) / 60000), h = Math.floor(mins / 60), m = mins % 60;
+    return `<small class="k">${EL.esc(p.name)} · next</small><h3>${ev[0]} in ${h ? h + " hr " : ""}${m} min</h3>` +
+      `<div class="facts"><span>${ev[0]} at <b>${EL.fmtTime(ev[1], p.tz)}</b> park time</span></div><div class="src">Computed in this page for ${EL.esc(p.place)}</div>`;
+  },
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k">In the park now</small><div id="sideMain">Grand Canyon National Park</div><div id="sideStats"></div><div id="sideSrc"></div>`,
   onClip(it){ curPark = it.park || "GC"; drawSide(); soundFor(it); },

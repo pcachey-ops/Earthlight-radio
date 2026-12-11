@@ -90,7 +90,9 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"night", name:"NIGHT", tagline:"Live · Earth at night from the ISS · music for sleep",
-  gateText:"NASA time-lapses of Earth at night, photographed by crew members aboard the International Space Station, with the station's live position, aurora data from NOAA, and quiet music generated live for sleep.",
+  gateLines:["Real NASA time-lapses of Earth at night, photographed by crew members aboard the International Space Station.",
+    "The map tracks the station live as it circles the planet about every 90 minutes.",
+    "The soundtrack is quiet ambient music generated live in your browser, not a recording."],
   footageSummary:"NASA Crew Earth Observations, public domain",
   footer:"Music generated live by Earthlight · footage NASA, public domain · not affiliated with or endorsed by NASA",
   orb:["#1b3d78","#070f22"], accent:"#c9d6ff",
@@ -107,6 +109,13 @@ EL.start({
   cardEvery: 300, firstCard: 60000,
   sideHTML:`<small class="k">International Space Station · live position</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Finding the station…</div><div id="sideStats"></div><div id="sideSrc">Orbit data: CelesTrak · position computed in this page</div>`,
   watchFiles:["../engine/iss.js"],
+  belowEvery: 20,
+  async below(){
+    const S = ISSMOD.S; if (!S.rec || !S.over) return null;
+    return `<small class="k">Below the station now</small><h3>${EL.esc(S.over.replace(/^Over /, ""))}</h3>` +
+      `<div class="facts"><span>Altitude: <b>${Math.round(S.alt)} km</b></span><span>${S.sunlit ? "In sunlight" : "In Earth's shadow"}</span></div>` +
+      `<div class="src">Computed in this page from the CelesTrak orbit data</div>`;
+  },
   onClip(it){ /* label shows in the footer */ },
   async boot(el){
     await ISSMOD.init(el, {

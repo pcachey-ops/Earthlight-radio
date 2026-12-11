@@ -22,8 +22,18 @@ const fmtTime = (d, tz) => new Intl.DateTimeFormat("en-US",{hour:"numeric",minut
 let CFG = null;
 if (STREAM) document.body.classList.add("stream");
 
-function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080); document.documentElement.style.setProperty("--s", s); }
-addEventListener("resize", fit); fit();
+function fit(){
+  const w = innerWidth, h = innerHeight, portrait = h > w * 1.15 && !STREAM, de = document.documentElement;
+  if (!document.body) return;
+  document.body.classList.toggle("portrait", portrait);
+  if (portrait) { // a 720px-wide stage as tall as the screen, so nothing is letterboxed
+    const ph = Math.round(720 * h / w); de.style.setProperty("--ph", ph + "px"); de.style.setProperty("--s", w / 720);
+    document.body.classList.toggle("short", ph < 1450); document.body.classList.toggle("tiny", ph < 1300);
+  } else de.style.setProperty("--s", Math.min(w/1920, h/1080));
+}
+addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 300)); addEventListener("load", fit);
+if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+fit(); setTimeout(fit, 500); setTimeout(fit, 2000); // some in-app browsers report the screen size late
 
 async function getJSON(url, opts){ const r = await fetch(url, opts); if (!r.ok) throw new Error(r.status); return r.json(); }
 
@@ -32,6 +42,7 @@ const MODES = {
   lydian:[0,2,4,6,7,9,11], ionian:[0,2,4,5,7,9,11], dorian:[0,2,3,5,7,9,10],
   mixolydian:[0,2,4,5,7,9,10], aeolian:[0,2,3,5,7,8,10], phrygian:[0,1,3,5,7,8,10]
 };
+function tzAbbr(){ const p = new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"short"}).formatToParts(new Date()).find(x=>x.type==="timeZoneName"); return p ? p.value : ""; }
 const KEYS = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
 let progOverride = Q.get("program") || "auto";
 function hourIn(tz){ return +new Intl.DateTimeFormat("en-US",{hour:"numeric",hourCycle:"h23",timeZone:tz}).format(new Date()); }
@@ -155,10 +166,9 @@ function newPiece(){
   P.key = key; P.prog = pick(pr.progs); P.root = pr.root + pick([0,0,2,-2,3,-3,5]);
   P.n++; P.chordIdx = 0; P.start = Date.now(); P.len = rand(6,10)*60*1000;
   const keyName = KEYS[(P.root%12+12)%12];
-  const doy = Math.floor((new Date() - new Date(new Date().getFullYear(),0,0))/864e5);
-  $("pieceTitle").textContent = keyName + " " + pr.mode;
-  $("pieceSub").textContent = "Piece " + String(doy*100 + P.n).padStart(5,"0") + " · started " + fmtTime(new Date());
-  $("block").textContent = pr.name + " program" + (pr.from === pr.to ? "" : " · " + hourLabel(pr.from) + " to " + hourLabel(pr.to)) + " · generated live in this page";
+  $("pieceTitle").textContent = "Ambient music, generated live";
+  $("pieceSub").textContent = "Key of " + keyName + " · started " + fmtTime(new Date()) + " " + tzAbbr();
+  $("block").textContent = pr.name + " schedule" + (pr.from === pr.to ? "" : " · " + hourLabel(pr.from) + " to " + hourLabel(pr.to) + " " + tzAbbr());
   document.body.classList.toggle("dim", !!pr.dim);
   if (M.ctx) {
     const t = M.ctx.currentTime;
@@ -268,6 +278,7 @@ function nextView(){
     const d = el.duration || 0; item.dur = d;
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
     if (d > maxV + 120) { try { el.currentTime = rand(30, d - maxV - 30); } catch(e){} }
+    else if (item.skip && d > item.skip + 20) { try { el.currentTime = item.skip; } catch(e){} }
   };
   el.oncanplay = () => {
     if (done) return; done = true; el.oncanplay = null;
@@ -276,11 +287,11 @@ function nextView(){
     setTimeout(() => { if (!old.classList.contains("on")) old.pause(); }, 6000);
     V.cur = 1 - V.cur; $("stars").classList.remove("on");
     showClip(item);
-    const left = (el.duration || 60) - (el.currentTime || 0);
+    const left = (el.duration || 60) - (el.currentTime || 0) - (item.tail || 0);
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
     const minV = CFG.minView || 0;
     let secs = Math.min(left - 2.5, rand(Math.min(maxV, CFG.viewMin || maxV*.6), maxV));
-    if (secs < minV && left > 5) { el.loop = true; secs = minV; } else el.loop = false;
+    if (secs < minV && left > 5 && !item.skip) { el.loop = true; secs = minV; } else el.loop = false;
     V.timer = setTimeout(nextView, Math.max(8, secs) * 1000);
   };
   V.guard = setTimeout(() => { if (!done) { k = srcs.length; fail(); } }, 25000);
@@ -327,8 +338,8 @@ function tickClock(){
 const F = { bag:[], idx:0, shownAt:0 };
 function showFeature(html, secs){
   if (document.body.classList.contains("clean")) return;
-  const el = $("feature"); el.innerHTML = html; el.classList.add("show"); F.shownAt = Date.now();
-  clearTimeout(F.hide); F.hide = setTimeout(()=>el.classList.remove("show"), (secs||24)*1000);
+  const el = $("feature"); el.innerHTML = html; el.classList.add("show"); F.shownAt = Date.now(); document.body.classList.add("featureOn");
+  clearTimeout(F.hide); F.hide = setTimeout(()=>{ el.classList.remove("show"); document.body.classList.remove("featureOn"); }, (secs||24)*1000);
 }
 function factCard(){
   const facts = CFG.facts || []; if (!facts.length) return null;
@@ -432,8 +443,8 @@ function layout(){
   </header>
   <div id="clock" class="ui">${esc(CFG.clockLabel || "Station time")}<br><b id="utc">--:--</b> UTC<br><span id="local"></span></div>
   <section id="now" class="card ui">
-    <small class="k">Music · generated live</small>
-    <h2 id="pieceTitle">Starting…</h2>
+    <small class="k">Music</small>
+    <h2 id="pieceTitle">Ambient music, generated live</h2>
     <p id="pieceSub"></p>
     <div class="meter" id="meter"></div>
     <div class="prog"><div id="pieceBar"></div></div>
@@ -443,6 +454,7 @@ function layout(){
   <div id="sunglow"></div>
   <div id="upnext" class="ui"></div>
   <section id="chat" class="ui" aria-live="polite"></section>
+  <section id="below" class="card ui"></section>
   <section id="feature" class="card"></section>
   <footer id="credit" class="ui"><span id="footage"></span><span>${esc(CFG.footer)}</span></footer>
   <div id="ctrl">
@@ -454,15 +466,14 @@ function layout(){
     <button id="bClean" title="Hide overlays (I)">Hide info</button>
     <button id="bFull" title="Full screen (F)">Full screen</button>
   </div>
-  <div id="hint">Click anywhere to turn the sound on</div>
+</div></div>
   <div id="gate">
     <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>${esc(CFG.name)}</b></div>
-    <p>${esc(CFG.gateText)}</p>
-    <button id="tune">Tune in</button>
-    <div class="fine">Music is generated live in your browser. Footage: ${esc(CFG.footageSummary)}.</div>
+    ${(CFG.gateLines || [CFG.gateText]).map(t => `<p>${esc(t)}</p>`).join("")}
+    <button id="tune">Start</button>
     <nav>${nav}</nav>
   </div>
-</div></div>`);
+  <div id="hint">Click anywhere to turn the sound on</div>`);
   if (CFG.orb) { document.documentElement.style.setProperty("--orb1", CFG.orb[0]); document.documentElement.style.setProperty("--orb2", CFG.orb[1]); }
   if (CFG.accent) { document.documentElement.style.setProperty("--glow", CFG.accent); }
   V.els = [$("vA"), $("vB")];
@@ -527,16 +538,18 @@ async function commonsCategory(cat, limit){ // files in a Wikimedia Commons cate
    ============================================================ */
 async function start(cfg){
   CFG = cfg;
-  layout(); controls(); buildMeter(); stars();
+  layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
-  $("block").textContent = pr.name + " program";
+  $("block").textContent = pr.name + " schedule";
   setVideoBrightness(pr.video);
   document.body.classList.toggle("dim", !!pr.dim);
   setInterval(scheduler, 250);
   startChat();
   try { V.list = await CFG.playlist(); } catch(e) { V.list = []; }
   if (CFG.boot) { try { await CFG.boot(api); } catch(e) { console.warn(e); } }
+  if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
+    setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
   nextView();

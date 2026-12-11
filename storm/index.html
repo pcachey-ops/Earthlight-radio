@@ -59,7 +59,7 @@ function goesItem([h, f, label]){
 }
 async function playlist(){
   return [
-    ...NPS_CLIPS.map(([id, p, t]) => Object.assign(NPS(id), { credit:"National Park Service", label:`${t} · ${PARK[p]}` })),
+    ...NPS_CLIPS.map(([id, p, t]) => Object.assign(NPS(id), { skip:8, tail:4, credit:"National Park Service", label:`${t} · ${PARK[p]}` })),
     ...GOES_LOOPS.map(goesItem)
   ];
 }
@@ -199,7 +199,9 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"storm", name:"STORM", tagline:"Live · U.S. weather radar · rain sounds from live observations",
-  gateText:"The live U.S. weather radar mosaic, the latest GOES-19 satellite images, National Park Service storm footage, and rain and thunder sounds that follow live National Weather Service observations, with ambient music generated live.",
+  gateLines:["The live U.S. weather radar, refreshed every 5 minutes, with the latest GOES-19 satellite images and National Park Service storm footage.",
+    "The rain and thunder sounds follow live National Weather Service reports from 36 U.S. airports.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
   footer:"Music and rain sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
   orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
@@ -214,7 +216,8 @@ EL.start({
   playlist, pickNext,
   factLabel:"Weather fact",
   facts: FACTS,
-  cards: [alertCard, obsCard],
+  cards: [alertCard],
+  below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
   async boot(){
