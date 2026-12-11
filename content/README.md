@@ -42,8 +42,9 @@ The page prints one line per event card (`EL_MARK`) and one per footage clip (`E
 ### Suggested audit-form answers
 - *What does your API client do?* An internal tool for one channel, Earthlight Radio, that we own. It schedules our own 24/7 live broadcasts in 12-hour blocks, updates their titles when a public data feed (USGS, NOAA) reports an event that is on screen, and uploads short clips and long recordings made from our own streams.
 - *Who uses it?* Only the channel owner. It isn't offered to other users.
-- *APIs and methods used:* liveBroadcasts (insert, bind, transition, list), liveStreams.list, videos (insert, update, list), thumbnails.set, playlists (list, insert), playlistItems.insert, channels.list.
-- *Expected quota:* below 3,000 units a day and up to 5 uploads a day; the default quota is enough.
+- *APIs and methods used:* liveBroadcasts (insert, update, bind, transition, list, delete), liveStreams.list, liveChatMessages (list, insert), videos (insert, update, list), thumbnails.set, playlists (list, insert), playlistItems.insert, channels.list.
+- *Quota increase requested: 50,000 units a day.* About 9,000 a day goes to running the streams: 6 to 7 live streams on two servers, each with 12-hour broadcasts, event retitles, a thumbnail with a live number refreshed every 3 hours, and a schedule message in each chat every 6 hours. The rest is for reading each stream's live chat, so viewers' messages and locations can show on screen. That costs 5 units a read, and reading every 1 to 2 minutes across 6 streams is roughly 20,000 to 40,000 units a day. Uploads stay at about 5 a day.
+- *After the increase:* raise `quota.units_per_day` on each server and `chat_units_per_day` (see "On-screen live chat").
 - *Data:* nothing is stored except our own OAuth token, on our own server.
 
 ## Quota (checked 2026-12-11)
