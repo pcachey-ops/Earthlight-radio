@@ -28,12 +28,12 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#1a0a06">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231a0a06'/%3E%3Cpath d='M32 14c-10 0-16 6-17 12 6-6 14-6 17-4-9 0-14 6-14 12 0 7 6 12 14 12 10 0 16-6 17-12-6 6-14 6-17 4 9 0 14-6 14-12 0-7-6-12-14-12z' fill='%23ff7a2e'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%231a0a06'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=40">
+<link rel="stylesheet" href="../engine/earthlight.css?v=41">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=40"></script>
-<script src="../engine/feeds.js?v=40"></script>
-<script src="../engine/commons.js?v=40"></script>
+<script src="../engine/earthlight.js?v=41"></script>
+<script src="../engine/feeds.js?v=41"></script>
+<script src="../engine/commons.js?v=41"></script>
 <script>
 "use strict";
 /* Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific, live.
@@ -195,9 +195,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"hurricanes", name:"HURRICANES", tagline:"Live · tropical storms and hurricanes from the National Hurricane Center · not an official warning source",
-  gateLines:["Every active tropical storm and hurricane in the Atlantic, eastern and central Pacific, with NOAA National Hurricane Center positions, winds, forecast cones and the 7-day outlook, and GOES satellite views of the tropics.",
-    "This is not an official warning source. For watches and warnings, use nhc.noaa.gov, weather.gov and local officials.",
-    "Hurricane views from the International Space Station (NASA) and Wikimedia Commons, credited on screen. The soundtrack is ambient music with soft ocean and wind, generated live in your browser."],
+  gateLines:["Active tropical storms and hurricanes, from the National Hurricane Center.", "Not an official warning source."],
   footageSummary:"NASA and Wikimedia Commons contributors, credited per clip",
   footer:"Not an official warning source: use nhc.noaa.gov and local officials · storm data NOAA National Hurricane Center · imagery NOAA GOES (NESDIS STAR) · footage NASA and Wikimedia Commons, credited per clip · music generated live by Earthlight · not affiliated with or endorsed by NOAA or NASA",
   orb:["#ff7a2e","#1a0a06"], accent:"#ffd6b8",

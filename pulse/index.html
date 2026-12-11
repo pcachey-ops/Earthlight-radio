@@ -27,14 +27,14 @@
 <link rel="icon" href="/brand/icons/png/pulse-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
-<link rel="stylesheet" href="../engine/earthlight.css?v=40">
+<link rel="stylesheet" href="../engine/earthlight.css?v=41">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=40"></script>
-<script src="../engine/feeds.js?v=40"></script>
-<script src="../engine/commons.js?v=40"></script>
+<script src="../engine/earthlight.js?v=41"></script>
+<script src="../engine/feeds.js?v=41"></script>
+<script src="../engine/commons.js?v=41"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -159,9 +159,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"pulse", name:"PULSE", tagline:"Live · earthquakes from USGS · earthquake footage · ambient music",
-  gateLines:["Earthquakes around the world as the U.S. Geological Survey reports them, updated every two minutes.",
-    "Each new earthquake of magnitude 4.5 or more plays a low rumble.",
-    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  gateLines:["Earthquakes around the world as the USGS reports them."],
   footageSummary:"NASA, USGS and Wikimedia Commons contributors, credited per clip",
   footer:"Music generated live by Earthlight · footage NASA, USGS and Wikimedia Commons, credit and license shown with each clip · data USGS · not affiliated with or endorsed by NASA or USGS",
   orb:["#c4542e","#1a0804"], accent:"#ffae8a",
