@@ -9,7 +9,7 @@
 <link rel="canonical" href="https://earthlightradio.com/iss/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/brand/icons/png/iss-180.png">
 <meta property="og:site_name" content="Earthlight Radio">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://earthlightradio.com/iss/">
@@ -24,10 +24,9 @@
 <meta name="twitter:description" content="Earthlight Radio: NASA footage of Earth from the International Space Station, the station&#x27;s live position from orbit data, and ambient music generated live in the browser.">
 <meta name="twitter:image" content="https://earthlightradio.com/og/iss.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/iss/#page","url":"https://earthlightradio.com/iss/","name":"Earthlight Radio · Earth from the ISS, live","description":"Earthlight Radio: NASA footage of Earth from the International Space Station, the station's live position from orbit data, and ambient music generated live in the browser.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/iss.jpg","isBasedOn":[{"@type":"Organization","name":"NASA","url":"https://www.nasa.gov/"},{"@type":"Organization","name":"CelesTrak","url":"https://celestrak.org/"},{"@type":"Organization","name":"NASA EPIC","url":"https://epic.gsfc.nasa.gov/"},{"@type":"Organization","name":"REST Countries","url":"https://restcountries.com/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Space Station","item":"https://earthlightradio.com/iss/"}]}}]}</script>
-<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="/brand/icons/png/iss-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#05070d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2305070d'/%3E%3Ccircle cx='32' cy='38' r='20' fill='%23123a6b'/%3E%3Cpath d='M12 38a20 20 0 0 1 40 0' fill='none' stroke='%23ffd9a0' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 :root{
   --ink:#eef3ff; --dim:#a9b6d3; --faint:rgba(238,243,255,.55);
@@ -355,9 +354,9 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=34"></script>
-<script src="../engine/stations.js?v=34"></script>
-<script src="../engine/mapzoom.js?v=34"></script>
+<script src="../engine/swipe.js?v=35"></script>
+<script src="../engine/stations.js?v=35"></script>
+<script src="../engine/mapzoom.js?v=35"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -951,7 +950,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=34"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=35"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();

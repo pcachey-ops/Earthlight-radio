@@ -7,12 +7,12 @@ SITE = {"@type":"WebSite","@id":BASE+"/#website","name":"Earthlight Radio","url"
 esc = lambda s: html.escape(s, quote=True)
 START, END = "<!-- seo:start -->", "<!-- seo:end -->"
 
-def block(url, title, desc, img, alt, ld):
+def block(url, title, desc, img, alt, ld, icon=None):
     return "\n".join([START,
       f'<link rel="canonical" href="{url}">',
       '<meta name="robots" content="index,follow,max-image-preview:large">',
       '<link rel="manifest" href="/site.webmanifest">',
-      '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">',
+      f'<link rel="apple-touch-icon" href="/brand/icons/png/{icon}-180.png">' if icon else '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">',
       '<meta property="og:site_name" content="Earthlight Radio">',
       '<meta property="og:type" content="website">',
       f'<meta property="og:url" content="{url}">',
@@ -26,10 +26,10 @@ def block(url, title, desc, img, alt, ld):
       f'<meta name="twitter:description" content="{esc(desc)}">',
       f'<meta name="twitter:image" content="{img}">',
       '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False, separators=(",",":")).replace("</","<\\/") + '</script>',
-      '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">',
+      f'<link rel="icon" href="/brand/icons/png/{icon}-48.png" type="image/png" sizes="48x48">' if icon else '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">',
       END])
 
-def inject(path, url, img, alt, ld, title=None, desc=None):
+def inject(path, url, img, alt, ld, title=None, desc=None, icon=None):
     t = open(path).read()
     t = re.sub(re.escape(START)+r".*?"+re.escape(END)+r"\n?", "", t, flags=re.S)
     if title: t = re.sub(r"<title>.*?</title>", "<title>"+esc(title).replace("&#x27;","'")+"</title>", t, count=1)
@@ -37,7 +37,7 @@ def inject(path, url, img, alt, ld, title=None, desc=None):
     T = html.unescape(re.search(r"<title>(.*?)</title>", t).group(1))
     D = html.unescape(re.search(r'<meta name="description" content="(.*?)">', t).group(1))
     m = re.search(r'<meta name="description" content=".*?">\n', t)
-    t = t[:m.end()] + block(url, T, D, img, alt, ld(T, D)) + "\n" + t[m.end():]
+    t = t[:m.end()] + block(url, T, D, img, alt, ld(T, D), icon) + "\n" + t[m.end():]
     open(path, "w").write(t)
     return T, D
 
@@ -52,7 +52,7 @@ for s in S:
            "breadcrumb":{"@type":"BreadcrumbList","itemListElement":[
              {"@type":"ListItem","position":1,"name":"Earthlight Radio","item":BASE+"/"},
              {"@type":"ListItem","position":2,"name":s["name"],"item":url}]}}]}
-    meta[s["id"]] = inject(f"{R}/{s['id']}/index.html", url, f"{BASE}/og/{s['id']}.jpg", f"Earthlight Radio {s['name']} station card", ld, s.get("title"), s.get("desc"))
+    meta[s["id"]] = inject(f"{R}/{s['id']}/index.html", url, f"{BASE}/og/{s['id']}.jpg", f"Earthlight Radio {s['name']} station card", ld, s.get("title"), s.get("desc"), s["id"] if os.path.exists(f"{R}/brand/icons/png/{s['id']}-512.png") else None)
 
 # home
 def hld(T, D):

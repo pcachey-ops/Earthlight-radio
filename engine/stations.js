@@ -4,7 +4,7 @@
   "use strict";
   const S = window.EARTHLIGHT_STATIONS = [
     { id:"iss", name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
-    { id:"night", name:"Night", path:"/night/", line:"Night time-lapses photographed from the space station", src:"NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
+    { id:"night", name:"Night", path:"/night/", line:"The night side of Earth live: city lights wherever the Sun is down, night skies and slow music for sleep", src:"Computed in the page · Wikimedia Commons · NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
     { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
     { id:"storm", name:"Storm", path:"/storm/", line:"Storm footage, live radar, airport weather and warnings", src:"NPS · NOAA · National Weather Service", c:["#5c6f86","#0b0f15"] },
     { id:"wild", name:"Wild", path:"/wild/", line:"Grand Canyon and Joshua Tree, with live park weather", src:"National Park Service · National Weather Service", c:["#c98a55","#1a0f07"] },
@@ -16,7 +16,7 @@
     { id:"volcano", name:"Volcano", path:"/volcano/", line:"Live USGS volcano webcams, alert levels and lava footage", src:"USGS · NASA · Wikimedia Commons", c:["#e0552a","#1a0603"] },
     { id:"train", name:"Train", path:"/train/", line:"Train footage with credit, and live weather along long-distance U.S. rail routes", src:"Wikimedia Commons · National Weather Service", c:["#b8743a","#1a1108"] },
     { id:"ship", name:"Ship", path:"/ship/", line:"Ship footage with credit, and live conditions at U.S. cruise ports", src:"Wikimedia Commons · NOAA · National Weather Service", c:["#3a7fb8","#050d16"] },
-    { id:"motivation", name:"Motivation", path:"/motivation/", line:"Real public domain speeches, word-for-word wisdom, astronaut footage and live beats", src:"Wikimedia Commons · Project Gutenberg · NASA · GeoNames", c:["#ff9d3c","#1d0c03"] },
+    { id:"motivation", name:"Motivation", path:"/motivation/", line:"Real public domain speeches, word-for-word wisdom, astronaut footage and live beats", src:"Wikimedia Commons · Project Gutenberg · NASA · CDC", c:["#ff9d3c","#1d0c03"] },
     { id:"sunrise", name:"Sunrise", path:"/sunrise/", line:"Sunrise and sunset footage, and where the Sun is rising and setting right now", src:"NASA · Wikimedia Commons · computed in the page", c:["#ff8f5a","#1f0b10"] },
     { id:"sky", name:"Sky", path:"/sky/", line:"Meteor showers and eclipses: countdowns, and where the radiant is up right now", src:"International Meteor Organization · NASA · computed in the page", c:["#7fa8ff","#040814"] },
     { id:"christmas", name:"Christmas Eve", path:"/christmas/", line:"Christmas Eve around the world: where it is already Christmas Day, and who reaches midnight next", src:"Computed in the page from time zones · Wikimedia Commons · GeoNames", c:["#e2b04a","#0b1d14"] },
@@ -28,6 +28,9 @@
     { id:"ice", name:"Ice", path:"/ice/", line:"Arctic and Antarctic sea ice today, against the average and every year since 1979", src:"NSIDC · NASA · Wikimedia Commons", c:["#9fd4f0","#061620"] },
     { id:"snow", name:"Snow", path:"/snow/", line:"Where it is snowing in the U.S. right now, winter alerts and snow depth", src:"National Weather Service · NOAA NOHRSC · NPS", c:["#cfe0f5","#0b1220"] },
     { id:"solarsystem", name:"Solar System", path:"/solarsystem/", line:"Where the planets are right now, their distance and light time, the next oppositions", src:"NASA JPL · computed in the page", c:["#e8c79a","#0a0716"] },
+    { id:"atlas", name:"Atlas", path:"/atlas/", line:"A geography quiz on a live globe: country, capital or flag, then the capital's time and weather", src:"Natural Earth · GeoNames · Open-Meteo · Wikidata", c:["#66c2a5","#04101a"] },
+    { id:"history", name:"History", path:"/history/", line:"On this day in history, a guess-the-year quiz and public domain newsreels", src:"Wikipedia · Universal Newsreel (National Archives) · Wikimedia Commons", c:["#d9b26f","#120d07"] },
+    { id:"spanish", name:"Spanish", path:"/spanish/", line:"A Spanish word every minute, with real example sentences", src:"Tatoeba · Open-Meteo", c:["#f2b24a","#140808"] },
     { id:"air", name:"Air", path:"/air/", line:"Air quality across the U.S. right now, at thousands of monitors", src:"U.S. EPA AirNow · National Weather Service", c:["#7ec8e8","#071520"] },
     { id:"launch", name:"Launch", path:"/launch/", line:"Every rocket launch coming up, with live countdowns", src:"Launch Library 2 · NASA", c:["#ff9a4a","#120a06"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
@@ -64,7 +67,7 @@ body.watch #stationsBtn{display:none}
 #stationsPick span{display:block;font-size:14px;color:#a9b6d3;line-height:1.35}
 #stationsPick a.home{grid-column:1/-1;justify-content:center;font-size:15px;color:#a9b6d3}`;
   document.head.appendChild(css);
-  const card = s => `<a href="${s.path}"${here === s.path ? ' class="here"' : ""}><i style="background:radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div><b>${s.name}</b><span>${s.line}</span></div></a>`;
+  const card = s => `<a href="${s.path}"${here === s.path ? ' class="here"' : ""}><i style="background:url(/brand/icons/png/${s.id}-128.png) center/cover no-repeat,radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div><b>${s.name}</b><span>${s.line}</span></div></a>`;
   const pick = document.createElement("div"); pick.id = "stationsPick";
   pick.innerHTML = `<div class="top"><h2>STATIONS</h2><button class="x" type="button">Close</button></div><div class="grid">${S.map(card).join("")}<a class="home" href="/">Earthlight Radio home</a></div>`;
   const btn = document.createElement("button"); btn.id = "stationsBtn"; btn.type = "button"; btn.textContent = "Stations";

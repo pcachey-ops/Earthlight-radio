@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Atlas · World geography quiz on a live globe, 24/7</title>
+<meta name="description" content="Earthlight Atlas: a geography quiz that runs around the clock. Name the country, its capital or its flag, then see the capital's local time and live weather on a turning globe.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/atlas/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/atlas/">
+<meta property="og:title" content="Earthlight Atlas · World geography quiz on a live globe, 24/7">
+<meta property="og:description" content="Earthlight Atlas: a geography quiz that runs around the clock. Name the country, its capital or its flag, then see the capital&#x27;s local time and live weather on a turning globe.">
+<meta property="og:image" content="https://earthlightradio.com/og/atlas.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Atlas station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Atlas · World geography quiz on a live globe, 24/7">
+<meta name="twitter:description" content="Earthlight Atlas: a geography quiz that runs around the clock. Name the country, its capital or its flag, then see the capital&#x27;s local time and live weather on a turning globe.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/atlas.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/atlas/#page","url":"https://earthlightradio.com/atlas/","name":"Earthlight Atlas · World geography quiz on a live globe, 24/7","description":"Earthlight Atlas: a geography quiz that runs around the clock. Name the country, its capital or its flag, then see the capital's local time and live weather on a turning globe.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/atlas.jpg","isBasedOn":[{"@type":"Organization","name":"Natural Earth","url":"https://www.naturalearthdata.com/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"},{"@type":"Organization","name":"countries-list","url":"https://github.com/annexare/Countries"},{"@type":"Organization","name":"Wikidata","url":"https://www.wikidata.org/"},{"@type":"Organization","name":"Open-Meteo","url":"https://open-meteo.com/"},{"@type":"Organization","name":"Flagpedia (flagcdn.com)","url":"https://flagpedia.net/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Atlas","item":"https://earthlightradio.com/atlas/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#04101a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304101a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2366c2a5' stroke-width='3'/%3E%3Cpath d='M12 32h40M32 12c-8 8-8 32 0 40M32 12c8 8 8 32 0 40' fill='none' stroke='%2366c2a5' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=35">
+<style>
+#feature img.flag{width:auto;height:120px;max-width:220px;border-radius:6px;object-fit:contain;box-shadow:0 2px 18px rgba(0,0,0,.5);background:rgba(255,255,255,.06)}
+#feature .q{font-size:44px;font-weight:600;line-height:1.15;margin:6px 0 14px}
+#feature .cd{display:inline-flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;border:3px solid var(--glow);font-size:48px;font-weight:600;margin-top:8px}
+#feature .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-top:16px}
+#feature .g2 small{display:block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
+#feature .g2 span{font-size:20px;line-height:1.3}
+#feature .ans h3{font-size:38px;margin:0}
+#feature .ans p{font-size:22px;margin:4px 0 0}
+#feature .ans img.flag{height:84px}
+body.portrait #feature img.flag{height:96px;width:auto}
+body.portrait #feature .q{font-size:36px}
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="countries.js?v=1"></script>
+<script src="../engine/earthlight.js?v=35"></script>
+<script>
+"use strict";
+/* Earthlight Atlas: a geography quiz that runs on its own.
+   Every 45 seconds a round: a question card with a 12-second countdown, then the answer with the capital's
+   local time and current weather. All viewers see the same round at the same time (the order is set by the UTC date).
+   Countries, capitals, languages and currencies: countries.js (countries-list, GeoNames; see tools/learn/build_atlas.py).
+   Population and area: Wikidata (CC0), loaded once a day. Weather: Open-Meteo (CC BY 4.0). Flags: flagcdn.com (public domain).
+   Map: Natural Earth via world-atlas (public domain). Nothing on screen is written by hand: only data fields and plain labels. */
+
+const ROUND = 45, ASK = 12;   // seconds per round, seconds before the answer
+const CONT = { AF:"Africa", AN:"Antarctica", AS:"Asia", EU:"Europe", NA:"North America", OC:"Oceania", SA:"South America" };
+const C = (window.ATLAS_COUNTRIES || []).map(r => ({ a2:r[0], num:r[1], name:r[2], cap:r[3], lat:r[4], lon:r[5], tz:r[6], cont:CONT[r[7]] || r[7], langs:r[8], cur:r[9][0] || "" }));
+const byNum = new Map(C.filter(c => c.num).map(c => [c.num, c]));
+const S = { world:null, shapes:null, wd:{}, wx:{}, rot:[0, -20], round:null };
+const flagURL = (c, w) => `https://flagcdn.com/w${w || 320}/${c.a2.toLowerCase()}.png`;
+
+/* ---------- today's order: the same for every viewer, a new order each UTC day ---------- */
+function seeded(seed){ return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+function dayOrder(day){ const r = seeded(+day.replace(/-/g, "")), idx = C.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } return idx; }
+function roundAt(t){
+  const day = new Date(t).toISOString().slice(0, 10), start = Date.parse(day + "T00:00:00Z"), k = Math.floor((t - start) / (ROUND * 1000));
+  const order = dayOrder(day), c = C[order[k % order.length]];
+  let type = ["shape", "capital", "flag"][k % 3]; if (type === "shape" && !c.num) type = "capital";
+  return { k, day, c, type, at: start + k * ROUND * 1000, total: Math.floor(864e5 / (ROUND * 1000)) };
+}
+
+/* ---------- data: Wikidata population and area (CC0), Open-Meteo weather (CC BY 4.0) ---------- */
+async function loadWikidata(){
+  try { const c = JSON.parse(localStorage.getItem("atlas_wd") || "null"); if (c && Date.now() - c.at < 864e5) { S.wd = c.d; return; } } catch(e) {}
+  const q = `SELECT ?iso ?pop ?d ?area WHERE { VALUES ?iso { ${C.map(c => `"${c.a2}"`).join(" ")} } ?c wdt:P297 ?iso .
+    OPTIONAL { ?c p:P1082 ?st . ?st ps:P1082 ?pop ; wikibase:rank ?rk . FILTER(?rk != wikibase:DeprecatedRank) OPTIONAL { ?st pq:P585 ?d } }
+    OPTIONAL { ?c p:P2046/psn:P2046/wikibase:quantityAmount ?area } }`;
+  try {
+    const j = await EL.getJSON("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), { headers:{ Accept:"application/sparql-results+json" } });
+    const d = {};
+    for (const b of j.results.bindings) { const iso = b.iso.value, x = d[iso] = d[iso] || {};
+      if (b.pop) { const y = b.d ? +b.d.value.slice(0, 4) : 0; if (!x.pop || y > x.y) { x.pop = +b.pop.value; x.y = y; } }
+      if (b.area && !x.area) x.area = +b.area.value / 1e6; }   // normalized to square meters by Wikidata
+    S.wd = d; try { localStorage.setItem("atlas_wd", JSON.stringify({ at: Date.now(), d })); } catch(e) {}
+  } catch(e) {}
+}
+const WMO = { 0:"Clear sky", 1:"Mainly clear", 2:"Partly cloudy", 3:"Overcast", 45:"Fog", 48:"Rime fog", 51:"Light drizzle", 53:"Drizzle", 55:"Dense drizzle",
+  56:"Freezing drizzle", 57:"Freezing drizzle", 61:"Light rain", 63:"Rain", 65:"Heavy rain", 66:"Freezing rain", 67:"Freezing rain", 71:"Light snow", 73:"Snow",
+  75:"Heavy snow", 77:"Snow grains", 80:"Rain showers", 81:"Rain showers", 82:"Violent rain showers", 85:"Snow showers", 86:"Heavy snow showers",
+  95:"Thunderstorm", 96:"Thunderstorm with hail", 99:"Thunderstorm with hail" };
+async function weather(c){
+  const w = S.wx[c.a2]; if (w && Date.now() - w.at < 15 * 60000) return w;
+  try { const j = await EL.getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=auto`);
+    const x = j.current; return S.wx[c.a2] = { at: Date.now(), t: x.temperature_2m, code: x.weather_code, wind: x.wind_speed_10m, day: x.is_day };
+  } catch(e) { return null; }
+}
+
+/* ---------- formatting ---------- */
+const big = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " billion" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + " million" : Math.round(n).toLocaleString("en-US");
+const localTime = c => { try { return new Intl.DateTimeFormat("en-US", { weekday:"short", hour:"numeric", minute:"2-digit", timeZone:c.tz }).format(new Date()); } catch(e) { return ""; } };
+const f = t => Math.round(t * 9 / 5 + 32);
+
+/* ---------- cards ---------- */
+function questionHTML(r){
+  const c = r.c, q = r.type === "shape" ? "Name the highlighted country" : r.type === "capital" ? `What is the capital of ${EL.esc(c.name)}?` : "Which country has this flag?";
+  return `<small class="k">Atlas · round ${r.k + 1} of ${r.total} today</small><div class="row">${r.type === "flag" ? `<img class="flag" src="${flagURL(c)}" alt="">` : ""}` +
+    `<div><div class="q">${q}</div><div class="cd" id="cd">${ASK}</div></div></div>`;
+}
+async function answerHTML(r){
+  const c = r.c, w = await weather(c), wd = S.wd[c.a2] || {};
+  const rows = [["Local time there", localTime(c)]];
+  if (w) rows.push(["Weather there now", `${WMO[w.code] || "Weather code " + w.code} · ${Math.round(w.t)}°C / ${f(w.t)}°F`]);
+  rows.push(["Continent", c.cont]);
+  if (c.langs.length) rows.push([c.langs.length > 1 ? "Languages" : "Language", c.langs.map(EL.esc).join(", ")]);
+  if (c.cur) rows.push(["Currency", EL.esc(c.cur)]);
+  if (wd.pop) rows.push(["Population", big(wd.pop) + (wd.y ? ` (${wd.y})` : "")]);
+  if (wd.area) rows.push(["Area", `${Math.round(wd.area).toLocaleString("en-US")} km² · ${Math.round(wd.area * .386102).toLocaleString("en-US")} sq mi`]);
+  const src = ["Countries and capitals: countries-list, GeoNames", wd.pop || wd.area ? "population and area: Wikidata" : "", w ? "weather: Open-Meteo" : "", "flag: flagcdn.com"].filter(Boolean).join(" · ");
+  return `<small class="k">Answer · round ${r.k + 1}</small><div class="row ans"><img class="flag" src="${flagURL(c)}" alt=""><div><h3>${EL.esc(c.name)}</h3><p>Capital: ${EL.esc(c.cap)}</p></div></div>` +
+    `<div class="g2">${rows.map(([a, b]) => `<div><small>${a}</small><span>${b}</span></div>`).join("")}</div><div class="src">${src}</div>`;
+}
+
+/* ---------- the round clock ---------- */
+async function tick(){
+  const now = Date.now(), r = roundAt(now), sec = (now - r.at) / 1000;
+  if (!S.round || S.round.k !== r.k || S.round.day !== r.day) {   // a new round
+    S.round = r; r.phase = "ask"; weather(r.c);
+    EL.showFeature(questionHTML(r), ASK + .5);
+    EL.$("footage").textContent = `Map: Natural Earth (public domain) · Round ${r.k + 1} of ${r.total} today`; drawSide();
+  }
+  if (r.phase !== "answer" && S.round.phase === "ask") {
+    const left = Math.ceil(ASK - sec), cd = EL.$("cd"); if (cd && left > 0) cd.textContent = left;
+    if (sec >= ASK) { S.round.phase = "answer"; const html = await answerHTML(S.round); if (S.round.k === r.k) { EL.showFeature(html, ROUND - ASK - 1.5); S.round.shown = Date.now(); drawSide(); } }
+  }
+}
+
+/* ---------- the globe (full screen, drawn in this page) ---------- */
+const lerpAngle = (a, b, k) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
+const globe = { credit: "Map: Natural Earth (public domain)", get label(){ const r = S.round; return r ? `Round ${r.k + 1} of ${r.total} today` : ""; }, secs: 3600,
+  draw(g, W, H){
+    if (!S.shapes) return;
+    const r = S.round, c = r && r.c, portrait = document.body.classList.contains("portrait");
+    if (c) { const k = .06; S.rot = [lerpAngle(S.rot[0], -c.lon, k), S.rot[1] + (-Math.max(-50, Math.min(50, c.lat)) - S.rot[1]) * k]; }
+    const vis = Math.min(W, H * (g.canvas.clientWidth || W) / (g.canvas.clientHeight || H));   // a tall phone screen shows only the middle of the canvas
+    const R = portrait ? vis * .46 : 380, cx = portrait ? W / 2 : 1090, cy = portrait ? H * .5 : 520;
+    const proj = d3.geoOrthographic().scale(R).translate([cx, cy]).rotate([S.rot[0], S.rot[1]]).clipAngle(90), path = d3.geoPath(proj, g);
+    g.fillStyle = "#04101a"; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.25); glow.addColorStop(0, "rgba(102,194,165,.22)"); glow.addColorStop(1, "rgba(102,194,165,0)");
+    g.fillStyle = glow; g.fillRect(cx - R * 1.3, cy - R * 1.3, R * 2.6, R * 2.6);
+    g.beginPath(); path({ type:"Sphere" }); g.fillStyle = "#0b2236"; g.fill();
+    g.beginPath(); path(d3.geoGraticule10()); g.strokeStyle = "rgba(160,200,230,.08)"; g.lineWidth = 1; g.stroke();
+    g.beginPath(); for (const s of S.shapes) path(s); g.fillStyle = "#1e3b34"; g.fill(); g.strokeStyle = "rgba(180,220,210,.35)"; g.lineWidth = 1; g.stroke();
+    const sun = subSolar(new Date());   // night side
+    g.beginPath(); path(d3.geoCircle().center([sun[0] + 180, -sun[1]]).radius(90)()); g.fillStyle = "rgba(0,4,12,.42)"; g.fill();
+    if (c) {
+      const shape = c.num && S.shapes.find(s => s.id === c.num), answer = r.phase === "answer";
+      if (shape && r.type !== "flag" || shape && answer) { g.beginPath(); path(shape); g.fillStyle = "rgba(255,170,70,.85)"; g.fill(); g.strokeStyle = "#ffd59a"; g.lineWidth = 2; g.stroke(); }
+      const p = proj([c.lon, c.lat]), vis = d3.geoDistance([c.lon, c.lat], [-S.rot[0], -S.rot[1]]) < Math.PI / 2;
+      if (p && vis && (answer || r.type === "capital" || !shape)) {
+        const pulse = 10 + 6 * Math.sin(performance.now() / 300);
+        g.beginPath(); g.arc(p[0], p[1], pulse, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,230,180,.8)"; g.lineWidth = 3; g.stroke();
+        g.beginPath(); g.arc(p[0], p[1], 5, 0, 2 * Math.PI); g.fillStyle = "#fff4dd"; g.fill();
+        if (answer) { g.font = "600 30px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillStyle = "rgba(255,244,221,.95)"; g.textAlign = "left";
+          g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 8; g.fillText(c.cap, p[0] + 18, p[1] + 10); g.shadowBlur = 0; }
+      }
+    }
+  } };
+function subSolar(d){ // the point on Earth where the Sun is overhead (low precision)
+  const n = d.getTime() / 864e5 - 10957.5, R = Math.PI / 180, L = 280.46 + .9856474 * n, gg = 357.528 + .9856003 * n;
+  const lam = (L + 1.915 * Math.sin(gg * R) + .02 * Math.sin(2 * gg * R)) * R, eps = 23.439 * R;
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lam)) / R, ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / R;
+  const gmst = (280.46061837 + 360.98564736629 * n) % 360; let lon = ((ra - gmst) % 360 + 540) % 360 - 180; return [lon, dec];
+}
+function sunAlt(lat, lon, d){ const s = subSolar(d), R = Math.PI / 180;
+  return Math.asin(Math.sin(lat * R) * Math.sin(s[1] * R) + Math.cos(lat * R) * Math.cos(s[1] * R) * Math.cos((lon - s[0]) * R)) / R; }
+
+/* ---------- side card: where today's rounds have been ---------- */
+function drawSide(){
+  const cv = EL.$("map"); if (!cv || !S.world) return; const g = cv.getContext("2d"), W = cv.width, H = cv.height, now = new Date(), r = S.round;
+  const proj = d3.geoEquirectangular().scale(W / (2 * Math.PI)).translate([W / 2, H / 2]), path = d3.geoPath(proj, g);
+  g.fillStyle = "#06121c"; g.fillRect(0, 0, W, H);
+  g.beginPath(); path(S.world.land); g.fillStyle = "#1c3530"; g.fill();
+  const sun = subSolar(now); g.beginPath(); path(d3.geoCircle().center([sun[0] + 180, -sun[1]]).radius(90)()); g.fillStyle = "rgba(0,0,10,.45)"; g.fill();
+  if (r) { const order = dayOrder(r.day), done = [];
+    for (let k = Math.max(0, r.k - 40); k < r.k; k++) done.push(C[order[k % order.length]]);
+    g.fillStyle = "rgba(255,200,130,.6)"; for (const c of done) { const [x, y] = proj([c.lon, c.lat]); g.beginPath(); g.arc(x, y, 4, 0, 2 * Math.PI); g.fill(); }
+    if (r.phase === "answer") { const [x, y] = proj([r.c.lon, r.c.lat]); g.fillStyle = "#ffd59a"; g.beginPath(); g.arc(x, y, 9, 0, 2 * Math.PI); g.fill(); } }
+  EL.drawPins(g, proj);
+  const day = C.filter(c => sunAlt(c.lat, c.lon, now) > -.833).length;
+  EL.$("sideMain").textContent = r ? `Round ${r.k + 1} of ${r.total} today` : "";
+  EL.$("sideStats").innerHTML = `<span>Daylight now in <b>${day} of ${C.length}</b> capitals</span>`;
+  EL.$("sideSrc").textContent = "Dots: the last 40 capitals in today's rounds · shading: night · computed in this page";
+}
+
+/* ---------- panels ---------- */
+async function clocksPanel(){
+  const pick = ["US", "BR", "GB", "EG", "IN", "CN", "JP", "AU"].map(a => C.find(c => c.a2 === a)).filter(Boolean);
+  return `<small class="k">Local time in capitals now</small><h3>${EL.esc(pick[0].cap)} · ${localTime(pick[0])}</h3>` +
+    `<table>${pick.slice(1).map(c => `<tr><td>${EL.esc(c.cap)}, ${EL.esc(c.name)}</td><td>${localTime(c)}</td></tr>`).join("")}</table><div class="src">Time zones: GeoNames · computed in this page</div>`;
+}
+async function continentPanel(){
+  const n = {}; C.forEach(c => { n[c.cont] = (n[c.cont] || 0) + 1; });
+  const rows = Object.entries(n).sort((a, b) => b[1] - a[1]);
+  return `<small class="k">Countries in the Atlas rounds</small><h3>${C.length} countries in all</h3><table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>` +
+    `<div class="src">Continents: countries-list</div>`;
+}
+async function populationPanel(){
+  const list = C.map(c => [c, (S.wd[c.a2] || {}).pop]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); if (list.length < 20) return null;
+  return `<small class="k">Most people</small><h3>${EL.esc(list[0][0].name)} · ${big(list[0][1])}</h3><table>${list.slice(1, 6).map(([c, p]) => `<tr><td>${EL.esc(c.name)}</td><td>${big(p)}</td></tr>`).join("")}</table>` +
+    `<div class="src">Latest population figure in Wikidata for each country</div>`;
+}
+async function areaPanel(){
+  const list = C.map(c => [c, (S.wd[c.a2] || {}).area]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); if (list.length < 20) return null;
+  return `<small class="k">Largest by area</small><h3>${EL.esc(list[0][0].name)} · ${Math.round(list[0][1]).toLocaleString("en-US")} km²</h3><table>${list.slice(1, 6).map(([c, a]) => `<tr><td>${EL.esc(c.name)}</td><td>${Math.round(a).toLocaleString("en-US")} km²</td></tr>`).join("")}</table>` +
+    `<div class="src">Area: Wikidata</div>`;
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,4],[0,3,5,6],[0,4,5,3],[0,6,3,4]], chord:[22,34], cut:[500,1300], bell:[12,26], bellVol:.022, hum:.01, video:1, dim:false, drone:.04 }, extra||{});
+
+EL.start({
+  id:"atlas", name:"ATLAS", tagline:"Live · geography quiz · a new country every 45 seconds · ambient music",
+  gateLines:["A geography quiz that never stops: name the country, its capital or its flag before the countdown ends.",
+    "Then the answer, with the capital's local time and the weather there right now.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"Drawn in this page",
+  footer:"Music generated live by Earthlight · map Natural Earth · capitals GeoNames · weather Open-Meteo · flags flagcdn.com · population and area Wikidata",
+  orb:["#66c2a5","#04101a"], accent:"#ffd59a",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, bellVol:.016 }),
+    morning: PROG("Morning", 6, 12, 41, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 43, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian")
+  },
+  playlist: async () => [],
+  pickNext: () => globe,
+  facts: [], cards: [], cardEvery: 99999, firstCard: 99999999,
+  panels: [clocksPanel, populationPanel, continentPanel, areaPanel], panelEvery: 24,
+  belowEvery: 30,
+  async below(){
+    const r = S.round; if (!r || r.phase !== "answer") return null;
+    return `<small class="k">Last answer</small><h3>${EL.esc(r.c.name)} · ${EL.esc(r.c.cap)}</h3><div class="facts"><span>Local time: <b>${localTime(r.c)}</b></span></div><div class="src">GeoNames time zone</div>`;
+  },
+  sideHTML:`<small class="k">Today's rounds · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain"></div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const r = S.round; return { level: r ? (r.k % 96) / 96 : .4, label: "" }; },
+  onCheckin(p){ const r = S.round; if (!r) return ""; const d = d3.geoDistance([p.lon, p.lat], [r.c.lon, r.c.lat]) * 6371;
+    return `${EL.esc(p.name)} is ${Math.round(d).toLocaleString("en-US")} km (${Math.round(d * .621371).toLocaleString("en-US")} miles) from ${EL.esc(r.c.cap)}, this round's capital.`; },
+  async boot(){
+    try { S.world = await EL.worldMap(); S.shapes = S.world.countries; } catch(e) {}
+    loadWikidata();
+    setInterval(tick, 250); tick();
+    drawSide(); setInterval(drawSide, 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>
