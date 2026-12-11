@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Sun · Live images of the Sun and ambient music, 24/7</title>
+<meta name="description" content="Earthlight Sun: the latest images of the Sun from NASA's Solar Dynamics Observatory, live solar X-ray, solar wind and geomagnetic data from NOAA, and ambient music generated live.">
+<meta name="theme-color" content="#0a0602">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0602'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23ffb347'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="../engine/earthlight.js"></script>
+<script>
+"use strict";
+/* Earthlight Sun.
+   Images: NASA Solar Dynamics Observatory "latest" images (sdo.gsfc.nasa.gov), refreshed each time they are shown.
+   Video: Solar Dynamics Observatory videos on Wikimedia Commons (NASA, public domain), when the category lists any.
+   Live data: NOAA Space Weather Prediction Center (GOES X-ray flux, solar wind, Kp). */
+
+const SDO = "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_2048_";
+const CHANNELS = [
+  ["0171", "AIA 171 Å · quiet corona and upper transition region"],
+  ["0193", "AIA 193 Å · corona and hot flare plasma"],
+  ["0304", "AIA 304 Å · chromosphere and transition region"],
+  ["0211", "AIA 211 Å · active-region corona"],
+  ["0131", "AIA 131 Å · flaring regions"],
+  ["0335", "AIA 335 Å · active-region corona"],
+  ["0094", "AIA 94 Å · flaring regions"],
+  ["1600", "AIA 1600 Å · transition region and upper photosphere"],
+  ["HMIIC", "HMI Intensitygram · visible surface and sunspots"],
+  ["HMIB", "HMI Magnetogram · magnetic field"]
+];
+function sdoItem([code, label]){
+  return { img:true, secs:80, credit:"NASA Solar Dynamics Observatory", label:`Latest image · ${label}`,
+    get src(){ return SDO + code + ".jpg?t=" + Math.floor(Date.now() / 600000); } };
+}
+async function playlist(){
+  const list = CHANNELS.map(sdoItem);
+  for (const cat of ["Videos by Solar Dynamics Observatory", "Solar Dynamics Observatory videos"]) {
+    try {
+      const files = await EL.commonsCategory(cat, 2);
+      for (const f of files) if (f.type === "VIDEO" && f.w >= 1280 && f.dur >= 20 && f.dur <= 1200)
+        list.push({ src:f.url, credit:"NASA Solar Dynamics Observatory via Wikimedia Commons", label:f.title.replace(/\.(webm|ogv)$/i, "").replace(/_/g, " ") });
+    } catch(e) {}
+  }
+  return list;
+}
+
+/* ---- live solar data: NOAA SWPC ---- */
+const SW = { xr:[], cls:"", flux:0, at:null, speed:null, dens:null, kp:null };
+const SWPC = "https://services.swpc.noaa.gov/";
+function xclass(f){ if (!(f > 0)) return ""; const L = [["X",1e-4],["M",1e-5],["C",1e-6],["B",1e-7],["A",1e-8]];
+  for (const [c, b] of L) if (f >= b) return c + (f / b).toFixed(1); return "A0.0"; }
+async function loadSun(){
+  try {
+    const x = await EL.getJSON(SWPC + "json/goes/primary/xrays-1-day.json");
+    SW.xr = x.filter(r => r.energy === "0.1-0.8nm" && r.flux > 0).map(r => [new Date(r.time_tag), r.flux]);
+    const last = SW.xr[SW.xr.length - 1]; if (last) { SW.at = last[0]; SW.flux = last[1]; SW.cls = xclass(last[1]); }
+  } catch(e) {}
+  try {
+    const p = await EL.getJSON(SWPC + "products/solar-wind/plasma-1-day.json");
+    for (let i = p.length - 1; i > 0; i--) { const r = p[i]; // rows are arrays (header row first) or objects
+      const sp = Array.isArray(r) ? r[2] : r.speed, de = Array.isArray(r) ? r[1] : r.density;
+      if (sp != null && de != null && !isNaN(+sp)) { SW.speed = +sp; SW.dens = +de; break; } }
+  } catch(e) {}
+  try { const k = await EL.getJSON(SWPC + "products/noaa-planetary-k-index.json"); const l = k[k.length - 1]; SW.kp = l ? +(Array.isArray(l) ? l[1] : l.Kp) : null; } catch(e) {}
+  drawSide();
+}
+function drawSide(){
+  const cv = EL.$("map"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.fillStyle = "#120a04"; g.fillRect(0, 0, W, H);
+  const y = f => H - (Math.log10(f) + 9) / 6 * H; // 1e-9 .. 1e-3
+  g.font = "26px sans-serif"; g.textAlign = "right";
+  for (const [c, b] of [["A",1e-8],["B",1e-7],["C",1e-6],["M",1e-5],["X",1e-4]]) {
+    g.strokeStyle = "rgba(255,210,160,.18)"; g.beginPath(); g.moveTo(0, y(b)); g.lineTo(W, y(b)); g.stroke();
+    g.fillStyle = "rgba(255,210,160,.6)"; g.fillText(c, W - 10, y(b) - 8);
+  }
+  if (SW.xr.length > 1) {
+    const t0 = SW.xr[0][0], t1 = SW.xr[SW.xr.length - 1][0];
+    g.strokeStyle = "#ffb347"; g.lineWidth = 3; g.beginPath();
+    SW.xr.forEach(([t, f], i) => { const px = (t - t0) / (t1 - t0) * (W - 50); i ? g.lineTo(px, y(f)) : g.moveTo(px, y(f)); }); g.stroke();
+  }
+  EL.$("sideMain").textContent = SW.cls ? `X-ray flux now: class ${SW.cls}` : "Waiting for NOAA data";
+  const stats = [];
+  if (SW.speed != null) stats.push(`Solar wind <b>${Math.round(SW.speed)} km/s</b>`);
+  if (SW.dens != null) stats.push(`Density <b>${SW.dens.toFixed(1)} p/cm³</b>`);
+  if (SW.kp != null) stats.push(`Kp <b>${SW.kp.toFixed(2)}</b>`);
+  EL.$("sideStats").innerHTML = stats.map(s => `<span>${s}</span>`).join("");
+  EL.$("sideSrc").textContent = `Last 24 hours of GOES X-ray flux (0.1–0.8 nm)${SW.at ? " · latest " + EL.fmtTime(SW.at, "UTC") + " UTC" : ""} · Source: NOAA SWPC`;
+}
+
+/* ---- cards ---- */
+async function flareCard(){
+  const j = await EL.getJSON(SWPC + "json/goes/primary/xray-flares-latest.json");
+  const f = Array.isArray(j) ? j[0] : j; if (!f || !f.max_class) return null;
+  return `<small class="k">Latest solar flare · NOAA</small><h3>Class ${EL.esc(f.max_class)} flare</h3>` +
+    `<p>Peak at ${EL.fmtTime(new Date(f.max_time), "UTC")} UTC on ${new Date(f.max_time).toLocaleDateString("en-US", { month:"long", day:"numeric", timeZone:"UTC" })}.</p><div class="src">Source: NOAA Space Weather Prediction Center (GOES)</div>`;
+}
+async function sunspotCard(){
+  const j = await EL.getJSON(SWPC + "json/solar-cycle/observed-solar-cycle-indices.json");
+  const r = j[j.length - 1]; if (!r) return null;
+  const [y, m] = r["time-tag"].split("-");
+  return `<small class="k">Solar cycle · NOAA</small><h3>Sunspot number ${(+r.ssn).toFixed(1)}</h3>` +
+    `<p>Monthly mean for ${new Date(Date.UTC(+y, +m - 1, 1)).toLocaleDateString("en-US", { month:"long", year:"numeric", timeZone:"UTC" })}.</p><div class="src">Source: NOAA SWPC, from the SIDC international sunspot number</div>`;
+}
+const FACTS = [
+  ["About 93 million miles", "The Sun is about 93 million miles (150 million kilometers) from Earth.", "NASA"],
+  ["Eight minutes", "Sunlight takes about 8 minutes and 20 seconds to reach Earth.", "NASA"],
+  ["109 Earths wide", "About 109 Earths would fit across the face of the Sun.", "NASA"],
+  ["The surface", "The Sun's visible surface, the photosphere, is about 10,000°F (5,500°C).", "NASA"],
+  ["The corona", "The Sun's outer atmosphere, the corona, reaches temperatures of millions of degrees.", "NASA"],
+  ["Solar Dynamics Observatory", "NASA launched the Solar Dynamics Observatory on February 11, 2010. It has watched the Sun almost continuously since.", "NASA"],
+  ["Every 12 seconds", "SDO's Atmospheric Imaging Assembly takes images of the Sun in several wavelengths about every 12 seconds.", "NASA"],
+  ["Colors you can't see", "Most SDO images are taken in extreme ultraviolet light, which the eye cannot see. Each wavelength is shown in its own color.", "NASA"],
+  ["The solar cycle", "The Sun's activity rises and falls in a cycle that lasts about 11 years.", "NASA / NOAA"],
+  ["Flare classes", "Solar flares are classed A, B, C, M and X by their peak X-ray brightness. Each class is ten times brighter than the one before.", "NOAA Space Weather Prediction Center"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,2,4,5],[0,3,4,0]], chord:[22,34], cut:[500,1300], bell:[18,36], bellVol:.02, hum:.012, video:.95,
+  dim:false, drone:.05 }, extra||{});
+
+EL.start({
+  id:"sun", name:"SUN", tagline:"Live · the Sun from NASA's SDO · ambient music",
+  gateLines:["The latest images of the Sun from NASA's Solar Dynamics Observatory, in ten wavelengths.",
+    "Live solar X-ray, solar wind and geomagnetic data from NOAA's Space Weather Prediction Center.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA Solar Dynamics Observatory, public domain",
+  footer:"Music generated live by Earthlight · images NASA SDO · data NOAA SWPC · not affiliated with or endorsed by NASA or NOAA",
+  orb:["#ff9b3d","#3a1404"], accent:"#ffc27a",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.8, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.88 })
+  },
+  maxView: 4, minView: 40,
+  playlist,
+  factLabel:"Sun fact", facts: FACTS,
+  cards: [flareCard, sunspotCard], cardEvery: 240, firstCard: 60000,
+  belowEvery: 120,
+  async below(){
+    if (!SW.cls) return null;
+    return `<small class="k">The Sun now · X-ray brightness</small><h3>Class ${SW.cls}</h3>` +
+      `<div class="facts">${SW.speed != null ? `<span>Solar wind: <b>${Math.round(SW.speed)} km/s</b></span>` : ""}${SW.kp != null ? `<span>Kp index: <b>${SW.kp.toFixed(2)}</b></span>` : ""}</div>` +
+      `<div class="src">Source: NOAA Space Weather Prediction Center</div>`;
+  },
+  sideHTML:`<small class="k">Solar X-ray flux · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading NOAA data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA SWPC</div>`,
+  async boot(){ await loadSun(); setInterval(loadSun, 5 * 60 * 1000); }
+});
+</script>
+</body>
+</html>

@@ -49,6 +49,10 @@ Each station is its own page on the same site and shares the engine in `engine/`
 | `/abyss/` Earthlight Abyss | NOAA Ocean Exploration deep sea videos (`abyss/clips.js`) | Water temperature and tides (NOAA CO-OPS), M4.5+ earthquakes (USGS) |
 | `/storm/` Earthlight Storm | NPS storm b-roll, GOES-19 loops, latest GOES-19 GeoColor image (NOAA STAR) | NEXRAD radar mosaic (Iowa Environmental Mesonet), airport observations and warnings (api.weather.gov); rain sound follows how many airports report precipitation |
 | `/wild/` Earthlight Wild | NPS b-roll from Grand Canyon and Joshua Tree | Park weather (NWS), sunrise and sunset computed in the page |
+| `/sun/` Earthlight Sun | Latest NASA SDO images in ten wavelengths | GOES X-ray flux, solar wind, Kp, flares, sunspot number (NOAA SWPC) |
+| `/aurora/` Earthlight Aurora | ISS night time-lapses (NASA, via Wikimedia Commons), OVATION maps | OVATION aurora forecast, planetary K-index (NOAA SWPC) |
+| `/moon/` Earthlight Moon | NASA Apollo and lunar videos (NASA Image and Video Library), phase image drawn in the page | Phase, illumination, distance, where the Moon is overhead, next full and new moon (computed in the page) |
+| `/pulse/` Earthlight Pulse | NASA Earth-from-ISS reels | USGS earthquakes (rumble on each new M4.5+), USGS elevated U.S. volcanoes |
 
 On-screen text is limited to plain labels, the source's own titles and captions, live data and facts with their source shown.
 
