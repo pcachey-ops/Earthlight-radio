@@ -118,7 +118,7 @@ function poleCard(key){ return async () => { const p = POLE[key], L = latest(p);
   if (L.avg) rows.push(["1981–2010 average for the date", mkm(L.avg)]);
   if (L.week != null) rows.push(["Change in the past week", `${L.week >= 0 ? "+" : "−"}${Math.round(Math.abs(L.week) * 1e6).toLocaleString("en-US")} km²`]);
   if (L.lowest) rows.push([`Lowest for this date`, `${L.lowest[0]}: ${(+L.lowest[1]).toFixed(2)} million km²`]);
-  return `<small class="k">${p.name} sea ice · ${day(L.d)}</small><h3>${L.rank ? `${ordinal(L.rank)} lowest for the date in ${L.years} years` : mkm(L.ext)}</h3>` +
+  return `<small class="k">${p.name} sea ice · ${day(L.d)}</small><h3>${L.rank ? `${L.rank === 1 ? "Lowest" : ordinal(L.rank) + " lowest"} for the date in ${L.years} years` : mkm(L.ext)}</h3>` +
     `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table><div class="src">NSIDC Sea Ice Index, Version 4 · daily extent, million km²</div>`; }; }
 async function recordCard(){ const n = POLE.N, s = POLE.S, rn = recordLow(n), rs = recordLow(s); if (!rn || !rs) return null;
   const y = new Date().getUTCFullYear() - 1, mn = yearMinMax(n, y), ms = yearMinMax(s, y);
