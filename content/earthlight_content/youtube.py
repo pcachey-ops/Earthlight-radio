@@ -245,3 +245,12 @@ def update_broadcast(bid, title, start):
     """Move a scheduled broadcast (used when a launch time changes)."""
     return call("PUT", "liveBroadcasts", {"part": "snippet"},
                 {"id": bid, "snippet": {"title": title, "scheduledStartTime": start}})
+
+def delete_broadcast(bid):
+    return call("DELETE", "liveBroadcasts", {"id": bid}, cost=50)
+
+def chat_post(live_chat_id, text):
+    """One message in a stream's live chat (50 units)."""
+    return call("POST", "liveChat/messages", {"part": "snippet"},
+                {"snippet": {"liveChatId": live_chat_id, "type": "textMessageEvent", "textMessageDetails": {"messageText": text[:200]}}},
+                cost=50)

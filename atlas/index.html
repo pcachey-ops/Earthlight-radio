@@ -23,12 +23,12 @@
 <meta name="twitter:title" content="Earthlight Atlas · World geography quiz on a live globe, 24/7">
 <meta name="twitter:description" content="Earthlight Atlas: a geography quiz that runs around the clock. Name the country, its capital or its flag, then see the capital&#x27;s local time and live weather on a turning globe.">
 <meta name="twitter:image" content="https://earthlightradio.com/og/atlas.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/atlas/#page","url":"https://earthlightradio.com/atlas/","name":"Earthlight Atlas · World geography quiz on a live globe, 24/7","description":"Earthlight Atlas: a geography quiz that runs around the clock. Name the country, its capital or its flag, then see the capital's local time and live weather on a turning globe.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/atlas.jpg","isBasedOn":[{"@type":"Organization","name":"Natural Earth","url":"https://www.naturalearthdata.com/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"},{"@type":"Organization","name":"countries-list","url":"https://github.com/annexare/Countries"},{"@type":"Organization","name":"Wikidata","url":"https://www.wikidata.org/"},{"@type":"Organization","name":"Open-Meteo","url":"https://open-meteo.com/"},{"@type":"Organization","name":"Flagpedia (flagcdn.com)","url":"https://flagpedia.net/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Atlas","item":"https://earthlightradio.com/atlas/"}]}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/atlas/#page","url":"https://earthlightradio.com/atlas/","name":"Earthlight Atlas · World geography quiz on a live globe, 24/7","description":"Earthlight Atlas: a geography quiz that runs around the clock. Name the country, its capital or its flag, then see the capital's local time and live weather on a turning globe.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/atlas.jpg","isBasedOn":[{"@type":"Organization","name":"Natural Earth","url":"https://www.naturalearthdata.com/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"},{"@type":"Organization","name":"countries-list","url":"https://github.com/annexare/Countries"},{"@type":"Organization","name":"Wikidata","url":"https://www.wikidata.org/"},{"@type":"Organization","name":"Iowa Environmental Mesonet (airport METAR)","url":"https://mesonet.agron.iastate.edu/"},{"@type":"Organization","name":"Flagpedia (flagcdn.com)","url":"https://flagpedia.net/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Atlas","item":"https://earthlightradio.com/atlas/"}]}}]}</script>
 <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04101a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2304101a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2366c2a5' stroke-width='3'/%3E%3Cpath d='M12 32h40M32 12c-8 8-8 32 0 40M32 12c8 8 8 32 0 40' fill='none' stroke='%2366c2a5' stroke-width='2.5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=41">
+<link rel="stylesheet" href="../engine/earthlight.css?v=46">
 <style>
 #feature img.flag{width:auto;height:120px;max-width:220px;border-radius:6px;object-fit:contain;box-shadow:0 2px 18px rgba(0,0,0,.5);background:rgba(255,255,255,.06)}
 #feature .q{font-size:44px;font-weight:600;line-height:1.15;margin:6px 0 14px}
@@ -47,14 +47,15 @@ body.portrait #feature .q{font-size:36px}
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script src="countries.js?v=1"></script>
-<script src="../engine/earthlight.js?v=41"></script>
+<script src="../engine/metar.js?v=46"></script>
+<script src="../engine/earthlight.js?v=46"></script>
 <script>
 "use strict";
 /* Earthlight Atlas: a geography quiz that runs on its own.
    Every 45 seconds a round: a question card with a 12-second countdown, then the answer with the capital's
    local time and current weather. All viewers see the same round at the same time (the order is set by the UTC date).
    Countries, capitals, languages and currencies: countries.js (countries-list, GeoNames; see tools/learn/build_atlas.py).
-   Population and area: Wikidata (CC0), loaded once a day. Weather: Open-Meteo (CC BY 4.0). Flags: flagcdn.com (public domain).
+   Population and area: Wikidata (CC0), loaded once a day. Weather: the nearest airport METAR report, via the Iowa Environmental Mesonet. Flags: flagcdn.com (public domain).
    Map: Natural Earth via world-atlas (public domain). Nothing on screen is written by hand: only data fields and plain labels. */
 
 const ROUND = 45, ASK = 12;   // seconds per round, seconds before the answer
@@ -75,7 +76,7 @@ function roundAt(t){
   return { k, day, c, type, at: start + k * ROUND * 1000, total: Math.floor(864e5 / (ROUND * 1000)) };
 }
 
-/* ---------- data: Wikidata population and area (CC0), Open-Meteo weather (CC BY 4.0) ---------- */
+/* ---------- data: Wikidata population and area (CC0), airport weather reports (METAR) via IEM ---------- */
 async function loadWikidata(){
   try { const c = JSON.parse(localStorage.getItem("atlas_wd") || "null"); if (c && Date.now() - c.at < 864e5) { S.wd = c.d; return; } } catch(e) {}
   const q = `SELECT ?iso ?pop ?d ?area WHERE { VALUES ?iso { ${C.map(c => `"${c.a2}"`).join(" ")} } ?c wdt:P297 ?iso .
@@ -90,15 +91,9 @@ async function loadWikidata(){
     S.wd = d; try { localStorage.setItem("atlas_wd", JSON.stringify({ at: Date.now(), d })); } catch(e) {}
   } catch(e) {}
 }
-const WMO = { 0:"Clear sky", 1:"Mainly clear", 2:"Partly cloudy", 3:"Overcast", 45:"Fog", 48:"Rime fog", 51:"Light drizzle", 53:"Drizzle", 55:"Dense drizzle",
-  56:"Freezing drizzle", 57:"Freezing drizzle", 61:"Light rain", 63:"Rain", 65:"Heavy rain", 66:"Freezing rain", 67:"Freezing rain", 71:"Light snow", 73:"Snow",
-  75:"Heavy snow", 77:"Snow grains", 80:"Rain showers", 81:"Rain showers", 82:"Violent rain showers", 85:"Snow showers", 86:"Heavy snow showers",
-  95:"Thunderstorm", 96:"Thunderstorm with hail", 99:"Thunderstorm with hail" };
 async function weather(c){
-  const w = S.wx[c.a2]; if (w && Date.now() - w.at < 15 * 60000) return w;
-  try { const j = await EL.getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=auto`);
-    const x = j.current; return S.wx[c.a2] = { at: Date.now(), t: x.temperature_2m, code: x.weather_code, wind: x.wind_speed_10m, day: x.is_day };
-  } catch(e) { return null; }
+  const w = S.wx[c.a2]; if (w && Date.now() - w.at < 15 * 60000) return w.v;
+  const v = await EL_metar(c.lat, c.lon, c.a2); S.wx[c.a2] = { at: Date.now(), v }; return v;
 }
 
 /* ---------- formatting ---------- */
@@ -115,13 +110,13 @@ function questionHTML(r){
 async function answerHTML(r){
   const c = r.c, w = await weather(c), wd = S.wd[c.a2] || {};
   const rows = [["Local time there", localTime(c)]];
-  if (w) rows.push(["Weather there now", `${WMO[w.code] || "Weather code " + w.code} · ${Math.round(w.t)}°C / ${f(w.t)}°F`]);
+  if (w) rows.push(["Weather there now", `${w.text ? EL.esc(w.text) + " · " : ""}${Math.round(w.tC)}°C / ${Math.round(w.tF)}°F · ${EL.esc(w.name)} airport`]);
   rows.push(["Continent", c.cont]);
   if (c.langs.length) rows.push([c.langs.length > 1 ? "Languages" : "Language", c.langs.map(EL.esc).join(", ")]);
   if (c.cur) rows.push(["Currency", EL.esc(c.cur)]);
   if (wd.pop) rows.push(["Population", big(wd.pop) + (wd.y ? ` (${wd.y})` : "")]);
   if (wd.area) rows.push(["Area", `${Math.round(wd.area).toLocaleString("en-US")} km² · ${Math.round(wd.area * .386102).toLocaleString("en-US")} sq mi`]);
-  const src = ["Countries and capitals: countries-list, GeoNames", wd.pop || wd.area ? "population and area: Wikidata" : "", w ? "weather: Open-Meteo" : "", "flag: flagcdn.com"].filter(Boolean).join(" · ");
+  const src = ["Countries and capitals: countries-list, GeoNames", wd.pop || wd.area ? "population and area: Wikidata" : "", w ? `weather: METAR ${w.station}, ${w.mins} min ago, via Iowa Environmental Mesonet` : "", "flag: flagcdn.com"].filter(Boolean).join(" · ");
   return `<small class="k">Answer · round ${r.k + 1}</small><div class="row ans"><img class="flag" src="${flagURL(c)}" alt=""><div><h3>${EL.esc(c.name)}</h3><p>Capital: ${EL.esc(c.cap)}</p></div></div>` +
     `<div class="g2">${rows.map(([a, b]) => `<div><small>${a}</small><span>${b}</span></div>`).join("")}</div><div class="src">${src}</div>`;
 }
@@ -226,11 +221,9 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"atlas", name:"ATLAS", tagline:"Live · geography quiz · a new country every 45 seconds · ambient music",
-  gateLines:["A geography quiz that never stops: name the country, its capital or its flag before the countdown ends.",
-    "Then the answer, with the capital's local time and the weather there right now.",
-    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  gateLines:["Name the country, its capital or its flag before the countdown ends."],
   footageSummary:"Drawn in this page",
-  footer:"Music generated live by Earthlight · map Natural Earth · capitals GeoNames · weather Open-Meteo · flags flagcdn.com · population and area Wikidata",
+  footer:"Music generated live by Earthlight · map Natural Earth · capitals GeoNames · weather airport METAR via Iowa Environmental Mesonet · flags flagcdn.com · population and area Wikidata",
   orb:["#66c2a5","#04101a"], accent:"#ffd59a",
   programs:{
     night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, bellVol:.016 }),

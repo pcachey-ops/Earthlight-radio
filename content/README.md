@@ -59,7 +59,7 @@ YouTube gives each project 10,000 units a day for everything except uploads and 
 | Shorts, long video, recap: playlist and thumbnail | about 300 |
 | **Total** | **about 2,000–6,000 of 10,000** |
 
-The service keeps a ledger (`/etc/earthlight/youtube/quota.json`) and stops at 6,000 units and 20 uploads. Another 4,000 are kept for the on-screen chat (see "On-screen live chat" below). The day resets at midnight Pacific time.
+The service keeps a ledger (`/etc/earthlight/youtube/quota.json`) and stops at 4,500 units (per server; the two servers share the channel's 10,000) and 20 uploads. Another 500 per server are kept for the on-screen chat (see "On-screen live chat" below). The day resets at midnight Pacific time.
 
 ## Thumbnails with a live number
 Every 5 minutes, a page in `?stream` prints the one live number it is showing as an `EL_STAT` line, for example
@@ -87,9 +87,11 @@ Peter's steps (about 5 minutes, in the same Google Cloud project as the sign-in)
 2. Edit the key: **Application restrictions: Websites**, add `earthlightradio.com/*`. **API restrictions: YouTube Data API v3**. Save.
 3. On the server: `sudo earthlight-content chat-key iss` and paste the key. Then `sudo systemctl restart earthlight@iss`.
 
-Quota: each chat read costs 5 units. 4,000 units a day (`chat_units_per_day`) are kept for chat, shared by the stations that
-show it: the Space Station alone reads every 108 seconds; four stations every 7 minutes. The YouTube API audit form (needed for
-uploads anyway) can ask for more quota; with it, raise `chat_units_per_day` and run `chat-key all`.
+Quota: each chat read costs 5 units, and the channel's 10,000 a day are nearly all used by the two servers (4,500 each).
+So only 500 units a day per server (`chat_units_per_day`) are kept for chat: the Space Station alone reads new messages about
+every 15 minutes. Chat becomes useful once YouTube grants more quota: ask for it on the YouTube API audit form (needed for
+uploads anyway), e.g. 50,000 a day. Then raise `chat_units_per_day` (10,000 gives one station a read every 43 s) and run
+`chat-key all`.
 
 ## YouTube's rules on reused and repetitive content, and how this stays clear
 YouTube's monetization policy on **inauthentic content** (renamed from "repetitious content" in July 2025) excludes channels whose videos are mass-produced, made from a template with little variation, or repeated with the same outcome. The **reused content** rule excludes channels that mainly re-upload material from other people without adding significant original commentary or value. ([YouTube channel monetization policies](https://support.google.com/youtube/answer/1311392), [Tubefilter on the July 2026 wording update](https://www.tubefilter.com/2026/07/13/youtube-inauthentic-content-monetization-policy-update/))
@@ -142,6 +144,13 @@ A station is retitled only for event types its page shows (`retitle` in `station
 | Crewed and big launches | | New /launch/ page (dedicated stream) |
 | New Year around the world | | New /newyear/ page (3 dedicated streams) |
 | Christmas Eve | | /christmas/ page (already queued) |
+
+## Lineup, schedule and subscribe line
+- `events/lineup.json` lists the fixed slots (`weather` shows the Storm page), the slot events take over and the channel link. The rotating slots come from `engine/rotation.json`, the same file the servers and the on-screen schedule card read: they switch at 00:00 and 12:00 UTC (7 AM / 7 PM EST), and their 12-hour broadcasts renew one minute after each switch. A rotating slot's titles, thumbnails, replays and playlists follow the station it shows, and a live title is corrected if the page differs from the plan.
+- Every live description lists the schedule in Eastern Time: the 24/7 streams, what each rotating stream shows now and next with the switch times, and the next dedicated event streams (with their links once scheduled). It ends with a subscribe link (`?sub_confirmation=1`). Replays keep only the subscribe line, because a schedule goes stale.
+- Every `chat_schedule_hours` (default 6, `0` turns it off) each live stream gets one chat message with what's on now and next, the next event stream and the subscribe link. Each message costs 50 units.
+- Events take over `rotation2`: its 12-hour stream ends with its replay saved, the planned next block is removed, and after the event a fresh block starts.
+- Quota: the two servers share the channel's 10,000 units a day, so each server's default budget is now 4,500.
 
 ## What it can't do (yet)
 - **Live Redirect** (sending viewers to another live stream when one ends) is set in YouTube Studio by hand. The API has no call for it.

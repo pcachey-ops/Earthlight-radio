@@ -28,12 +28,12 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#1d0a04">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231d0a04'/%3E%3Cpath d='M32 12c4 10 14 14 12 28a12 12 0 0 1-24 0c0-8 6-10 6-18 4 4 4 8 6 10 2-8 0-14 0-20z' fill='%23ff8a3a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=41">
+<link rel="stylesheet" href="../engine/earthlight.css?v=46">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=41"></script>
-<script src="../engine/feeds.js?v=41"></script>
-<script src="../engine/commons.js?v=41"></script>
+<script src="../engine/earthlight.js?v=46"></script>
+<script src="../engine/feeds.js?v=46"></script>
+<script src="../engine/commons.js?v=46"></script>
 <script>
 "use strict";
 /* Earthlight Wildfire: where fires are burning right now.
@@ -187,10 +187,9 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
   dim:false, drone:.035 }, extra||{});
 
 EL.start({
+  fireData: () => F,   // for stations that borrow this one (engine/combo.js)
   id:"wildfire", name:"WILDFIRE", tagline:"Live · fires seen from space · U.S. wildfires and red flag warnings · ambient music",
-  gateLines:["Where fires are burning right now: NASA FIRMS satellite fire detections from the last 24 hours, named U.S. wildfires with their size and containment from the National Interagency Fire Center, and National Weather Service red flag warnings.",
-    "Footage from NASA and the U.S. Forest Service, with the creator and license shown for every Wikimedia Commons clip.",
-    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  gateLines:["Where fires are burning right now, from NASA satellites and the National Interagency Fire Center."],
   footageSummary:"NASA, U.S. Forest Service and Wikimedia Commons contributors, credited per clip",
   footer:"Music generated live by Earthlight · fire data NASA FIRMS, NIFC and NWS · footage NASA and Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by NASA, NIFC, NOAA or the USDA Forest Service",
   orb:["#e0662a","#1d0a04"], accent:"#ffc79a",

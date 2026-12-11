@@ -107,7 +107,8 @@
       "retitle": [
         "tornado",
         "tornado_outbreak",
-        "tornado_emergency"
+        "tornado_emergency",
+        "nws_extreme"
       ],
       "longform": {
         "title": "Storm Footage · {hours} Hours · Sleep Ambient Music",
@@ -138,20 +139,23 @@
       }
     },
     "sun": {
-      "name": "Sun",
+      "name": "Space Weather",
       "color": "#ff9b3d",
       "path": "/sun/",
-      "title": "The Sun Today · Latest NASA SDO Images · Live Solar Flare Data",
-      "about": "The latest images of the Sun in ten wavelengths from NASA's Solar Dynamics Observatory, with live flare and solar-wind data from NOAA.",
+      "title": "Space Weather · The Sun, Solar Wind & Aurora Forecast · NOAA Kp & X-ray Flux",
+      "about": "Animated views of the Sun from GOES-19 SUVI and SOHO, NOAA's aurora forecast and solar wind model, live X-ray flux, Kp and NOAA space weather scales, with aurora footage.",
       "sources": [
         "NASA SDO",
-        "NOAA Space Weather Prediction Center"
+        "GOES-19 SUVI (NOAA)",
+        "SOHO (ESA/NASA)",
+        "NOAA Space Weather Prediction Center",
+        "Wikimedia Commons"
       ],
       "tags": [
-        "sun live",
-        "solar flare",
-        "NASA SDO",
         "space weather",
+        "solar flare",
+        "aurora forecast",
+        "kp index",
         "the sun today"
       ],
       "retitle": [
@@ -324,7 +328,7 @@
         "GeoNames",
         "countries-list",
         "Wikidata",
-        "Open-Meteo",
+        "Iowa Environmental Mesonet",
         "flagcdn.com"
       ],
       "tags": [
@@ -367,7 +371,7 @@
       "sources": [
         "Tatoeba (CC BY 2.0 FR)",
         "manythings.org/anki",
-        "Open-Meteo"
+        "Iowa Environmental Mesonet"
       ],
       "tags": [
         "learn spanish",
@@ -469,6 +473,110 @@
         "tornado_emergency"
       ],
       "longform": null
+    },
+    "satellite": {
+      "name": "Satellite",
+      "color": "#2f7fd0",
+      "path": "/satellite/",
+      "title": "The Whole Earth Live from GOES East & GOES West · New Images Every 10 Minutes",
+      "about": "The latest full-disk images of the Earth from NOAA's GOES-19 (GOES East) and GOES-18 (GOES West) weather satellites, refreshed every 10 minutes, a time-lapse of the last four hours, and NASA EPIC's view from 1.5 million km.",
+      "sources": [
+        "NOAA GOES (NESDIS STAR)",
+        "NASA EPIC"
+      ],
+      "tags": [
+        "earth from space",
+        "goes satellite",
+        "weather satellite",
+        "live earth",
+        "goes east"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "motivation": {
+      "name": "Motivation",
+      "color": "#ff9d3c",
+      "path": "/motivation/",
+      "title": "Real Speeches, Public Domain Wisdom & Astronaut Footage · Live Beats",
+      "about": "Real public domain speeches (Kennedy at Rice, FDR, Theodore Roosevelt, Apollo mission audio), word-for-word quotes from Marcus Aurelius, Seneca, Epictetus, Emerson, Thoreau, Douglass and Franklin, NASA astronaut and launch footage, and drum and bass or lo-fi beats generated live.",
+      "sources": [
+        "Wikimedia Commons",
+        "Project Gutenberg",
+        "NASA Image and Video Library",
+        "CDC"
+      ],
+      "tags": [
+        "motivation",
+        "motivational speeches",
+        "stoic quotes",
+        "study beats",
+        "nasa footage"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "solarsystem": {
+      "name": "Solar System",
+      "color": "#8a7fd0",
+      "path": "/solarsystem/",
+      "title": "Where the Planets Are Right Now · Live Orrery, Distances & Light Time",
+      "about": "A live orrery computed from NASA JPL orbital elements, each planet's distance and light time from Earth, Voyager and New Horizons distances, and NASA planetary images.",
+      "sources": [
+        "NASA/JPL",
+        "computed in the page"
+      ],
+      "tags": [
+        "solar system live",
+        "planets tonight",
+        "orrery",
+        "planet positions",
+        "voyager distance"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "ice": {
+      "name": "Ice",
+      "color": "#7fc6e6",
+      "path": "/ice/",
+      "title": "Arctic & Antarctic Sea Ice Today · NSIDC Sea Ice Index · Polar Footage",
+      "about": "Today's Arctic and Antarctic sea ice extent from the NSIDC Sea Ice Index, compared with the 1981-2010 average and every year since 1979, with NASA and Wikimedia Commons polar footage.",
+      "sources": [
+        "NSIDC Sea Ice Index",
+        "NASA",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "sea ice",
+        "arctic sea ice",
+        "antarctica",
+        "polar",
+        "nsidc"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "sunrise": {
+      "name": "Sunrise",
+      "color": "#f2a25c",
+      "path": "/sunrise/",
+      "title": "Sunrise & Sunset Footage · Where the Sun Is Rising Right Now · Live Day & Night Map",
+      "about": "Sunrise and sunset footage from NASA and Wikimedia Commons, the cities where the Sun is rising and setting right now, and a live day and night map.",
+      "sources": [
+        "NASA",
+        "Wikimedia Commons",
+        "computed in the page"
+      ],
+      "tags": [
+        "sunrise",
+        "sunset",
+        "day night map",
+        "golden hour",
+        "relaxing"
+      ],
+      "retitle": [],
+      "longform": null
     }
   },
   "_needs_page": {
@@ -481,5 +589,9 @@
     "lunar eclipse on Moon": "Moon: show the eclipse phases and times (NASA) when one is on",
     "newyear": "a /newyear/ page: the midnight line moving around the world, cities as they reach midnight",
     "christmas": "the Christmas Eve page (already queued)"
+  },
+  "_slots": {
+    "_about": "Stream slots (the server's earthlight@<slot> names and YouTube key names) that are not a station id. Rotating slots are in events/lineup.json.",
+    "weather": "storm"
   }
 }

@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/volcano-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0c0503">
-<link rel="stylesheet" href="../engine/earthlight.css?v=41">
+<link rel="stylesheet" href="../engine/earthlight.css?v=46">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=41"></script>
-<script src="../engine/feeds.js?v=41"></script>
-<script src="../engine/commons.js?v=41"></script>
+<script src="../engine/earthlight.js?v=46"></script>
+<script src="../engine/feeds.js?v=46"></script>
+<script src="../engine/commons.js?v=46"></script>
 <script>
 "use strict";
 /* Earthlight Volcano.
@@ -175,10 +175,9 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
   dim:false, drone:.055, wave:"triangle" }, extra||{});
 
 EL.start({
+  volcData: () => ({ VD, VOLCS, color }), webcam(){ return pickNext() || pickNext(); },   // for stations that borrow this one (engine/combo.js)
   id:"volcano", name:"VOLCANO", tagline:"Live · USGS volcano webcams and alert levels · lava footage · ambient music",
-  gateLines:["The latest images from USGS Hawaiian Volcano Observatory webcams, with lava footage from USGS, NASA and Wikimedia Commons (creator and license shown with each clip).",
-    "Live U.S. volcano alert levels, the latest USGS volcano notices and earthquakes near volcanoes. A change of alert level plays a low rumble.",
-    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  gateLines:["Live volcano webcams and alert levels from the USGS."],
   footageSummary:"USGS webcams; USGS, NASA and Wikimedia Commons footage, credited per clip",
   footer:"Music generated live by Earthlight · webcam images USGS · footage USGS, NASA and Wikimedia Commons, credit and license shown with each clip · data USGS · not affiliated with or endorsed by USGS or NASA",
   orb:["#c0441e","#1a0603"], accent:"#ffb070",

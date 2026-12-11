@@ -28,12 +28,12 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#061620">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061620'/%3E%3Cpath d='M14 40l10-16 6 8 6-14 14 22z' fill='%23d6f0ff'/%3E%3Cpath d='M10 44h44' stroke='%239fd4f0' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=41">
+<link rel="stylesheet" href="../engine/earthlight.css?v=46">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=41"></script>
-<script src="../engine/feeds.js?v=41"></script>
-<script src="../engine/commons.js?v=41"></script>
+<script src="../engine/earthlight.js?v=46"></script>
+<script src="../engine/feeds.js?v=46"></script>
+<script src="../engine/commons.js?v=46"></script>
 <script>
 "use strict";
 /* Earthlight Ice: sea ice at both poles, today, against the 1981–2010 average.
@@ -118,7 +118,7 @@ function poleCard(key){ return async () => { const p = POLE[key], L = latest(p);
   if (L.avg) rows.push(["1981–2010 average for the date", mkm(L.avg)]);
   if (L.week != null) rows.push(["Change in the past week", `${L.week >= 0 ? "+" : "−"}${Math.round(Math.abs(L.week) * 1e6).toLocaleString("en-US")} km²`]);
   if (L.lowest) rows.push([`Lowest for this date`, `${L.lowest[0]}: ${(+L.lowest[1]).toFixed(2)} million km²`]);
-  return `<small class="k">${p.name} sea ice · ${day(L.d)}</small><h3>${L.rank ? `${ordinal(L.rank)} lowest for the date in ${L.years} years` : mkm(L.ext)}</h3>` +
+  return `<small class="k">${p.name} sea ice · ${day(L.d)}</small><h3>${L.rank ? `${L.rank === 1 ? "Lowest" : ordinal(L.rank) + " lowest"} for the date in ${L.years} years` : mkm(L.ext)}</h3>` +
     `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table><div class="src">NSIDC Sea Ice Index, Version 4 · daily extent, million km²</div>`; }; }
 async function recordCard(){ const n = POLE.N, s = POLE.S, rn = recordLow(n), rs = recordLow(s); if (!rn || !rs) return null;
   const y = new Date().getUTCFullYear() - 1, mn = yearMinMax(n, y), ms = yearMinMax(s, y);
@@ -170,9 +170,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 EL.start({
   id:"ice", name:"ICE", tagline:"Live · sea ice at both poles against the average · glaciers and ice sheets · ambient music",
-  gateLines:["How much sea ice covers the Arctic and Antarctic oceans, from NSIDC's daily Sea Ice Index, compared with the 1981–2010 average and with every year since 1979.",
-    "Polar footage from NASA and Wikimedia Commons, with the creator and license shown for every Commons clip.",
-    "The soundtrack is ambient music and a soft wind, generated live in your browser, not a recording."],
+  gateLines:["Arctic and Antarctic sea ice today, compared with every year since 1979."],
   footageSummary:"NASA and Wikimedia Commons contributors, credited per clip",
   footer:"Music and wind generated live by Earthlight · sea ice data NSIDC Sea Ice Index, Version 4 · footage NASA and Wikimedia Commons, creator and license shown with each clip · not affiliated with or endorsed by NSIDC, NOAA or NASA",
   orb:["#9fd4f0","#061620"], accent:"#d6f0ff",

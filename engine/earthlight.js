@@ -797,7 +797,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Sky","/sky/"],["Christmas Eve","/christmas/"],["New Year","/newyear/"],["Satellite","/satellite/"],["Wildfire","/wildfire/"],["Rivers","/rivers/"],["Ice","/ice/"],["Snow","/snow/"],["Solar System","/solarsystem/"],["Atlas","/atlas/"],["History","/history/"],["Spanish","/spanish/"],["Air","/air/"],["Launch","/launch/"],["Floods","/floods/"],["Hurricanes","/hurricanes/"],["Tornadoes","/tornadoes/"],["Vintage","/vintage/"]];
+const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Weather","/storm/"],["Wild","/wild/"],["Space Weather","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Restless Earth","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Sky","/sky/"],["Christmas Eve","/christmas/"],["New Year","/newyear/"],["Satellite","/satellite/"],["Wildfire","/wildfire/"],["Rivers","/rivers/"],["Ice","/ice/"],["Snow","/snow/"],["Planets","/solarsystem/"],["Atlas","/atlas/"],["History","/history/"],["Spanish","/spanish/"],["Air","/air/"],["Launch","/launch/"],["Floods","/floods/"],["Hurricanes","/hurricanes/"],["Tornadoes","/tornadoes/"],["Vintage","/vintage/"]];
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");
@@ -986,6 +986,7 @@ async function start(cfg){
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
   { const st = document.createElement("script"); st.src = ENGINE_DIR + "stations.js" + ENGINE_Q; document.head.appendChild(st); }
   { const mz = document.createElement("script"); mz.src = ENGINE_DIR + "mapzoom.js" + ENGINE_Q; document.head.appendChild(mz); }
+  if (STREAM || Q.has("extras")) { const ex = document.createElement("script"); ex.src = ENGINE_DIR + "extras.js" + ENGINE_Q; document.head.appendChild(ex); }   // schedule, also-live strip, next line, picture-in-picture, event sounds
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
@@ -1019,6 +1020,7 @@ async function start(cfg){
 }
 
 window.EL_showPanel = () => showPanel();
+window.EL_startPanels = () => { if (!document.body.classList.contains("panels") && CFG.panels && CFG.panels.length) startPanels(); };
 const api = { start, Q, STREAM, LITE, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
   takeover, pinEvent, mark, drawPins, land, mapProj, drawLand, mapTitle, mapLabel, untilText, get pins(){ return CHAT.pins; },
   sunTimes, moonPhase, phaseName, nextPhase, nextSeason, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
