@@ -46,6 +46,14 @@ earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl restart earthlight@*
 earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl start earthlight@event
 earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl stop earthlight@event
 SUDO
+# An event takes over rotating slot 2 (same YouTube key) and gives it back when the event ends.
+install -d /etc/systemd/system/earthlight@event.service.d
+cat > /etc/systemd/system/earthlight@event.service.d/takeover.conf <<'UNIT'
+[Unit]
+Conflicts=earthlight@rotation2.service
+[Service]
+ExecStopPost=+/bin/sh -c 'systemctl is-enabled -q earthlight@rotation2 && systemctl start --no-block earthlight@rotation2 || true'
+UNIT
 chmod 440 /etc/sudoers.d/earthlight-content && visudo -cf /etc/sudoers.d/earthlight-content >/dev/null
 systemctl daemon-reload
 systemctl enable --now earthlight-content >/dev/null
@@ -60,4 +68,5 @@ timedatectl set-ntp true || true
 
 echo
 echo "Done. Next:  earthlight-add iss https://earthlightradio.com/iss/?stream"
+echo "Rotating slot: earthlight-add rotation1 \"/wild/ /sun/ /moon/\"   (a list of pages; changes every 12 hours)"
 echo "Content pipeline: earthlight-content status   (review mode until go-live; see content/README.md)"

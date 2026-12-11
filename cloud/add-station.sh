@@ -9,6 +9,13 @@ set -euo pipefail
 NAME="${1:?usage: earthlight-add <name> <url>}"; URL="${2:?usage: earthlight-add <name> <url>}"
 [[ "$NAME" =~ ^[a-z0-9-]+$ ]] || { echo "Name: lowercase letters, numbers, dashes"; exit 1; }
 ENV="/etc/earthlight/$NAME.env"
+# A list of pages ("/wild/ /sun/ /moon/") makes a rotating slot: one page per 12 hours.
+ROT=""
+if [[ "$URL" =~ ^/ ]]; then
+  for p in $URL; do [[ "$p" =~ ^/[a-z0-9-]+/$ ]] || { echo "Rotation pages look like /wild/ (got '$p')"; exit 1; }; done
+  ROT="$URL"; set -- $URL; URL="https://earthlightradio.com$1?stream"
+fi
+[[ "$NAME" == "event" ]] && echo "The event slot takes over rotating slot 2 during events, so paste the SAME key you used for rotation2."
 
 # Give each station its own virtual screen number (99, 100, 101, ...)
 if [[ -f "$ENV" ]] && grep -q '^DISPLAY_NUM=' "$ENV"; then NUM=$(grep '^DISPLAY_NUM=' "$ENV" | cut -d= -f2)
@@ -27,6 +34,7 @@ VIDEO_KBPS=${VIDEO_KBPS:-3000}
 PRESET=${PRESET:-veryfast}
 RTMP_URL=rtmps://a.rtmps.youtube.com:443/live2
 STREAM_KEY=$KEY
+ROTATION="$ROT"
 CONF
 chmod 600 "$ENV"
 
