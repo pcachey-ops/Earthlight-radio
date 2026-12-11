@@ -10,6 +10,8 @@
   const OK = /^(cc0|cc[ -]by(-sa)?( \d\.\d)?( [a-z-]+)?|public domain|pd\b|pd-)/i;   // allowed licenses
   const NO = /\b(nc|nd|gfdl)\b/i;                                                    // never: non-commercial, no-derivatives, GFDL-only
   function licenseOf(meta){ const l = strip(meta.LicenseShortName && meta.LicenseShortName.value); return OK.test(l) && !NO.test(l) ? l : null; }
+  // production copies with slates, timecode or editor watermarks burned in, and 3D renders: never on air
+  const EDIT = /rough[ _-]?cut|b[ _-]?roll|\d+[ _-]shot[ _-]sequence|\bslate\b|\bTRT\b|kinemaster|watermark|3d[ _-]model|model of|screen ?record/i;
   const clean = t => t.replace(/\.(webm|ogv|ogg|mp4|mpg|mpeg)$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
   function transcode(url, suffix){
     const m = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/); return m ? `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}${suffix}` : null; }
@@ -33,10 +35,11 @@
         if (f.w < opts.minWidth || (f.h && f.h > f.w)) continue;                  // HD and landscape only
         if (f.dur && (f.dur < opts.minDur || f.dur > opts.maxDur)) continue;
         if (opts.skip && opts.skip.test(f.title)) continue;
+        if (EDIT.test(f.title) || (opts.must && !opts.must.test(f.title))) continue;   // editing copies, and files whose title doesn't name the subject
         seen.add(f.url);
         const by = (strip(f.meta.Artist && f.meta.Artist.value) || f.user).replace(/^User:/i, "").slice(0, 60);
         // the converted WebM copies play on more phones and load faster than large originals
-        const alts = [".1080p.vp9.webm", ".720p.vp9.webm", ".1080p.webm", ".720p.webm"].map(x => transcode(f.url, x)).filter(Boolean);
+        const alts = [".1080p.vp9.webm", ".720p.vp9.webm", ".1080p.webm", ".720p.webm", ".480p.vp9.webm"].map(x => transcode(f.url, x)).filter(Boolean);
         list.push({ src: alts[0] || f.url, alt: [...alts.slice(1), f.url], maxView: opts.maxView,
           credit: `Video: ${by || "Wikimedia Commons contributor"} · ${lic} · Wikimedia Commons`,
           label: clean(strip(f.meta.ObjectName && f.meta.ObjectName.value) || f.title).slice(0, 90), license: lic });

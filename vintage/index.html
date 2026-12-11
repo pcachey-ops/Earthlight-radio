@@ -27,11 +27,11 @@
 <link rel="icon" href="/brand/icons/png/vintage-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0c0906">
-<link rel="stylesheet" href="../engine/earthlight.css?v=39">
+<link rel="stylesheet" href="../engine/earthlight.css?v=40">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=39"></script>
-<script src="../engine/feeds.js?v=39"></script>
+<script src="../engine/earthlight.js?v=40"></script>
+<script src="../engine/feeds.js?v=40"></script>
 <script>
 "use strict";
 /* Earthlight Vintage.
@@ -94,14 +94,16 @@ const FILM_QUERIES = ["filetype:video Edison film", "filetype:video silent film 
   "filetype:video 1910s newsreel", "filetype:video silent film 1920s city", "filetype:video Prelinger 1920s", "filetype:video 1900s films", "filetype:video 1910s films", "filetype:video 1920s films", "filetype:video public domain silent film"];
 async function playlist(){
   const seen = new Set(), list = [];
-  for (const q of FILM_QUERIES) {
+  // all searches at once: one after another took most of a minute, with a black screen meanwhile
+  const results = await Promise.all(FILM_QUERIES.map(q => search(q).catch(() => [])));
+  for (const found of results) {
     try {
-      for (const f of await search(q)) {
+      for (const f of found) {
         if (seen.has(f.url) || f.type !== "VIDEO" || !f.pd || !f.year || f.year > FILM_MAX_YEAR || f.year < 1888) continue;
         if (f.dur && f.dur < 30) continue;
         seen.add(f.url);
         // phones often can't play Ogg Theora originals, so the converted WebM copies are tried first
-        const alts = [".720p.vp9.webm", ".480p.vp9.webm", ".720p.webm", ".480p.webm"].map(x => transcode(f.url, x)).filter(Boolean);
+        const alts = [".720p.vp9.webm", ".480p.vp9.webm", ".720p.webm", ".480p.webm", ".360p.vp9.webm", ".240p.vp9.webm"].map(x => transcode(f.url, x)).filter(Boolean);
         list.push({ src: /\.(ogv|ogg)$/i.test(f.url) ? alts[0] : f.url, alt: /\.(ogv|ogg)$/i.test(f.url) ? [...alts.slice(1), f.url] : alts, credit:"Public domain film · Wikimedia Commons", label: `${clean(f.title).slice(0, 90)} (${f.year})`, maxView: 5 });
       }
     } catch(e) {}

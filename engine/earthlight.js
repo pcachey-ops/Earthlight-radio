@@ -354,6 +354,9 @@ function plSave(list){ try { const keep = [];   // plain copies only: whatever c
     try { const c = JSON.parse(JSON.stringify(i)); delete c.fails; delete c.shownAt; delete c.played; keep.push(c); } catch(e) {} }
   if (keep.length) localStorage.setItem(PL_KEY(), JSON.stringify({ at: Date.now(), list: keep })); } catch(e) {} }
 function plLoad(){ try { const c = JSON.parse(localStorage.getItem(PL_KEY()) || "null"); if (c && Date.now() - c.at < 864e5 && c.list && c.list.length) return c.list; } catch(e) {} return null; }
+/* never on air, from any source: editing copies (slates, timecode, editor watermarks), news programs and talking heads */
+const OFF_AIR = /rough[ _-]?cut|b[ _-]?roll|\d+[ _-]shot[ _-]sequence|\bslate\b|\bTRT\b|kinemaster|watermark|3d[ _-]model|this week @ ?nasa|this week at nasa|inside ksc|administrator|press conference|news conference|interview|Madeira_New_Year%27s_Fireworks_2017|Madeira_New_Year's_Fireworks_2017|Beach_cleanup_Schiermonnikoog/i;
+const onAir = list => (list || []).filter(i => !i || i.draw || !OFF_AIR.test(String(i.label || "") + " " + String(i.src || "")));
 function nextFromBag(){
   if (!V.bag.length) { const now = Date.now(), recent = i => now - (V.list[i].shownAt || 0) < 3600e3;   // anything shown in the past hour goes last
     V.bag = V.list.map((_,i)=>i).filter(i => !V.list[i].dead).sort(()=>Math.random()-.5).sort((a, b) => recent(b) - recent(a)); }
@@ -393,7 +396,8 @@ function nextView(){
     const d = el.duration || 0; item.dur = d;
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
     if (d > maxV + 120) { try { el.currentTime = rand(30, d - maxV - 30); } catch(e){} }
-    else if (item.skip && d > item.skip + 20) { try { el.currentTime = item.skip; } catch(e){} }
+    else { const sk = item.skip != null ? item.skip : d > 90 ? 6 : 0;   // past an opening title card when the clip has time to spare
+      if (sk && d > sk + 20) { try { el.currentTime = sk; } catch(e){} } }
   };
   el.oncanplay = () => {
     if (done) return; done = true; el.oncanplay = null;
@@ -955,8 +959,8 @@ async function start(cfg){
   if (CFG.mood) { moodTick(); setTimeout(moodTick, 25000); setInterval(moodTick, 5 * 60 * 1000); }   // again once the station's data has loaded
   if (Q.has("clips")) setTimeout(clipList, 500);
   if (!$("stars").classList.contains("on")) $("stars").classList.add("on");   // never a plain black screen while the first clip loads
-  const cached = !Q.has("clips") && plLoad(); if (cached) { V.list = cached; nextView(); }
-  try { const fresh = await CFG.playlist(); if (fresh && fresh.length) { V.list = fresh; V.bag = []; plSave(fresh); } else if (!cached) V.list = []; } catch(e) { if (!cached) V.list = []; }
+  const cached = !Q.has("clips") && onAir(plLoad()); if (cached && cached.length) { V.list = cached; nextView(); }
+  try { const fresh = onAir(await CFG.playlist()); if (fresh && fresh.length) { V.list = fresh; V.bag = []; plSave(fresh); } else if (!cached) V.list = []; } catch(e) { if (!cached) V.list = []; }
   if (CFG.boot) { try { await CFG.boot(api); } catch(e) { console.warn(e); } }
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
     setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
@@ -964,7 +968,7 @@ async function start(cfg){
   if (CFG.sideHTML) setInterval(() => document.body.classList.toggle("altSide"), 20000);   // phones: the live card and the data panel take turns at the bottom
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
-  if (!cached) nextView();
+  if (!(cached && cached.length)) nextView();
   if (STREAM) {
     $("gate").classList.add("gone"); soundOn();
     setTimeout(() => { if (M.ctx && M.ctx.state !== "running") $("hint").style.display="block"; }, 1500);

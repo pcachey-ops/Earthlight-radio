@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/moon-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#060608">
-<link rel="stylesheet" href="../engine/earthlight.css?v=39">
+<link rel="stylesheet" href="../engine/earthlight.css?v=40">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=39"></script>
-<script src="../engine/feeds.js?v=39"></script>
+<script src="../engine/earthlight.js?v=40"></script>
+<script src="../engine/feeds.js?v=40"></script>
 <script>
 "use strict";
 /* Earthlight Moon.
@@ -94,7 +94,7 @@ function phaseImage(){
 /* ---------- footage: NASA Image and Video Library ---------- */
 const NASA = "https://images-assets.nasa.gov/video/";
 const QUERIES = ["Apollo 11 lunar surface", "Apollo 15 lunar surface", "Apollo 16 lunar surface", "Apollo 17 lunar surface", "Apollo lunar rover", "Lunar Reconnaissance Orbiter Moon"];
-const SKIP = /interview|press|briefing|conference|panel|lecture|podcast|livestream|live stream|launch|countdown|ceremony|award|hearing|town hall|explained|q&a|trailer|tease/i;
+const SKIP = /interview|press|briefing|conference|panel|lecture|podcast|livestream|live stream|launch|countdown|ceremony|award|hearing|town hall|explained|q&a|trailer|tease|this week|crew|space station|administrator|scientist|engineer|discusses|talks|speaks|meet |\bpick\b/i;
 async function nasaVideos(){
   const out = [], seen = new Set();
   for (const q of QUERIES) {
@@ -102,7 +102,7 @@ async function nasaVideos(){
       const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
       for (const it of (j.collection && j.collection.items) || []) {
         const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id) || SKIP.test(d.title || "")) continue;
-        if (!/moon|lunar|apollo/i.test((d.title || "") + " " + (d.description || ""))) continue;
+        if (!/moon|lunar|apollo|lro\b/i.test(d.title || "")) continue;   // the title must name the Moon: descriptions mention it in passing
         seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
         out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4", base + "~medium.mp4"], credit:"NASA", skip:12, tail:12, // past any title card at the start or end
           label: (d.title || "").slice(0, 110), maxView: 4 });
