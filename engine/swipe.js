@@ -15,11 +15,39 @@ body.portrait.hasSwiped #cardsBack{display:block}
 body.portrait .swipeHint{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;
   font:500 14px/1.3 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#a9b6d3;background:rgba(8,12,24,.7);
   padding:10px 16px;border-radius:999px;transition:opacity 1s;pointer-events:none;white-space:nowrap}`;
+  css.textContent += `
+#watchBtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:12;display:none;
+  font:600 14px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eef3ff;background:rgba(8,12,24,.55);
+  border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:10px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.started #watchBtn{display:block}
+body.portrait.started #watchBtn{left:16px;right:auto}
+body.watch #watchBtn{opacity:.45}
+body.watch .ui,body.watch .card,body.watch #upnext,body.watch #feature,body.watch #below,body.watch #chat,body.watch #ctrl,body.watch #cardsBack,body.watch .swipeHint{display:none!important}
+body.watch .shade{opacity:.25}
+body.watch #stage{display:block!important}`;
   document.head.appendChild(css);
 
   const btn = document.createElement("button"); btn.id = "cardsBack"; btn.type = "button"; btn.textContent = "Show cards";
   btn.onclick = () => { document.querySelectorAll(".card.swiped").forEach(c => { c.classList.remove("swiped"); c.style.transform = ""; c.style.opacity = ""; }); update(); };
-  const ready = () => document.body.appendChild(btn);
+  // full-screen viewing: footage only, one small button brings everything back
+  const wbtn = document.createElement("button"); wbtn.id = "watchBtn"; wbtn.type = "button"; wbtn.textContent = "Full screen";
+  function cover(){ // fill the screen in landscape (crop instead of black bars)
+    if (!document.body.classList.contains("watch") || document.body.classList.contains("portrait")) return;
+    document.documentElement.style.setProperty("--s", Math.max(innerWidth / 1920, innerHeight / 1080));
+  }
+  addEventListener("resize", () => setTimeout(cover, 50));
+  wbtn.onclick = () => {
+    const on = !document.body.classList.contains("watch");
+    document.body.classList.toggle("watch", on); wbtn.textContent = on ? "Show info" : "Full screen";
+    try {
+      if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch(e) {}
+    if (on) cover(); else dispatchEvent(new Event("resize"));
+  };
+  // show the button once the start screen is gone
+  const watchGate = () => { const g = document.getElementById("gate"); if (g && !g.classList.contains("gone")) return setTimeout(watchGate, 1000); document.body.classList.add("started"); };
+  const ready = () => { document.body.appendChild(btn); document.body.appendChild(wbtn); watchGate(); };
   if (document.body) ready(); else addEventListener("DOMContentLoaded", ready);
 
   function update(){ document.body.classList.toggle("hasSwiped", !!document.querySelector(".card.swiped")); }
