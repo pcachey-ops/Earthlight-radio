@@ -76,3 +76,6 @@ On-screen text is limited to plain labels, the source's own titles and captions,
 ## Copyright
 
 Copyright © 2026 Earthlight Radio. All rights reserved. The code, music engine, design and brand are proprietary; see [LICENSE](LICENSE). Footage and data stay credited to NASA, NOAA, the National Park Service and the other public sources shown on screen.
+
+## Search (Google, Bing) and share previews
+Every page has a canonical URL, a title and description, Open Graph and Twitter card tags with a share image (`og/`), and JSON-LD structured data, between `<!-- seo:start -->` and `<!-- seo:end -->` in its `<head>`. `/about/` lists what each station shows and its data sources as plain HTML. `sitemap.xml`, `robots.txt` and `site.webmanifest` are at the root. To regenerate after adding a station, see `tools/seo/README.md`.
