@@ -733,7 +733,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Vintage","/vintage/"]];
+const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Storm","/storm/"],["Wild","/wild/"],["Sun","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Pulse","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Deep Space","/deepspace/"],["Vintage","/vintage/"]];
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");

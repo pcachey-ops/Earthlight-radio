@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Deep Space · Hubble and Webb images, the Deep Space Network live, Voyager's distance, 24/7</title>
+<meta name="description" content="Earthlight Deep Space: Hubble and Webb images and NASA videos of galaxies and nebulae, which spacecraft NASA's Deep Space Network is talking to right now, the live distance of Voyager 1, Voyager 2 and New Horizons, asteroid flybys this week, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/deepspace/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/deepspace/">
+<meta property="og:title" content="Earthlight Deep Space · Hubble and Webb images, the Deep Space Network live, Voyager&#x27;s distance, 24/7">
+<meta property="og:description" content="Earthlight Deep Space: Hubble and Webb images and NASA videos of galaxies and nebulae, which spacecraft NASA&#x27;s Deep Space Network is talking to right now, the live distance of Voyager 1, Voyager 2 and New Horizons, asteroid flybys this week, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/deepspace.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Deep Space station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Deep Space · Hubble and Webb images, the Deep Space Network live, Voyager&#x27;s distance, 24/7">
+<meta name="twitter:description" content="Earthlight Deep Space: Hubble and Webb images and NASA videos of galaxies and nebulae, which spacecraft NASA&#x27;s Deep Space Network is talking to right now, the live distance of Voyager 1, Voyager 2 and New Horizons, asteroid flybys this week, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/deepspace.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/deepspace/#page","url":"https://earthlightradio.com/deepspace/","name":"Earthlight Deep Space · Hubble and Webb images, the Deep Space Network live, Voyager's distance, 24/7","description":"Earthlight Deep Space: Hubble and Webb images and NASA videos of galaxies and nebulae, which spacecraft NASA's Deep Space Network is talking to right now, the live distance of Voyager 1, Voyager 2 and New Horizons, asteroid flybys this week, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/deepspace.jpg","isBasedOn":[{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"NASA Deep Space Network","url":"https://eyes.nasa.gov/apps/dsn-now/"},{"@type":"Organization","name":"JPL Center for Near Earth Object Studies","url":"https://cneos.jpl.nasa.gov/"},{"@type":"Organization","name":"NASA Exoplanet Archive","url":"https://exoplanetarchive.ipac.caltech.edu/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Deep Space","item":"https://earthlightradio.com/deepspace/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#05040c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2305040c'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='8' fill='none' stroke='%239a7bff' stroke-width='3' transform='rotate(-25 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23e8dcff'/%3E%3Ccircle cx='14' cy='16' r='1.6' fill='%23fff'/%3E%3Ccircle cx='50' cy='48' r='1.4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=30">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=30"></script>
+<script src="../engine/feeds.js?v=30"></script>
+<script src="../engine/commons.js?v=30"></script>
+<script>
+"use strict";
+/* Earthlight Deep Space.
+   Pictures: Hubble and Webb images from the NASA Image and Video Library, credited as NASA lists them (NASA, ESA, CSA, STScI...;
+   ESA/Webb and ESA/Hubble material is CC BY 4.0, shown with its credit). Videos: NASA zooms, flythroughs and visualizations,
+   and Wikimedia Commons clips that are public domain, CC0, CC BY or CC BY-SA, credited per clip.
+   Live data: NASA Deep Space Network (DSN Now feed), JPL CNEOS close approaches, NASA Exoplanet Archive.
+   Spacecraft distances are computed in this page from each spacecraft's distance, speed and direction on 2026-12-10
+   (Heavens-Above, from JPL ephemerides). They move in near-straight lines, so this stays within about 0.1 AU for years. */
+
+/* ---- the farthest spacecraft ---- */
+const AU = 149597870.7, LS = 299792.458, YR = 365.25 * 864e5, EPOCH = Date.UTC(2026, 11, 10, 21, 3);
+const CRAFT = [   // distance from the Sun (AU) at EPOCH, speed from the Sun (km/s), direction (right ascension h, declination °)
+  { id:"vgr1", name:"Voyager 1", r:172.666, v:16.916, ra:17 + 16/60, dec:12.05, launched:"September 5, 1977" },
+  { id:"vgr2", name:"Voyager 2", r:144.656, v:15.255, ra:20 + 6/60, dec:-59.62, launched:"August 20, 1977" },
+  { id:"nhpc", name:"New Horizons", r:66.250, v:13.558, ra:19 + 17/60, dec:-20.27, launched:"January 19, 2006" }
+].map(c => { const a = c.ra * 15 * Math.PI / 180, d = c.dec * Math.PI / 180; return Object.assign(c, { u:[Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)] }); });
+function earthPos(t){ // Earth's position from the Sun, equatorial, in AU (low precision)
+  const R = Math.PI / 180, n = t / 864e5 + 2440587.5 - 2451545, g = (357.528 + .9856003 * n) * R;
+  const lam = (280.46 + .9856474 * n + 1.915 * Math.sin(g) / 1 * 1 + .02 * Math.sin(2 * g)) * R, eps = 23.439 * R, rr = 1.00014 - .01671 * Math.cos(g) - .00014 * Math.cos(2 * g);
+  return [-rr * Math.cos(lam), -rr * Math.cos(eps) * Math.sin(lam), -rr * Math.sin(eps) * Math.sin(lam)];
+}
+function where(c, t){ t = t || Date.now();
+  const r = c.r + c.v * 86400 * 365.25 / AU * (t - EPOCH) / YR, e = earthPos(t), p = c.u.map(x => x * r);
+  const d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]);
+  return { sun: r, earth: d, km: d * AU, light: d * AU / LS };   // light: one-way light time in seconds
+}
+const fmtLight = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min ${Math.round(s % 60)} s`; };
+const bkm = km => (km / 1e9).toFixed(3) + " billion km";
+
+/* ---- Deep Space Network, live ---- */
+const DSN_NAMES = { vgr1:"Voyager 1", vgr2:"Voyager 2", nhpc:"New Horizons", jwst:"James Webb Space Telescope", mro:"Mars Reconnaissance Orbiter",
+  m20:"Perseverance rover", msl:"Curiosity rover", mvn:"MAVEN", tgo:"ExoMars Trace Gas Orbiter", mex:"Mars Express", juno:"Juno", psyc:"Psyche",
+  lucy:"Lucy", ecm:"Europa Clipper", jui:"JUICE", bepi:"BepiColombo", soho:"SOHO", ace:"ACE", wind:"Wind", stb:"STEREO-B", sta:"STEREO-A",
+  spp:"Parker Solar Probe", solo:"Solar Orbiter", lro:"Lunar Reconnaissance Orbiter", chdr:"Chandrayaan", kplo:"Danuri", orx:"OSIRIS-APEX", emm:"Hope (Emirates Mars Mission)",
+  tess:"TESS", em1:"Orion", art2:"Artemis II Orion", capr:"CAPSTONE", gaia:"Gaia", eucl:"Euclid", dart:"DART", hyb2:"Hayabusa2", m01o:"Mars Odyssey" };
+const STATIONS = { gdscc:"Goldstone, California", mdscc:"Madrid, Spain", cdscc:"Canberra, Australia" };
+let DSN = { links: [], at: 0 };
+async function loadDSN(){
+  try {
+    if (!DSN.cfg) { try { const x = new DOMParser().parseFromString(await (await fetch("https://eyes.nasa.gov/dsn/config.xml")).text(), "text/xml");
+      DSN.cfg = {}; for (const s of x.querySelectorAll("spacecraft")) DSN.cfg[(s.getAttribute("name") || "").toLowerCase()] = s.getAttribute("friendlyName"); } catch(e) { DSN.cfg = {}; } }
+    const r = await fetch("https://eyes.nasa.gov/dsn/data/dsn.xml?r=" + Math.floor(Date.now() / 5000)); if (!r.ok) throw new Error(r.status);
+    const x = new DOMParser().parseFromString(await r.text(), "text/xml"), links = []; let station = "";
+    for (const el of x.documentElement.children) {
+      if (el.tagName === "station") station = STATIONS[el.getAttribute("name")] || el.getAttribute("friendlyName") || "";
+      if (el.tagName !== "dish") continue;
+      for (const tg of el.querySelectorAll("target")) { const id = (tg.getAttribute("name") || "").toLowerCase(), rtlt = +tg.getAttribute("rtlt"), km = +tg.getAttribute("downlegRange");
+        if (!id || id === "dsn" || id === "test") continue;
+        const up = [...el.querySelectorAll("upSignal")].some(s => (s.getAttribute("spacecraft") || "").toLowerCase() === id && s.getAttribute("active") === "true");
+        const down = [...el.querySelectorAll("downSignal")].some(s => (s.getAttribute("spacecraft") || "").toLowerCase() === id && s.getAttribute("active") === "true");
+        links.push({ dish: el.getAttribute("name"), station, id, name: DSN.cfg[id] || DSN_NAMES[id] || id.toUpperCase(), rtlt: rtlt > 0 ? rtlt : null, km: km > 0 ? km : null, up, down }); } }
+    DSN = { ...DSN, links, at: Date.now() };
+  } catch(e) {}
+  return DSN.links;
+}
+
+/* ---- asteroids passing Earth this week (JPL CNEOS) ---- */
+const LD = 0.00256955529;   // one lunar distance in AU
+let CAD = [];
+async function loadCAD(){
+  try { const j = await EL.getJSON("https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B7&dist-max=10LD&sort=date");
+    const f = j.fields || [], ix = k => f.indexOf(k);
+    CAD = (j.data || []).map(r => ({ des: r[ix("des")], at: new Date(r[ix("cd")].replace(/^(\d+)-(\w+)-(\d+) (\d+:\d+)$/, "$3 $2 $1 $4 UTC")), ld: +r[ix("dist")] / LD, v: +r[ix("v_rel")], h: +r[ix("h")] }))
+      .filter(a => isFinite(a.ld) && !isNaN(a.at));
+  } catch(e) {}
+  return CAD;
+}
+let EXO = null;
+async function loadExo(){
+  try { const j = await EL.getJSON("https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=" + encodeURIComponent("select count(*) as n from pscomppars") + "&format=json");
+    const n = +(j[0] && (j[0].n ?? j[0].N)); if (n > 0) EXO = n; } catch(e) {}
+  return EXO;
+}
+
+/* ---- pictures and videos ---- */
+const OBJECTS = [   // object, distance as NASA gives it, telescope, search words
+  ["Cosmic Cliffs, Carina Nebula", "about 7,600 light-years", "Webb", "Webb Cosmic Cliffs Carina"],
+  ["Southern Ring Nebula", "about 2,500 light-years", "Webb", "Webb Southern Ring Nebula"],
+  ["Stephan's Quintet", "about 290 million light-years", "Webb", "Webb Stephan's Quintet"],
+  ["Pillars of Creation", "about 6,500 light-years", "Webb", "Webb Pillars of Creation"],
+  ["Cartwheel Galaxy", "about 500 million light-years", "Webb", "Webb Cartwheel Galaxy"],
+  ["Rho Ophiuchi cloud complex", "about 390 light-years", "Webb", "Webb Rho Ophiuchi"],
+  ["Phantom Galaxy (M74)", "about 32 million light-years", "Webb", "Webb Phantom Galaxy M74"],
+  ["Tarantula Nebula", "about 161,000 light-years", "Webb", "Webb Tarantula Nebula"],
+  ["Galaxy cluster SMACS 0723", "seen as it was 4.6 billion years ago", "Webb", "Webb First Deep Field SMACS 0723"],
+  ["Andromeda Galaxy (M31)", "about 2.5 million light-years", "Hubble", "Hubble Andromeda galaxy"],
+  ["Whirlpool Galaxy (M51)", "about 31 million light-years", "Hubble", "Hubble Whirlpool Galaxy M51"],
+  ["Sombrero Galaxy (M104)", "about 28 million light-years", "Hubble", "Hubble Sombrero Galaxy"],
+  ["Crab Nebula (M1)", "about 6,500 light-years", "Hubble", "Hubble Crab Nebula"],
+  ["Orion Nebula", "about 1,350 light-years", "Hubble", "Hubble Orion Nebula"],
+  ["Pinwheel Galaxy (M101)", "about 21 million light-years", "Hubble", "Hubble Pinwheel Galaxy M101"]
+];
+const NASA_IMG = "https://images-api.nasa.gov/search?media_type=";
+const key = s => s.toLowerCase().replace(/\(.*?\)|,.*$/g, "").replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/).filter(w => w.length > 2 && !/nebula|galaxy|cluster|cloud|complex/.test(w));
+async function objectPicture([name, dist, tel, q]){
+  const j = await EL.getJSON(NASA_IMG + "image&q=" + encodeURIComponent(q)), words = key(name);
+  for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0], href = ((it.links || [])[0] || {}).href; if (!d || !href) continue;
+    const text = `${d.title} ${d.description || ""}`.toLowerCase();
+    if (!text.includes(tel.toLowerCase()) || !words.every(w => text.includes(w))) continue;
+    const big = href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~large.$2"), orig = href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~orig.$2");
+    return { img:true, secs:60, src: big, alt:[orig], credit: (d.secondary_creator || d.photographer || "NASA").slice(0, 80),
+      label: `${name} · ${dist} · ${tel === "Webb" ? "James Webb Space Telescope" : "Hubble Space Telescope"}`, obj: name, maxView: 3 }; }
+  return null;
+}
+const VONTOPIC = /zoom|fly ?through|flight|visuali[sz]ation|3-?d|tour|pan(ning)? across|sonification/i;
+const VSUBJECT = /galax|nebula|cluster|star|webb|hubble|universe|deep field|supernova|black hole|pillars|carina|orion|andromeda/i;
+const VSKIP = /interview|briefing|conference|lecture|podcast|livestream|trailer|news|launch|countdown|press|q&a|panel|talk|webinar|meeting|reveal event|social/i;
+async function nasaVideos(){
+  const out = [], seen = new Set();
+  for (const q of ["Hubble zoom", "Webb zoom", "Webb flythrough", "Hubble flythrough", "nebula visualization", "galaxy visualization", "deep field zoom"]) {
+    try { const j = await EL.getJSON(NASA_IMG + "video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        const t = d.title || ""; if (!VONTOPIC.test(t) || !VSUBJECT.test(t) || VSKIP.test(t)) continue;
+        seen.add(d.nasa_id); const base = "https://images-assets.nasa.gov/video/" + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit: (d.secondary_creator || "NASA").slice(0, 80), skip:4, tail:6, label: t.slice(0, 110), maxView: 3 }); }
+    } catch(e) {}
+  }
+  return out;
+}
+async function playlist(){
+  const [pics, vids, commons] = await Promise.all([
+    Promise.all(OBJECTS.map(o => objectPicture(o).catch(() => null))).then(l => l.filter(Boolean)),
+    nasaVideos(),
+    COMMONS.videos(["filetype:video Webb telescope zoom", "filetype:video Hubble zoom", "filetype:video nebula", "filetype:video galaxy zoom", "filetype:video ESA Webb"],
+      { minWidth:1280, minDur:15, skip: VSKIP, maxView: 3 }).then(l => l.filter(c => VSUBJECT.test(c.label))).catch(() => [])]);
+  return [...pics, ...vids, ...commons];
+}
+
+/* ---- side card: one spacecraft at a time, its distance ticking ---- */
+let SC = 0;
+function drawSide(){
+  const c = CRAFT[SC % CRAFT.length], w = where(c);
+  EL.$("sideMain").textContent = c.name;
+  const rows = [["From Earth", bkm(w.km)], ["Light time from Earth", fmtLight(w.light)], ["From the Sun", w.sun.toFixed(2) + " AU"], ["Speed from the Sun", c.v.toFixed(1) + " km/s"]];
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `Launched ${c.launched} · computed in this page from JPL ephemeris values (via Heavens-Above, Dec 10, 2026)`;
+}
+
+/* ---- full-screen view: the farthest spacecraft on a log scale ---- */
+const RINGS = [["Mercury", .387], ["Venus", .723], ["Earth", 1], ["Mars", 1.524], ["Jupiter", 5.2], ["Saturn", 9.58], ["Uranus", 19.2], ["Neptune", 30.1]];
+const craftView = { secs:45, credit:"Map drawn in this page", label:"The farthest spacecraft, right now",
+  draw(g, W, H, t){ const cx = W / 2, cy = H / 2 + 20, Q = .55, rmax = Math.min(W * .34, H * .34 / Q), lo = .3, hi = 200;
+    const rr = au => rmax * Math.log10(au / lo) / Math.log10(hi / lo), ring = r => { g.beginPath(); g.ellipse(cx, cy, r, r * Q, 0, 0, 7); };
+    g.lineWidth = 1.5; g.font = "16px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    RINGS.forEach(([n, a], k) => { g.strokeStyle = "rgba(190,170,255,.2)"; ring(rr(a)); g.stroke();
+      if (a >= 5) { const th = (-35 + (k - 4) * 16) * Math.PI / 180; g.fillStyle = "rgba(220,210,255,.6)"; g.fillText(n, cx + rr(a) * Math.cos(th) + 6, cy + rr(a) * Q * Math.sin(th) + 5); } });
+    g.setLineDash([6, 8]); g.strokeStyle = "rgba(255,180,120,.4)"; ring(rr(121.6)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "rgba(255,200,150,.7)"; g.textAlign = "right"; g.fillText("Heliopause, where", cx - rr(121.6) - 12, cy - 4); g.fillText("Voyager 1 crossed it (121.6 AU)", cx - rr(121.6) - 12, cy + 16); g.textAlign = "left";
+    const sun = g.createRadialGradient(cx, cy, 0, cx, cy, 30); sun.addColorStop(0, "#fff4d0"); sun.addColorStop(1, "rgba(255,200,90,0)"); g.fillStyle = sun; g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.fill();
+    g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    const legend = [], mean = Math.atan2(CRAFT.reduce((a, c) => a + c.u[1], 0), CRAFT.reduce((a, c) => a + c.u[0], 0)), turn = Math.PI / 2 - mean;   // turned so the spacecraft point up
+    CRAFT.forEach((c, i) => { const w = where(c), ang = Math.atan2(c.u[1], c.u[0]) + turn, r = rr(w.sun), x = cx + r * Math.cos(ang), y = cy - r * Math.sin(ang) * Q;   // seen from above, tilted
+      const trail = g.createLinearGradient(cx, cy, x, y); trail.addColorStop(0, "rgba(200,180,255,0)"); trail.addColorStop(1, "rgba(200,180,255,.55)");
+      g.strokeStyle = trail; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke();
+      const p = 7 + 2.5 * Math.sin(t * 2 + i), glow = g.createRadialGradient(x, y, 0, x, y, p * 3); glow.addColorStop(0, "rgba(232,220,255,.7)"); glow.addColorStop(1, "rgba(232,220,255,0)");
+      g.fillStyle = glow; g.beginPath(); g.arc(x, y, p * 3, 0, 7); g.fill(); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = "#f2ecff"; g.fill();
+      g.fillStyle = "rgba(238,243,255,.92)"; g.fillText(c.name, x + 14, y + 22 * (i - 1) + 6);
+      legend.push(`${c.name} · ${w.sun.toFixed(1)} AU from the Sun · light from Earth ${fmtLight(w.light)}`); });
+    g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillStyle = "rgba(238,243,255,.85)";
+    legend.forEach((l, i) => g.fillText(l, 80, 250 + i * 28));
+    EL.mapTitle(g, W, H, "The farthest spacecraft, right now", "Distance from the Sun on a log scale, direction seen from above the Sun's equator · computed in this page"); } };
+
+/* ---- panels ---- */
+async function dsnCard(){ const l = await loadDSN(); if (!l.length) return null;
+  return `<small class="k">Deep Space Network · now</small><h3>${l.length} spacecraft ${l.length === 1 ? "link" : "links"} on NASA's big antennas</h3>` +
+    `<table>${l.slice(0, 7).map(x => `<tr><td>${EL.esc(x.name)}<br><small>${EL.esc(x.dish)} · ${EL.esc(x.station)}</small></td><td>${x.rtlt ? "round trip " + fmtLight(x.rtlt) : (x.down ? "receiving" : x.up ? "sending" : "tracking")}</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: NASA Deep Space Network (DSN Now), updated every few seconds</div>`; }
+async function craftCard(){ return `<small class="k">The farthest spacecraft · now</small><h3>Distance from Earth and light time</h3>` +
+    `<table>${CRAFT.map(c => { const w = where(c); return `<tr><td>${c.name}</td><td>${bkm(w.km)} · ${fmtLight(w.light)}</td></tr>`; }).join("")}</table>` +
+    `<div class="src">Computed in this page from JPL ephemeris values (via Heavens-Above, Dec 10, 2026)</div>`; }
+async function asteroidCard(){ const l = await loadCAD(); if (!l.length) return null;
+  return `<small class="k">Asteroids passing Earth · next 7 days</small><h3>${l.length} ${l.length === 1 ? "pass" : "passes"} within 10 lunar distances</h3>` +
+    `<table>${l.slice(0, 6).map(a => `<tr><td>${EL.esc(a.des)}<br><small>${a.at.toUTCString().slice(5, 22)} UTC</small></td><td>${a.ld.toFixed(1)} lunar distances · ${a.v.toFixed(1)} km/s</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: NASA JPL Center for Near Earth Object Studies · one lunar distance is about 384,400 km</div>`; }
+async function exoCard(){ const n = await loadExo(); if (!n) return null;
+  return `<small class="k">Planets around other stars</small><h3>${n.toLocaleString()} confirmed exoplanets</h3><p>The count of confirmed planets outside the solar system in NASA's archive, as of now.</p>` +
+    `<div class="src">Source: NASA Exoplanet Archive (Caltech/IPAC)</div>`; }
+
+const FACTS = [
+  ["Interstellar space", "Voyager 1 crossed the heliopause into interstellar space on August 25, 2012, about 121.6 AU from the Sun.", "NASA"],
+  ["Voyager 2", "Voyager 2 entered interstellar space on November 5, 2018. It is the only spacecraft to have flown past Uranus and Neptune.", "NASA"],
+  ["One light-day", "Voyager 1 reached one light-day from Earth on November 18, 2026, 49 years after launch.", "NASA"],
+  ["Three antennas", "The Deep Space Network has three complexes, at Goldstone in California, near Madrid in Spain and near Canberra in Australia, about 120 degrees apart around the Earth.", "NASA"],
+  ["Webb", "The James Webb Space Telescope launched on December 25, 2021. Its primary mirror is 6.5 meters across.", "NASA"],
+  ["Hubble", "The Hubble Space Telescope launched on April 24, 1990, aboard the space shuttle Discovery. Its mirror is 2.4 meters across.", "NASA"],
+  ["Where Webb is", "Webb orbits the Sun near the second Lagrange point, about 1.5 million km from Earth.", "NASA"],
+  ["A light-year", "A light-year, the distance light travels in a year, is about 9.46 trillion kilometers.", "NASA"],
+  ["Pluto", "New Horizons flew past Pluto on July 14, 2015, the first spacecraft to visit it.", "NASA"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[20,30], cut:[420,1100], bell:[18,34], bellVol:.018, hum:0, video:.95,
+  dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"deepspace", name:"DEEP SPACE", tagline:"Live · Hubble and Webb images · Deep Space Network · Voyager's distance · ambient music",
+  gateLines:["Hubble and James Webb Space Telescope images and NASA videos of galaxies and nebulae, with each object's name, distance and telescope.",
+    "Live: which spacecraft NASA's Deep Space Network antennas are talking to right now, how far Voyager 1, Voyager 2 and New Horizons are, and asteroids passing Earth this week.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA, ESA, CSA, STScI and Wikimedia Commons contributors, credited per image and clip",
+  footer:"Music generated live by Earthlight · images and video from NASA, ESA, CSA and STScI, credited with each · Wikimedia Commons clips credited per clip · data: NASA DSN, JPL CNEOS, NASA Exoplanet Archive",
+  orb:["#6a4fd0","#07051a"], accent:"#e8dcff",
+  programs:{
+    night:   PROG("Night", 22, 6, 36, "aeolian", { dim:true, video:.8, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 41, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 40, "dorian"),
+    evening: PROG("Evening", 18, 22, 38, "aeolian", { video:.9 })
+  },
+  maxView: 3, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[craftView], viewEvery:5,
+  playlist,
+  factLabel:"Space fact",
+  facts: FACTS,
+  cards: [],
+  panels: [dsnCard, craftCard, asteroidCard, exoCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">The farthest spacecraft · now</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const l = DSN.links; return l.length ? { level: Math.min(1, l.length / 14), label: `the number of live Deep Space Network links (${l.length})` } : null; },
+  async countdowns(){ const out = CAD.slice(0, 3).map(a => ({ label:`Asteroid ${a.des} passes Earth (${a.ld.toFixed(1)} lunar distances)`, at: a.at, approx:true }));
+    out.push({ label:"Voyager 1 reaches one light-day from the Sun", at: new Date(Date.UTC(2027, 1, 4)), approx:true }); return out; },
+  onCheckin(p){ const w = where(CRAFT[0]); return `A radio signal from Voyager 1 takes ${fmtLight(w.light)} to reach Earth.`; },
+  async boot(el){
+    drawSide(); setInterval(drawSide, 1000); setInterval(() => SC++, 30 * 1000);
+    loadDSN(); setInterval(loadDSN, 60 * 1000); loadCAD(); setInterval(loadCAD, 3600 * 1000); loadExo();
+    setInterval(() => { // an asteroid passing within 2 lunar distances, at its closest approach
+      const now = Date.now();
+      for (const a of CAD) if (a.ld < 2 && now >= a.at && now - a.at < 10 * 60000)
+        el.takeover({ id:`cad-${a.des}`, kind:"Asteroid flyby · now", title:`${a.des} passes Earth`, secs:30,
+          html:`<h3>Asteroid ${EL.esc(a.des)} is passing Earth</h3><p>Closest approach about ${a.ld.toFixed(1)} lunar distances (${Math.round(a.ld * 384400).toLocaleString()} km), at ${a.v.toFixed(1)} km/s.</p><div class="src">Source: NASA JPL CNEOS</div>` });
+    }, 60000); }
+});
+</script>
+</body>
+</html>
