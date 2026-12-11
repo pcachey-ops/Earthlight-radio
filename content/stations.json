@@ -512,6 +512,68 @@
       ],
       "retitle": [],
       "longform": null
+    },
+    "solarsystem": {
+      "name": "Solar System",
+      "color": "#8a7fd0",
+      "path": "/solarsystem/",
+      "title": "Where the Planets Are Right Now · Live Orrery, Distances & Light Time",
+      "about": "A live orrery computed from NASA JPL orbital elements, each planet's distance and light time from Earth, Voyager and New Horizons distances, and NASA planetary images.",
+      "sources": [
+        "NASA/JPL",
+        "computed in the page"
+      ],
+      "tags": [
+        "solar system live",
+        "planets tonight",
+        "orrery",
+        "planet positions",
+        "voyager distance"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "ice": {
+      "name": "Ice",
+      "color": "#7fc6e6",
+      "path": "/ice/",
+      "title": "Arctic & Antarctic Sea Ice Today · NSIDC Sea Ice Index · Polar Footage",
+      "about": "Today's Arctic and Antarctic sea ice extent from the NSIDC Sea Ice Index, compared with the 1981-2010 average and every year since 1979, with NASA and Wikimedia Commons polar footage.",
+      "sources": [
+        "NSIDC Sea Ice Index",
+        "NASA",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "sea ice",
+        "arctic sea ice",
+        "antarctica",
+        "polar",
+        "nsidc"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "sunrise": {
+      "name": "Sunrise",
+      "color": "#f2a25c",
+      "path": "/sunrise/",
+      "title": "Sunrise & Sunset Footage · Where the Sun Is Rising Right Now · Live Day & Night Map",
+      "about": "Sunrise and sunset footage from NASA and Wikimedia Commons, the cities where the Sun is rising and setting right now, and a live day and night map.",
+      "sources": [
+        "NASA",
+        "Wikimedia Commons",
+        "computed in the page"
+      ],
+      "tags": [
+        "sunrise",
+        "sunset",
+        "day night map",
+        "golden hour",
+        "relaxing"
+      ],
+      "retitle": [],
+      "longform": null
     }
   },
   "_needs_page": {
