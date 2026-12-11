@@ -189,6 +189,7 @@ EL.start({
   },
   maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
   views:[VIEWS.east, VIEWS.west], viewEvery: 50,
+  loops:[VIEWS.eastLoop, VIEWS.westLoop],   // the time-lapses, for stations that borrow them (engine/combo.js)
   playlist, pickNext,
   factLabel:"Satellite fact",
   facts: FACTS,
