@@ -24,6 +24,13 @@
     { id:"spanish", name:"Spanish", path:"/spanish/", line:"A Spanish word every minute, with real example sentences", src:"Tatoeba · Open-Meteo", c:["#f2b24a","#140808"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
+  /* Installable app: register the service worker (offline shell). Not in ?stream (OBS) or the Mac screensaver. */
+  try {
+    const q = new URLSearchParams(location.search);
+    if ("serviceWorker" in navigator && location.protocol === "https:" && !q.has("stream"))
+    { const reg = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
+      if (document.readyState === "complete") reg(); else addEventListener("load", reg); }
+  } catch(e) {}
   const isHome = !!document.getElementById("homeGrid");
   if (new URLSearchParams(location.search).has("stream") || isHome) return;
   const here = location.pathname.replace(/index\.html$/, "");
