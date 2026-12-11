@@ -96,3 +96,11 @@ Copyright © 2026 Earthlight Radio. All rights reserved. The code, music engine,
 
 ## Search (Google, Bing) and share previews
 Every page has a canonical URL, a title and description, Open Graph and Twitter card tags with a share image (`og/`), and JSON-LD structured data, between `<!-- seo:start -->` and `<!-- seo:end -->` in its `<head>`. `/about/` lists what each station shows and its data sources as plain HTML. `sitemap.xml`, `robots.txt` and `site.webmanifest` are at the root. To regenerate after adding a station, see `tools/seo/README.md`.
+
+### Live-stream extras (engine/extras.js)
+Loaded on every station in `?stream` (preview in a browser with `?extras`, turn off with `?noextras`):
+- **Schedule card** in the rotating data panels: Rotation 1 and 2 now and next, the 24/7 streams, and a subscribe line. Reads `engine/rotation.json`, the same file the stream servers switch from (blocks start 00:00 and 12:00 UTC).
+- **Next on this stream** line under the title: the next rotation change when the page is the current rotation page, otherwise the station's next real countdown.
+- **Also live on Earthlight** strip every 4 minutes: one live number from two other streams (people aboard the ISS, how many of the 20 largest cities are dark, coastal water temperature, NWS warning counts, latest solar flare, Kp, earthquakes today).
+- **Picture-in-picture** for 50 s every 6 minutes where a related live image exists (GOES-19 full disk on Space Station/Abyss/Ship, aurora forecast on Night, SDO on Aurora, local radar on Wild and Train). Skipped when it would cover a card.
+- **Event sounds**: a short sound per kind of takeover (earthquake, solar flare or geomagnetic storm, launch, warning) in place of the generic swell. `EL_rotation()` and `EL_sting(kind)` are exposed for other scripts.
