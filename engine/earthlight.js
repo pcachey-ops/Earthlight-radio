@@ -750,6 +750,7 @@ function layout(){
   <div class="bg bgimg" id="bgImg"></div>
   <div class="bg bgimg" id="bgImg2"></div>
   <canvas class="bg" id="dv" width="1920" height="1080"></canvas>
+  <canvas id="vfill" width="48" height="27"></canvas>
   <video class="bg" id="vA" muted playsinline preload="auto"></video>
   <video class="bg" id="vB" muted playsinline preload="auto"></video>
   <div id="vdim"></div>
@@ -798,6 +799,23 @@ function layout(){
   document.body.dataset.station = CFG.id || "";
   V.els = [$("vA"), $("vB")];
   V.els.forEach(el => el.addEventListener("ended", () => { if (!el.loop && el.classList.contains("on")) nextView(); }));
+  V.els.forEach(el => el.addEventListener("loadedmetadata", () => wholeFrame(el)));
+  addEventListener("resize", () => setTimeout(() => V.els.forEach(wholeFrame), 350));
+  fillLoop();
+}
+
+/* Whole frame: when the stage's shape differs from a clip's (a phone held upright, a 4:3 film), show the whole clip
+   instead of a wide crop, so text in it is never cut off, over a soft, dimmed fill made from the clip itself. */
+function wholeFrame(el){
+  const vw = el.videoWidth, vh = el.videoHeight, st = $("stage"); if (!vw || !vh || !st) return;
+  const va = vw / vh, sa = st.offsetWidth / st.offsetHeight;
+  el.classList.toggle("whole", 1 - Math.min(va / sa, sa / va) > .06);   // more than 6% of the frame would be cut
+}
+function fillLoop(){
+  const c = $("vfill"), el = V.els.find(e => e.classList.contains("on") && e.classList.contains("whole"));
+  document.body.classList.toggle("vfill", !!el);
+  if (el && c && el.readyState >= 2) try { c.getContext("2d").drawImage(el, 0, 0, c.width, c.height); } catch(e) {}
+  setTimeout(fillLoop, LITE ? 1000 : 200);
 }
 
 function controls(){
