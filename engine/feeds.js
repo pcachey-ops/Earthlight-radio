@@ -13,9 +13,10 @@
     if (!Array.isArray(j) || !j.length) return [];
     if (Array.isArray(j[0])) { const h = j[0]; return j.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); }
     return j; };
+  const num = (...v) => { for (const x of v) { const n = parseFloat(x); if (isFinite(n)) return n; } return NaN; }; // first real number (0 counts)
   const utc = s => new Date(String(s).replace(" ", "T").replace(/(\d)$/, "$1Z").replace(/ZZ$/, "Z"));
   const F = window.FEEDS = {
-    get, rows, utc, SWPC, USGS,
+    get, rows, utc, num, SWPC, USGS,
     async kpForecast(){ // NOAA 3-day planetary K-index forecast: max predicted Kp per UTC day
       const r = rows(await get(SWPC + "products/noaa-planetary-k-index-forecast.json", 900)).filter(x => /predicted/i.test(x.observed || ""));
       const days = {}; for (const x of r) { const t = utc(x.time_tag), d = t.toISOString().slice(0, 10); days[d] = Math.max(days[d] || 0, +x.kp); }
@@ -32,8 +33,8 @@
     },
     async solarWind(){ const s = await get(SWPC + "products/summary/solar-wind-speed.json", 300), m = await get(SWPC + "products/summary/solar-wind-mag-field.json", 300);
       const S = Array.isArray(s) ? s[0] : s, M = Array.isArray(m) ? m[0] : m;
-      return { speed: +S.proton_speed || +S.WindSpeed, bt: +M.bt || +M.Bt, bz: +M.bz_gsm || +M.Bz, at: utc(S.time_tag || S.TimeStamp) }; },
-    async flux10cm(){ const j = await get(SWPC + "products/summary/10cm-flux.json", 1800); const x = Array.isArray(j) ? j[0] : j; return { flux: +x.flux || +x.Flux, at: utc(x.time_tag || x.TimeStamp) }; },
+      return { speed: num(S.proton_speed, S.WindSpeed), bt: num(M.bt, M.Bt), bz: num(M.bz_gsm, M.Bz), at: utc(S.time_tag || S.TimeStamp) }; },
+    async flux10cm(){ const j = await get(SWPC + "products/summary/10cm-flux.json", 1800); const x = Array.isArray(j) ? j[0] : j; return { flux: num(x.flux, x.Flux), at: utc(x.time_tag || x.TimeStamp) }; },
     async quakes(feed){ const j = await get(USGS + feed + ".geojson", 120);
       return j.features.filter(f => f.properties.mag != null).map(f => ({ id:f.id, mag:f.properties.mag, place:f.properties.place || "location not named",
         time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2], tsunami:f.properties.tsunami, felt:f.properties.felt })); },
@@ -89,7 +90,7 @@
     },
     async quakeBands(){
       const q = await F.quakes("all_day"); if (!q.length) return null;
-      const bands = [["<2", 0, 2], ["2–3", 2, 3], ["3–4", 3, 4], ["4–5", 4, 5], ["5+", 5, 99]].map(([l, a, b]) => [l, q.filter(x => x.mag >= a && x.mag < b).length]);
+      const bands = [["<2", -Infinity, 2], ["2–3", 2, 3], ["3–4", 3, 4], ["4–5", 4, 5], ["5+", 5, 99]].map(([l, a, b]) => [l, q.filter(x => x.mag >= a && x.mag < b).length]);
       const mx = Math.max(...bands.map(b => b[1]), 1), deep = q.reduce((a, b) => b.depth > a.depth ? b : a);
       return `<small class="k">Earthquakes · past 24 hours · USGS</small><h3>${q.length.toLocaleString()} recorded, by magnitude</h3>` +
         `<div class="bars">${bands.map(b => `<i style="height:${Math.max(4, b[1] / mx * 100)}%" title="${b[1]}"></i>`).join("")}</div>` +

@@ -7,14 +7,14 @@
 <meta name="description" content="Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station's live position, aurora data from NOAA, and quiet music generated live for sleep.">
 <meta name="theme-color" content="#03050b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2303050b'/%3E%3Ccircle cx='32' cy='38' r='20' fill='%230b1f3d'/%3E%3Cpath d='M12 38a20 20 0 0 1 40 0' fill='none' stroke='%239fb6ff' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=21">
+<link rel="stylesheet" href="../engine/earthlight.css?v=23">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=21"></script>
-<script src="../engine/feeds.js?v=21"></script>
+<script src="../engine/earthlight.js?v=23"></script>
+<script src="../engine/feeds.js?v=23"></script>
 <script src="../engine/iss.js"></script>
 <script>
 "use strict";
@@ -38,7 +38,7 @@ async function playlist(){
   let list = [];
   try {
     const files = [...await EL.commonsCategory("Time-lapse videos of 2026 from ISS", 3), ...await EL.commonsCategory("Time-lapse videos of 2025 from ISS", 3)];
-    list = files.filter(f => f.type === "VIDEO" && /Night/.test(f.title) && f.dur >= 40 && f.w >= 1000).map(f => item(f.url, f.title));
+    list = files.filter(f => f.type === "VIDEO" && /Night/.test(f.title) && f.dur >= 40 && f.w >= 1280).map(f => item(f.url, f.title));
   } catch(e) {}
   if (list.length < 10) list = list.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
   return list;
@@ -46,9 +46,9 @@ async function playlist(){
 
 /* ---- live cards (all text is data with its source) ---- */
 async function auroraCard(){
-  const kp = await EL.getJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
+  const kp = FEEDS.rows(await FEEDS.get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json", 600));
   const last = kp[kp.length-1]; if (!last) return null;
-  const k = +last.Kp, t = new Date(last.time_tag + "Z");
+  const k = FEEDS.num(last.Kp, last.kp, last.estimated_kp), t = FEEDS.utc(last.time_tag); if (!isFinite(k)) return null;
   let ov = null;
   try { const o = await EL.getJSON("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json");
     let n = 0, s = 0; for (const [lon, lat, a] of o.coordinates) { if (lat > 0) n = Math.max(n, a); else s = Math.max(s, a); }
@@ -121,7 +121,7 @@ EL.start({
     deep:    PROG("Deep night", 0, 6, 38, "aeolian", { chord:[30,40], cut:[300,760], bellVol:.014, hum:.024, video:.58 }),
     day:     PROG("Daytime rest", 6, 18, 43, "dorian", { video:.7, bellVol:.022 })
   },
-  maxView: 6, minView: 60,
+  maxView: 6, minView: 60, minVideoWidth: 1280, // HD only
   playlist,
   factLabel:"Fact",
   facts: FACTS,
@@ -140,7 +140,7 @@ EL.start({
   async boot(el){
     await ISSMOD.init(el, {
       onSun(rise){
-        const S = ISSMOD.S, n = ISSMOD.countToday(rise);
+        const S = ISSMOD.S, n = Math.max(1, ISSMOD.countToday(rise)); // the one that just happened counts even if the scan missed it
         const g = el.$("sunglow"); g.className = rise ? "rise on" : "set on"; setTimeout(() => g.classList.remove("on"), 12000);
         el.showFeature(`<small class="k">Space station · ${el.fmtTime(new Date())}</small><h3>Orbital ${rise?"sunrise":"sunset"}</h3><p>The station ${rise?"left":"entered"} Earth's shadow ${el.esc(S.over.replace(/^Over/,"over"))}. ${rise?"Sunrise":"Sunset"} ${n} of the day (UTC).</p><div class="src">Computed from the CelesTrak orbit data</div>`, 22);
       }

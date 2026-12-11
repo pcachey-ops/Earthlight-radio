@@ -7,11 +7,11 @@
 <meta name="description" content="Earthlight Wild: National Park Service footage from Grand Canyon and Joshua Tree, live park weather, sunrise and sunset times, and ambient music generated live.">
 <meta name="theme-color" content="#07080a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2307080a'/%3E%3Cpath d='M6 46l16-18 10 10 8-8 18 16z' fill='%23c98a55'/%3E%3Ccircle cx='44' cy='20' r='5' fill='%23ffd9a0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=21">
+<link rel="stylesheet" href="../engine/earthlight.css?v=23">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=21"></script>
-<script src="../engine/feeds.js?v=21"></script>
+<script src="../engine/earthlight.js?v=23"></script>
+<script src="../engine/feeds.js?v=23"></script>
 <script>
 "use strict";
 /* Earthlight Wild: national parks stream.
@@ -124,7 +124,7 @@ const CLIPS = [
 ];
 const AV = "https://www.nps.gov/nps-audiovideo/audiovideo/";
 async function playlist(){
-  return CLIPS.map(([id, p, t]) => ({ src: AV + id + "1080p.mp4", alt:[AV + id + "720p.mp4", AV + id + "480p.mp4"],
+  return CLIPS.map(([id, p, t]) => ({ src: AV + id + "1080p.mp4", alt:[AV + id + "720p.mp4"],
     skip:8, tail:4, credit:"National Park Service", park:p, label: (t ? t + " · " : "") + PARKS[p].name }));
 }
 
@@ -166,7 +166,7 @@ async function forecastCard(){ // NWS forecast for the park the footage is from
   const f = await FEEDS.get(pt.properties.forecast, 1800), per = (f.properties.periods || []).slice(0, 3); if (!per.length) return null;
   return `<small class="k">Forecast · ${EL.esc(p.name)}</small><h3>${EL.esc(per[0].name)}: ${EL.esc(per[0].shortForecast)}, ${per[0].temperature}°${per[0].temperatureUnit}</h3>` +
     `<table>${per.slice(1).map(x => `<tr><td>${EL.esc(x.name)}: ${EL.esc(x.shortForecast)}</td><td>${x.temperature}°${x.temperatureUnit}</td></tr>`).join("")}</table>` +
-    `<div class="src">Source: National Weather Service forecast for ${EL.esc(p.place)}</div>`;
+    `<div class="src">Source: National Weather Service point forecast for ${EL.esc(p.name)}</div>`;
 }
 async function parkAlertCard(){
   const p = PARKS[curPark], a = await FEEDS.nwsAlerts(`point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
@@ -215,7 +215,7 @@ EL.start({
     day:     PROG("Afternoon", 12, 18, 41, "ionian"),
     evening: PROG("Evening", 18, 22, 40, "dorian", { video:.84 })
   },
-  maxView: 4, minView: 40,
+  maxView: 4, minView: 40, minVideoWidth: 1280, // HD only
   playlist,
   factLabel:"Park fact",
   facts: FACTS,

@@ -7,11 +7,11 @@
 <meta name="description" content="Earthlight Sun: the latest images of the Sun from NASA's Solar Dynamics Observatory, live solar X-ray, solar wind and geomagnetic data from NOAA, and ambient music generated live.">
 <meta name="theme-color" content="#0a0602">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0602'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23ffb347'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=21">
+<link rel="stylesheet" href="../engine/earthlight.css?v=23">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=21"></script>
-<script src="../engine/feeds.js?v=21"></script>
+<script src="../engine/earthlight.js?v=23"></script>
+<script src="../engine/feeds.js?v=23"></script>
 <script>
 "use strict";
 /* Earthlight Sun.
@@ -65,7 +65,8 @@ async function loadSun(){
       const sp = Array.isArray(r) ? r[2] : r.speed, de = Array.isArray(r) ? r[1] : r.density;
       if (sp != null && de != null && !isNaN(+sp)) { SW.speed = +sp; SW.dens = +de; break; } }
   } catch(e) {}
-  try { const k = await EL.getJSON(SWPC + "products/noaa-planetary-k-index.json"); const l = k[k.length - 1]; SW.kp = l ? +(Array.isArray(l) ? l[1] : l.Kp) : null; } catch(e) {}
+  try { const k = FEEDS.rows(await FEEDS.get(SWPC + "products/noaa-planetary-k-index.json", 600)), l = k[k.length - 1];
+    SW.kp = l && isFinite(FEEDS.num(l.Kp, l.kp, l.estimated_kp)) ? FEEDS.num(l.Kp, l.kp, l.estimated_kp) : null; } catch(e) {}
   drawSide();
 }
 function drawSide(){
@@ -100,7 +101,7 @@ async function flareCard(){
 }
 async function sunspotCard(){
   const j = await EL.getJSON(SWPC + "json/solar-cycle/observed-solar-cycle-indices.json");
-  const r = j[j.length - 1]; if (!r) return null;
+  const r = j[j.length - 1]; if (!r || !isFinite(parseFloat(r.ssn)) || !r["time-tag"]) return null;
   const [y, m] = r["time-tag"].split("-");
   return `<small class="k">Solar cycle · NOAA</small><h3>Sunspot number ${(+r.ssn).toFixed(1)}</h3>` +
     `<p>Monthly mean for ${new Date(Date.UTC(+y, +m - 1, 1)).toLocaleDateString("en-US", { month:"long", year:"numeric", timeZone:"UTC" })}.</p><div class="src">Source: NOAA SWPC, from the SIDC international sunspot number</div>`;
@@ -136,7 +137,7 @@ EL.start({
     day:     PROG("Afternoon", 12, 18, 41, "mixolydian"),
     evening: PROG("Evening", 18, 22, 40, "dorian", { video:.88 })
   },
-  maxView: 4, minView: 40,
+  maxView: 4, minView: 40, minVideoWidth: 1280, // HD only
   playlist,
   factLabel:"Sun fact", facts: FACTS,
   cards: [], cardEvery: 240, firstCard: 60000, flip: true,
