@@ -175,6 +175,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
   dim:false, drone:.055, wave:"triangle" }, extra||{});
 
 EL.start({
+  volcData: () => ({ VD, VOLCS, color }), webcam(){ return pickNext() || pickNext(); },   // for stations that borrow this one (engine/combo.js)
   id:"volcano", name:"VOLCANO", tagline:"Live · USGS volcano webcams and alert levels · lava footage · ambient music",
   gateLines:["Live volcano webcams and alert levels from the USGS."],
   footageSummary:"USGS webcams; USGS, NASA and Wikimedia Commons footage, credited per clip",

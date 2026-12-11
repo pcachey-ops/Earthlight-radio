@@ -187,6 +187,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
   dim:false, drone:.035 }, extra||{});
 
 EL.start({
+  fireData: () => F,   // for stations that borrow this one (engine/combo.js)
   id:"wildfire", name:"WILDFIRE", tagline:"Live · fires seen from space · U.S. wildfires and red flag warnings · ambient music",
   gateLines:["Where fires are burning right now, from NASA satellites and the National Interagency Fire Center."],
   footageSummary:"NASA, U.S. Forest Service and Wikimedia Commons contributors, credited per clip",

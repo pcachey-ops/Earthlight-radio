@@ -12,7 +12,7 @@
     { id:"aurora", name:"Aurora", path:"/aurora/", line:"The live aurora forecast for both poles and the K-index", src:"NOAA SWPC · NASA", c:["#1f8f63","#031510"] },
     { id:"moon", name:"Moon", path:"/moon/", line:"The Moon's phase, distance and position right now", src:"NASA · computed in the page", c:["#bdbab0","#121216"] },
     { id:"mars", name:"Mars", path:"/mars/", line:"The time and sol at NASA's two Mars rovers right now", src:"NASA/JPL-Caltech · computed in the page", c:["#d0643a","#1c0904"] },
-    { id:"pulse", name:"Pulse", path:"/pulse/", line:"Earthquakes around the world as USGS reports them, with earthquake footage", src:"USGS · NASA · Wikimedia Commons", c:["#c4542e","#1a0804"] },
+    { id:"pulse", name:"Restless Earth", path:"/pulse/", line:"Earthquakes, volcanoes and wildfires right now: one live map with a key, USGS volcano webcams and footage", src:"USGS · NASA · Wikimedia Commons", c:["#c4542e","#1a0804"] },
     { id:"volcano", name:"Volcano", path:"/volcano/", line:"Live USGS volcano webcams, alert levels and lava footage", src:"USGS · NASA · Wikimedia Commons", c:["#e0552a","#1a0603"] },
     { id:"train", name:"Train", path:"/train/", line:"Train footage with credit, and live weather along long-distance U.S. rail routes", src:"Wikimedia Commons · National Weather Service", c:["#b8743a","#1a1108"] },
     { id:"ship", name:"Ship", path:"/ship/", line:"Ship footage with credit, and live conditions at U.S. cruise ports", src:"Wikimedia Commons · NOAA · National Weather Service", c:["#3a7fb8","#050d16"] },
