@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Moon · The Moon now, Apollo footage and ambient music, 24/7</title>
+<meta name="description" content="Earthlight Moon: NASA Apollo and lunar footage, the Moon's live phase, distance and position computed in your browser, and ambient music generated live.">
+<meta name="theme-color" content="#060608">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23060608'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23d8d6cf'/%3E%3Ccircle cx='40' cy='28' r='16' fill='%23060608'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="../engine/earthlight.js"></script>
+<script>
+"use strict";
+/* Earthlight Moon.
+   Footage: NASA Apollo and lunar videos (public domain), found live through the NASA Image and Video Library API.
+   Between clips: an image of the Moon's current phase, drawn in this page.
+   Live data: the Moon's and Sun's positions, computed in this page with low-precision formulas
+   from the Astronomical Almanac (accurate to a fraction of a degree, enough for phase and position). */
+
+/* ---------- astronomy (low precision) ---------- */
+const R = Math.PI / 180, sinD = x => Math.sin(x * R), cosD = x => Math.cos(x * R), norm = x => ((x % 360) + 360) % 360;
+const jd = d => d.getTime() / 864e5 + 2440587.5;
+function moonPos(d){
+  const T = (jd(d) - 2451545) / 36525;
+  const lon = norm(218.32 + 481267.881*T + 6.29*sinD(135.0 + 477198.87*T) - 1.27*sinD(259.3 - 413335.36*T) + 0.66*sinD(235.7 + 890534.22*T)
+    + 0.21*sinD(269.9 + 954397.74*T) - 0.19*sinD(357.5 + 35999.05*T) - 0.11*sinD(186.5 + 966404.03*T));
+  const lat = 5.13*sinD(93.3 + 483202.02*T) + 0.28*sinD(228.2 + 960400.89*T) - 0.28*sinD(318.3 + 6003.15*T) - 0.17*sinD(217.6 - 407332.21*T);
+  const par = 0.9508 + 0.0518*cosD(135.0 + 477198.87*T) + 0.0095*cosD(259.3 - 413335.36*T) + 0.0078*cosD(235.7 + 890534.22*T) + 0.0028*cosD(269.9 + 954397.74*T);
+  return { lon, lat, km: 6378.14 / sinD(par) };
+}
+function sunLon(d){ const n = jd(d) - 2451545, L = 280.46 + 0.9856474*n, g = 357.528 + 0.9856003*n; return norm(L + 1.915*sinD(g) + 0.020*sinD(2*g)); }
+function toEq(lon, lat){ const e = 23.44;
+  const ra = Math.atan2(sinD(lon)*cosD(e) - Math.tan(lat*R)*sinD(e), cosD(lon)) / R;
+  const dec = Math.asin(sinD(lat)*cosD(e) + cosD(lat)*sinD(e)*sinD(lon)) / R; return { ra: norm(ra), dec }; }
+function overhead(lon, lat, d){ // point on Earth where the body is at the zenith
+  const { ra, dec } = toEq(lon, lat), gmst = norm(280.46061837 + 360.98564736629*(jd(d) - 2451545));
+  let x = norm(ra - gmst); if (x > 180) x -= 360; return [x, dec]; }
+const NAMES = ["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
+function moonNow(d){
+  const m = moonPos(d), s = sunLon(d), el = norm(m.lon - s);
+  const cosE = cosD(m.lat) * cosD(el), illum = (1 - cosE) / 2;
+  const name = NAMES[Math.floor(el / 45 + .5) % 8];
+  return { ...m, el, illum, name, waxing: el < 180, sub: overhead(m.lon, m.lat, d), subSun: overhead(s, 0, d) };
+}
+function nextPhase(target, from){ // next time the Moon-Sun elongation reaches target degrees (0 new, 180 full)
+  let t = from.getTime(), prev = norm(moonNow(new Date(t)).el - target);
+  for (let h = 1; h < 24*31; h++) { const e = norm(moonNow(new Date(t + h*36e5)).el - target);
+    if (e < prev && e < 20 && prev > 340) return new Date(t + h*36e5); prev = e; }
+  return null;
+}
+const day = (d, tz) => d.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", timeZone: tz || EL.TZ });
+
+/* ---------- a picture of tonight's phase, drawn here ---------- */
+function phaseImage(){
+  const c = document.createElement("canvas"); c.width = 1920; c.height = 1080; const g = c.getContext("2d");
+  g.fillStyle = "#030306"; g.fillRect(0, 0, 1920, 1080);
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random()*.5})`; g.fillRect(Math.random()*1920, Math.random()*1080, 1.5, 1.5); }
+  const m = moonNow(new Date()), cx = 960, cy = 540, r = 330, k = Math.cos(m.el * R); // terminator ellipse
+  g.beginPath(); g.arc(cx, cy, r, 0, 2*Math.PI); g.fillStyle = "#16161a"; g.fill();
+  const gr = g.createRadialGradient(cx - 90, cy - 90, 40, cx, cy, r); gr.addColorStop(0, "#f2efe6"); gr.addColorStop(1, "#a9a69d");
+  g.beginPath();
+  const lit = m.waxing ? 1 : -1; // waxing: right side lit (as seen from the Northern Hemisphere)
+  g.ellipse(cx, cy, r, r, 0, -Math.PI/2, Math.PI/2, lit < 0);
+  g.ellipse(cx, cy, Math.abs(k) * r, r, 0, Math.PI/2, -Math.PI/2, (k > 0) === (lit > 0));
+  g.fillStyle = gr; g.fill();
+  return c.toDataURL("image/jpeg", .9);
+}
+
+/* ---------- footage: NASA Image and Video Library ---------- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const QUERIES = ["Apollo 11 lunar surface", "Apollo 15 lunar surface", "Apollo 16 lunar surface", "Apollo 17 lunar surface", "Apollo lunar rover", "Lunar Reconnaissance Orbiter Moon"];
+const SKIP = /interview|press|briefing|conference|panel|lecture|podcast|livestream|live stream|launch|countdown|ceremony|award|hearing|town hall|explained|q&a|trailer|tease/i;
+async function nasaVideos(){
+  const out = [], seen = new Set();
+  for (const q of QUERIES) {
+    try {
+      const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) {
+        const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id) || SKIP.test(d.title || "")) continue;
+        if (!/moon|lunar|apollo/i.test((d.title || "") + " " + (d.description || ""))) continue;
+        seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4", base + "~medium.mp4"], credit:"NASA",
+          label: (d.title || "").slice(0, 110), maxView: 4 });
+      }
+    } catch(e) {}
+  }
+  return out;
+}
+async function playlist(){
+  const list = await nasaVideos();
+  const phase = { img:true, secs:70, credit:"Drawn in this page from the computed phase", get label(){ const m = moonNow(new Date());
+      return `The Moon now · ${m.name} · ${Math.round(m.illum*100)}% illuminated`; }, get src(){ return phaseImage(); } };
+  list.push(phase, phase);
+  return list;
+}
+
+/* ---------- side map: where the Moon and Sun are overhead ---------- */
+const S = { land:null };
+function drawSide(){
+  const cv = EL.$("map"), g = cv.getContext("2d"), W = cv.width, H = cv.height, now = new Date(), m = moonNow(now);
+  g.fillStyle = "#07080c"; g.fillRect(0, 0, W, H);
+  const proj = d3.geoEquirectangular().scale(W / (2*Math.PI)).translate([W/2, H/2]), path = d3.geoPath(proj, g);
+  if (S.land) { g.beginPath(); path(S.land); g.fillStyle = "#1d2430"; g.fill(); }
+  // night side: points more than 90 degrees from the point under the Sun
+  g.beginPath(); path(d3.geoCircle().center([m.subSun[0] + 180, -m.subSun[1]]).radius(90)()); g.fillStyle = "rgba(0,0,10,.45)"; g.fill();
+  // hemisphere that can see the Moon
+  g.beginPath(); path(d3.geoCircle().center(m.sub).radius(90)()); g.strokeStyle = "rgba(220,220,235,.35)"; g.lineWidth = 2; g.stroke();
+  const [mx, my] = proj(m.sub), [sx, sy] = proj(m.subSun);
+  g.fillStyle = "#ffcf6b"; g.beginPath(); g.arc(sx, sy, 9, 0, 2*Math.PI); g.fill();
+  g.fillStyle = "#e8e6df"; g.beginPath(); g.arc(mx, my, 11, 0, 2*Math.PI); g.fill();
+  g.font = "22px sans-serif"; g.fillStyle = "rgba(235,235,240,.85)"; g.textAlign = "left";
+  g.fillText("Moon overhead", Math.min(mx + 16, W - 170), my + 7); g.fillStyle = "rgba(255,215,140,.85)"; g.fillText("Sun overhead", Math.min(sx + 14, W - 160), sy + 7);
+  EL.$("sideMain").textContent = `${m.name} · ${Math.round(m.illum*100)}% illuminated`;
+  EL.$("sideStats").innerHTML = `<span>Distance <b>${Math.round(m.km).toLocaleString()} km</b></span><span>Overhead at <b>${Math.abs(m.sub[1]).toFixed(1)}°${m.sub[1] >= 0 ? "N" : "S"}, ${Math.abs(m.sub[0]).toFixed(1)}°${m.sub[0] >= 0 ? "E" : "W"}</b></span>`;
+  EL.$("sideSrc").textContent = "The circle shows where the Moon is above the horizon · computed in this page";
+}
+
+/* ---------- cards ---------- */
+async function phasesCard(){
+  const now = new Date(), full = nextPhase(180, now), nw = nextPhase(0, now); if (!full || !nw) return null;
+  return `<small class="k">Coming up</small><h3>Next full moon: ${day(full)}</h3><p>Next new moon: ${day(nw)}.</p><div class="src">Computed in this page from the Moon's and Sun's positions</div>`;
+}
+async function distanceCard(){
+  const m = moonNow(new Date()), mi = m.km * 0.621371, sec = m.km / 299792.458;
+  return `<small class="k">The Moon now</small><h3>${Math.round(m.km).toLocaleString()} km away</h3><p>That is ${Math.round(mi).toLocaleString()} miles. Light from the Moon takes ${sec.toFixed(2)} seconds to reach Earth.</p><div class="src">Computed in this page (center of Earth to center of the Moon)</div>`;
+}
+const FACTS = [
+  ["Average distance", "The Moon's average distance from Earth is 238,855 miles (384,400 km).", "NASA"],
+  ["Size", "The Moon is about a quarter of Earth's diameter: 2,159 miles (3,475 km) across.", "NASA"],
+  ["Twelve people", "Twelve astronauts walked on the Moon during six Apollo landings between 1969 and 1972.", "NASA"],
+  ["The same face", "The Moon turns once on its axis for each orbit of Earth, so the same side always faces us.", "NASA"],
+  ["Moving away", "The Moon moves about 3.8 centimeters (1.5 inches) farther from Earth each year, measured with lasers bounced off mirrors left by Apollo crews.", "NASA"],
+  ["Gravity", "Gravity on the Moon is about one-sixth of gravity on Earth.", "NASA"],
+  ["Samples", "The six Apollo landings brought back 842 pounds (382 kg) of lunar rocks, core samples, pebbles, sand and dust.", "NASA"],
+  ["Phases", "The Moon's phases repeat about every 29.5 days, as we see different amounts of its sunlit half.", "NASA"],
+  ["First landing", "Apollo 11 landed on the Moon on July 20, 1969.", "NASA"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,4],[0,3,5,6],[0,4,5,3],[0,6,3,4]], chord:[24,38], cut:[400,1000], bell:[16,32], bellVol:.02, hum:.012, video:.9,
+  dim:false, drone:.045 }, extra||{});
+
+EL.start({
+  id:"moon", name:"MOON", tagline:"Live · the Moon now · NASA lunar footage · ambient music",
+  gateLines:["The Moon's phase, distance and position right now, computed in your browser.",
+    "NASA footage from the Apollo missions and lunar orbiters.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA, public domain",
+  footer:"Music generated live by Earthlight · footage NASA · Moon data computed in this page · not affiliated with or endorsed by NASA",
+  orb:["#bdbab0","#121216"], accent:"#e6e2d6",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.8, bellVol:.015 }),
+    morning: PROG("Morning", 6, 12, 41, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 43, "dorian"),
+    evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.86 })
+  },
+  maxView: 4, minView: 40,
+  playlist,
+  factLabel:"Moon fact", facts: FACTS,
+  cards: [phasesCard, distanceCard], cardEvery: 240, firstCard: 60000,
+  belowEvery: 120,
+  async below(){
+    const m = moonNow(new Date());
+    return `<small class="k">The Moon now</small><h3>${m.name} · ${Math.round(m.illum*100)}% illuminated</h3>` +
+      `<div class="facts"><span>Distance: <b>${Math.round(m.km).toLocaleString()} km</b></span><span>${m.waxing ? "Waxing" : "Waning"}</span></div>` +
+      `<div class="src">Computed in this page</div>`;
+  },
+  sideHTML:`<small class="k">The Moon now · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain"></div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async boot(){
+    try { const w = await EL.worldMap(); S.land = w.land; } catch(e) {}
+    drawSide(); setInterval(drawSide, 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>

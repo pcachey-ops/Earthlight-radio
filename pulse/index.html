@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Pulse · Live earthquakes and volcanoes, ambient music, 24/7</title>
+<meta name="description" content="Earthlight Pulse: earthquakes around the world as USGS reports them, U.S. volcano alert levels, NASA footage of Earth from the International Space Station, and ambient music generated live.">
+<meta name="theme-color" content="#0a0504">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0504'/%3E%3Cpath d='M6 34h14l5-12 8 22 6-14 4 4h15' fill='none' stroke='%23ff8a5c' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="../engine/earthlight.js"></script>
+<script>
+"use strict";
+/* Earthlight Pulse.
+   Footage: NASA Earth-from-the-ISS reels (public domain), the same reels as the main station.
+   Live data: USGS earthquake feeds (every 2 minutes); USGS Volcano Hazards Program elevated volcanoes.
+   Sound: each new magnitude 4.5+ earthquake plays a distant low rumble, scaled by magnitude. */
+
+const NASA = "https://images-assets.nasa.gov/video/";
+const REELS = [
+  ["jsc2023m000111_Earth_in_4K_Space_Station_Expedition_67_68_Edition", "Earth in 4K, Expeditions 67–68"],
+  ["jsc2022m000172_Earth_in_4K_Expedition_65_Edition", "Earth from Space in 4K, Expedition 65"],
+  ["jsc2021m000138_4K_Earth_Views_Extended_Cut_for_Earth_Day_ 2021_210422-4KMP4", "4K Earth Views, Earth Day extended cut"],
+  ["NHQ_2019_0626_Earth Views from the ISS", "Earth Views from the ISS"]
+];
+async function playlist(){
+  return REELS.map(([id, label]) => ({ src: NASA + encodeURI(id) + "/" + encodeURI(id) + "~large.mp4", credit:"NASA/JSC", label, maxView: 6 }));
+}
+
+/* ---------- live: USGS earthquakes ---------- */
+const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";
+const Q = { list:[], seen:null, land:null, volc:null, at:null };
+async function loadQuakes(){
+  try {
+    const j = await EL.getJSON(USGS + "2.5_day.geojson");
+    Q.list = j.features.filter(f => f.properties.mag != null).map(f => ({ id:f.id, mag:f.properties.mag, place:f.properties.place || "location not named",
+      time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2] }));
+    Q.at = new Date(j.metadata.generated);
+    const big = Q.list.filter(q => q.mag >= 4.5);
+    if (Q.seen) for (const q of big) if (!Q.seen.has(q.id) && Date.now() - q.time < 3600e3) announce(q);
+    Q.seen = new Set(big.map(q => q.id));
+  } catch(e) {}
+  drawSide();
+}
+function announce(q){
+  EL.thunder(Math.min(1, (q.mag - 3.5) / 4));
+  EL.showFeature(`<small class="k">New earthquake · USGS</small><h3>M${q.mag.toFixed(1)} · ${EL.esc(q.place)}</h3>` +
+    `<p>${EL.fmtTime(q.time)} (${EL.fmtTime(q.time, "UTC")} UTC), ${Math.round(q.depth)} km deep.</p><div class="src">Source: U.S. Geological Survey</div>`, 30);
+}
+function drawSide(){
+  const cv = EL.$("map"), g = cv.getContext("2d"), W = cv.width, H = cv.height, now = Date.now();
+  g.fillStyle = "#0b0706"; g.fillRect(0, 0, W, H);
+  const proj = d3.geoEquirectangular().scale(W / (2*Math.PI)).translate([W/2, H/2]), path = d3.geoPath(proj, g);
+  if (Q.land) { g.beginPath(); path(Q.land); g.fillStyle = "#2a1e1a"; g.fill(); }
+  for (const q of [...Q.list].sort((a, b) => a.mag - b.mag)) {
+    const [x, y] = proj([q.lon, q.lat]), age = (now - q.time) / 864e5, r = 2 + Math.pow(q.mag, 1.6) * .9;
+    g.beginPath(); g.arc(x, y, r, 0, 2*Math.PI);
+    g.fillStyle = age < 1/24 ? "rgba(255,90,60,.9)" : `rgba(255,${150 + Math.round(age*80)},90,${.75 - age*.4})`; g.fill();
+  }
+  const n = Q.list.length, top = Q.list.reduce((a, b) => (!a || b.mag > a.mag) ? b : a, null);
+  EL.$("sideMain").textContent = Q.at ? `${n} earthquakes of magnitude 2.5 or more in the past 24 hours` : "Waiting for USGS data";
+  EL.$("sideStats").innerHTML = top ? `<span>Largest <b>M${top.mag.toFixed(1)}</b> · ${EL.esc(top.place)}</span>` : "";
+  EL.$("sideSrc").textContent = `Red: past hour · Source: U.S. Geological Survey${Q.at ? " · updated " + EL.fmtTime(Q.at) : ""}`;
+}
+
+/* ---------- live: USGS elevated volcanoes (U.S.) ---------- */
+async function loadVolcanoes(){
+  try { const j = await EL.getJSON("https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes");
+    Q.volc = (Array.isArray(j) ? j : []).filter(v => v.volcano_name && v.alert_level); } catch(e) { Q.volc = null; }
+}
+
+/* ---------- cards ---------- */
+async function significantCard(){
+  const j = await EL.getJSON(USGS + "significant_week.geojson"), f = j.features[0];
+  if (!f) return `<small class="k">Significant earthquakes · USGS</small><h3>None in the past 7 days</h3><div class="src">Source: U.S. Geological Survey</div>`;
+  const p = f.properties, t = new Date(p.time);
+  return `<small class="k">Latest significant earthquake · USGS</small><h3>M${p.mag.toFixed(1)} · ${EL.esc(p.place || "location not named")}</h3>` +
+    `<p>${t.toLocaleDateString("en-US", { month:"long", day:"numeric", timeZone:EL.TZ })} at ${EL.fmtTime(t)}, ${Math.round(f.geometry.coordinates[2])} km deep. ${j.features.length} significant earthquake${j.features.length === 1 ? "" : "s"} in the past 7 days.</p><div class="src">Source: U.S. Geological Survey</div>`;
+}
+async function countCard(){
+  const j = await EL.getJSON(USGS + "all_day.geojson"), n = j.features.length;
+  const m1 = j.features.filter(f => f.properties.mag >= 1).length;
+  return `<small class="k">Earthquakes · past 24 hours</small><h3>${n.toLocaleString()} earthquakes recorded</h3><p>${m1.toLocaleString()} of them were magnitude 1 or more. Most are too small to feel.</p><div class="src">Source: U.S. Geological Survey (all magnitudes, mostly U.S. networks)</div>`;
+}
+async function volcanoCard(){
+  if (!Q.volc || !Q.volc.length) return null;
+  const rows = Q.volc.slice(0, 6).map(v => `<span>${EL.esc(v.volcano_name)}: <b>${EL.esc(v.alert_level)}</b>${v.color_code ? " / " + EL.esc(v.color_code) : ""}</span>`).join("");
+  return `<small class="k">U.S. volcanoes above normal · USGS</small><h3>${Q.volc.length} volcano${Q.volc.length === 1 ? "" : "es"} at an elevated alert level</h3><div class="facts">${rows}</div><div class="src">Source: USGS Volcano Hazards Program</div>`;
+}
+const FACTS = [
+  ["How many", "USGS estimates that several million earthquakes occur in the world each year. Most are too small or too remote to be felt.", "U.S. Geological Survey"],
+  ["Magnitude", "Each whole number on the magnitude scale means about 32 times more energy released.", "U.S. Geological Survey"],
+  ["The largest recorded", "The largest earthquake ever recorded was magnitude 9.5, in Chile on May 22, 1960.", "U.S. Geological Survey"],
+  ["The Ring of Fire", "About 81 percent of the world's largest earthquakes happen along the rim of the Pacific Ocean, the Ring of Fire.", "U.S. Geological Survey"],
+  ["Active volcanoes", "The United States has about 161 potentially active volcanoes, one of the largest numbers of any country.", "U.S. Geological Survey"],
+  ["Alert levels", "USGS volcano alert levels are Normal, Advisory, Watch and Warning. Aviation color codes run Green, Yellow, Orange and Red.", "U.S. Geological Survey"],
+  ["Depth", "Earthquakes can happen anywhere from the surface to about 700 kilometers (435 miles) deep.", "U.S. Geological Survey"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,6],[0,3,6,4],[0,6,5,3],[0,4,3,5]], chord:[24,36], cut:[360,900], bell:[20,40], bellVol:.016, hum:.016, video:.85,
+  dim:false, drone:.055, wave:"triangle" }, extra||{});
+
+EL.start({
+  id:"pulse", name:"PULSE", tagline:"Live · earthquakes and volcanoes from USGS · ambient music",
+  gateLines:["Earthquakes around the world as the U.S. Geological Survey reports them, updated every two minutes.",
+    "Each new earthquake of magnitude 4.5 or more plays a low rumble.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA, public domain",
+  footer:"Music generated live by Earthlight · footage NASA · data USGS · not affiliated with or endorsed by NASA or USGS",
+  orb:["#c4542e","#1a0804"], accent:"#ffae8a",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "phrygian", { dim:true, video:.72, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 41, "dorian"),
+    day:     PROG("Afternoon", 12, 18, 43, "aeolian"),
+    evening: PROG("Evening", 18, 22, 40, "phrygian", { video:.8 })
+  },
+  maxView: 6, minView: 60,
+  playlist,
+  factLabel:"Earth fact", facts: FACTS,
+  cards: [significantCard, countCard, volcanoCard], cardEvery: 200, firstCard: 50000,
+  belowEvery: 60,
+  async below(){
+    const q = Q.list.reduce((a, b) => (!a || b.time > a.time) ? b : a, null); if (!q) return null;
+    const mins = Math.max(0, Math.round((Date.now() - q.time) / 60000));
+    return `<small class="k">Latest earthquake · USGS</small><h3>M${q.mag.toFixed(1)} · ${EL.esc(q.place)}</h3>` +
+      `<div class="facts"><span><b>${mins < 60 ? mins + " min" : Math.round(mins/60) + " h"}</b> ago</span><span>Depth: <b>${Math.round(q.depth)} km</b></span></div>` +
+      `<div class="src">Source: U.S. Geological Survey</div>`;
+  },
+  sideHTML:`<small class="k">Earthquakes · past 24 hours · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading USGS data</div><div id="sideStats"></div><div id="sideSrc">Source: USGS</div>`,
+  async boot(){
+    try { const w = await EL.worldMap(); Q.land = w.land; } catch(e) {}
+    await loadQuakes(); setInterval(loadQuakes, 2 * 60 * 1000);
+    loadVolcanoes(); setInterval(loadVolcanoes, 15 * 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>

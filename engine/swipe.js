@@ -12,7 +12,7 @@ body.portrait .card.dragging{transition:none!important}
   font:600 15px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eef3ff;background:rgba(8,12,24,.72);
   border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:12px 16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 body.portrait.hasSwiped #cardsBack{display:block}
-body.portrait .swipeHint{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;
+body.portrait .swipeHint{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;
   font:500 14px/1.3 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#a9b6d3;background:rgba(8,12,24,.7);
   padding:10px 16px;border-radius:999px;transition:opacity 1s;pointer-events:none;white-space:nowrap}`;
   css.textContent += `
