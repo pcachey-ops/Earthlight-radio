@@ -345,6 +345,15 @@ function buildMeter(){
 const V = { els:[], cur:0, list:[], bag:[], item:null, timer:null, guard:null, fails:0 };
 function setVideoBrightness(b){ b = b == null ? 1 : b; // in light mode a plain black layer dims the video, which costs far less than a CSS filter
   document.documentElement.style.setProperty("--vb", b); document.documentElement.style.setProperty("--vdim", Math.max(0, 1 - b).toFixed(3)); }
+const PHONE = Math.min(screen.width, screen.height) < 600 || innerWidth < 700;
+const isLight = s => /\.720p\.|\.480p\.|~large\.mp4|~medium\.mp4|1280x720/.test(s);
+/* the playlist of the last visit, kept for a day, so footage starts at once while the new one loads */
+const PL_KEY = () => "el_pl_" + (CFG.id || location.pathname);
+function plSave(list){ try { const keep = [];   // plain copies only: whatever cannot be saved as JSON is left out
+  for (const i of list) { if (keep.length >= 40) break; if (!i || i.draw || i.dead || typeof i.src !== "string" || !/^https:/.test(i.src)) continue;
+    try { const c = JSON.parse(JSON.stringify(i)); delete c.fails; delete c.shownAt; delete c.played; keep.push(c); } catch(e) {} }
+  if (keep.length) localStorage.setItem(PL_KEY(), JSON.stringify({ at: Date.now(), list: keep })); } catch(e) {} }
+function plLoad(){ try { const c = JSON.parse(localStorage.getItem(PL_KEY()) || "null"); if (c && Date.now() - c.at < 864e5 && c.list && c.list.length) return c.list; } catch(e) {} return null; }
 function nextFromBag(){
   if (!V.bag.length) { const now = Date.now(), recent = i => now - (V.list[i].shownAt || 0) < 3600e3;   // anything shown in the past hour goes last
     V.bag = V.list.map((_,i)=>i).filter(i => !V.list[i].dead).sort(()=>Math.random()-.5).sort((a, b) => recent(b) - recent(a)); }
@@ -353,21 +362,24 @@ function nextFromBag(){
   return V.list[i];
 }
 function showClip(item){
+  if (!V.shown) { V.shown = true; setTimeout(() => document.body.classList.add("shown"), 2000); }   // only the first picture fades in quickly
   V.item = item; V.fails = 0; item.shownAt = Date.now(); if (!item.draw) dvOff();
   $("footage").textContent = item.credit + (item.label ? " · " + item.label : "");
   if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, credit: item.credit || "", label: item.label || "" })); } catch(e) {} // credits for video descriptions
-  if (CFG.onClip) CFG.onClip(item);
+  if (CFG.onClip) try { CFG.onClip(item); } catch(e) { console.warn(e); }
 }
 function nextView(){
   clearTimeout(V.timer); clearTimeout(V.guard); V.n = (V.n || 0) + 1;
   const views = (CFG.views || []).filter(v => !v.off);
-  let item = (CFG.pickNext && CFG.pickNext()) || (views.length && V.n % (CFG.viewEvery || 4) === 0 && views[(V.vi = ((V.vi || 0) + 1)) % views.length]) || nextFromBag();
+  let picked = null; try { picked = CFG.pickNext && CFG.pickNext(); } catch(e) {}   // may run before the station's data has loaded
+  let item = picked || (views.length && V.n % (CFG.viewEvery || 4) === 0 && views[(V.vi = ((V.vi || 0) + 1)) % views.length]) || nextFromBag();
   if (!item && views.length) item = views[(V.vi = ((V.vi || 0) + 1)) % views.length];   // no footage: show a live data view rather than an empty screen
   if (!item) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 30000); return; }
   if (item.draw) return showDraw(item);
   if (item.img) return showImage(item);
   const el = V.els[1 - V.cur], old = V.els[V.cur], imgs = [$("bgImg"), $("bgImg2")];
-  const srcs = [item.src, ...(item.alt||[])]; let k = 0, done = false;
+  let srcs = [item.src, ...(item.alt||[])]; let k = 0, done = false;
+  if (PHONE && srcs.length > 1) srcs = [...srcs.filter(isLight), ...srcs.filter(s => !isLight(s))];   // phones: the 720p copy first, it starts much sooner
   const fail = () => { if (done) return; if (++k < srcs.length) { el.src = srcs[k]; el.load(); return; }
     done = true; item.fails = (item.fails||0)+1; if (item.fails >= 2) item.dead = true; V.timer = setTimeout(nextView, 1500); };
   el.onerror = fail;
@@ -942,7 +954,9 @@ async function start(cfg){
   startChat();
   if (CFG.mood) { moodTick(); setTimeout(moodTick, 25000); setInterval(moodTick, 5 * 60 * 1000); }   // again once the station's data has loaded
   if (Q.has("clips")) setTimeout(clipList, 500);
-  try { V.list = await CFG.playlist(); } catch(e) { V.list = []; }
+  if (!$("stars").classList.contains("on")) $("stars").classList.add("on");   // never a plain black screen while the first clip loads
+  const cached = !Q.has("clips") && plLoad(); if (cached) { V.list = cached; nextView(); }
+  try { const fresh = await CFG.playlist(); if (fresh && fresh.length) { V.list = fresh; V.bag = []; plSave(fresh); } else if (!cached) V.list = []; } catch(e) { if (!cached) V.list = []; }
   if (CFG.boot) { try { await CFG.boot(api); } catch(e) { console.warn(e); } }
   if (CFG.below) { const ub = async () => { try { const h = await CFG.below(); const b = $("below"); if (h) { b.innerHTML = h; b.classList.add("on"); } else b.classList.remove("on"); } catch(e) {} };
     setTimeout(ub, 3000); setInterval(ub, (CFG.belowEvery || 60) * 1000); }
@@ -950,7 +964,7 @@ async function start(cfg){
   if (CFG.sideHTML) setInterval(() => document.body.classList.toggle("altSide"), 20000);   // phones: the live card and the data panel take turns at the bottom
   setTimeout(rotateFeature, CFG.firstCard || 50000); setInterval(rotateFeature, (CFG.cardEvery || 180) * 1000);
   if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpdate, 5*60*1000); }
-  nextView();
+  if (!cached) nextView();
   if (STREAM) {
     $("gate").classList.add("gone"); soundOn();
     setTimeout(() => { if (M.ctx && M.ctx.state !== "running") $("hint").style.display="block"; }, 1500);
