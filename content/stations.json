@@ -313,6 +313,72 @@
         "sleep": false
       }
     },
+    "atlas": {
+      "name": "Atlas",
+      "color": "#66c2a5",
+      "path": "/atlas/",
+      "title": "World Geography Quiz · Countries, Capitals & Flags Live",
+      "about": "A geography quiz that runs around the clock: name the highlighted country, its capital or its flag, then see the capital's local time and current weather.",
+      "sources": [
+        "Natural Earth",
+        "GeoNames",
+        "countries-list",
+        "Wikidata",
+        "Open-Meteo",
+        "flagcdn.com"
+      ],
+      "tags": [
+        "geography quiz",
+        "world capitals",
+        "flags of the world",
+        "countries quiz",
+        "learn geography"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "history": {
+      "name": "History",
+      "color": "#d9b26f",
+      "path": "/history/",
+      "title": "On This Day in History · Guess the Year & Public Domain Newsreels",
+      "about": "What happened on today's date (Wikipedia's On this day lists), a guess-the-year quiz, and Universal Newsreel footage from the National Archives (public domain).",
+      "sources": [
+        "Wikipedia (CC BY-SA 4.0)",
+        "Universal Newsreel, National Archives",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "this day in history",
+        "on this day",
+        "history quiz",
+        "newsreels",
+        "old newsreel footage"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "spanish": {
+      "name": "Spanish",
+      "color": "#f2b24a",
+      "path": "/spanish/",
+      "title": "Learn Spanish · A Word Every Minute with Real Example Sentences",
+      "about": "The 1,440 words used in the most Tatoeba sentences, one a minute, each with real English and Spanish example sentences written by people.",
+      "sources": [
+        "Tatoeba (CC BY 2.0 FR)",
+        "manythings.org/anki",
+        "Open-Meteo"
+      ],
+      "tags": [
+        "learn spanish",
+        "spanish vocabulary",
+        "spanish words",
+        "spanish sentences",
+        "spanish for beginners"
+      ],
+      "retitle": [],
+      "longform": null
+    },
     "vintage": {
       "name": "Vintage",
       "color": "#c9a46a",

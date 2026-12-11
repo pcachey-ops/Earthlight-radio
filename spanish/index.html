@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Spanish · A Spanish word every minute, with real sentences, 24/7</title>
+<meta name="description" content="Earthlight Spanish: the 1,440 most used words in the Tatoeba sentence collection, one a minute, each with real English and Spanish example sentences, the time in Spanish-speaking capitals and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/spanish/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/spanish/">
+<meta property="og:title" content="Earthlight Spanish · A Spanish word every minute, with real sentences, 24/7">
+<meta property="og:description" content="Earthlight Spanish: the 1,440 most used words in the Tatoeba sentence collection, one a minute, each with real English and Spanish example sentences, the time in Spanish-speaking capitals and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/spanish.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Spanish station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Spanish · A Spanish word every minute, with real sentences, 24/7">
+<meta name="twitter:description" content="Earthlight Spanish: the 1,440 most used words in the Tatoeba sentence collection, one a minute, each with real English and Spanish example sentences, the time in Spanish-speaking capitals and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/spanish.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/spanish/#page","url":"https://earthlightradio.com/spanish/","name":"Earthlight Spanish · A Spanish word every minute, with real sentences, 24/7","description":"Earthlight Spanish: the 1,440 most used words in the Tatoeba sentence collection, one a minute, each with real English and Spanish example sentences, the time in Spanish-speaking capitals and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/spanish.jpg","isBasedOn":[{"@type":"Organization","name":"Tatoeba","url":"https://tatoeba.org/"},{"@type":"Organization","name":"manythings.org/anki","url":"https://www.manythings.org/anki/"},{"@type":"Organization","name":"Open-Meteo","url":"https://open-meteo.com/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Spanish","item":"https://earthlightradio.com/spanish/"}]}}]}</script>
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#140808">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23140808'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='28' font-weight='700' text-anchor='middle' fill='%23f2b24a'%3E%C3%B1%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=31">
+</head>
+<body>
+<script src="words.js?v=1"></script>
+<script src="../engine/earthlight.js?v=31"></script>
+<script>
+"use strict";
+/* Earthlight Spanish: one word a minute, all day.
+   Words: the 1,440 words used in the most sentences of a Tatoeba Spanish-English set (one for each minute of the UTC day).
+   Sentences: real Tatoeba pairs, written and translated by people (tatoeba.org, CC BY 2.0 FR, via manythings.org/anki).
+   Each sentence: the English first, an 8-second pause to say it in Spanish, then the Spanish.
+   Voice: the browser's own Spanish voice, where it has one (the stream may have none). Nothing on screen is written by hand. */
+
+const WORDS = window.ES_WORDS || [], PER = 20, ASK = 8;   // seconds per sentence, seconds before the Spanish
+const SRC = "Tatoeba (tatoeba.org) · CC BY 2.0 FR";
+const CITIES = [["Madrid", "Spain", 40.42, -3.70, "Europe/Madrid"], ["Mexico City", "Mexico", 19.43, -99.13, "America/Mexico_City"],
+  ["Bogotá", "Colombia", 4.71, -74.07, "America/Bogota"], ["Buenos Aires", "Argentina", -34.60, -58.38, "America/Argentina/Buenos_Aires"],
+  ["Lima", "Peru", -12.05, -77.04, "America/Lima"], ["Santiago", "Chile", -33.45, -70.67, "America/Santiago"], ["San Juan", "Puerto Rico", 18.47, -66.11, "America/Puerto_Rico"]];
+const S = { voice:null, said:"", wx:null };
+const minuteOfDay = t => { const d = new Date(t); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const wordAt = t => { const i = minuteOfDay(t) % WORDS.length; return { i, w: WORDS[i] }; };
+const fmtT = tz => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone:tz }).format(new Date());
+const band = (g, W, H) => { const c = g.canvas, cw = c.clientWidth || W, ch = c.clientHeight || H, vis = Math.min(W, H * cw / ch); return { x: (W - vis) / 2, w: vis }; };   // the part of the canvas a tall phone screen shows
+const SANS = "-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+
+/* ---------- voice: the browser's built-in Spanish voice, if there is one ---------- */
+function pickVoice(){ const v = (speechSynthesis.getVoices() || []).filter(x => /^es\b|^es-/i.test(x.lang));
+  S.voice = v.find(x => /es-(MX|US|419)/i.test(x.lang)) || v.find(x => /es-ES/i.test(x.lang)) || v[0] || null; }
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text){
+  if (!S.voice || !EL.M.on || S.said === text) return; S.said = text;
+  try { const u = new SpeechSynthesisUtterance(text); u.voice = S.voice; u.lang = S.voice.lang; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e) {}
+}
+
+/* ---------- the lesson view, drawn in this page ---------- */
+function wrap(g, text, x, y, maxW, lh){ const words = text.split(/\s+/); let line = "", n = 0;
+  for (const w of words) { const t = line ? line + " " + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y + n++ * lh); line = w; } else line = t; }
+  if (line) g.fillText(line, x, y + n * lh); return n + 1; }
+const lesson = { secs: 3600, credit: "Sentences: " + SRC + " · via manythings.org/anki", get label(){ const a = wordAt(Date.now()); return a.w ? `Word ${a.i + 1} of ${WORDS.length} today` : ""; },
+  draw(g, W, H){
+    if (!WORDS.length) return false;
+    const now = Date.now(), { i, w } = wordAt(now), sec = (now / 1000) % 60, k = Math.min(w[2].length - 1, Math.floor(sec / PER)), s = sec - k * PER, pair = w[2][k];
+    const portrait = document.body.classList.contains("portrait"), b = band(g, W, H), x0 = portrait ? b.x + 30 : 760, mw = portrait ? b.w - 60 : 1080;
+    const z = portrait ? .82 : 1, Y = y => portrait ? 200 + (y - 230) * .78 : y, F = n => Math.round(n * z);
+    g.fillStyle = "#140808"; g.fillRect(0, 0, W, H);
+    const gr = g.createRadialGradient(W * .66, H * .45, 40, W * .66, H * .45, 950); gr.addColorStop(0, "rgba(242,178,74,.10)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.textAlign = "left"; g.fillStyle = "rgba(242,178,74,.9)"; g.font = `600 ${F(22)}px ${SANS}`;
+    g.fillText(portrait ? `WORD ${i + 1} OF ${WORDS.length} TODAY` : `SPANISH WORD ${i + 1} OF ${WORDS.length} TODAY · IN ${w[1].toLocaleString("en-US")} TATOEBA SENTENCES`, x0, Y(262));
+    g.fillStyle = "#fbe9c8"; g.font = `700 ${F(120)}px ${SANS}`; g.fillText(w[0], x0, Y(390));
+    // sentence progress: three dots
+    for (let d = 0; d < w[2].length; d++) { g.fillStyle = d === k ? "#f2b24a" : d < k ? "rgba(242,178,74,.45)" : "rgba(255,255,255,.18)"; g.beginPath(); g.arc(x0 + 10 + d * 30, Y(448), 8, 0, 2 * Math.PI); g.fill(); }
+    g.fillStyle = "rgba(255,255,255,.55)"; g.font = `600 ${F(20)}px ${SANS}`; g.fillText("ENGLISH", x0, Y(520));
+    g.fillStyle = "rgba(255,245,230,.95)"; g.font = `500 ${F(46)}px ${SANS}`; const n = wrap(g, pair[0], x0, Y(576), mw, F(58));
+    const y2 = Y(576) + n * F(58) + F(50);
+    g.fillStyle = "rgba(255,255,255,.55)"; g.font = `600 ${F(20)}px ${SANS}`; g.fillText("SPANISH", x0, y2);
+    if (s < ASK) {
+      const left = Math.ceil(ASK - s); g.strokeStyle = "rgba(242,178,74,.9)"; g.lineWidth = 4;
+      g.beginPath(); g.arc(x0 + 44, y2 + 70, 38, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - s / ASK)); g.stroke();
+      g.fillStyle = "#fbe9c8"; g.font = `600 38px ${SANS}`; g.textAlign = "center"; g.fillText(String(left), x0 + 44, y2 + 83); g.textAlign = "left";
+      g.fillStyle = "rgba(255,255,255,.45)"; g.font = `26px ${SANS}`; g.fillText("Say it in Spanish", x0 + 104, y2 + 80);
+    } else {
+      g.globalAlpha = Math.min(1, (s - ASK) / .8); g.fillStyle = "#f2b24a"; g.font = `600 ${F(52)}px ${SANS}`; wrap(g, pair[1], x0, y2 + F(66), mw, F(64)); g.globalAlpha = 1;
+      say(pair[1]);
+    }
+    if (!portrait) { g.fillStyle = "rgba(255,255,255,.35)"; g.font = `17px ${SANS}`;
+    g.fillText(`Sentence and translation: ${SRC}${S.voice && EL.M.on ? " · voice: this browser's " + S.voice.lang + " voice" : ""}`, x0, H - 150); }
+  } };
+
+/* ---------- panels ---------- */
+async function weatherAll(){
+  if (S.wx && Date.now() - S.wx.at < 20 * 60000) return S.wx.v;
+  try { const j = await EL.getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${CITIES.map(c => c[2]).join(",")}&longitude=${CITIES.map(c => c[3]).join(",")}&current=temperature_2m`);
+    const v = (Array.isArray(j) ? j : [j]).map(x => x.current && x.current.temperature_2m); S.wx = { at: Date.now(), v }; return v; } catch(e) { return null; }
+}
+async function clocksPanel(){
+  const wx = await weatherAll();
+  return `<small class="k">Spanish-speaking capitals now</small><h3>${CITIES[0][0]} · ${fmtT(CITIES[0][4])}</h3><table>${CITIES.slice(1).map((c, i) =>
+    `<tr><td>${c[0]}, ${c[1]}</td><td>${fmtT(c[4])}${wx && isFinite(wx[i + 1]) ? ` · ${Math.round(wx[i + 1])}°C / ${Math.round(wx[i + 1] * 9 / 5 + 32)}°F` : ""}</td></tr>`).join("")}</table>` +
+    `<div class="src">Time computed in this page${wx ? " · temperature: Open-Meteo" : ""}</div>`;
+}
+async function comingPanel(){
+  const now = Date.now(), rows = [1, 2, 3, 4, 5].map(m => wordAt(now + m * 60000));
+  return `<small class="k">Next words</small><h3>${EL.esc(rows[0].w[0])} · in 1 minute</h3><table>${rows.slice(1).map((r, k) => `<tr><td>${EL.esc(r.w[0])}</td><td>in ${k + 2} minutes</td></tr>`).join("")}</table>` +
+    `<div class="src">One word a minute, by how many Tatoeba sentences use it</div>`;
+}
+async function todayPanel(){
+  const { i } = wordAt(Date.now()), left = WORDS.length - i - 1;
+  return `<small class="k">Today on Spanish</small><h3>Word ${i + 1} of ${WORDS.length}</h3><p>${i} words so far today (UTC) and ${left} to go. The list starts again at 00:00 UTC.</p>` +
+    `<div class="src">${SRC}</div>`;
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,4],[0,3,5,6],[0,4,5,3],[0,6,3,4]], chord:[24,36], cut:[400,1100], bell:[18,34], bellVol:.016, hum:.01, video:1, dim:false, drone:.04 }, extra||{});
+
+EL.start({
+  id:"spanish", name:"SPANISH", tagline:"Live · a Spanish word every minute · real example sentences · ambient music",
+  gateLines:["A Spanish word every minute, all day: the 1,440 words used in the most Tatoeba sentences.",
+    "Each word comes with real sentences: read the English, say it in Spanish, then see the Spanish.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"Drawn in this page",
+  footer:"Music generated live by Earthlight · sentences and translations Tatoeba contributors (CC BY 2.0 FR, via manythings.org/anki) · temperatures Open-Meteo",
+  orb:["#f2b24a","#140808"], accent:"#f2b24a",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 41, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 43, "ionian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian")
+  },
+  playlist: async () => [],
+  pickNext: () => lesson,
+  facts: [], cards: [], cardEvery: 99999, firstCard: 99999999,
+  panels: [comingPanel, clocksPanel, todayPanel], panelEvery: 22,
+  belowEvery: 5,
+  async below(){
+    const { w } = wordAt(Date.now()); if (!w) return null;
+    return `<small class="k">This minute's word</small><h3>${EL.esc(w[0])}</h3><div class="facts">${w[2].map(p => `<span>${EL.esc(p[1])}</span>`).join("")}</div><div class="src">${SRC}</div>`;
+  },
+  async mood(){ const { i } = wordAt(Date.now()); return { level: (i % 120) / 120, label: "" }; },
+  async boot(){ setInterval(() => { const l = EL.$("footage"), a = wordAt(Date.now()); if (l && a.w) l.textContent = lesson.credit + " · " + lesson.label; }, 5000); }
+});
+</script>
+</body>
+</html>

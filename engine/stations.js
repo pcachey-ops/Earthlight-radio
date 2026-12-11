@@ -19,6 +19,9 @@
     { id:"sunrise", name:"Sunrise", path:"/sunrise/", line:"Sunrise and sunset footage, and where the Sun is rising and setting right now", src:"NASA · Wikimedia Commons · computed in the page", c:["#ff8f5a","#1f0b10"] },
     { id:"sky", name:"Sky", path:"/sky/", line:"Meteor showers and eclipses: countdowns, and where the radiant is up right now", src:"International Meteor Organization · NASA · computed in the page", c:["#7fa8ff","#040814"] },
     { id:"deepspace", name:"Deep Space", path:"/deepspace/", line:"Hubble and Webb images, the Deep Space Network live, and how far Voyager is", src:"NASA · ESA · STScI · JPL", c:["#8a6cff","#0a0620"] },
+    { id:"atlas", name:"Atlas", path:"/atlas/", line:"A geography quiz on a live globe: country, capital or flag, then the capital's time and weather", src:"Natural Earth · GeoNames · Open-Meteo · Wikidata", c:["#66c2a5","#04101a"] },
+    { id:"history", name:"History", path:"/history/", line:"On this day in history, a guess-the-year quiz and public domain newsreels", src:"Wikipedia · Universal Newsreel (National Archives) · Wikimedia Commons", c:["#d9b26f","#120d07"] },
+    { id:"spanish", name:"Spanish", path:"/spanish/", line:"A Spanish word every minute, with real example sentences", src:"Tatoeba · Open-Meteo", c:["#f2b24a","#140808"] },
     { id:"vintage", name:"Vintage", path:"/vintage/", line:"Records made in " + (new Date().getUTCFullYear() - 101) + " and earlier, all in the public domain", src:"Wikimedia Commons", c:["#c9a46a","#1a120a"] }
   ];
   const isHome = !!document.getElementById("homeGrid");
