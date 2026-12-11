@@ -27,18 +27,20 @@
 <link rel="icon" href="/brand/icons/png/aurora-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#020806">
-<link rel="stylesheet" href="../engine/earthlight.css?v=39">
+<link rel="stylesheet" href="../engine/earthlight.css?v=40">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=39"></script>
-<script src="../engine/feeds.js?v=39"></script>
+<script src="../engine/earthlight.js?v=40"></script>
+<script src="../engine/feeds.js?v=40"></script>
+<script src="../engine/commons.js?v=40"></script>
 <script>
 "use strict";
 /* Earthlight Aurora.
    Footage: NASA Crew Earth Observations night time-lapses from the ISS (public domain), listed live from
-   Wikimedia Commons, with a fixed fallback list. Files whose names mention an aurora play first.
+   Wikimedia Commons, with a fixed fallback list. Files whose names mention an aurora play first, mixed with freely
+   licensed ground footage of aurora from Wikimedia Commons (credited on screen).
    Images: NOAA SWPC OVATION aurora forecast maps (latest), shown between clips.
    Live data: NOAA SWPC (OVATION model, planetary K-index). */
 const SWPC = "https://services.swpc.noaa.gov/";
@@ -62,9 +64,15 @@ async function playlist(){
     const files = [...await EL.commonsCategory("Time-lapse videos of 2026 from ISS", 3), ...await EL.commonsCategory("Time-lapse videos of 2025 from ISS", 3)];
     const night = files.filter(f => f.type === "VIDEO" && /Night|Aurora/i.test(f.title) && f.dur >= 40 && f.w >= 1280);
     const aur = night.filter(f => /aurora/i.test(f.title)), rest = night.filter(f => !/aurora/i.test(f.title));
-    list = [...aur, ...aur, ...rest].map(f => item(f.url, f.title));
+    // aurora from the station first; plain night passes (the same ones Night and Space Station play) only to fill out a short list
+    list = [...aur, ...aur, ...rest.slice(0, Math.max(0, 6 - aur.length))].map(f => item(f.url, f.title));
   } catch(e) {}
-  if (list.length < 10) list = list.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
+  // aurora filmed from the ground, freely licensed on Wikimedia Commons, mixed in between the station clips
+  let ground = [];
+  try { ground = await COMMONS.videos(["filetype:video aurora borealis", "filetype:video northern lights timelapse", "filetype:video aurora australis", "filetype:video aurora time-lapse"],
+    { must: /aurora|northern lights|nordlicht|revontul|norðurljós|nordlys|norrsken|zorza/i, skip: /\bISS\d|space station|expedition|simulation|animation|model/i }); } catch(e) {}
+  if (ground.length) { const mixed = []; for (let i = 0; i < Math.max(list.length, ground.length); i++) { if (ground[i]) mixed.push(ground[i]); if (list[i]) mixed.push(list[i]); } list = mixed; }
+  if (list.length < 6) list = list.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
   for (const hemi of ["north", "south"]) list.push({ img:true, secs:60, credit:"NOAA Space Weather Prediction Center",
     label:`Latest OVATION aurora forecast · ${hemi === "north" ? "northern" : "southern"} hemisphere`,
     get src(){ return `${SWPC}images/animations/ovation/${hemi}/latest.jpg?t=${Math.floor(Date.now() / 300000)}`; } });

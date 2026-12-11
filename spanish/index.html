@@ -28,11 +28,17 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#140808">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23140808'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='28' font-weight='700' text-anchor='middle' fill='%23f2b24a'%3E%C3%B1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=39">
+<link rel="stylesheet" href="../engine/earthlight.css?v=40">
+<style>
+/* the big word and its sentences are the page: on phones the cards would cover them */
+body.portrait #below{display:none!important}                 /* "This minute's word" repeats the big word */
+body.land .card{display:none!important}
+@media (max-height:760px){ body.portrait #side,body.portrait #now{display:none!important} }   /* short phones: no room for "Next words" */
+</style>
 </head>
 <body>
 <script src="words.js?v=1"></script>
-<script src="../engine/earthlight.js?v=39"></script>
+<script src="../engine/earthlight.js?v=40"></script>
 <script>
 "use strict";
 /* Earthlight Spanish: one word a minute, all day.
@@ -71,7 +77,7 @@ const lesson = { secs: 3600, credit: "Sentences: " + SRC + " · via manythings.o
     if (!WORDS.length) return false;
     const now = Date.now(), { i, w } = wordAt(now), sec = (now / 1000) % 60, k = Math.min(w[2].length - 1, Math.floor(sec / PER)), s = sec - k * PER, pair = w[2][k];
     const portrait = document.body.classList.contains("portrait"), b = band(g, W, H), x0 = portrait ? b.x + 30 : 760, mw = portrait ? b.w - 60 : 1080;
-    const z = portrait ? .82 : 1, Y = y => portrait ? 200 + (y - 230) * .78 : y, F = n => Math.round(n * z);
+    const z = portrait ? .78 : 1, Y = y => portrait ? 170 + (y - 230) * .74 : y, F = n => Math.round(n * z);
     g.fillStyle = "#140808"; g.fillRect(0, 0, W, H);
     const gr = g.createRadialGradient(W * .66, H * .45, 40, W * .66, H * .45, 950); gr.addColorStop(0, "rgba(242,178,74,.10)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.textAlign = "left"; g.fillStyle = "rgba(242,178,74,.9)"; g.font = `600 ${F(22)}px ${SANS}`;

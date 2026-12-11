@@ -28,12 +28,12 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#1a0a06">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231a0a06'/%3E%3Cpath d='M32 14c-10 0-16 6-17 12 6-6 14-6 17-4-9 0-14 6-14 12 0 7 6 12 14 12 10 0 16-6 17-12-6 6-14 6-17 4 9 0 14-6 14-12 0-7-6-12-14-12z' fill='%23ff7a2e'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%231a0a06'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=39">
+<link rel="stylesheet" href="../engine/earthlight.css?v=40">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=39"></script>
-<script src="../engine/feeds.js?v=39"></script>
-<script src="../engine/commons.js?v=39"></script>
+<script src="../engine/earthlight.js?v=40"></script>
+<script src="../engine/feeds.js?v=40"></script>
+<script src="../engine/commons.js?v=40"></script>
 <script>
 "use strict";
 /* Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific, live.
@@ -87,7 +87,7 @@ let SI = 0;
 function drawSide(){
   EL.$("sideK").textContent = "Tropical cyclones now · NOAA NHC";
   if (!D.storms.length) { const s = season();
-    EL.$("sideMain").textContent = D.at ? "No active tropical cyclones" : "Loading the National Hurricane Center";
+    EL.$("sideMain").textContent = D.at ? "No active tropical cyclones" : D.failed ? "The National Hurricane Center can't be reached right now" : "Loading the National Hurricane Center";
     EL.$("sideStats").innerHTML = `<div class="rows"><div><span>Atlantic season</span><b>${s.atOn ? "on now" : "starts " + s.atNext.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" })}</b></div><div><span>Eastern Pacific season</span><b>${s.epOn ? "on now" : "starts " + s.epNext.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" })}</b></div></div>`;
     EL.$("sideSrc").textContent = "NOAA National Hurricane Center · not an official warning source"; return; }
   const s = FOCUS ? D.storms[0] : D.storms[SI++ % D.storms.length];
@@ -223,7 +223,7 @@ EL.start({
     return l.sort((a, b) => a.at - b.at); },
   async boot(el){
     FEEDS.watch.cyclones(el);
-    await Promise.all([loadStorms().catch(() => {}), loadOutlook()]); drawSide(); watch(el);
+    await Promise.all([loadStorms().catch(() => { D.failed = true; }), loadOutlook()]); drawSide(); watch(el);
     setInterval(() => { for (const s of D.storms) loadShapes(s).catch(() => {}); loadOutlook(); }, 30 * 60 * 1000);
     setInterval(drawSide, 25 * 1000);
   }
