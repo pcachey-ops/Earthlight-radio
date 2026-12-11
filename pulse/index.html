@@ -7,13 +7,13 @@
 <meta name="description" content="Earthlight Pulse: earthquakes around the world as USGS reports them, U.S. volcano alert levels, NASA footage of Earth from the International Space Station, and ambient music generated live.">
 <meta name="theme-color" content="#0a0504">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0504'/%3E%3Cpath d='M6 34h14l5-12 8 22 6-14 4 4h15' fill='none' stroke='%23ff8a5c' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=23">
+<link rel="stylesheet" href="../engine/earthlight.css?v=25">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=23"></script>
-<script src="../engine/feeds.js?v=23"></script>
+<script src="../engine/earthlight.js?v=25"></script>
+<script src="../engine/feeds.js?v=25"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -35,6 +35,7 @@ async function playlist(){
 /* ---------- live: USGS earthquakes ---------- */
 const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";
 const Q = { list:[], seen:null, land:null, volc:null, at:null };
+const kmTo = (a, b) => { const R = Math.PI/180, x = Math.sin((b.lat-a.lat)*R/2)**2 + Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lon-a.lon)*R/2)**2; return 12742 * Math.asin(Math.sqrt(x)); };
 async function loadQuakes(){
   try {
     const j = await EL.getJSON(USGS + "2.5_day.geojson");
@@ -49,10 +50,9 @@ async function loadQuakes(){
   } catch(e) {}
   drawSide();
 }
-function announce(q){
-  EL.thunder(Math.min(1, (q.mag - 3.5) / 4));
-  EL.showFeature(`<small class="k">New earthquake · USGS</small><h3>M${q.mag.toFixed(1)} · ${EL.esc(q.place)}</h3>` +
-    `<p>${EL.fmtTime(q.time)} (${EL.fmtTime(q.time, "UTC")} UTC), ${Math.round(q.depth)} km deep.</p><div class="src">Source: U.S. Geological Survey</div>`, 30);
+function announce(q){ // a new M4.5+ earthquake: a large card and a low rumble
+  EL.takeover({ id:`quake-${q.id}`, kind:"New earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), secs:30,
+    html:`<h3>M${q.mag.toFixed(1)} · ${EL.esc(q.place)}</h3><p>${EL.fmtTime(q.time)} (${EL.fmtTime(q.time, "UTC")} UTC), ${Math.round(q.depth)} km deep.</p><div class="src">Source: U.S. Geological Survey</div>` });
 }
 function drawSide(){
   const cv = EL.$("map"), g = cv.getContext("2d"), W = cv.width, H = cv.height, now = Date.now();
@@ -64,6 +64,7 @@ function drawSide(){
     g.beginPath(); g.arc(x, y, r, 0, 2*Math.PI);
     g.fillStyle = age < 1/24 ? "rgba(255,90,60,.9)" : `rgba(255,${150 + Math.round(age*80)},90,${.75 - age*.4})`; g.fill();
   }
+  EL.drawPins(g, proj);   // chat check-ins
   const n = Q.list.length, top = Q.list.reduce((a, b) => (!a || b.mag > a.mag) ? b : a, null);
   EL.$("sideMain").textContent = Q.at ? `${n} earthquakes of magnitude 2.5 or more in the past 24 hours` : "Waiting for USGS data";
   EL.$("sideStats").innerHTML = top ? `<span>Largest <b>M${top.mag.toFixed(1)}</b> · ${EL.esc(top.place)}</span>` : "";
@@ -136,6 +137,10 @@ EL.start({
       `<div class="src">Source: U.S. Geological Survey</div>`;
   },
   sideHTML:`<small class="k">Earthquakes · past 24 hours · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading USGS data</div><div id="sideStats"></div><div id="sideSrc">Source: USGS</div>`,
+  async mood(){ const n = Q.list.filter(q => Date.now() - q.time < 36e5).length; return Q.at && { level: n / 12, label: `M2.5+ earthquakes in the past hour (${n})` }; },
+  onCheckin(p){ if (!Q.list.length) return "";
+    const near = Q.list.map(q => ({ q, km: kmTo(p, q) })).sort((a, b) => a.km - b.km)[0];
+    return `Nearest M2.5+ earthquake in the past 24 hours: M${near.q.mag.toFixed(1)}, ${EL.esc(near.q.place)}, about ${Math.round(near.km).toLocaleString()} km from ${EL.esc(p.name)}.`; },
   async boot(){
     try { const w = await EL.worldMap(); Q.land = w.land; } catch(e) {}
     await loadQuakes(); setInterval(loadQuakes, 2 * 60 * 1000);

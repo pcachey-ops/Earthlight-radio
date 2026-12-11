@@ -7,11 +7,11 @@
 <meta name="description" content="Earthlight Mars: NASA Mars rover and orbiter footage, the latest raw images from Perseverance, the time and sol at each rover computed live, Earth to Mars distance, and ambient music generated live.">
 <meta name="theme-color" content="#0c0503">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0503'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23c1592e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=23">
+<link rel="stylesheet" href="../engine/earthlight.css?v=25">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=23"></script>
-<script src="../engine/feeds.js?v=23"></script>
+<script src="../engine/earthlight.js?v=25"></script>
+<script src="../engine/feeds.js?v=25"></script>
 <script>
 "use strict";
 /* Earthlight Mars.
@@ -197,7 +197,19 @@ EL.start({
       `<div class="facts"><span>Perseverance rover local time</span></div><div class="src">Computed in this page</div>`;
   },
   sideHTML:`<small class="k">Earth and Mars now · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain"></div><div id="sideStats"></div><div id="sideSrc"></div>`,
-  async boot(){ drawSide(); setInterval(drawSide, 60 * 1000); }
+  async mood(){ const a = localMars(SITES.per, new Date()), h = a.hh + a.mm / 60;
+    return { level: 1 - Math.abs(h - 12) / 12, label: `the time of day at Perseverance (${fmtMars(a)})` }; },
+  async countdowns(){ const now = new Date(), a = localMars(SITES.per, now), left = (24 - a.hh - a.mm / 60) / 24 * 88775244;   // a sol is 88,775.244 seconds
+    const out = [{ label:`Sol ${(a.sol + 1).toLocaleString()} begins at Perseverance`, at: new Date(now.getTime() + left) }];
+    const op = nextOpposition(now); if (op) out.push({ label:"Mars at opposition", at: op, dateOnly:true });
+    const Ls = marsTime(now).Ls, nx = (Math.floor(Ls / 90) + 1) * 90 % 360, d = nextLs(nx, now);
+    if (d) out.push({ label: { 0:"Northern spring on Mars", 90:"Northern summer on Mars", 180:"Northern autumn on Mars", 270:"Northern winter on Mars" }[nx], at: d, dateOnly:true });
+    return out; },
+  async boot(el){
+    setInterval(() => { const a = localMars(SITES.per, new Date());   // a new sol at Jezero Crater
+      if (a.hh === 0 && a.mm < 3) el.takeover({ id:`sol-${a.sol}`, kind:"Jezero Crater, Mars · now", title:`Sol ${a.sol} begins`, secs:30,
+        html:`<h3>Sol ${a.sol.toLocaleString()} begins at Perseverance</h3><p>Local mean solar time at Jezero Crater just passed midnight. A sol, a day on Mars, lasts 24 hours 39 minutes 35 seconds.</p><div class="src">Computed in this page (Mars24 method)</div>` }); }, 60000);
+    drawSide(); setInterval(drawSide, 60 * 1000); }
 });
 </script>
 </body>

@@ -71,6 +71,7 @@ function drawMap(){
   g.fillStyle = "rgba(0,0,10,.5)"; g.beginPath(); path(d3.geoCircle().center([slon + 180, -slat]).radius(90)()); g.fill();
   g.fillStyle = "rgba(0,0,10,.18)"; g.beginPath(); path(d3.geoCircle().center([slon + 180, -slat]).radius(96)()); g.fill();
   if (opts.overlay) opts.overlay(g, MAP.proj);
+  if (EL.drawPins) EL.drawPins(g, MAP.proj);   // chat check-ins
   const seg = (pts, dash, col) => { g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); let prev = null;
     for (const [lo, la] of pts) { const [x,y] = MAP.proj([lo, la]); if (prev && Math.abs(prev[0]-x) > W/2) g.moveTo(x,y); else if (prev) g.lineTo(x,y); else g.moveTo(x,y); prev=[x,y]; } g.stroke(); g.setLineDash([]); };
   seg(S.track.filter(p=>p[2]<=0), [], "rgba(255,217,160,.55)");
@@ -120,6 +121,12 @@ function renderUp(){
   if (!parts.length) { el.classList.remove("show"); return; }
   el.innerHTML = `<small>Space station next</small>` + parts.join(`<i class="sep"></i>`); el.classList.add("show");
 }
+const kmBetween = (a, b, c, d) => { const R = Math.PI/180, x = Math.sin((c-a)*R/2)**2 + Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2; return 12742 * Math.asin(Math.sqrt(x)); };
+function nextNear(lat, lon, km, hours){ // first time in the next hours the station passes within km of a place (30-second steps)
+  if (!S.rec) return null; const now = Date.now();
+  for (let t = now; t < now + (hours || 12) * 36e5; t += 30000) { const p = at(new Date(t)); if (p && kmBetween(lat, lon, p.lat, p.lon) < km) return new Date(t); }
+  return null;
+}
 function countToday(rise){
   const now = new Date(), t0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()); let n = 0, prev = null;
   for (let t = t0; t <= now.getTime(); t += 20000) { const d = new Date(t), p = at(d); if (!p) continue; const lit = !inShadow(p.eci, d); if (prev !== null && lit !== prev && lit === rise) n++; prev = lit; }
@@ -133,5 +140,5 @@ async function init(el, o){
   setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
   upNext(); setInterval(upNext, 20000); setInterval(renderUp, 5000);
 }
-return { init, S, MAP, countToday, placeName };
+return { init, S, MAP, countToday, placeName, nextNear, kmBetween, at };
 })();

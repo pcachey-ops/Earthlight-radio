@@ -38,6 +38,9 @@
     async quakes(feed){ const j = await get(USGS + feed + ".geojson", 120);
       return j.features.filter(f => f.properties.mag != null).map(f => ({ id:f.id, mag:f.properties.mag, place:f.properties.place || "location not named",
         time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2], tsunami:f.properties.tsunami, felt:f.properties.felt })); },
+    async kpNow(){ // the latest 3-hour planetary K-index
+      const r = rows(await get(SWPC + "products/noaa-planetary-k-index.json", 300)), l = r[r.length - 1]; if (!l) return null;
+      const k = num(l.Kp, l.kp, l.estimated_kp); return isFinite(k) ? { k, at: utc(l.time_tag) } : null; },
     async nwsCount(){ return get("https://api.weather.gov/alerts/active/count", 300); },
     async nwsAlerts(q){ return (await get("https://api.weather.gov/alerts/active?" + q, 300)).features.map(f => f.properties); },
     async coops(station, product, extra){ // NOAA CO-OPS latest value at a tide station
@@ -111,6 +114,39 @@
       return `<small class="k">M2.5+ earthquakes per hour · USGS</small><h3>${q.length} in the past 24 hours</h3>` +
         `<div class="bars">${h.map(n => `<i style="height:${Math.max(4, n / mx * 100)}%"></i>`).join("")}</div><div class="axis"><span>24 hours ago</span><span>now</span></div>` +
         `<p>Busiest hour: ${h[busiest]} earthquakes, ${23 - busiest} hour${23 - busiest === 1 ? "" : "s"} ago.</p><div class="src">Source: U.S. Geological Survey</div>`;
+    }
+  };
+})();
+
+/* ---------- live event watchers: each calls EL.takeover() when a real event happens ---------- */
+(function(){
+  "use strict";
+  const F = window.FEEDS, esc = window.PANELS.esc, tm = window.PANELS.tm;
+  const every = (fn, mins) => { fn(); setInterval(fn, mins * 60000); };
+  F.watch = {
+    kp(EL){ // a geomagnetic storm: the latest 3-hour planetary K-index of 5 or more (G1+)
+      every(async () => { try {
+        const r = F.rows(await F.get(F.SWPC + "products/noaa-planetary-k-index.json", 300)), l = r[r.length - 1]; if (!l) return;
+        const k = F.num(l.Kp, l.kp, l.estimated_kp), t = F.utc(l.time_tag); if (!(k >= 5) || Date.now() - t > 6 * 36e5) return;
+        const g = k >= 9 ? 5 : k >= 8 ? 4 : k >= 7 ? 3 : k >= 6 ? 2 : 1;
+        EL.takeover({ id:`kp-${l.time_tag}-${g}`, kind:"Geomagnetic storm · NOAA", title:`G${g} storm, Kp ${k.toFixed(2)}`,
+          html:`<h3>Geomagnetic storm in progress (G${g})</h3><p>The planetary K-index reached ${k.toFixed(2)} for the 3 hours from ${tm(t)} UTC. During geomagnetic storms the aurora can be seen farther from the poles than usual.</p><div class="src">Source: NOAA Space Weather Prediction Center</div>` });
+      } catch(e) {} }, 10);
+    },
+    flares(EL){ // an M- or X-class solar flare that peaked in the past 3 hours
+      every(async () => { try {
+        const j = await F.get(F.SWPC + "json/goes/primary/xray-flares-latest.json", 300), f = Array.isArray(j) ? j[0] : j; if (!f || !f.max_class) return;
+        const t = F.utc(f.max_time); if (!/^[MX]/.test(f.max_class) || isNaN(t) || Date.now() - t > 3 * 36e5) return;
+        EL.takeover({ id:`flare-${f.max_time}`, kind:"Solar flare · NOAA GOES", title:`${f.max_class} flare`,
+          html:`<h3>${esc(f.max_class)} solar flare</h3><p>X-ray brightness peaked at ${tm(t)} UTC, measured by NOAA's GOES satellite. ${f.max_class[0] === "X" ? "X-class flares are the strongest class." : "M-class flares are the second-strongest class, after X."}</p><div class="src">Source: NOAA Space Weather Prediction Center</div>` });
+      } catch(e) {} }, 5);
+    },
+    quakes(EL, min){ // the largest new earthquake of magnitude min or more in the past hour
+      every(async () => { try {
+        const q = (await F.quakes("4.5_hour")).filter(x => x.mag >= (min || 4.5) && Date.now() - x.time < 36e5).sort((a, b) => b.mag - a.mag)[0]; if (!q) return;
+        EL.takeover({ id:`quake-${q.id}`, kind:"Earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4),
+          html:`<h3>M${q.mag.toFixed(1)} · ${esc(q.place)}</h3><p>${tm(q.time)} UTC, ${Math.round(q.depth)} km deep.${q.tsunami ? " USGS flags it in an ocean region (see tsunami.gov for any tsunami message)." : ""}</p><div class="src">Source: U.S. Geological Survey</div>` });
+      } catch(e) {} }, 2);
     }
   };
 })();

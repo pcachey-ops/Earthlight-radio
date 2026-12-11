@@ -7,13 +7,13 @@
 <meta name="description" content="Earthlight Aurora: NOAA's live aurora forecast and geomagnetic data, NASA night time-lapses from the International Space Station, and ambient music generated live.">
 <meta name="theme-color" content="#020806">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23020806'/%3E%3Cpath d='M8 40q12-22 24-8t24-10' fill='none' stroke='%2366ffb0' stroke-width='5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=23">
+<link rel="stylesheet" href="../engine/earthlight.css?v=25">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=23"></script>
-<script src="../engine/feeds.js?v=23"></script>
+<script src="../engine/earthlight.js?v=25"></script>
+<script src="../engine/feeds.js?v=25"></script>
 <script>
 "use strict";
 /* Earthlight Aurora.
@@ -144,7 +144,19 @@ EL.start({
       `<div class="src">OVATION forecast for ${EL.fmtTime(A.at, "UTC")} UTC · Source: NOAA SWPC</div>`;
   },
   sideHTML:`<small class="k">Aurora forecast · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading NOAA data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA SWPC</div>`,
-  async boot(){
+  async mood(){ const k = await FEEDS.kpNow(); return k && { level: k.k / 7, label: `the K-index (Kp ${k.k.toFixed(2)})` }; },
+  async countdowns(){ const se = EL.nextSeason(), nm = EL.nextPhase(0), out = [];
+    if (nm) out.push({ label:"New moon (darkest skies)", at: nm, approx:true });
+    if (se.name === "December solstice") out.push({ label:"December solstice: longest night in the north", at: se.at, approx:true });
+    else if (se.name === "June solstice") out.push({ label:"June solstice: longest night in the south", at: se.at, approx:true });
+    else out.push({ label: se.name, at: se.at, approx:true });
+    return out; },
+  async onCheckin(p){ // the OVATION chance at the grid cell nearest the place
+    const o = await FEEDS.get(SWPC + "json/ovation_aurora_latest.json", 300), lo = (Math.round(p.lon) + 360) % 360, la = Math.round(p.lat);
+    const c = o.coordinates.find(x => x[0] === lo && x[1] === la); if (!c) return "";
+    return `NOAA's aurora forecast gives ${EL.esc(p.name)} a ${c[2]}% chance right now (darkness and clouds not included).`; },
+  async boot(el){
+    FEEDS.watch.kp(el);
     try { const w = await EL.worldMap(); A.land = w.land; } catch(e) {}
     await loadAurora(); setInterval(loadAurora, 5 * 60 * 1000);
   }

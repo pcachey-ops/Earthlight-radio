@@ -23,6 +23,18 @@ Only factual, checkable words on screen: live position and timing calculated fro
 - **Live chat (optional):** YouTube live chat messages on screen. Anyone who says "hi from <city>" (or types `!city <city>`) gets a pin on the map and a shout-out card, and a flyover card when the station passes within about 1,500 km of them.
 - **Credit line:** NASA footage is credited, with "not affiliated with or endorsed by NASA" (NASA's media guidelines ask for both).
 
+## Every station (shared engine)
+- **Light mode for OBS:** `?stream` (or `?lite`) drops blur and video filters, slows map redraws and caps video at 1080p. `?full` turns it off.
+- **Live event takeovers:** real events get a large card and a sound cue. These include a geomagnetic storm (Kp 5+), an M or X solar flare, an M4.5+ earthquake (M6+ on Abyss), a U.S. tornado warning, an orbital sunrise or sunset, a moon phase, sunrise or sunset in a park, and a new sol on Mars.
+- **Music follows the data:** each station names what its music follows, under the clock (for example "follows the K-index (Kp 2.33)").
+- **Countdowns:** a "Coming up" panel lists real upcoming events, such as space station passes, moon phases, tides, solstices, Mars opposition and Public Domain Day.
+- **Stills:** pictures crossfade and drift slowly.
+- **Clip log:** each takeover is saved with its UTC time in the browser that runs the stream. Open any station with `?clips` in that browser to copy the list.
+- **Live chat:** add `?yt=VIDEO_ID&key=API_KEY` (a YouTube Data API key and the live video's id).
+  - "hi from <city>" or "!city <city>" adds a check-in card with the local time there, a pin on stations with a world map, and a "Listening from" panel.
+  - City data: GeoNames (CC BY 4.0), in `engine/cities.js`.
+  - `?chat=demo` previews the look with made-up messages, and never runs in `?stream`.
+
 ## Address options
 - `?stream`: streaming mode. Starts on its own, no Tune in screen, no controls.
 - `?program=night` (also `sunrise`, `focus` or `golden`): lock one program.

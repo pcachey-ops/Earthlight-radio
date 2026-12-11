@@ -7,14 +7,14 @@
 <meta name="description" content="Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station's live position, aurora data from NOAA, and quiet music generated live for sleep.">
 <meta name="theme-color" content="#03050b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2303050b'/%3E%3Ccircle cx='32' cy='38' r='20' fill='%230b1f3d'/%3E%3Cpath d='M12 38a20 20 0 0 1 40 0' fill='none' stroke='%239fb6ff' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=23">
+<link rel="stylesheet" href="../engine/earthlight.css?v=25">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=23"></script>
-<script src="../engine/feeds.js?v=23"></script>
+<script src="../engine/earthlight.js?v=25"></script>
+<script src="../engine/feeds.js?v=25"></script>
 <script src="../engine/iss.js"></script>
 <script>
 "use strict";
@@ -105,6 +105,9 @@ const FACTS = [
   ["Visible from the ground","The space station is often the third brightest object in the night sky, after the Moon and Venus.","NASA Spot the Station"]
 ];
 
+const PASS_CITIES = [["New York", 40.71, -74.01], ["London", 51.51, -0.13], ["Tokyo", 35.68, 139.69], ["Sydney", -33.87, 151.21], ["São Paulo", -23.55, -46.63],
+  ["Cairo", 30.04, 31.24], ["Mumbai", 19.08, 72.88], ["Los Angeles", 34.05, -118.24], ["Mexico City", 19.43, -99.13], ["Chicago", 41.88, -87.63], ["Paris", 48.86, 2.35], ["Lagos", 6.52, 3.38]];
+const PASS = { at:0, list:[] };
 const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
   progs:[[0,5,2,6],[0,3,5,4],[0,6,5,3],[0,2,5,6]], chord:[26,36], cut:[360,900], bell:[18,36], bellVol:.02, hum:.02, video:.62, dim:true, drone:.045 }, extra||{});
 
@@ -137,12 +140,25 @@ EL.start({
       `<div class="src">Computed in this page from the CelesTrak orbit data</div>`;
   },
   onClip(it){ /* label shows in the footer */ },
+  async mood(){ const k = await FEEDS.kpNow(); return k && { level: k.k / 7, label: `the K-index (Kp ${k.k.toFixed(2)})` }; },
+  async countdowns(){ // the station's next close pass (within 800 km) over named cities and chat check-ins, and the next full moon
+    const out = [], fm = EL.nextPhase(180); if (fm) out.push({ label:"Full moon", at: fm, approx:true });
+    if (!PASS.at || Date.now() - PASS.at > 10 * 60000) {
+      PASS.at = Date.now(); PASS.list = [];
+      for (const c of [...EL.pins.slice(-4).map(p => [p.name, p.lat, p.lon]), ...PASS_CITIES]) { const t = ISSMOD.nextNear(c[1], c[2], 800, 12); if (t) PASS.list.push({ label:`Space station near ${c[0]}`, at: t, src:"Computed from the CelesTrak orbit data · near = within 800 km" }); }
+    }
+    return [...PASS.list.filter(x => x.at > Date.now()).sort((a, b) => a.at - b.at).slice(0, 2), ...out];
+  },
+  onCheckin(p){ const S = ISSMOD.S; if (!S.rec) return "";
+    return `The space station is about ${Math.round(ISSMOD.kmBetween(p.lat, p.lon, S.lat, S.lon)).toLocaleString()} km from ${EL.esc(p.name)} right now.`; },
   async boot(el){
+    FEEDS.watch.kp(el);
     await ISSMOD.init(el, {
       onSun(rise){
         const S = ISSMOD.S, n = Math.max(1, ISSMOD.countToday(rise)); // the one that just happened counts even if the scan missed it
         const g = el.$("sunglow"); g.className = rise ? "rise on" : "set on"; setTimeout(() => g.classList.remove("on"), 12000);
-        el.showFeature(`<small class="k">Space station · ${el.fmtTime(new Date())}</small><h3>Orbital ${rise?"sunrise":"sunset"}</h3><p>The station ${rise?"left":"entered"} Earth's shadow ${el.esc(S.over.replace(/^Over/,"over"))}. ${rise?"Sunrise":"Sunset"} ${n} of the day (UTC).</p><div class="src">Computed from the CelesTrak orbit data</div>`, 22);
+        el.takeover({ id:`iss-${rise}-${Math.floor(Date.now() / 6e5)}`, kind:`Space station · ${el.fmtTime(new Date())}`, title:`Orbital ${rise ? "sunrise" : "sunset"} ${n}`, secs:22,
+          html:`<h3>Orbital ${rise?"sunrise":"sunset"}</h3><p>The station ${rise?"left":"entered"} Earth's shadow ${el.esc(S.over.replace(/^Over/,"over"))}. ${rise?"Sunrise":"Sunset"} ${n} of the day (UTC).</p><div class="src">Computed from the CelesTrak orbit data</div>` });
       }
     });
   }

@@ -7,11 +7,11 @@
 <meta name="description" content="Earthlight Vintage: sound recordings made in 1925 or earlier and silent films from 1930 or earlier, all public domain in the United States, played around the clock.">
 <meta name="theme-color" content="#0c0906">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0906'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23221a12' stroke='%23d9b77a' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23d9b77a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=23">
+<link rel="stylesheet" href="../engine/earthlight.css?v=25">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=23"></script>
-<script src="../engine/feeds.js?v=23"></script>
+<script src="../engine/earthlight.js?v=25"></script>
+<script src="../engine/feeds.js?v=25"></script>
 <script>
 "use strict";
 /* Earthlight Vintage.
@@ -90,7 +90,7 @@ async function playlist(){
 }
 
 /* "On this day": events from 1890 to the record cutoff year, from Wikipedia's On this day feed, one at a time */
-const OTD = { list:null, i:0 };
+const OTD = { list:null, i:0 }, BT = { n:0 };
 async function onThisDay(){
   if (!OTD.list) { try { const j = await FEEDS.onThisDay(); OTD.list = (j.events || []).filter(e => e.year >= 1890 && e.year <= REC_MAX_YEAR).sort(() => Math.random() - .5); } catch(e) { OTD.list = []; } }
   if (!OTD.list.length) return null; const e = OTD.list[OTD.i++ % OTD.list.length];
@@ -124,7 +124,13 @@ EL.start({
   records, playlist,
   factLabel:"Record history", facts: FACTS,
   cards: [], cardEvery: 240, firstCard: 70000,
-  below: onThisDay, belowEvery: 45
+  // the card below the records takes turns: on this day in history, then the countdown to the next Public Domain Day
+  async below(){ BT.n++; if (BT.n % 4 === 0) { const y = new Date().getUTCFullYear() + 1, days = Math.ceil((Date.UTC(y, 0, 1) - Date.now()) / 864e5);
+      return `<small class="k">Coming up · Public Domain Day</small><h3>Recordings from ${y - 101} join the U.S. public domain in ${days} day${days === 1 ? "" : "s"}</h3><p>On January 1, ${y}.</p><div class="src">Source: U.S. Copyright Office (Music Modernization Act)</div>`; }
+    return onThisDay(); }, belowEvery: 45,
+  async boot(el){ const d = new Date();
+    if (d.getUTCMonth() === 0 && d.getUTCDate() === 1) el.takeover({ id:`pd-${d.getUTCFullYear()}`, kind:"Public Domain Day", title:`Recordings from ${REC_MAX_YEAR}`, secs:40,
+      html:`<h3>Recordings from ${REC_MAX_YEAR} are now in the U.S. public domain</h3><p>Sound recordings first published in ${REC_MAX_YEAR} entered the public domain in the United States on January 1, ${d.getUTCFullYear()}.</p><div class="src">Source: U.S. Copyright Office (Music Modernization Act)</div>` }); }
 });
 </script>
 </body>
