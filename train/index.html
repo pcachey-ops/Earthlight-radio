@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Train · Train footage, live weather along long-distance rail routes, 24/7</title>
+<meta name="description" content="Earthlight Train: freely licensed train footage from Wikimedia Commons, credited on screen, with live National Weather Service forecasts, local time, sunrise and sunset at stations along long-distance U.S. rail routes, and ambient music generated live.">
+<meta name="theme-color" content="#0a0907">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0907'/%3E%3Crect x='18' y='14' width='28' height='30' rx='6' fill='%23b8743a'/%3E%3Crect x='22' y='19' width='20' height='10' rx='2' fill='%23ffe2b0'/%3E%3Ccircle cx='25' cy='37' r='3' fill='%23ffe2b0'/%3E%3Ccircle cx='39' cy='37' r='3' fill='%23ffe2b0'/%3E%3Cpath d='M20 52l6-8h12l6 8' stroke='%23b8743a' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=26">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=26"></script>
+<script src="../engine/feeds.js?v=26"></script>
+<script src="../engine/commons.js?v=26"></script>
+<script>
+"use strict";
+/* Earthlight Train: rail stream.
+   Footage: videos on Wikimedia Commons under public domain, CC0, CC BY or CC BY-SA, at least 1280 pixels wide.
+   Each clip's creator and license are shown on screen while it plays, as those licenses require.
+   Live data: National Weather Service point forecasts and alerts at stations on long-distance U.S. rail routes;
+   local time, sunrise and sunset computed in this page. No train positions are shown: there is no official public
+   feed for them. Route names identify the routes; Earthlight is not affiliated with Amtrak. */
+
+const C = "America/Chicago", D = "America/Denver", P = "America/Los_Angeles", N = "America/New_York", AZ = "America/Phoenix";
+const ROUTES = [
+  { name:"California Zephyr", ends:"Chicago to Emeryville", stops:[
+    ["Chicago, IL",41.8789,-87.6359,C],["Omaha, NE",41.2565,-95.9345,C],["Denver, CO",39.7392,-104.9903,D],
+    ["Glenwood Springs, CO",39.5505,-107.3248,D],["Salt Lake City, UT",40.7608,-111.8910,D],["Reno, NV",39.5296,-119.8138,P],["Emeryville, CA",37.8313,-122.2852,P]] },
+  { name:"Empire Builder", ends:"Chicago to Seattle and Portland", stops:[
+    ["Chicago, IL",41.8789,-87.6359,C],["Milwaukee, WI",43.0389,-87.9065,C],["St. Paul, MN",44.9537,-93.0900,C],["Minot, ND",48.2325,-101.2963,C],
+    ["Havre, MT",48.5500,-109.6841,D],["Whitefish, MT",48.4106,-114.3353,D],["Spokane, WA",47.6588,-117.4260,P],["Seattle, WA",47.6062,-122.3321,P]] },
+  { name:"Southwest Chief", ends:"Chicago to Los Angeles", stops:[
+    ["Chicago, IL",41.8789,-87.6359,C],["Kansas City, MO",39.0997,-94.5786,C],["Dodge City, KS",37.7528,-100.0171,C],
+    ["Albuquerque, NM",35.0844,-106.6504,D],["Flagstaff, AZ",35.1983,-111.6513,AZ],["Los Angeles, CA",34.0522,-118.2437,P]] },
+  { name:"Coast Starlight", ends:"Seattle to Los Angeles", stops:[
+    ["Seattle, WA",47.6062,-122.3321,P],["Portland, OR",45.5152,-122.6784,P],["Sacramento, CA",38.5816,-121.4944,P],
+    ["Oakland, CA",37.8044,-122.2712,P],["San Luis Obispo, CA",35.2828,-120.6596,P],["Los Angeles, CA",34.0522,-118.2437,P]] },
+  { name:"Sunset Limited", ends:"New Orleans to Los Angeles", stops:[
+    ["New Orleans, LA",29.9511,-90.0715,C],["Houston, TX",29.7604,-95.3698,C],["San Antonio, TX",29.4241,-98.4936,C],
+    ["El Paso, TX",31.7619,-106.4850,D],["Tucson, AZ",32.2226,-110.9747,AZ],["Los Angeles, CA",34.0522,-118.2437,P]] },
+  { name:"Northeast Corridor", ends:"Boston to Washington", stops:[
+    ["Boston, MA",42.3601,-71.0589,N],["Providence, RI",41.8240,-71.4128,N],["New York, NY",40.7506,-73.9935,N],
+    ["Philadelphia, PA",39.9566,-75.1820,N],["Baltimore, MD",39.3076,-76.6157,N],["Washington, DC",38.8973,-77.0063,N]] }
+].map(r => Object.assign(r, { stops: r.stops.map(([name, lat, lon, tz]) => ({ name, lat, lon, tz })) }));
+
+let RI = Math.floor(Math.random() * ROUTES.length), SI = 0;
+const route = () => ROUTES[RI], stop = () => route().stops[SI % route().stops.length];
+const kmTo = (a, b) => { const R = Math.PI/180, x = Math.sin((b.lat-a.lat)*R/2)**2 + Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lon-a.lon)*R/2)**2; return 12742 * Math.asin(Math.sqrt(x)); };
+
+async function forecastAt(s){ // NWS: the current forecast period at a point
+  const pt = await FEEDS.get(`https://api.weather.gov/points/${s.lat.toFixed(4)},${s.lon.toFixed(4)}`, 86400);
+  const f = await FEEDS.get(pt.properties.forecast, 1800); return (f.properties.periods || [])[0] || null;
+}
+const WX = {};
+async function loadStopWeather(){ const s = stop(); try { WX[s.name] = await forecastAt(s); } catch(e) {} drawSide(); }
+
+function drawSide(){
+  const r = route(), s = stop(), now = new Date(), sun = EL.sunTimes(now, s.lat, s.lon), w = WX[s.name];
+  EL.$("sideMain").textContent = s.name;
+  const rows = [["Route", r.name], ["Local time", EL.fmtTime(now, s.tz)], ["Sunrise", sun.rise ? EL.fmtTime(sun.rise, s.tz) : "none"], ["Sunset", sun.set ? EL.fmtTime(sun.set, s.tz) : "none"]];
+  if (w) rows.push([w.name, `${w.shortForecast}, ${w.temperature}°${w.temperatureUnit}`]);
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `A station on the ${r.name} route (${r.ends}) · forecast: National Weather Service · sun times computed in this page · not live train positions`;
+}
+function nextStop(){ SI++; if (SI >= route().stops.length) { SI = 0; RI = (RI + 1) % ROUTES.length; } loadStopWeather(); }
+
+/* ---- panels ---- */
+async function routeWeatherCard(){
+  const r = route(), rows = [];
+  for (const s of r.stops) { try { const p = await forecastAt(s); if (p) rows.push([s.name, `${p.shortForecast}`, `${p.temperature}°${p.temperatureUnit}`]); } catch(e) {} }
+  if (rows.length < 3) return null;
+  return `<small class="k">Weather along the route · ${EL.esc(r.name)}</small><h3>${EL.esc(r.ends)}</h3>` +
+    `<table>${rows.map(([a, b, c]) => `<tr><td>${EL.esc(a)}: ${EL.esc(b)}</td><td>${EL.esc(c)}</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: National Weather Service point forecasts for each city</div>`;
+}
+async function routeClockCard(){
+  const r = route(), now = new Date();
+  return `<small class="k">Local time along the route · ${EL.esc(r.name)}</small><h3>${EL.esc(r.stops[0].name)} to ${EL.esc(r.stops[r.stops.length - 1].name)}</h3>` +
+    `<table>${r.stops.map(s => { const sun = EL.sunTimes(now, s.lat, s.lon);
+      return `<tr><td>${EL.esc(s.name)}</td><td>${EL.fmtTime(now, s.tz)}${sun.set ? " · sunset " + EL.fmtTime(sun.set, s.tz) : ""}</td></tr>`; }).join("")}</table>` +
+    `<div class="src">Computed in this page</div>`;
+}
+async function routeAlertCard(){
+  const r = route(), hits = [];
+  for (const s of r.stops) { try { const a = await FEEDS.nwsAlerts(`point=${s.lat.toFixed(4)},${s.lon.toFixed(4)}`); if (a.length) hits.push([s.name, a.slice(0, 2).map(x => x.event).join(" · ")]); } catch(e) {} }
+  return `<small class="k">Weather alerts along the route · ${EL.esc(r.name)}</small><h3>${hits.length ? hits.length + " of " + r.stops.length + " cities have active alerts" : "No active alerts at the listed cities"}</h3>` +
+    (hits.length ? `<table>${hits.slice(0, 5).map(([a, b]) => `<tr><td>${EL.esc(a)}</td><td>${EL.esc(b)}</td></tr>`).join("")}</table>` : "") +
+    `<div class="src">Source: National Weather Service</div>`;
+}
+
+const FACTS = [
+  ["The golden spike", "The first transcontinental railroad in the United States was completed at Promontory Summit, Utah, on May 10, 1869.", "National Park Service"],
+  ["Standard time", "U.S. and Canadian railroads began using standard time zones on November 18, 1883.", "Library of Congress"],
+  ["Standard gauge", "Standard gauge track is 4 feet 8½ inches (1,435 mm) between the rails.", "International Union of Railways"],
+  ["Amtrak's first day", "Amtrak began operating intercity passenger trains on May 1, 1971.", "Amtrak"],
+  ["California Zephyr", "The California Zephyr route runs 2,438 miles between Chicago and Emeryville, California.", "Amtrak"],
+  ["Moffat Tunnel", "The Moffat Tunnel in Colorado, opened in 1928, takes the California Zephyr route 6.2 miles under the Continental Divide.", "Colorado Encyclopedia"],
+  ["The name Empire Builder", "The Empire Builder is named for James J. Hill, who built the Great Northern Railway and was nicknamed the Empire Builder.", "Minnesota Historical Society"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[18,28], cut:[500,1300], bell:[16,30], bellVol:.02, hum:0, video:.9,
+  dim:false, drone:.03 }, extra||{});
+
+EL.start({
+  id:"train", name:"TRAIN", tagline:"Live · train footage with credit · weather along U.S. rail routes · ambient music",
+  gateLines:["Train footage from Wikimedia Commons. Every clip is public domain or under a Creative Commons license that allows reuse, and its creator and license are shown on screen.",
+    "Live National Weather Service forecasts, local time, sunrise and sunset at cities on long-distance U.S. rail routes. No train positions are shown.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"Wikimedia Commons contributors, credited per clip",
+  footer:"Music generated live by Earthlight · footage from Wikimedia Commons, creator and license shown with each clip · route names identify the routes; not affiliated with Amtrak",
+  orb:["#8a5a2c","#1a1108"], accent:"#ffe2b0",
+  liveTextures:["wind"],
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.72, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 43, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 41, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 40, "dorian", { video:.84 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  playlist: () => COMMONS.videos(["filetype:video cab ride", "filetype:video train", "filetype:video locomotive", "filetype:video railway line",
+    "filetype:video passenger train", "filetype:video freight train", "filetype:video steam locomotive"],
+    { minWidth:1280, minDur:20, skip:/crash|accident|derail|collision|model|toy|lego|simulat|game|fire|protest|subway|metro|tram/i }),
+  factLabel:"Rail fact",
+  facts: FACTS,
+  cards: [],
+  panels: [routeWeatherCard, routeClockCard, routeAlertCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">Along the route now</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const w = WX[stop().name]; return w && isFinite(w.temperature) && { level: ((w.temperatureUnit === "C" ? w.temperature * 9/5 + 32 : w.temperature) - 20) / 75,
+    label: `the forecast temperature in ${stop().name} (${w.temperature}°${w.temperatureUnit})` }; },
+  async countdowns(){ const now = new Date(), r = route(), out = [];
+    for (const s of [r.stops[0], r.stops[r.stops.length - 1]]) for (const d of [0, 1]) { const t = EL.sunTimes(new Date(now.getTime() + d*864e5), s.lat, s.lon);
+      if (t.rise) out.push({ label:`Sunrise, ${s.name}`, at: t.rise }); if (t.set) out.push({ label:`Sunset, ${s.name}`, at: t.set }); }
+    const fm = EL.nextPhase(180); if (fm) out.push({ label:"Full moon", at: fm, approx:true });
+    return out; },
+  onCheckin(p){ let best = null; for (const r of ROUTES) for (const s of r.stops) { const k = kmTo(p, s); if (!best || k < best.k) best = { k, s, r }; }
+    return best ? `The nearest city on these routes is ${EL.esc(best.s.name)} (${EL.esc(best.r.name)}), about ${Math.round(best.k).toLocaleString()} km away.` : ""; },
+  async boot(el){
+    EL.texture("wind", .012, 6);
+    setInterval(() => { // sunrise and sunset at the two ends of the route on screen, as they happen
+      const now = Date.now(), r = route();
+      for (const s of [r.stops[0], r.stops[r.stops.length - 1]]) { const t = EL.sunTimes(new Date(), s.lat, s.lon);
+        for (const [w, at] of [["Sunrise", t.rise], ["Sunset", t.set]]) if (at && now >= at && now - at < 3 * 60000)
+          el.takeover({ id:`${s.name}-${w}-${at.toISOString().slice(0, 10)}`, kind:`${r.name} route · now`, title:`${w} in ${s.name}`, secs:30,
+            html:`<h3>${w} in ${EL.esc(s.name)}</h3><p>${EL.fmtTime(at, s.tz)} local time, at one end of the ${EL.esc(r.name)} route.</p><div class="src">Computed in this page</div>` }); }
+    }, 60000);
+    await loadStopWeather(); setInterval(nextStop, 90 * 1000); setInterval(drawSide, 60 * 1000); }
+});
+</script>
+</body>
+</html>

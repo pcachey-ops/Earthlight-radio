@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Ship · Ship footage, live port conditions and marine warnings, 24/7</title>
+<meta name="description" content="Earthlight Ship: freely licensed ship and sea footage from Wikimedia Commons, credited on screen, with live water temperature, wind and tides at U.S. cruise ports from NOAA, National Weather Service marine warnings, and ambient music generated live.">
+<meta name="theme-color" content="#050a10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23050a10'/%3E%3Cpath d='M12 38h40l-6 10H18z' fill='%23e8eef6'/%3E%3Crect x='20' y='28' width='22' height='10' fill='%23e8eef6'/%3E%3Crect x='26' y='20' width='8' height='8' fill='%23d86a4a'/%3E%3Cpath d='M8 52q6-4 12 0t12 0 12 0 12 0' stroke='%233a7fb8' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css?v=26">
+</head>
+<body>
+<script src="../engine/earthlight.js?v=26"></script>
+<script src="../engine/feeds.js?v=26"></script>
+<script src="../engine/commons.js?v=26"></script>
+<script>
+"use strict";
+/* Earthlight Ship: sea and cruise port stream.
+   Footage: videos on Wikimedia Commons under public domain, CC0, CC BY or CC BY-SA, at least 1280 pixels wide.
+   Each clip's creator and license are shown on screen while it plays, as those licenses require.
+   Live data: NOAA CO-OPS water temperature, wind and tide predictions at U.S. ports where cruise ships call;
+   National Weather Service marine alerts. No ship positions are shown: there is no free feed that permits it. */
+
+const E = "America/New_York";
+const PORTS = [
+  ["8723214","Miami (Virginia Key), FL",25.7317,-80.1617,E], ["8721604","Port Canaveral (Trident Pier), FL",28.4158,-80.5931,E],
+  ["8771450","Galveston (Pier 21), TX",29.3101,-94.7932,"America/Chicago"], ["8724580","Key West, FL",24.5557,-81.8079,E],
+  ["9755371","San Juan, PR",18.4589,-66.1164,"America/Puerto_Rico"], ["8518750","New York (The Battery), NY",40.7006,-74.0142,E],
+  ["9447130","Seattle, WA",47.6026,-122.3393,"America/Los_Angeles"], ["9452210","Juneau, AK",58.2988,-134.4117,"America/Juneau"],
+  ["9450460","Ketchikan, AK",55.3319,-131.6261,"America/Juneau"], ["9410660","Los Angeles, CA",33.7200,-118.2720,"America/Los_Angeles"],
+  ["1612340","Honolulu, HI",21.3033,-157.8645,"Pacific/Honolulu"]
+].map(([id, name, lat, lon, tz]) => ({ id, name, lat, lon, tz }));
+const COOPS = (st, q) => `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${st}&time_zone=gmt&units=english&format=json&application=earthlightradio&${q}`;
+const utc = s => new Date(s.replace(" ", "T") + "Z");
+const fC = f => ((f - 32) * 5 / 9).toFixed(1);
+const kmTo = (a, b) => { const R = Math.PI/180, x = Math.sin((b.lat-a.lat)*R/2)**2 + Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lon-a.lon)*R/2)**2; return 12742 * Math.asin(Math.sqrt(x)); };
+
+const PORT = {};   // id -> { f, at, wind, gust, dir }
+async function loadPorts(){
+  await Promise.all(PORTS.map(async p => {
+    const o = PORT[p.id] = PORT[p.id] || {};
+    try { const d = await FEEDS.coops(p.id, "water_temperature"); if (d && d.v !== "" && isFinite(+d.v)) { o.f = +d.v; o.at = utc(d.t); } } catch(e) {}
+    try { const d = await FEEDS.coops(p.id, "wind"); if (d && d.s !== "" && isFinite(+d.s)) { o.wind = +d.s; o.gust = d.g !== "" && isFinite(+d.g) ? +d.g : null; o.dir = d.dr || ""; o.wat = utc(d.t); } } catch(e) {}
+  }));
+  drawSide();
+}
+async function nextTide(p, type){
+  const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const pr = await FEEDS.get(COOPS(p.id, `product=predictions&datum=MLLW&interval=hilo&begin_date=${d}&range=48`), 1800), now = Date.now();
+  return (pr.predictions || []).map(x => ({ type: x.type === "H" ? "High" : "Low", v: +x.v, t: utc(x.t) })).find(x => x.t > now && (!type || x.type[0] === type)) || null;
+}
+
+let PI = Math.floor(Math.random() * PORTS.length);
+const port = () => PORTS[PI % PORTS.length];
+async function drawSide(){
+  const p = port(), o = PORT[p.id] || {}, now = new Date(), s = EL.sunTimes(now, p.lat, p.lon);
+  EL.$("sideMain").textContent = p.name;
+  const rows = [["Local time", EL.fmtTime(now, p.tz)], ["Sunrise", s.rise ? EL.fmtTime(s.rise, p.tz) : "none"], ["Sunset", s.set ? EL.fmtTime(s.set, p.tz) : "none"]];
+  if (o.f != null) rows.push(["Water", `${o.f.toFixed(1)}°F · ${fC(o.f)}°C`]);
+  if (o.wind != null) rows.push(["Wind", `${o.wind.toFixed(0)} knots${o.dir ? " from " + o.dir : ""}${o.gust != null ? ", gusts " + o.gust.toFixed(0) : ""}`]);
+  try { const t = await nextTide(p); if (t) rows.push([`Next ${t.type.toLowerCase()} tide`, `${EL.fmtTime(t.t, p.tz)} · ${t.v.toFixed(1)} ft`]); } catch(e) {}
+  if (port() !== p) return;
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `A U.S. port where cruise ships call · NOAA CO-OPS station ${p.id} · sun times computed in this page · not live ship positions`;
+}
+
+/* ---- panels ---- */
+async function waterCard(){
+  const r = PORTS.filter(p => PORT[p.id] && PORT[p.id].f != null).map(p => [p.name, PORT[p.id].f]).sort((a, b) => b[1] - a[1]);
+  if (r.length < 3) return null;
+  return `<small class="k">Water temperature at the ports · NOAA</small><h3>Warmest: ${EL.esc(r[0][0])}, ${r[0][1].toFixed(1)}°F</h3>` +
+    `<table>${r.slice(1, 6).map(([n, f]) => `<tr><td>${EL.esc(n)}</td><td>${f.toFixed(1)}°F · ${fC(f)}°C</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: NOAA CO-OPS, ${r.length} ports reporting</div>`;
+}
+async function windPortCard(){
+  const r = PORTS.filter(p => PORT[p.id] && PORT[p.id].wind != null).map(p => [p.name, PORT[p.id]]).sort((a, b) => b[1].wind - a[1].wind);
+  if (r.length < 3) return null;
+  return `<small class="k">Wind at the ports · NOAA</small><h3>Windiest: ${EL.esc(r[0][0])}, ${r[0][1].wind.toFixed(0)} knots</h3>` +
+    `<table>${r.slice(1, 6).map(([n, o]) => `<tr><td>${EL.esc(n)}</td><td>${o.wind.toFixed(0)} knots${o.dir ? " " + EL.esc(o.dir) : ""}</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: NOAA CO-OPS</div>`;
+}
+let tideI = Math.floor(Math.random() * PORTS.length);
+async function tideCard(){
+  for (let k = 0; k < 3; k++) { const p = PORTS[tideI++ % PORTS.length];
+    try { const h = await nextTide(p, "H"), l = await nextTide(p, "L"); if (!h && !l) continue;
+      const rows = [h, l].filter(Boolean).sort((a, b) => a.t - b.t);
+      return `<small class="k">Tides · ${EL.esc(p.name)}</small><h3>Next ${rows[0].type.toLowerCase()} tide ${EL.fmtTime(rows[0].t, p.tz)} local time</h3>` +
+        `<table>${rows.map(x => `<tr><td>${x.type} tide</td><td>${EL.fmtTime(x.t, p.tz)} · ${x.v.toFixed(1)} ft</td></tr>`).join("")}</table>` +
+        `<div class="src">Source: NOAA CO-OPS tide predictions, station ${p.id} · heights above mean lower low water</div>`; } catch(e) {} }
+  return null;
+}
+const BIG = /hurricane|typhoon|tropical storm|storm warning|hurricane force|tsunami|gale warning|special marine warning/i;
+async function marineCard(){
+  const a = await FEEDS.nwsAlerts("region_type=marine&status=actual");
+  const counts = {}; for (const x of a) counts[x.event] = (counts[x.event] || 0) + 1;
+  const top = Object.entries(counts).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  return `<small class="k">U.S. marine weather alerts now</small><h3>${a.length ? a.length + " active" : "No active marine alerts"}</h3>` +
+    (top.length ? `<table>${top.map(([e, n]) => `<tr><td>${EL.esc(e)}</td><td>${n}</td></tr>`).join("")}</table>` : "") +
+    `<div class="src">Source: National Weather Service, coastal and offshore waters</div>`;
+}
+
+const FACTS = [
+  ["The Panama Canal", "The Panama Canal opened to shipping on August 15, 1914.", "Panama Canal Authority"],
+  ["The Suez Canal", "The Suez Canal opened on November 17, 1869.", "Suez Canal Authority"],
+  ["The nautical mile", "One international nautical mile is exactly 1,852 meters.", "International Hydrographic Organization"],
+  ["Knots", "A speed of one knot is one nautical mile per hour, about 1.15 miles per hour.", "NOAA"],
+  ["Safety of Life at Sea", "The first International Convention for the Safety of Life at Sea (SOLAS) was adopted in 1914, after the Titanic sank.", "International Maritime Organization"],
+  ["The Beaufort scale", "Francis Beaufort devised his wind force scale in 1805.", "Met Office"],
+  ["Tides", "Most coasts have two high tides and two low tides each lunar day of about 24 hours and 50 minutes.", "NOAA"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[20,32], cut:[450,1200], bell:[18,34], bellVol:.018, hum:0, video:.9,
+  dim:false, drone:.035 }, extra||{});
+
+EL.start({
+  id:"ship", name:"SHIP", tagline:"Live · ship footage with credit · conditions at U.S. cruise ports · ambient music",
+  gateLines:["Ship and sea footage from Wikimedia Commons. Every clip is public domain or under a Creative Commons license that allows reuse, and its creator and license are shown on screen.",
+    "Live water temperature, wind and tides at U.S. ports where cruise ships call, from NOAA, and National Weather Service marine warnings. No ship positions are shown.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"Wikimedia Commons contributors, credited per clip",
+  footer:"Music generated live by Earthlight · footage from Wikimedia Commons, creator and license shown with each clip · not affiliated with any cruise line or port",
+  orb:["#2c5f8a","#050d16"], accent:"#cfe6ff",
+  liveTextures:["water","wind"],
+  programs:{
+    night:   PROG("Night", 22, 6, 37, "aeolian", { dim:true, video:.72, bellVol:.013 }),
+    morning: PROG("Morning", 6, 12, 42, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 40, "ionian"),
+    evening: PROG("Evening", 18, 22, 39, "dorian", { video:.84 })
+  },
+  maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  playlist: () => COMMONS.videos(["filetype:video cruise ship", "filetype:video ship at sea", "filetype:video ship sailing", "filetype:video container ship",
+    "filetype:video ferry sea", "filetype:video ocean waves ship", "filetype:video harbor ships"],
+    { minWidth:1280, minDur:20, skip:/crash|accident|collision|sink|wreck|fire|explosion|model|toy|lego|simulat|game|protest|refugee|migrant|rescue|combat|missile/i }),
+  factLabel:"Sea fact",
+  facts: FACTS,
+  cards: [],
+  panels: [waterCard, tideCard, windPortCard, marineCard], panelEvery: 22,
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">In port now</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const w = PORTS.map(p => PORT[p.id] && PORT[p.id].wind).filter(x => x != null); if (w.length < 3) return null;
+    const avg = w.reduce((a, b) => a + b, 0) / w.length; return { level: avg / 22, label: `the wind at the ports (average ${avg.toFixed(0)} knots)` }; },
+  async countdowns(){ const out = [];
+    for (const p of PORTS.slice(0, 3)) { try { const h = await nextTide(p, "H"); if (h) out.push({ label:`High tide, ${p.name}`, at: h.t, src:"NOAA CO-OPS tide predictions" }); } catch(e) {} }
+    const now = new Date(), m = PORTS[0];
+    for (const d of [0, 1]) { const s = EL.sunTimes(new Date(now.getTime() + d*864e5), m.lat, m.lon); if (s.rise) out.push({ label:`Sunrise, ${m.name}`, at: s.rise }); }
+    const fm = EL.nextPhase(180); if (fm) out.push({ label:"Full moon", at: fm, approx:true });
+    return out; },
+  onCheckin(p){ const n = PORTS.map(x => [x, kmTo(p, x)]).sort((a, b) => a[1] - b[1])[0];
+    return n ? `The nearest port on this station is ${EL.esc(n[0].name)}, about ${Math.round(n[1]).toLocaleString()} km away.` : ""; },
+  async boot(el){
+    EL.texture("water", .03, 6); EL.texture("wind", .01, 6);
+    // new marine warnings of the stronger kinds get a takeover; the ones already active at start do not
+    const seen = new Set(); let first = true;
+    const check = async () => { try {
+      const a = await FEEDS.nwsAlerts("region_type=marine&status=actual");
+      for (const x of a) { if (!BIG.test(x.event) || seen.has(x.id)) continue; seen.add(x.id); if (first) continue;
+        el.takeover({ id:"marine-" + x.id, kind:"National Weather Service · marine", title:x.event, sound:"none", secs:30,
+          html:`<h3>${EL.esc(x.event)}</h3><p>${EL.esc((x.areaDesc || "").split(";").slice(0, 2).join(";"))}</p>${x.headline ? `<p>${EL.esc(x.headline)}</p>` : ""}<div class="src">Source: National Weather Service</div>` }); }
+      first = false; } catch(e) {} };
+    check(); setInterval(check, 5 * 60 * 1000);
+    await loadPorts(); setInterval(loadPorts, 10 * 60 * 1000);
+    setInterval(() => { PI++; drawSide(); }, 90 * 1000); setInterval(drawSide, 60 * 1000); }
+});
+</script>
+</body>
+</html>
