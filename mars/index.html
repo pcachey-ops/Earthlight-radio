@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Mars · Time on Mars, NASA rover footage and ambient music, 24/7</title>
+<meta name="description" content="Earthlight Mars: NASA Mars rover and orbiter footage, the latest raw images from Perseverance, the time and sol at each rover computed live, Earth to Mars distance, and ambient music generated live.">
+<meta name="theme-color" content="#0c0503">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230c0503'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23c1592e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../engine/earthlight.css">
+</head>
+<body>
+<script src="../engine/earthlight.js"></script>
+<script>
+"use strict";
+/* Earthlight Mars.
+   Footage: NASA Mars videos (public domain), found live through the NASA Image and Video Library API,
+   and the latest Perseverance raw images (NASA/JPL-Caltech) when the raw image feed answers.
+   Live data, computed in this page: Mars time and sols (NASA GISS Mars24 algorithm),
+   Earth-Mars distance (JPL approximate planetary elements). */
+/* ---------- Mars time (NASA GISS Mars24 algorithm, Allison & McEwen 2000) ---------- */
+const R = Math.PI / 180, sinD = x => Math.sin(x * R), cosD = x => Math.cos(x * R), norm = x => ((x % 360) + 360) % 360;
+const jdUT = d => d.getTime() / 864e5 + 2440587.5;
+function marsTime(d){
+  const dt = jdUT(d) + 69.184 / 86400 - 2451545.0;
+  const M = 19.3871 + 0.52402073 * dt, aFMS = 270.3871 + 0.524038496 * dt;
+  const A = [0.0071,0.0057,0.0039,0.0037,0.0021,0.0020,0.0018], T = [2.2353,2.7543,1.1177,15.7866,2.1354,2.4694,32.8493], F = [49.409,168.173,191.837,21.736,15.704,95.528,49.095];
+  let pbs = 0; for (let i = 0; i < 7; i++) pbs += A[i] * cosD(0.985626 * dt / T[i] + F[i]);
+  const vM = (10.691 + 3.0e-7 * dt) * sinD(M) + 0.623 * sinD(2*M) + 0.050 * sinD(3*M) + 0.005 * sinD(4*M) + 0.0005 * sinD(5*M) + pbs;
+  const Ls = norm(aFMS + vM);
+  const msd = (dt - 4.5) / 1.0274912517 + 44796.0 - 0.0009626;
+  return { msd, Ls, mtc: ((msd % 1) + 1) % 1 * 24 };
+}
+const SITES = {
+  per: { rover:"Perseverance", place:"Jezero Crater", lon:77.45, landed:new Date("2021-02-18T20:55:00Z") },
+  cur: { rover:"Curiosity", place:"Gale Crater", lon:137.42, landed:new Date("2012-08-06T05:17:00Z") }
+};
+function localMars(site, d){ // local mean solar time and mission sol (landing sol = 0)
+  const now = marsTime(d).msd + site.lon / 360, l0 = marsTime(site.landed).msd + site.lon / 360;
+  const h = ((now % 1) + 1) % 1 * 24;
+  return { sol: Math.floor(now) - Math.floor(l0), hh: Math.floor(h), mm: Math.floor((h % 1) * 60) };
+}
+const fmtMars = t => `${t.hh % 12 || 12}:${String(t.mm).padStart(2, "0")} ${t.hh < 12 ? "AM" : "PM"}`;
+function season(Ls){ return ["Spring","Summer","Autumn","Winter"][Math.floor(Ls / 90)]; }
+
+/* ---------- Earth and Mars positions (JPL approximate Keplerian elements, 1800-2050) ---------- */
+function helio(el, T){
+  const a = el[0] + el[6]*T, e = el[1] + el[7]*T, I = el[2] + el[8]*T, L = el[3] + el[9]*T, w = el[4] + el[10]*T, O = el[5] + el[11]*T;
+  const om = w - O; let M = norm(L - w); if (M > 180) M -= 360;
+  let E = M + (e / R) * sinD(M); for (let k = 0; k < 8; k++) E -= (E - (e / R) * sinD(E) - M) / (1 - e * cosD(E));
+  const xp = a * (cosD(E) - e), yp = a * Math.sqrt(1 - e*e) * sinD(E);
+  return { x: (cosD(om)*cosD(O) - sinD(om)*sinD(O)*cosD(I)) * xp + (-sinD(om)*cosD(O) - cosD(om)*sinD(O)*cosD(I)) * yp,
+           y: (cosD(om)*sinD(O) + sinD(om)*cosD(O)*cosD(I)) * xp + (-sinD(om)*sinD(O) + cosD(om)*cosD(O)*cosD(I)) * yp,
+           z: (sinD(om)*sinD(I)) * xp + (cosD(om)*sinD(I)) * yp };
+}
+const EARTH = [1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0, 0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0];
+const MARS  = [1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891, 0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343];
+const AU = 149597870.7;
+function planets(d){
+  const T = (jdUT(d) - 2451545) / 36525, e = helio(EARTH, T), m = helio(MARS, T);
+  const km = Math.hypot(m.x - e.x, m.y - e.y, m.z - e.z) * AU;
+  return { e, m, km, light: km / 299792.458, sunKm: Math.hypot(m.x, m.y, m.z) * AU };
+}
+
+/* ---------- footage ---------- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const QUERIES = ["Perseverance rover Mars", "Curiosity rover Mars", "Ingenuity Mars helicopter flight", "Mars Reconnaissance Orbiter HiRISE", "Mars surface"];
+const SKIP = /interview|press|briefing|conference|panel|lecture|podcast|livestream|live stream|launch|countdown|ceremony|award|hearing|town hall|explained|q&a|trailer|tease|animation|b-roll package|reaction/i;
+async function nasaVideos(){
+  const out = [], seen = new Set();
+  for (const q of QUERIES) {
+    try {
+      const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) {
+        const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id) || SKIP.test(d.title || "")) continue;
+        if (!/mars|martian|perseverance|curiosity|ingenuity|jezero|gale/i.test((d.title || "") + " " + (d.description || ""))) continue;
+        seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4", base + "~medium.mp4"], credit:"NASA/JPL-Caltech", label:(d.title || "").slice(0, 110), maxView: 4 });
+      }
+    } catch(e) {}
+  }
+  return out;
+}
+async function rawImages(){ // latest full-color Perseverance Mastcam-Z and Navcam frames
+  try {
+    const j = await EL.getJSON("https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&ver=1.2&num=60&page=0&order=sol+desc&search=|MCZ_LEFT|NAVCAM_LEFT&condition_2=full:sample_type");
+    return (j.images || []).filter(i => i.image_files && i.image_files.large).slice(0, 12).map(i => ({ img:true, secs:40, src: i.image_files.large.replace(/^http:/, "https:"),
+      credit:"NASA/JPL-Caltech", label:`Perseverance raw image · sol ${i.sol} · ${(i.camera && i.camera.instrument || "").replace(/_/g, " ").toLowerCase()}` }));
+  } catch(e) { return []; }
+}
+async function playlist(){ const [v, r] = await Promise.all([nasaVideos(), rawImages()]); return [...v, ...r]; }
+
+/* ---------- side panel: the inner solar system now ---------- */
+function drawSide(){
+  const cv = EL.$("map"), g = cv.getContext("2d"), W = cv.width, H = cv.height, now = new Date(), p = planets(now);
+  g.fillStyle = "#0b0605"; g.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, s = H * .29;
+  for (const [el, col] of [[EARTH, "rgba(120,170,255,.35)"], [MARS, "rgba(230,120,80,.35)"]]) { // orbits
+    g.beginPath(); for (let k = 0; k <= 360; k += 3) { const T = (jdUT(now) - 2451545) / 36525, e2 = el.slice(); e2[3] = el[4] + k; e2[9] = 0;
+      const q = helio(e2, T); k ? g.lineTo(cx + q.x*s, cy - q.y*s) : g.moveTo(cx + q.x*s, cy - q.y*s); }
+    g.strokeStyle = col; g.lineWidth = 2; g.stroke(); }
+  const E = [cx + p.e.x*s, cy - p.e.y*s], Mm = [cx + p.m.x*s, cy - p.m.y*s];
+  g.setLineDash([6, 8]); g.strokeStyle = "rgba(255,230,210,.45)"; g.beginPath(); g.moveTo(...E); g.lineTo(...Mm); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#ffd27a"; g.beginPath(); g.arc(cx, cy, 13, 0, 2*Math.PI); g.fill();
+  g.fillStyle = "#6fa8ff"; g.beginPath(); g.arc(...E, 9, 0, 2*Math.PI); g.fill();
+  g.fillStyle = "#d9643a"; g.beginPath(); g.arc(...Mm, 9, 0, 2*Math.PI); g.fill();
+  g.font = "32px sans-serif"; g.fillStyle = "rgba(235,235,240,.85)"; g.fillText("Earth", E[0] + 14, E[1] + 7); g.fillText("Mars", Mm[0] + 14, Mm[1] + 7); g.fillText("Sun", cx + 18, cy + 7);
+  const mt = marsTime(now);
+  EL.$("sideMain").textContent = `Mars is ${Math.round(p.km / 1e6).toLocaleString()} million km from Earth`;
+  EL.$("sideStats").innerHTML = `<span>Radio signal one way <b>${(p.light / 60).toFixed(1)} min</b></span><span>Northern ${season(mt.Ls).toLowerCase()} · Ls <b>${mt.Ls.toFixed(0)}°</b></span>`;
+  EL.$("sideSrc").textContent = "Positions seen from above the solar system · computed in this page from JPL orbital elements";
+}
+
+/* ---------- cards ---------- */
+async function roverCard(){
+  const now = new Date(), a = localMars(SITES.per, now), b = localMars(SITES.cur, now);
+  return `<small class="k">On Mars right now</small><h3>Sol ${a.sol.toLocaleString()} for Perseverance</h3>` +
+    `<div class="facts"><span>${SITES.per.place}: <b>${fmtMars(a)}</b></span><span>Curiosity, ${SITES.cur.place}: <b>${fmtMars(b)}</b>, sol ${b.sol.toLocaleString()}</span></div>` +
+    `<div class="src">Local mean solar time, computed in this page (NASA GISS Mars24 method)</div>`;
+}
+async function mtcCard(){
+  const mt = marsTime(new Date()), h = Math.floor(mt.mtc), m = Math.floor((mt.mtc % 1) * 60);
+  return `<small class="k">Mars clock</small><h3>Coordinated Mars Time ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}</h3><p>Mars Sol Date ${mt.msd.toFixed(2)}. A sol lasts 24 hours, 39 minutes and 35 seconds.</p><div class="src">Computed in this page (NASA GISS Mars24 method)</div>`;
+}
+const FACTS = [
+  ["A day on Mars", "A Mars solar day, called a sol, lasts 24 hours, 39 minutes and 35 seconds.", "NASA"],
+  ["A year on Mars", "Mars takes 687 Earth days to orbit the Sun.", "NASA"],
+  ["Olympus Mons", "Olympus Mons on Mars is the largest volcano in the solar system. It rises about 16 miles (25 km), roughly two and a half times the height of Mount Everest.", "NASA"],
+  ["Perseverance", "NASA's Perseverance rover landed in Jezero Crater on February 18, 2021, to look for signs of ancient microbial life.", "NASA"],
+  ["Curiosity", "NASA's Curiosity rover landed in Gale Crater on August 6, 2012 (UTC), and has been climbing Mount Sharp since 2014.", "NASA"],
+  ["Ingenuity", "NASA's Ingenuity helicopter made the first powered, controlled flight on another planet on April 19, 2021. It flew 72 times.", "NASA"],
+  ["Red dust", "Mars looks red because iron minerals in its dust and rocks have oxidized, or rusted.", "NASA"],
+  ["Two moons", "Mars has two small moons, Phobos and Deimos.", "NASA"],
+  ["Thin air", "The atmosphere of Mars is about 100 times thinner than Earth's and is mostly carbon dioxide.", "NASA"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,6],[0,3,4,5],[0,6,4,3],[0,4,5,2]], chord:[24,38], cut:[380,950], bell:[18,36], bellVol:.018, hum:.014, video:.9,
+  dim:false, drone:.05, textures:{ wind:.008 } }, extra||{});
+
+EL.start({
+  id:"mars", name:"MARS", tagline:"Live · time on Mars · NASA rover footage · ambient music",
+  gateLines:["The time and sol at NASA's Perseverance and Curiosity rovers right now, and how far away Mars is, computed in your browser.",
+    "NASA footage of Mars and the latest raw images from Perseverance.",
+    "The soundtrack is ambient music generated live in your browser, not a recording."],
+  footageSummary:"NASA/JPL-Caltech, public domain",
+  footer:"Music generated live by Earthlight · footage and images NASA/JPL-Caltech · Mars data computed in this page · not affiliated with or endorsed by NASA",
+  orb:["#d0643a","#1c0904"], accent:"#ffb08a",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "phrygian", { dim:true, video:.78, bellVol:.013 }),
+    morning: PROG("Morning", 6, 12, 41, "dorian"),
+    day:     PROG("Afternoon", 12, 18, 43, "mixolydian"),
+    evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.85 })
+  },
+  maxView: 4, minView: 40,
+  playlist,
+  factLabel:"Mars fact", facts: FACTS,
+  cards: [roverCard, mtcCard], cardEvery: 220, firstCard: 55000,
+  belowEvery: 60,
+  async below(){
+    const a = localMars(SITES.per, new Date());
+    return `<small class="k">Jezero Crater, Mars · now</small><h3>${fmtMars(a)} · sol ${a.sol.toLocaleString()}</h3>` +
+      `<div class="facts"><span>Perseverance rover local time</span></div><div class="src">Computed in this page</div>`;
+  },
+  sideHTML:`<small class="k">Earth and Mars now · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain"></div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async boot(){ drawSide(); setInterval(drawSide, 60 * 1000); }
+});
+</script>
+</body>
+</html>
