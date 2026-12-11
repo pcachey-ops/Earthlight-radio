@@ -138,7 +138,7 @@ class Lineup(unittest.TestCase):
         self.assertEqual(p.station_of("weather"), "storm"); self.assertEqual(p.station_of("iss"), "iss")
         for slot, ids in L["rotations"].items():
             for i in ids: self.assertIn(i, p.cat)                       # every rotating page has titles
-        t = util.parse_time("2026-12-12T11:28:00Z")                       # rotation1 restart (6 AM ET + 4 x 7 min)
+        t = util.parse_time("2026-12-12T12:01:00Z")                       # just after the 12:00 UTC switch
         blk = int(t.timestamp() // 43200)
         self.assertEqual(p.station_of("rotation1", t), L["rotations"]["rotation1"][blk % 6])
         # what the server really opened wins over the plan
@@ -147,7 +147,7 @@ class Lineup(unittest.TestCase):
         self.assertEqual(p.station_of("rotation1"), "moon"); self.assertEqual(p.st("rotation1")["name"], "Moon")
         txt = p.schedule_text(t)
         self.assertIn("Live 24/7: Space Station, Night, Abyss, Storm", txt)
-        self.assertIn("Rotating stream 1:", txt); self.assertIn("sub_confirmation=1", txt)
+        self.assertIn("Rotation 1: ", txt); self.assertIn("until Dec 12, 7:00 PM", txt); self.assertIn("sub_confirmation=1", txt)
         self.assertIn("Event stream: Geminid Meteor Shower Peak", txt)
         T.check(txt.splitlines()[1][2:])
         c = p.chat_text("rotation1")
@@ -180,11 +180,14 @@ class Lineup(unittest.TestCase):
         self.assertEqual(p.s.get("blocks")["rotation2"], {"current": None, "next": None, "pending_live": None})
         p.s.set("slot", {"scheduled": {}, "current": None})
 
-    def test_lineup_matches_cloud_readme(self):
-        L = daemon.Pipeline().lineup()
-        with open(os.path.join(os.path.dirname(util.REPO_CONTENT), "cloud", "README.md")) as f: readme = f.read()
-        cat = util.catalog()[0]
-        for slot, ids in L["rotations"].items():
-            self.assertIn(f'earthlight-add {slot} "{" ".join(cat[i]["path"] for i in ids)}"', readme)
+    def test_rotation_json_is_the_source(self):
+        p = daemon.Pipeline(); L = p.lineup()
+        with open(os.path.join(os.path.dirname(util.REPO_CONTENT), "engine", "rotation.json")) as f: R = json.load(f)
+        self.assertEqual(set(L["rotations"]), set(R["slots"]))
+        for slot, v in R["slots"].items():
+            self.assertEqual([p.cat[i]["path"] for i in L["rotations"][slot]], v["pages"])   # every page has YouTube titles
+        t = util.parse_time("2026-12-12T05:00:00Z")
+        self.assertEqual(p.next_rotation("rotation1", t), util.parse_time("2026-12-12T12:01:00Z"))
+        self.assertEqual(p.restarts("rotation2", t)[1], util.parse_time("2026-12-12T12:00:00Z"))
 
 if __name__ == "__main__": unittest.main()

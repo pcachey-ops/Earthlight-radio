@@ -71,14 +71,32 @@ class Pipeline:
 
     # ---------------- the lineup: fixed slots, rotating slots, the event slot ----------------
     def lineup(self):
-        return load_json(os.path.join(os.path.dirname(REPO_CONTENT), "events", "lineup.json"), {}) or {}
+        """events/lineup.json plus the rotating slots from engine/rotation.json, as station ids:
+        {"fixed": [...], "rotations": {slot: [ids]}, "offsets": {slot: n}, "block_hours": 12, ...}"""
+        root = os.path.dirname(REPO_CONTENT)
+        L = dict(load_json(os.path.join(root, "events", "lineup.json"), {}) or {})
+        R = load_json(os.path.join(root, L.get("rotations_file", "engine/rotation.json")), {}) or {}
+        by_path = {v.get("path"): k for k, v in self.cat.items()}
+        L["block_hours"] = R.get("block_hours", 12)
+        L["rotations"] = {k: [by_path.get(p, p) for p in v.get("pages", [])] for k, v in (R.get("slots") or {}).items()}
+        L["offsets"] = {k: int(v.get("offset", 0)) for k, v in (R.get("slots") or {}).items()}
+        L["labels"] = {k: v.get("label") or k for k, v in (R.get("slots") or {}).items()}
+        return L
 
     def block_of(self, t):
         return int(t.timestamp() // (self.lineup().get("block_hours", 12) * 3600))
 
+    def block_start(self, t):
+        h = self.lineup().get("block_hours", 12) * 3600
+        return dt.datetime.fromtimestamp(int(t.timestamp() // h) * h, UTC)
+
     def restarts(self, slot, at):
-        """The slot's planned 12-hour restarts around `at`: (the last one at or before it, the next two)."""
+        """The slot's 12-hour switches around `at`: (the last one at or before it, the next two).
+        Rotating slots switch on the UTC block boundaries (engine/rotation.json); fixed slots at local times."""
         L = self.lineup()
+        if slot in (L.get("rotations") or {}):
+            b, h = self.block_start(at), TD(hours=L.get("block_hours", 12))
+            return b, b + h, b + 2 * h
         order = [f["slot"] for f in L.get("fixed", [])] + list(L.get("rotations") or {})
         idx = order.index(slot) if slot in order else sorted(self.cat).index(slot) if slot in self.cat else 0
         stag = TD(minutes=self.cfg["rotation_stagger_min"] * (idx % 8))
@@ -90,10 +108,10 @@ class Pipeline:
         return prev, nxt[0], nxt[1]
 
     def planned(self, slot, at):
-        """The station a rotating slot is planned to show at `at` (events/lineup.json): the page picked at its
-        last 12-hour restart, which is pages[block % n] for the 12-hour UTC block that restart fell in."""
-        ids = (self.lineup().get("rotations") or {}).get(slot)
-        return ids[self.block_of(self.restarts(slot, at)[0]) % len(ids)] if ids else None
+        """The station a rotating slot shows at `at`: pages[(block + offset) % n] (engine/rotation.json)."""
+        L = self.lineup()
+        ids = (L.get("rotations") or {}).get(slot)
+        return ids[(self.block_of(at) + L["offsets"].get(slot, 0)) % len(ids)] if ids else None
 
     def station_of(self, slot, at=None):
         """at=None: what the slot shows right now (the page the stream script opened); else the plan for that time."""
@@ -121,10 +139,10 @@ class Pipeline:
             try:
                 with open(os.path.join(VAR, slot, "pages")) as f: paths = f.read().split()
             except OSError: continue
-            want = [self.cat[i]["path"] for i in ids if i in self.cat]
+            want = [self.cat[i]["path"] if i in self.cat else i for i in ids]
             if paths != want:
-                review("rotation pages differ from events/lineup.json", slot=slot, server=" ".join(paths), lineup=" ".join(want),
-                       fix=f'earthlight-add {slot} "{" ".join(want)}"  (or change events/lineup.json)')
+                review("rotation pages differ from engine/rotation.json", slot=slot, server=" ".join(paths), rotation_json=" ".join(want),
+                       fix="remove ROTATION from the slot's .env, or change engine/rotation.json")
 
     # ---------------- the schedule (descriptions and chat) ----------------
     def _when(self, t, day=True):
@@ -146,7 +164,7 @@ class Pipeline:
             _, t1, t2 = self.restarts(slot, at)
             a, b, c = (self.cat.get(self.planned(slot, t)) or {} for t in (at, t1, t2))
             if a and b and c:
-                lines.append(f"• Rotating stream {i}: {a['name']} until {self._when(t1)}, then {b['name']} until {self._when(t2)}, then {c['name']}")
+                lines.append(f"• {L.get('labels', {}).get(slot) or f'Rotation {i}'}: {a['name']} until {self._when(t1)}, then {b['name']} until {self._when(t2)}, then {c['name']}")
         for e, bid in self.upcoming_events(at):
             lines.append(f"• Event stream: {e['title']}, starts {self._when(e['start'])}" + (f" https://youtu.be/{bid}" if bid else ""))
         lines.append(self.cta())
@@ -404,7 +422,12 @@ class Pipeline:
         self.s.update("blocks", f, {})
 
     def next_rotation(self, stream, after):
-        """Fixed local times (6 AM and 6 PM by default), staggered a few minutes per station."""
+        """Fixed local times (6 AM and 6 PM by default), staggered a few minutes per station. Rotating slots
+        follow the page switch at 00:00 / 12:00 UTC (earthlight-rotate.timer), one minute after it."""
+        if self.is_rotating(stream):
+            t = self.block_start(after) + TD(minutes=1)
+            while t <= after + TD(minutes=30): t += TD(hours=self.lineup().get("block_hours", 12))
+            return t
         L = self.lineup()
         order = [f["slot"] for f in L.get("fixed", [])] + list(L.get("rotations") or {})
         idx = order.index(stream) if stream in order else sorted(self.cat).index(stream) if stream in self.cat else 0

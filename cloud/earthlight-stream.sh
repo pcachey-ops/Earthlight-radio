@@ -23,17 +23,23 @@ if [[ "$NAME" == "event" && -r /var/lib/earthlight/content/event-page ]]; then
   EP="$(head -c 200 /var/lib/earthlight/content/event-page)"
   if [[ "$EP" =~ ^/[a-z0-9-]+/\?event=[a-z0-9-]+$ ]]; then STATION_URL="https://earthlightradio.com${EP%%\?*}?stream&${EP#*\?}"; fi
 fi
-# Rotating slots: ROTATION="/wild/ /sun/ /moon/" in the station's .env. The slot shows page number
-# (block % pages) where block = whole ROTATE_HOURS blocks (default 12) since 1970 UTC, so the schedule is
-# predictable (events/lineup.json lists the same pages for the site, descriptions and chat) and a crash
-# restart stays on the same page. The page changes at the slot's first start in a new block (the 12-hour
-# restarts). $STATE_DIR/<name>/rotation holds "<block> <index> <page>" for the content service.
+# Rotating slots (rotation1, rotation2): one page per 12-hour block starting 00:00 / 12:00 UTC.
+# The lists live in engine/rotation.json (the on-screen schedule reads the same file), so the page
+# for any block is fixed and can be announced ahead. ROTATION="/a/ /b/" in the .env overrides the list.
+ROT_JSON="${ROT_JSON:-/opt/earthlight/rotation.json}"
+if [[ -z "${ROTATION:-}" && -r "$ROT_JSON" ]]; then
+  ROTATION="$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["slots"].get(sys.argv[2]); print(" ".join(s["pages"]) if s else "")' "$ROT_JSON" "$NAME" 2>/dev/null)"
+  ROTATE_OFFSET="$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["slots"].get(sys.argv[2]) or {}; print(s.get("offset",0))' "$ROT_JSON" "$NAME" 2>/dev/null)"
+fi
 if [[ -n "${ROTATION:-}" ]]; then
-  read -ra RLIST <<<"$ROTATION"; RFILE="${STATE_DIR:-/var/lib/earthlight}/$NAME/rotation"; mkdir -p "$(dirname "$RFILE")"
-  BLOCK=$(( $(date +%s) / (${ROTATE_HOURS:-12} * 3600) )); IDX=$(( BLOCK % ${#RLIST[@]} ))
-  RP="${RLIST[$IDX]}"
+  read -ra RLIST <<<"$ROTATION"
+  BLOCK=$(( $(date +%s) / (${ROTATE_HOURS:-12} * 3600) ))
+  RP="${RLIST[$(( (BLOCK + ${ROTATE_OFFSET:-0}) % ${#RLIST[@]} ))]}"
   if [[ "$RP" =~ ^/[a-z0-9-]+/$ ]]; then STATION_URL="https://earthlightradio.com${RP}?stream"; fi
-  echo "$BLOCK $IDX $RP" > "$RFILE"; echo "$ROTATION" > "$(dirname "$RFILE")/pages"
+  # for the content service: the page this slot opened, and the list it picked from
+  mkdir -p "${STATE_DIR:-/var/lib/earthlight}/$NAME"
+  echo "$BLOCK ${ROTATE_OFFSET:-0} $RP" > "${STATE_DIR:-/var/lib/earthlight}/$NAME/rotation"
+  echo "$ROTATION" > "${STATE_DIR:-/var/lib/earthlight}/$NAME/pages"
 fi
 : "${DISPLAY_NUM:=99}"            # each station needs its own number
 : "${WIDTH:=1280}"                # 1280x720 = 720p (the page scales its 1920x1080 stage to fit)
