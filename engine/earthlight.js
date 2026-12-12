@@ -367,10 +367,72 @@ function nextFromBag(){
 function showClip(item){
   if (!V.shown) { V.shown = true; setTimeout(() => document.body.classList.add("shown"), 2000); }   // only the first picture fades in quickly
   V.item = item; V.fails = 0; item.shownAt = Date.now(); if (!item.draw) dvOff();
-  $("footage").textContent = item.credit + (item.label ? " · " + item.label : "");
-  if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, credit: item.credit || "", label: item.label || "" })); } catch(e) {} // credits for video descriptions
+  const tag = liveTag(item);
+  $("footage").innerHTML = (tag ? `<b class="ftag ${tag.c}">${esc(tag.t)}</b> ` : "") + esc((item.credit || "") + (item.label ? " · " + item.label : ""));
+  document.body.classList.toggle("isLive", !!(tag && tag.c !== "rec"));
+  if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, credit: item.credit || "", label: item.label || "", tag: tag ? tag.t : "" })); } catch(e) {} // credits for video descriptions
   if (CFG.onClip) try { CFG.onClip(item); } catch(e) { console.warn(e); }
 }
+/* what a picture is, said before its credit: live, the newest image, live data, or recorded footage.
+   item.live: "video" (live video), "cam" (newest webcam still), "still" (newest satellite image), "loop" (rolling loop
+   of the newest images), "movie" (an agency's rolling movie of its newest images); item.at: when it was taken. */
+function liveTag(item){
+  if (!item || CFG.noLiveTags) return null;
+  let k = item.live;
+  if (!k && item.img && /\blatest\b/i.test(String(item.label || ""))) k = "still";   // pages that show an agency's "latest" image
+  const age = item.at instanceof Date && !isNaN(item.at) ? Math.round((Date.now() - item.at) / 60000) : null;
+  const ago = age == null ? "" : age < 90 ? ` · ${Math.max(1, age)} min ago` : age < 2880 ? ` · ${Math.round(age / 60)} h ago` : ` · ${Math.round(age / 1440)} days ago`;
+  if (k === "video") return { t:"LIVE", c:"on" };
+  if (k === "cam") return { t:"LATEST WEBCAM IMAGE" + ago, c:"new" };
+  if (k === "still") return { t:"LATEST IMAGE" + ago, c:"new" };
+  if (k === "loop") return { t:"LATEST LOOP" + ago, c:"new" };
+  if (k === "movie") return { t:"LATEST " + (item.span || "IMAGES"), c:"new" };
+  if (item.draw) return item.liveData === false ? null : { t:"LIVE DATA", c:"data" };
+  return { t:"RECORDED", c:"rec" };
+}
+/* ---------- website only: live video from an official YouTube channel (item.yt = channel id), in YouTube's own
+   player. Never in ?stream (livecams.js leaves these out there too). Shown only while the channel is live. */
+const YTL = { api:null, player:null };
+function ytApi(){
+  return YTL.api || (YTL.api = new Promise(res => {
+    if (window.YT && YT.Player) return res();
+    const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(); };
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { YTL.api = null; res(); };
+    document.head.appendChild(s); setTimeout(res, 20000);
+  }));
+}
+function ytStop(){
+  if (YTL.player) { try { YTL.player.destroy(); } catch(e) {} YTL.player = null; }
+  document.body.classList.remove("ytOn"); const b = $("ytLive"); if (b) b.innerHTML = "";
+}
+async function showYT(item, viaList){
+  let done = false, hops = 0; const n = V.n;
+  const skip = () => { if (done) return; done = true; item.notBefore = Date.now() + 20 * 60000; ytStop(); if (V.n === n) V.timer = setTimeout(nextView, 300); };
+  const retry = () => { if (done) return; if (viaList) return skip(); done = true; clearTimeout(V.guard); ytStop(); showYT(item, true); };   // embed of the channel's live stream refused: try its live playlist
+  await ytApi(); if (V.n !== n) return;
+  if (!(window.YT && YT.Player)) return skip();
+  let box = $("ytLive"); if (!box) { box = document.createElement("div"); box.id = "ytLive"; box.setAttribute("aria-hidden", "true"); $("stage").insertBefore(box, $("vdim")); }
+  box.innerHTML = '<div id="ytPl"></div>';
+  const base = { autoplay:1, mute:1, controls:0, disablekb:1, fs:0, rel:0, iv_load_policy:3, playsinline:1 };
+  YTL.player = new YT.Player("ytPl", Object.assign({ width:1920, height:1080 }, viaList
+    ? { playerVars: Object.assign({ listType:"playlist", list:"UULV" + item.yt.slice(2) }, base) }   // the channel's live videos, newest first
+    : { videoId:"live_stream", playerVars: Object.assign({ channel:item.yt }, base) }, {
+    events:{ onReady: e => { try { e.target.mute(); e.target.playVideo(); } catch(x) {} },
+      onError: () => viaList ? (++hops < 5 ? (() => { try { YTL.player.nextVideo(); } catch(x) { skip(); } })() : skip()) : retry(),
+      onStateChange: e => { if (done || e.data !== 1 || V.n !== n) return;
+        let d = {}; try { d = YTL.player.getVideoData() || {}; } catch(x) {}
+        if (d.isLive === false || (item.match && !item.match.test(d.title || ""))) {
+          if (viaList && ++hops < 5) { try { YTL.player.nextVideo(); return; } catch(x) {} }
+          return skip(); }
+        done = true; clearTimeout(V.guard);
+        item.label = String(d.title || "").slice(0, 110);
+        document.body.classList.add("ytOn"); dvOff();
+        setTimeout(() => { if (document.body.classList.contains("ytOn")) V.els.forEach(el => el.pause()); }, 4500);
+        showClip(item);
+        V.timer = setTimeout(nextView, (item.secs || 360) * 1000); } } }));
+  clearTimeout(V.guard); V.guard = setTimeout(skip, 30000);
+}
+
 /* ---------- map block: the first minute of every hour (:00) the station's own live maps and charts
    fill the screen and the footage stops. Stations with no full-screen views show their live side map full size.
    On in ?stream (and with ?mapblock); ?mapblock=now holds it on for a preview; ?nomapblock turns it off. */
@@ -390,14 +452,18 @@ function mapBlockTick(){ const on = inMapBlock() && mapViews().length > 0;
   else if (!on && MB.was) { MB.was = false; nextView(); } }
 function nextView(){
   clearTimeout(V.timer); clearTimeout(V.guard); V.n = (V.n || 0) + 1;
+  if (YTL.player || document.body.classList.contains("ytOn")) ytStop();
   if (inMapBlock()) { const mv = mapViews(); if (mv.length) {   // the hourly map block: the station's own maps only
     const item = mv[MB.i++ % mv.length]; showDraw(item); clearTimeout(V.timer);
     V.timer = setTimeout(nextView, Math.max(5000, Math.min((item.secs || 45) * 1000, mapBlockLeft()))); return; } }
   const views = (CFG.views || []).filter(v => !v.off);
   let picked = null; try { picked = CFG.pickNext && CFG.pickNext(); } catch(e) {}   // may run before the station's data has loaded
-  let item = picked || (views.length && V.n % (CFG.viewEvery || 4) === 0 && views[(V.vi = ((V.vi || 0) + 1)) % views.length]) || nextFromBag();
+  let live = null; if (!picked && window.LIVECAMS) try { live = LIVECAMS.next(CFG); } catch(e) { console.warn(e); }
+  if (live && live.yt && STREAM) live = null;
+  let item = picked || live || (views.length && V.n % (CFG.viewEvery || 4) === 0 && views[(V.vi = ((V.vi || 0) + 1)) % views.length]) || nextFromBag();
   if (!item && views.length) item = views[(V.vi = ((V.vi || 0) + 1)) % views.length];   // no footage: show a live data view rather than an empty screen
   if (!item) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 30000); return; }
+  if (item.yt) return showYT(item);
   if (item.draw) return showDraw(item);
   if (item.img) return showImage(item);
   const el = V.els[1 - V.cur], old = V.els[V.cur], imgs = [$("bgImg"), $("bgImg2")];
@@ -503,6 +569,7 @@ function showImage(item){
   V.imgCur = 1 - (V.imgCur || 0); const img = $(V.imgCur ? "bgImg2" : "bgImg"), other = $(V.imgCur ? "bgImg" : "bgImg2"), probe = new Image(); let done = false;
   probe.onload = () => { if (done) return; done = true;
     img.style.backgroundImage = `url("${item.src}")`;
+    img.style.backgroundSize = item.whole ? "contain" : ""; img.style.backgroundRepeat = item.whole ? "no-repeat" : "";   // a round disk of the Earth or the Sun is shown whole, on black
     img.style.setProperty("--kb", (item.secs||90) + "s"); img.style.setProperty("--kx", rand(-2.5,2.5).toFixed(2)+"%"); img.style.setProperty("--ky", rand(-1.5,1.5).toFixed(2)+"%");
     img.classList.remove("on", "kb"); void img.offsetWidth; img.classList.add("on", "kb"); other.classList.remove("on");
     setTimeout(() => { if (!other.classList.contains("on")) other.classList.remove("kb"); }, 6000);
@@ -1037,6 +1104,7 @@ async function start(cfg){
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
   { const st = document.createElement("script"); st.src = ENGINE_DIR + "stations.js" + ENGINE_Q; document.head.appendChild(st); }
   { const mz = document.createElement("script"); mz.src = ENGINE_DIR + "mapzoom.js" + ENGINE_Q; document.head.appendChild(mz); }
+  if (!window.LIVECAMS) { const lc = document.createElement("script"); lc.src = ENGINE_DIR + "livecams.js" + ENGINE_Q; document.head.appendChild(lc); }   // newest webcam, buoy and satellite pictures; live YouTube video on the website only
   if (!CFG.ticker && !CFG.noAutoTicker && (CFG.panels && CFG.panels.length || CFG.below)) CFG.ticker = autoTicker;   // every station gets the bottom roll: its own live cards, one line each
   if (!CFG.tickerLabel) CFG.tickerLabel = String(CFG.name || "Live").toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()) + " now";
   if (CFG.ticker && !Q.has("noticker")) { const tk = document.createElement("script"); tk.src = ENGINE_DIR + "ticker.js" + ENGINE_Q; document.head.appendChild(tk); }   // newsreel line of live facts along the bottom

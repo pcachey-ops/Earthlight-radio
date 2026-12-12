@@ -399,3 +399,16 @@ body.pinOn:not(.portrait) #below,body.pinOn:not(.portrait) #feature:not(.takeove
 .vLine{display:none}
 body.vsafe:not(.portrait):not(.land) .vLine{display:block;position:fixed;top:24px;left:50%;transform:translateX(-50%);max-width:580px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:rgba(238,243,255,.62);text-shadow:0 1px 8px rgba(0,0,0,.9);font-variant-numeric:tabular-nums;z-index:6;pointer-events:none}
 body.vsafe .vLine b{color:rgba(238,243,255,.9);font-weight:600}
+/* live / latest / recorded tag before the footage credit (engine liveTag) */
+#footage .ftag{display:inline-block;font-weight:700;font-size:.82em;letter-spacing:.1em;padding:1px 7px 0;margin-right:4px;border-radius:3px;vertical-align:1px;color:#fff;background:rgba(255,255,255,.14)}
+#footage .ftag.on{background:#d3222a}
+#footage .ftag.on::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#fff;margin-right:.45em;vertical-align:.05em}
+#footage .ftag.new{background:rgba(214,60,48,.72)}
+#footage .ftag.data{background:rgba(60,140,220,.6)}
+#footage .ftag.rec{background:rgba(255,255,255,.16);color:rgba(238,243,255,.8)}
+body.isLive #credit #footage{color:rgba(238,243,255,.82)}
+/* website only: live video from an official YouTube channel, in YouTube's own player */
+#ytLive{position:absolute;inset:0;opacity:0;transition:opacity 3s ease;pointer-events:none;overflow:hidden;background:#000}
+#ytLive iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0}
+body.ytOn #ytLive{opacity:1}
+body.ytOn video.bg,body.ytOn .bgimg,body.ytOn #dv{opacity:0}
