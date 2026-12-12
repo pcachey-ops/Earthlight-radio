@@ -716,8 +716,10 @@ V.els.forEach(el => el.addEventListener("ended", () => nextView()));
    links as "Space Station Views". Shown while the station is in sunlight;
    in Earth's shadow, or whenever the live video is down, the NASA reels
    above play instead. Checked again every 15 minutes. ?nolive turns it off.
+   Website only: off in ?stream (OBS / cloud streams follow YouTube's reuse rules).
    ============================================================ */
-const LIVE = { list:"PL2aBZuCeDwlQMf6xMgQAUAY_nbHAgW5jz", off:Q.has("nolive"), on:false, player:null, api:null,
+const LIVE = { list:"PL2aBZuCeDwlQMf6xMgQAUAY_nbHAgW5jz", off:Q.has("nolive") || STREAM,   // never in ?stream: our YouTube streams show only NASA reels, no re-shown YouTube video
+   on:false, player:null, api:null,
   retryAt:0, skip:false, hops:0, title:"", guard:null };
 function ytApi(){
   return LIVE.api || (LIVE.api = new Promise(res => {
