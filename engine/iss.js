@@ -136,7 +136,7 @@ async function init(el, o){
   EL = el; $ = el.$; opts = o || {};
   await Promise.all([loadTLE(), loadMap(), loadPeople()]);
   computeTrack(); tick(); drawMap();
-  setInterval(tick, 1000); setInterval(drawMap, EL.LITE ? 1000 : 250); setInterval(computeTrack, 30000);
+  setInterval(tick, 1000); setInterval(drawMap, EL.LITE ? 2000 : 250); setInterval(computeTrack, 30000);
   setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
   upNext(); setInterval(upNext, 20000); setInterval(renderUp, 5000);
 }

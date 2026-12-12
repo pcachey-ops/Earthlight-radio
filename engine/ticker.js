@@ -19,7 +19,8 @@
     track.innerHTML = `<div class="tseg">${html}<span class="tsep">·</span></div><div class="tseg" aria-hidden="true">${html}<span class="tsep">·</span></div>`;
     const w = track.firstChild.offsetWidth;
     track.style.animation = "none"; void track.offsetWidth;
-    track.style.animation = `elTick ${Math.max(20, w / SPEED)}s linear infinite`;
+    const dur = Math.max(20, w / SPEED), q = new URLSearchParams(location.search), lite = (q.has("stream") || q.has("lite")) && !q.has("full");
+    track.style.animation = `elTick ${dur}s ${lite ? `steps(${Math.round(dur * 12)})` : "linear"} infinite`;   // ?stream: 12 moves a second, not every frame
   }
   async function refresh(force){
     if (busy) return; busy = true;
