@@ -51,7 +51,7 @@ video.bg.on{opacity:1}
 body.clean .ui{opacity:0}
 
 /* brand */
-#brand{position:absolute;left:72px;top:58px;display:flex;flex-direction:column;gap:12px}
+#brand{position:absolute;left:50%;top:46px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;white-space:nowrap}   /* centered: the NASA footage has its own title in the top left (Peter, 12/11) */
 .logo{display:flex;align-items:center;gap:18px;font-weight:300;font-size:40px;letter-spacing:.42em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
 .logo b{font-weight:700;letter-spacing:.42em;color:var(--glow)}
 .orb{width:46px;height:46px;border-radius:50%;flex:none;position:relative;
@@ -123,7 +123,7 @@ body.stream #ctrl{display:none}
 body.night .card{background:rgba(4,7,15,.42)}
 
 /* up next banner */
-#upnext{position:absolute;left:50%;top:150px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;white-space:nowrap;
+#upnext{position:absolute;left:50%;top:166px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;white-space:nowrap;
   padding:12px 26px;border-radius:999px;background:rgba(6,10,22,.5);border:1px solid var(--edge);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:20px;color:var(--dim);opacity:0;transition:opacity 1.2s}
 #upnext.show{opacity:1}
@@ -173,7 +173,7 @@ body.portrait.tiny #below{display:none}
 
 /* ---------- portrait phones: a 720px-wide stage, stacked ---------- */
 body.portrait #stage{width:720px;height:var(--ph,1280px);display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:0 30px 26px}
-body.portrait #brand{left:30px;top:34px;gap:10px}
+body.portrait #brand{left:30px;top:34px;gap:10px;transform:none;align-items:flex-start}
 body.portrait .logo{font-size:30px;gap:12px;letter-spacing:.3em}
 body.portrait .logo b{letter-spacing:.3em}
 body.portrait .orb{width:34px;height:34px}
@@ -225,7 +225,7 @@ body.lite #sunglow{mix-blend-mode:normal}
 /* phone held sideways: the stage shrinks to about 0.4, so keep only the title, clock and the live position card, drawn larger */
 body.land #now,body.land #below,body.land #upnext,body.land #chat,body.land #feature{display:none!important}
 body.land #iss{left:72px!important;right:auto!important;bottom:150px;top:auto;transform:scale(1.55);transform-origin:left bottom}
-body.land #brand .logo,body.land #brand .live{transform:scale(1.5);transform-origin:left top}
+body.land #brand .logo,body.land #brand .live{transform:scale(1.5);transform-origin:center top}
 body.land #brand .live{margin-top:40px}
 body.land #clock{transform:scale(1.5);transform-origin:right top}
 body.land #credit span:last-child{display:none}
@@ -244,6 +244,7 @@ body.land #credit{font-size:24px;right:900px}
 #issStats{font-size:16px}
 small.k{font-size:13px;margin-bottom:8px}
 #feature:not(.takeover),#below{width:600px;padding:20px 24px;top:210px}
+#below{width:fit-content;min-width:320px;max-width:600px}   /* no empty space when only the place name is known */
 #feature:not(.takeover) h3,#below h3{font-size:26px}
 #feature:not(.takeover) p,#below p,#below .facts{font-size:19px}
 #feature:not(.takeover) img{width:150px;height:150px}
