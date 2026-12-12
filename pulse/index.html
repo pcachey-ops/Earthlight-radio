@@ -27,16 +27,16 @@
 <link rel="icon" href="/brand/icons/png/pulse-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
-<link rel="stylesheet" href="../engine/earthlight.css?v=63">
+<link rel="stylesheet" href="../engine/earthlight.css?v=64">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=63"></script>
-<script src="../engine/feeds.js?v=63"></script>
-<script src="../engine/combo.js?v=63"></script>
-<script src="../engine/commons.js?v=63"></script>
-<script src="../engine/goesloops.js?v=63"></script>
+<script src="../engine/earthlight.js?v=64"></script>
+<script src="../engine/feeds.js?v=64"></script>
+<script src="../engine/combo.js?v=64"></script>
+<script src="../engine/commons.js?v=64"></script>
+<script src="../engine/goesloops.js?v=64"></script>
 <script>
 "use strict";
 /* Earthlight Earth Watch (URL /pulse/).
@@ -47,11 +47,11 @@
    Sound: each new magnitude 4.5+ earthquake plays a distant low rumble, scaled by magnitude. */
 
 const NASA = "https://images-assets.nasa.gov/video/";
-const REAL = [ // real NASA airborne and Landsat footage (not explainers); the ISS reels stay on Space Station
-  ["GSFC_20161208_Larsen_m12449_Second_Pass", "Operation IceBridge over the crack in the Larsen C Ice Shelf, Antarctica"],
-  ["GSFC_20161208_Larsen_m12449_Scenic_nadirs", "Operation IceBridge, looking straight down over the Antarctic Peninsula"],
+const REAL = [ // real Landsat footage (not explainers); the IceBridge flight footage comes in with the ice segment, the ISS reels stay on Space Station
   ["GSFC_20180912_Yellowstone_m11029_timelapse", "Yellowstone burn recovery since the 1988 fires, Landsat time-lapse"]
 ];
+// Peter (12/12): no talking heads, interviews or explainers on Earth Watch
+const TALK = /interview|talk|speak|speech|explain|lecture|scientist|researcher|professor|\bdr\b\.?|presentation|press|briefing|podcast|q&a|shares|says|discuss|webinar|panel|wrap-?up|story of|how to|tutorial|lakes on a glacier/i;
 const EARTH = /geyser|old faithful|hot spring|landslide|rockslide|mudslide|glacier|calving|iceberg|sinkhole|fumarole|mud pot/i;
 const ONTOPIC = /earthquake|quake|seism|fault|rupture|tectonic|insar|surface deformation|aftershock/i;
 const GRIM = /victim|dead|death|died|kill|funeral|injur|bodies|rescue|collapse|trapped|mourning|interview|press|briefing|conference|lecture|podcast|livestream|q&a|trailer|news/i;
@@ -250,7 +250,7 @@ EL.start({
   },
   maxView: 6, minView: 60, minVideoWidth: 1280, // HD only
   // Peter (12/11): real footage, live webcams, maps and data only; no NASA science/explainer videos on this stream
-  playlist: async () => { const all = await COMBO.playlist(playlist)(), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
+  playlist: async () => { const all = (await COMBO.playlist(playlist)()).filter(x => !TALK.test(x.label || "")), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
     return real.length ? real : all; }, pickNext, views: SHOW, viewEvery:2,
   factLabel:"Earth fact", facts: FACTS,
   cards: [], cardEvery: 200, firstCard: 50000, flip: true,
