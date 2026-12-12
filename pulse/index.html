@@ -228,7 +228,9 @@ EL.start({
     evening: PROG("Evening", 18, 22, 40, "phrygian", { video:.8 })
   },
   maxView: 6, minView: 60, minVideoWidth: 1280, // HD only
-  playlist: COMBO.playlist(playlist), pickNext, views: SHOW, viewEvery:2,
+  // Peter (12/11): real footage, live webcams, maps and data only; no NASA science/explainer videos on this stream
+  playlist: async () => { const all = await COMBO.playlist(playlist)(), real = all.filter(x => !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
+    return real.length ? real : all; }, pickNext, views: SHOW, viewEvery:2,
   factLabel:"Earth fact", facts: FACTS,
   cards: [], cardEvery: 200, firstCard: 50000, flip: true,
   panels: PANELS_ALL, panelEvery: 12,
