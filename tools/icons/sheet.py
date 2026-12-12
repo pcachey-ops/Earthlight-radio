@@ -1,8 +1,10 @@
 """Preview sheets. python3 tools/icons/sheet.py [old_png_dir]  -> brand/icons/preview.png (and /tmp/before-after.png with an old dir)."""
 import sys
 from PIL import Image, ImageDraw, ImageFont
-IDS = ["iss","night","abyss","storm","wild","sun","aurora","moon","mars","pulse","volcano","train","ship","vintage","deepspace","sunrise","christmas"]
-NAMES = {"iss":"Space Station","deepspace":"Deep Space","christmas":"Christmas Eve"}
+import os, re
+_order = re.findall(r'id:\s*"(\w+)"', open(os.path.join(os.path.dirname(__file__), "../../engine/stations.js")).read())
+IDS = [i for i in _order if os.path.exists(os.path.join(os.path.dirname(__file__), f"../../brand/icons/png/{i}-512.png"))]
+NAMES = dict(re.findall(r'id:"(\w+)", name:"([^"]+)"', open(os.path.join(os.path.dirname(__file__), "../../engine/stations.js")).read()))
 F = lambda s: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", s)
 def bg(w, h):
     im = Image.new("RGB", (w, h), (5, 7, 13)); d = ImageDraw.Draw(im)
