@@ -487,12 +487,14 @@ function mapLabel(g, W, H, text, x, y) {   // keeps map labels out of the header
   g.__lb.push([x, y, w]); g.fillText(text, x, y);
 }
 function mapTitle(g, W, H, text, sub){ // a small factual label in the lower middle of a data view
-  g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; const lift = document.body.classList.contains("tickerOn") ? 44 : 0; g.fillText(text, W / 2, H - 140 - lift);
+  g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; const lift = document.body.classList.contains("tickerOn") ? 44 : 0, bc = document.body.classList;
+  const y0 = bc.contains("vsafe") && !bc.contains("mapBlock") && !bc.contains("portrait") && !bc.contains("land") && W >= 1200 ? 262 : H - 140 - lift;   // vertical-safe: the map card sits bottom centre, so the label goes up top
+  g.fillText(text, W / 2, y0);
   if (sub) { g.fillStyle = "rgba(238,243,255,.5)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
     // keep the line between the lower cards (about 42% of a wide screen): a longer one breaks at a " · " onto a second line
     const max = W >= 1200 ? W * .42 : W - 40, parts = sub.split(" · "); let l1 = sub, l2 = "";
     if (g.measureText(sub).width > max && parts.length > 1) { for (let i = parts.length - 1; i > 0; i--) { l1 = parts.slice(0, i).join(" · "); l2 = parts.slice(i).join(" · "); if (g.measureText(l1).width <= max) break; } }
-    g.fillText(l1, W / 2, H - 110 - lift, max); if (l2) g.fillText(l2, W / 2, H - 88 - lift, max); }
+    g.fillText(l1, W / 2, y0 + 30, max); if (l2) g.fillText(l2, W / 2, y0 + 52, max); }
   g.textAlign = "left";
 }
 function showImage(item){
@@ -1020,6 +1022,12 @@ function startPanels(){ document.body.classList.add("panels"); setTimeout(showPa
    ============================================================ */
 const ENGINE_SRC = document.currentScript && document.currentScript.src || "";
 const ENGINE_DIR = ENGINE_SRC.replace(/[?#].*$/, "").replace(/[^/]*$/, ""), ENGINE_Q = (ENGINE_SRC.match(/\?[^#]*/) || [""])[0];
+function vsafe(){   // vertical-safe: the time inside the centred map card, so YouTube's vertical crop keeps it
+  document.body.classList.add("vsafe"); const side = $("side"); if (!side) return;
+  const vc = document.createElement("div"); vc.className = "vClock"; side.prepend(vc);
+  const tick = () => { const d = new Date(); vc.innerHTML = `<b>${d.toISOString().slice(11, 16)}</b> UTC · ${esc(fmtTime(d))} ${esc(tzAbbr())}`; };
+  tick(); setInterval(tick, 1000);
+}
 async function start(cfg){
   CFG = cfg;
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
@@ -1032,6 +1040,7 @@ async function start(cfg){
   if (MB.on) setInterval(mapBlockTick, 5000);
   if ((STREAM || Q.has("voice")) && !Q.has("novoice")) { const vo = document.createElement("script"); vo.src = ENGINE_DIR + "voice.js" + ENGINE_Q; document.head.appendChild(vo); }   // the spoken update at the top of each hour
   layout(); fit(); controls(); buildMeter(); stars();
+  if ((STREAM && !Q.has("novsafe")) || Q.has("vsafe")) vsafe();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
   $("block").textContent = CFG.records ? "" : pr.name + " schedule";

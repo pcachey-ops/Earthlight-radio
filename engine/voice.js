@@ -59,7 +59,7 @@ function caption(lines){
       background:rgba(6,10,18,.92);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:26px 34px 22px;color:#eef3ff;font:500 30px/1.38 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.45)}
       #voiceCap.on{opacity:1;transform:translate(-50%,0)} #voiceCap small{display:block;font:600 15px/1.2 -apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#9fb6da;margin-bottom:12px}
       #voiceCap p{margin:0 0 6px} #voiceCap p.now{color:#fff} #voiceCap p:not(.now){color:rgba(238,243,255,.62)} #voiceCap .src{font-size:15px;color:#8a9bb8;margin-top:12px;letter-spacing:.02em}
-      body.portrait #voiceCap{top:auto;bottom:22%;font-size:20px;padding:16px 20px} body.portrait #voiceCap small{font-size:12px}`; document.head.appendChild(st); }
+      body.vsafe #voiceCap{width:600px;font-size:26px;padding:22px 26px 18px} body.portrait #voiceCap{top:auto;bottom:22%;font-size:20px;padding:16px 20px} body.portrait #voiceCap small{font-size:12px}`; document.head.appendChild(st); }
   if (!lines) { el.classList.remove("on"); return null; }
   el.innerHTML = `<small>Top of the hour · live update</small>${lines.map((l, i) => `<p data-i="${i}">${l.replace(/[&<>]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" }[c]))}</p>`).join("")}` +
     `<div class="src">Written from this station's live data · read by a synthetic voice${VO.ttsOK ? " (Piper, LibriTTS voice, CC BY 4.0)" : ""}</div>`;

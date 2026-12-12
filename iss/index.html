@@ -217,6 +217,10 @@ body.lite *,body.lite *:before,body.lite *:after{backdrop-filter:none!important;
 body.lite .card{background:rgba(6,10,20,.74);box-shadow:none}
 body.lite #upnext,body.lite .msg{background:rgba(6,10,22,.82)}
 body.lite video.bg{filter:none}
+.vClock{display:none}
+body.vsafe:not(.portrait):not(.land) .vClock{display:block;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-variant-numeric:tabular-nums}
+body.vsafe .vClock b{color:var(--ink);font-weight:600;letter-spacing:.1em}
+body.vsafe:not(.portrait):not(.land) #iss{left:50%!important;right:auto!important;transform:translateX(-50%);width:560px}
 #mbMap{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 2s ease;pointer-events:none}
 body.mapBlock #mbMap{opacity:1} body.mapBlock .card:not(#feature){opacity:0 !important;transition:opacity 1.2s} body.portrait #mbMap{display:none}
 body.lite #vdim{display:block;opacity:var(--vdim,0)}
@@ -357,13 +361,13 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=52"></script>
-<script src="../engine/stations.js?v=52"></script>
-<script src="../engine/mapzoom.js?v=52"></script>
-<script src="../engine/sleep.js?v=52"></script>
-<script src="../engine/extras.js?v=52"></script>
+<script src="../engine/swipe.js?v=53"></script>
+<script src="../engine/stations.js?v=53"></script>
+<script src="../engine/mapzoom.js?v=53"></script>
+<script src="../engine/sleep.js?v=53"></script>
+<script src="../engine/extras.js?v=53"></script>
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
-<script src="../engine/ticker.js?v=52"></script>
+<script src="../engine/ticker.js?v=53"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -440,7 +444,7 @@ window.EL_SLEEP_AUDIO = M;
 /* Sunrise and sunset right now (from the Sunrise station): world cities where the Sun's upper edge crosses the horizon
    within 4 minutes of now. Sun position from the NOAA low-precision formulas; cities GeoNames (CC BY 4.0), loaded on demand. */
 let CITY = null, SUN_AT = 0, SUN_L = { rise: [], set: [] };
-if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=52"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
+if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=53"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
   CITY = C.rows.split("\n").slice(0, 1500).map(line => { const p = line.split("|"); return { name: p[0].split("~")[0], lat:+p[3], lon:+p[4] }; }); }; document.head.appendChild(sc); }
 function sunAltAt(t, lat, lon){ const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * Math.PI / 180, q = 280.459 + .98564736 * d,
   L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * Math.PI / 180, e = (23.439 - 3.6e-7 * d) * Math.PI / 180,
@@ -464,6 +468,14 @@ function SUNNOW(){ if (!CITY || Date.now() - SUN_AT < 50000) return SUN_L; const
   if (on) setInterval(() => { const blk = hold || new Date().getUTCMinutes() % 15 < 3;
     document.body.classList.toggle("mapBlock", blk);
     if (blk && !t) { draw(); t = setInterval(draw, 1000); } else if (!blk && t) { clearInterval(t); t = null; } }, 3000); }
+/* vertical-safe in ?stream (?novsafe off, ?vsafe to preview): the live map card bottom centre with the time on top,
+   inside the middle 608 px that YouTube's vertical view keeps */
+{ const q = new URLSearchParams(location.search);
+  if ((q.has("stream") && !q.has("novsafe")) || q.has("vsafe")) { document.body.classList.add("vsafe");
+    const vc = document.createElement("div"); vc.className = "vClock"; $("iss").prepend(vc);
+    const tz = () => (new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", timeZoneName: "short" }).formatToParts(new Date()).find(p => p.type === "timeZoneName") || {}).value || "";
+    const tick = () => { const d = new Date(); vc.innerHTML = `<b>${d.toISOString().slice(11, 16)}</b> UTC · ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).format(d)} ${tz()}`; };
+    tick(); setInterval(tick, 1000); } }
 window.EL_STATION_NAME = "Space Station";
 window.EL_DUCK = on => { if (!M.ctx || !M.master || !M.on) return; M.master.gain.setTargetAtTime(M.vol * .8 * (on ? .28 : 1), M.ctx.currentTime, on ? .6 : 1.5); };
 window.EL_VOICE = async () => { const out = [];
@@ -472,7 +484,7 @@ window.EL_VOICE = async () => { const out = [];
   if (ISS.people) out.push(`${ISS.people} people are in orbit right now${ISS.crew && ISS.crew.length ? `, ${ISS.crew.length} of them on the station` : ""}.`);
   const s = SUNNOW(); if (s.rise.length) out.push(`The Sun is rising in ${s.rise.slice(0, 3).map(c => c.name).join(", ")}.`);
   return out; };
-if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=52"; document.head.appendChild(vo); }
+if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=53"; document.head.appendChild(vo); }
 if (window.EL_ticker && !new URLSearchParams(location.search).has("noticker")) EL_ticker.add(async () => {
   const out = [], txt = id => (($(id) || {}).textContent || "").replace(/\s+/g, " ").trim();
   if (ISS.over) out.push({ k:"Over now · CelesTrak orbit", t: ISS.over });
@@ -1010,7 +1022,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=52"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=53"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();
