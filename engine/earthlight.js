@@ -405,27 +405,32 @@ function ytStop(){
   if (YTL.player) { try { YTL.player.destroy(); } catch(e) {} YTL.player = null; }
   document.body.classList.remove("ytOn"); const b = $("ytLive"); if (b) b.innerHTML = "";
 }
-async function showYT(item){
-  let done = false; const n = V.n;
+async function showYT(item, viaList){
+  let done = false, hops = 0; const n = V.n;
   const skip = () => { if (done) return; done = true; item.notBefore = Date.now() + 20 * 60000; ytStop(); if (V.n === n) V.timer = setTimeout(nextView, 300); };
+  const retry = () => { if (done) return; if (viaList) return skip(); done = true; clearTimeout(V.guard); ytStop(); showYT(item, true); };   // embed of the channel's live stream refused: try its live playlist
   await ytApi(); if (V.n !== n) return;
   if (!(window.YT && YT.Player)) return skip();
   let box = $("ytLive"); if (!box) { box = document.createElement("div"); box.id = "ytLive"; box.setAttribute("aria-hidden", "true"); $("stage").insertBefore(box, $("vdim")); }
   box.innerHTML = '<div id="ytPl"></div>';
-  YTL.player = new YT.Player("ytPl", { width:1920, height:1080, videoId:"live_stream",
-    playerVars:{ channel:item.yt, autoplay:1, mute:1, controls:0, disablekb:1, fs:0, rel:0, iv_load_policy:3, playsinline:1 },
+  const base = { autoplay:1, mute:1, controls:0, disablekb:1, fs:0, rel:0, iv_load_policy:3, playsinline:1 };
+  YTL.player = new YT.Player("ytPl", Object.assign({ width:1920, height:1080 }, viaList
+    ? { playerVars: Object.assign({ listType:"playlist", list:"UULV" + item.yt.slice(2) }, base) }   // the channel's live videos, newest first
+    : { videoId:"live_stream", playerVars: Object.assign({ channel:item.yt }, base) }, {
     events:{ onReady: e => { try { e.target.mute(); e.target.playVideo(); } catch(x) {} },
-      onError: skip,
+      onError: () => viaList ? (++hops < 5 ? (() => { try { YTL.player.nextVideo(); } catch(x) { skip(); } })() : skip()) : retry(),
       onStateChange: e => { if (done || e.data !== 1 || V.n !== n) return;
         let d = {}; try { d = YTL.player.getVideoData() || {}; } catch(x) {}
-        if (d.isLive === false || (item.match && !item.match.test(d.title || ""))) return skip();
+        if (d.isLive === false || (item.match && !item.match.test(d.title || ""))) {
+          if (viaList && ++hops < 5) { try { YTL.player.nextVideo(); return; } catch(x) {} }
+          return skip(); }
         done = true; clearTimeout(V.guard);
         item.label = String(d.title || "").slice(0, 110);
         document.body.classList.add("ytOn"); dvOff();
         setTimeout(() => { if (document.body.classList.contains("ytOn")) V.els.forEach(el => el.pause()); }, 4500);
         showClip(item);
-        V.timer = setTimeout(nextView, (item.secs || 360) * 1000); } } });
-  V.guard = setTimeout(skip, 30000);
+        V.timer = setTimeout(nextView, (item.secs || 360) * 1000); } } }));
+  clearTimeout(V.guard); V.guard = setTimeout(skip, 30000);
 }
 
 /* ---------- map block: the first minute of every hour (:00) the station's own live maps and charts

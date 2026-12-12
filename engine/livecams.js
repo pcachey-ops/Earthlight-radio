@@ -162,6 +162,7 @@ window.LIVECAMS = (() => {
   function init(cfg){
     if (S.p !== null) return; S.p = pool(cfg.id) || false; if (!S.p) return;
     if (cfg.liveEvery) S.p.every = cfg.liveEvery;
+    if (+Q.get("liveevery") > 0) S.p.every = +Q.get("liveevery");   // preview: ?liveevery=1 shows a live picture every time
     if (Q.has("nolivecams")) S.p.safe = [];
     if (STREAM || Q.has("noytlive")) S.p.web = [];   // YouTube streams never re-show other channels' video
     if (S.p.safe.includes("epic")) { epicLoad(); setInterval(epicLoad, 30 * 60e3); }
