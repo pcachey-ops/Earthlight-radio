@@ -148,8 +148,7 @@ window.LIVECAMS = (() => {
       case "storm": return { every:3, safe:[...NPS.map(npsItem), ...BUOYS.map(buoyItem), meso(1), meso(2),
         ...goes(["NE", "SE", "CGL", "UMV", "SP", "NR", "AK", "WUS", "PNW", "PSW", "HI"])], web:[yt("noaa", "NOAA"), yt("nps", "National Park Service", /cam|live/i)] };
       case "abyss": return { every:3, safe:BUOYS.map(buoyItem), web:[yt("oceanx", "NOAA Ocean Exploration"), yt("explore", "explore.org", /ocean|reef|underwater|kelp|sea|whale|coral/i)] };
-      case "pulse": return { every:3, safe:[goesFD("GOES19", "GOES-19 (GOES East)"), goesFD("GOES18", "GOES-18 (GOES West)"), "epic", ...YELL.map(yellItem),
-        ...goes(["FIRE", "HI", "AK"])], web:[yt("usgs", "U.S. Geological Survey", /volcano|kilauea|kīlauea|eruption|lava|geyser|live/i), yt("yell", "Yellowstone National Park", /old faithful|geyser|live|webcam/i)] };
+      case "pulse": return { every:3, safe:[...YELL.map(yellItem), ...goes(["FIRE"])], web:[yt("usgs", "U.S. Geological Survey", /volcano|kilauea|kīlauea|eruption|lava|geyser|live/i), yt("yell", "Yellowstone National Park", /old faithful|geyser|live|webcam/i)] };
       case "sun": return { every:2, safe:SUN, web:[yt("nasa", "NASA", /sun|solar|eclipse|flare|aurora/i)] };
       case "night": return { every:4, safe:[], web:[yt("explore", "explore.org", /aurora|northern lights/i, 480)] };
       case "sky": case "launch": return { every:3, safe:[], web:[yt("nasa", "NASA", LAUNCH), yt("spacex", "SpaceX"), yt("ula", "United Launch Alliance"), yt("rocketlab", "Rocket Lab"),

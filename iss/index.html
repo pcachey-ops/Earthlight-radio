@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Earthlight Radio · Earth from the ISS, live</title>
+<title>Earthlight Space Station · Earth from the ISS, live</title>
 <meta name="description" content="Earthlight Radio: NASA footage of Earth from the International Space Station, the station's live position from orbit data, and ambient music generated live in the browser.">
 <!-- seo:start -->
 <link rel="canonical" href="https://earthlightradio.com/iss/">
@@ -13,17 +13,17 @@
 <meta property="og:site_name" content="Earthlight Radio">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://earthlightradio.com/iss/">
-<meta property="og:title" content="Earthlight Radio · Earth from the ISS, live">
+<meta property="og:title" content="Earthlight Space Station · Earth from the ISS, live">
 <meta property="og:description" content="Earthlight Radio: NASA footage of Earth from the International Space Station, the station&#x27;s live position from orbit data, and ambient music generated live in the browser.">
 <meta property="og:image" content="https://earthlightradio.com/og/iss.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Earthlight Radio Space Station station card">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Earthlight Radio · Earth from the ISS, live">
+<meta name="twitter:title" content="Earthlight Space Station · Earth from the ISS, live">
 <meta name="twitter:description" content="Earthlight Radio: NASA footage of Earth from the International Space Station, the station&#x27;s live position from orbit data, and ambient music generated live in the browser.">
 <meta name="twitter:image" content="https://earthlightradio.com/og/iss.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/iss/#page","url":"https://earthlightradio.com/iss/","name":"Earthlight Radio · Earth from the ISS, live","description":"Earthlight Radio: NASA footage of Earth from the International Space Station, the station's live position from orbit data, and ambient music generated live in the browser.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/iss.jpg","isBasedOn":[{"@type":"Organization","name":"NASA","url":"https://www.nasa.gov/"},{"@type":"Organization","name":"CelesTrak","url":"https://celestrak.org/"},{"@type":"Organization","name":"NASA EPIC","url":"https://epic.gsfc.nasa.gov/"},{"@type":"Organization","name":"REST Countries","url":"https://restcountries.com/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Space Station","item":"https://earthlightradio.com/iss/"}]}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/iss/#page","url":"https://earthlightradio.com/iss/","name":"Earthlight Space Station · Earth from the ISS, live","description":"Earthlight Radio: NASA footage of Earth from the International Space Station, the station's live position from orbit data, and ambient music generated live in the browser.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/iss.jpg","isBasedOn":[{"@type":"Organization","name":"NASA","url":"https://www.nasa.gov/"},{"@type":"Organization","name":"CelesTrak","url":"https://celestrak.org/"},{"@type":"Organization","name":"NASA EPIC","url":"https://epic.gsfc.nasa.gov/"},{"@type":"Organization","name":"REST Countries","url":"https://restcountries.com/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Space Station","item":"https://earthlightradio.com/iss/"}]}}]}</script>
 <link rel="icon" href="/brand/icons/png/iss-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#05070d">
@@ -742,8 +742,7 @@ const SAT = { n:0, i:0, on:false };
 async function satItems(){
   const t = Math.floor(Date.now() / 300000), out = [
     { src: STAR + "GOES19/ABI/FD/GEOCOLOR/1808x1808.jpg?t=" + t, title:"Earth from GOES-19 (GOES East), 35,786 km up", sub:"Newest full-disk image, taken every 10 minutes · GeoColor · NOAA NESDIS STAR", credit:"NOAA GOES-19 · NESDIS STAR (GeoColor: CIRA/NOAA)" },
-    { src: STAR + "GOES18/ABI/FD/GEOCOLOR/1808x1808.jpg?t=" + t, title:"Earth from GOES-18 (GOES West), 35,786 km up", sub:"Newest full-disk image, taken every 10 minutes · GeoColor · NOAA NESDIS STAR", credit:"NOAA GOES-18 · NESDIS STAR (GeoColor: CIRA/NOAA)" },
-    { src: STAR + "GOES19/ABI/CONUS/GEOCOLOR/2500x1500.jpg?t=" + t, wide:true, title:"The United States from GOES-19", sub:"Newest image, taken every 5 minutes · GeoColor · NOAA NESDIS STAR", credit:"NOAA GOES-19 · NESDIS STAR (GeoColor: CIRA/NOAA)" }];
+    { src: STAR + "GOES18/ABI/FD/GEOCOLOR/1808x1808.jpg?t=" + t, title:"Earth from GOES-18 (GOES West), 35,786 km up", sub:"Newest full-disk image, taken every 10 minutes · GeoColor · NOAA NESDIS STAR", credit:"NOAA GOES-18 · NESDIS STAR (GeoColor: CIRA/NOAA)" }];   // U.S. GOES views live on Weather
   try { const a = await (await fetch("https://epic.gsfc.nasa.gov/api/natural")).json(), im = a[a.length - 1];
     if (im) out.push({ src:`https://epic.gsfc.nasa.gov/archive/natural/${im.date.slice(0, 10).replace(/-/g, "/")}/jpg/${im.image}.jpg`,
       title:"Earth from DSCOVR, 1.5 million km away", sub:`NASA EPIC camera · ${new Date(im.date.replace(" ", "T") + "Z").toUTCString().slice(5, 22)} UTC`, credit:"NASA EPIC team · NOAA DSCOVR" }); } catch(e) {}

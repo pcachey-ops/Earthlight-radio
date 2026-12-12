@@ -1,24 +1,24 @@
-/* Earthlight: the list of stations, a "Stations" button on every station page, and the picker it opens.
+/* Earthlight: the list of stations (air:true = the 7 main stations, the ones planned for the 24/7 streams; listed first, the rest under "More stations"), a "Stations" button on every station page, and the picker it opens.
    The home page (/) uses the same list for its grid. Nothing is shown in ?stream (OBS) or in full screen. */
 (function(){
   "use strict";
   const S = window.EARTHLIGHT_STATIONS = [
-    { id:"iss", name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
-    { id:"night", name:"Night", path:"/night/", line:"The night side of Earth live: city lights wherever the Sun is down, night skies, the aurora forecast and slow music for sleep", src:"Computed in the page · Wikimedia Commons · NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
-    { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
-    { id:"storm", name:"Weather", path:"/storm/", line:"Live U.S. weather: radar loop, satellite color loops, warnings, hurricanes, rivers and snow on one map with a key", src:"NWS · NOAA · NHC · NPS", c:["#5c6f86","#0b0f15"] },
+    { id:"iss", air:true, name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
+    { id:"night", air:true, name:"Night", path:"/night/", line:"The night side of Earth live: city lights wherever the Sun is down, night skies, the aurora forecast and slow music for sleep", src:"Computed in the page · Wikimedia Commons · NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
+    { id:"abyss", air:true, name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
+    { id:"storm", air:true, name:"Weather", path:"/storm/", line:"Live U.S. weather: radar loop, satellite color loops, warnings, hurricanes, rivers and snow on one map with a key", src:"NWS · NOAA · NHC · NPS", c:["#5c6f86","#0b0f15"] },
+    { id:"sun", air:true, name:"Space", path:"/sun/", line:"The Sun and space weather live, with the planets, the Moon, Mars and the farthest spacecraft right now", src:"NOAA SWPC · NASA SDO · NASA JPL · computed in the page", c:["#ff9b3d","#3a1404"] },
+    { id:"pulse", air:true, name:"Earth Watch", path:"/pulse/", line:"Earthquakes, volcano alert levels, wildfires and sea ice right now: one live map with a key, Yellowstone cams and real footage", src:"USGS · NIFC · NASA · NSIDC · Wikimedia Commons", c:["#c4542e","#1a0804"] },
+    { id:"sky", air:true, name:"Launch & Sky", path:"/sky/", line:"Rocket launches, meteor showers and eclipses: live countdowns, and where to look right now", src:"Launch Library 2 · International Meteor Organization · NASA · computed in the page", c:["#7fa8ff","#040814"] },
     { id:"wild", name:"Wild", path:"/wild/", line:"Grand Canyon and Joshua Tree, with live park weather", src:"National Park Service · National Weather Service", c:["#c98a55","#1a0f07"] },
-    { id:"sun", name:"Space", path:"/sun/", line:"The Sun and space weather live, with the planets, the Moon, Mars and the farthest spacecraft right now", src:"NOAA SWPC · NASA SDO · NASA JPL · computed in the page", c:["#ff9b3d","#3a1404"] },
     { id:"aurora", name:"Aurora", path:"/aurora/", line:"The live aurora forecast for both poles and the K-index", src:"NOAA SWPC · NASA", c:["#1f8f63","#031510"] },
     { id:"moon", name:"Moon", path:"/moon/", line:"The Moon's phase, distance and position right now", src:"NASA · computed in the page", c:["#bdbab0","#121216"] },
     { id:"mars", name:"Mars", path:"/mars/", line:"The time and sol at NASA's two Mars rovers right now", src:"NASA/JPL-Caltech · computed in the page", c:["#d0643a","#1c0904"] },
-    { id:"pulse", name:"Earth Watch", path:"/pulse/", line:"Earthquakes, volcanoes, wildfires and sea ice right now: one live map with a key, USGS volcano webcams and footage", src:"USGS · NIFC · NASA · NSIDC · Wikimedia Commons", c:["#c4542e","#1a0804"] },
     { id:"volcano", name:"Volcano", path:"/volcano/", line:"Live USGS volcano webcams, alert levels and lava footage", src:"USGS · NASA · Wikimedia Commons", c:["#e0552a","#1a0603"] },
     { id:"train", name:"Train", path:"/train/", line:"Train footage with credit, and live weather along long-distance U.S. rail routes", src:"Wikimedia Commons · National Weather Service", c:["#b8743a","#1a1108"] },
     { id:"ship", name:"Ship", path:"/ship/", line:"Ship footage with credit, and live conditions at U.S. cruise ports", src:"Wikimedia Commons · NOAA · National Weather Service", c:["#3a7fb8","#050d16"] },
     { id:"motivation", name:"Motivation", path:"/motivation/", line:"Real public domain speeches, word-for-word wisdom, astronaut footage and live beats", src:"Wikimedia Commons · Project Gutenberg · NASA · CDC", c:["#ff9d3c","#1d0c03"] },
     { id:"sunrise", name:"Sunrise", path:"/sunrise/", line:"Sunrise and sunset footage, and where the Sun is rising and setting right now", src:"NASA · Wikimedia Commons · computed in the page", c:["#ff8f5a","#1f0b10"] },
-    { id:"sky", name:"Launch & Sky", path:"/sky/", line:"Rocket launches, meteor showers and eclipses: live countdowns, and where to look right now", src:"Launch Library 2 · International Meteor Organization · NASA · computed in the page", c:["#7fa8ff","#040814"] },
     { id:"christmas", name:"Christmas Eve", path:"/christmas/", line:"Christmas Eve around the world: where it is already Christmas Day, and who reaches midnight next", src:"Computed in the page from time zones · Wikimedia Commons · GeoNames", c:["#e2b04a","#0b1d14"] },
     { id:"newyear", name:"New Year", path:"/newyear/", line:"New Year around the world: a live countdown to midnight in every time zone", src:"Computed in the page from time zones · Wikimedia Commons · GeoNames", c:["#ffd66e","#0c0a1f"] },
     { id:"deepspace", name:"Deep Space", path:"/deepspace/", line:"Hubble and Webb images, the Deep Space Network live, and how far Voyager is", src:"NASA · ESA · STScI · JPL", c:["#8a6cff","#0a0620"] },
@@ -67,11 +67,13 @@ body.watch #stationsBtn{display:none}
 #stationsPick i{flex:0 0 40px;height:40px;border-radius:50%}
 #stationsPick b{display:block;font-size:18px;margin-bottom:4px}
 #stationsPick span{display:block;font-size:14px;color:#a9b6d3;line-height:1.35}
+#stationsPick .moreH{display:block;max-width:1100px;margin:30px auto 14px;font-size:17px;letter-spacing:.18em;font-weight:500;color:#a9b6d3}
 #stationsPick a.home{grid-column:1/-1;justify-content:center;font-size:15px;color:#a9b6d3}`;
   document.head.appendChild(css);
   const card = s => `<a href="${s.path}"${here === s.path ? ' class="here"' : ""}><i style="background:url(/brand/icons/png/${s.id}-128.png) center/cover no-repeat,radial-gradient(circle at 35% 35%,${s.c[0]},${s.c[1]})"></i><div><b>${s.name}</b><span>${s.line}</span></div></a>`;
   const pick = document.createElement("div"); pick.id = "stationsPick";
-  pick.innerHTML = `<div class="top"><h2>STATIONS</h2><button class="x" type="button">Close</button></div><div class="grid">${S.map(card).join("")}<a class="home" href="/">Earthlight Radio home</a></div>`;
+  pick.innerHTML = `<div class="top"><h2>MAIN STATIONS</h2><button class="x" type="button">Close</button></div><div class="grid">${S.filter(s => s.air).map(card).join("")}</div>` +
+    `<div class="moreH">MORE STATIONS</div><div class="grid">${S.filter(s => !s.air).map(card).join("")}<a class="home" href="/">Earthlight Radio home</a></div>`;
   const btn = document.createElement("button"); btn.id = "stationsBtn"; btn.type = "button"; btn.textContent = "Stations";
   btn.onclick = () => pick.classList.add("on");
   pick.querySelector(".x").onclick = () => pick.classList.remove("on");

@@ -24,7 +24,9 @@
         "earth from space",
         "international space station",
         "ISS tracker",
-        "space ambient"
+        "space ambient",
+        "goes satellite",
+        "earth from space live"
       ],
       "retitle": [
         "eva",
@@ -87,11 +89,11 @@
       }
     },
     "storm": {
-      "name": "Storm",
+      "name": "Weather",
       "color": "#5c6f86",
       "path": "/storm/",
-      "title": "Storm Footage · Live Radar, Airport Weather & Warnings",
-      "about": "Storm footage from the National Park Service, with live radar, airport weather reports and warnings from NOAA and the National Weather Service.",
+      "title": "Weather · Live U.S. Radar, Satellite Loops, Warnings & Hurricanes",
+      "about": "Live U.S. weather on one map with a key: NEXRAD radar, National Weather Service warnings, National Hurricane Center cones and river gauges, with GOES satellite loops, snow and river maps, and storm footage from the National Park Service.",
       "sources": [
         "National Park Service",
         "NOAA",
@@ -111,7 +113,7 @@
         "nws_extreme"
       ],
       "longform": {
-        "title": "Storm Footage · {hours} Hours · Sleep Ambient Music",
+        "title": "Weather · Storm Footage · {hours} Hours · Sleep Ambient Music",
         "sleep": true
       }
     },
@@ -482,26 +484,6 @@
       ],
       "longform": null
     },
-    "satellite": {
-      "name": "Satellite",
-      "color": "#2f7fd0",
-      "path": "/satellite/",
-      "title": "The Whole Earth Live from GOES East & GOES West · New Images Every 10 Minutes",
-      "about": "The latest full-disk images of the Earth from NOAA's GOES-19 (GOES East) and GOES-18 (GOES West) weather satellites, refreshed every 10 minutes, a time-lapse of the last four hours, and NASA EPIC's view from 1.5 million km.",
-      "sources": [
-        "NOAA GOES (NESDIS STAR)",
-        "NASA EPIC"
-      ],
-      "tags": [
-        "earth from space",
-        "goes satellite",
-        "weather satellite",
-        "live earth",
-        "goes east"
-      ],
-      "retitle": [],
-      "longform": null
-    },
     "motivation": {
       "name": "Motivation",
       "color": "#ff9d3c",
@@ -525,7 +507,7 @@
       "longform": null
     },
     "solarsystem": {
-      "name": "Solar System",
+      "name": "Planets",
       "color": "#8a7fd0",
       "path": "/solarsystem/",
       "title": "Where the Planets Are Right Now · Live Orrery, Distances & Light Time",
@@ -618,9 +600,9 @@
     }
   },
   "_needs_page": {
-    "hurricane": "Storm: an NHC card (name, category, wind, position) and the NHC cone or radar over the storm",
-    "tsunami": "Pulse and Abyss: a tsunami.gov message card (level, area, issuing center)",
-    "nws_extreme": "Storm: a card for extreme NWS warnings other than tornadoes (hurricane, extreme wind, storm surge, flash flood emergency)",
+    "hurricane": "Weather: an NHC card (name, category, wind, position) and the NHC cone or radar over the storm",
+    "tsunami": "Earth Watch and Abyss: a tsunami.gov message card (level, area, issuing center)",
+    "nws_extreme": "Weather: a card for extreme NWS warnings other than tornadoes (hurricane, extreme wind, storm surge, flash flood emergency)",
     "launch": "a /launch/ page: Launch Library 2 countdown, rocket, mission, pad, status",
     "meteors": "a /sky/ page: radiant, ZHR, peak countdown from the IMO calendar, moon phase",
     "eclipse": "a /sky/ eclipse mode: NASA path and times, countdown, live NASA SDO / GOES imagery where it applies",
