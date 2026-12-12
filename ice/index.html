@@ -171,7 +171,7 @@ async function playlist(){
   const START = [["GSFC_20161208_Larsen_m12449_First_Pass", "IceBridge images of crack in Larsen C Ice Shelf First Pass"],
     ["GSFC_20161208_IceBridge_m12449_IceBridge", "IceBridge images of crack in Larsen C Ice Shelf"],
     ["GSFC_20150817_Landsat_m11973_Lakes_Glacier", "Lakes On A Glacier"]].sort(() => Math.random() - .5)
-    .map(([id, label]) => ({ src: NASA + id + "/" + id + "~orig.mp4", alt:[NASA + id + "/" + id + "~large.mp4"], credit:"NASA", skip:8, tail:8, label, maxView: 3 }));
+    .map(([id, label]) => ({ src: NASA + id + "/" + id + "~orig.mp4", alt:[NASA + id + "/" + id + "~large.mp4"], credit:"NASA", skip:8, tail:8, label, maxView: 3, real: true }));   // real IceBridge/Landsat footage, kept on Earth Watch
   const ids = new Set(START.map(x => x.src));
   return [...START, ...c.filter(x => ONTOPIC.test(x.label)), ...n.filter(x => !ids.has(x.src))];
 }

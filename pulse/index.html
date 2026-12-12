@@ -46,7 +46,7 @@
    Sound: each new magnitude 4.5+ earthquake plays a distant low rumble, scaled by magnitude. */
 
 const NASA = "https://images-assets.nasa.gov/video/";
-const REELS = [ // used only if too few earthquake clips are found
+const REELS = [ // NASA 4K footage of Earth from the station, always in the mix on Earth Watch
   ["jsc2023m000111_Earth_in_4K_Space_Station_Expedition_67_68_Edition", "Earth in 4K, Expeditions 67–68"],
   ["jsc2022m000172_Earth_in_4K_Expedition_65_Edition", "Earth from Space in 4K, Expedition 65"]
 ];
@@ -74,8 +74,8 @@ async function playlist(){
   const list = [...commons.filter(c => ONTOPIC.test(c.label)), ...nasa,
     ...GOESLOOPS.items(["CONUS", "CAN"]),   // NOAA STAR rolling GeoColor loops, about the last 4 hours
     ...(EL.LITE ? [] : SVS_5DAY), ...EO_STILLS];
-  if (list.length >= 3) return list;
-  return [...list, ...REELS.map(([id, label]) => ({ src: NASA + encodeURI(id) + "/" + encodeURI(id) + "~large.mp4", credit:"NASA/JSC", label, maxView: 6 }))];
+  // NASA's real 4K footage of Earth from the station (not explainers), so the stream always has bright, varied video
+  return [...list, ...REELS.map(([id, label]) => ({ src: NASA + encodeURI(id) + "/" + encodeURI(id) + "~large.mp4", credit:"NASA/JSC", label, maxView: 3, real: true }))];
 }
 
 // NASA SVS 5120: GOES-East and GOES-West true color over the past 5 days. 2160x2160 files near 1 GB, so website only (not ?stream).
@@ -224,7 +224,7 @@ async function ticker(){
 }
 
 COMBO.init([
-  { key:"volcano", page:"../volcano/", panels:["noticeCard", "quakeNearCard"], footage:true },
+  { key:"volcano", page:"../volcano/", panels:["noticeCard", "quakeNearCard"], footage:false },   // volcano data, cards and map only: its footage and grey USGS webcams stay on /volcano/
   { key:"wildfire", page:"../wildfire/", panels:["largestCard", "redCard"], footage:true },
   { key:"ice", page:"../ice/", panels:["globalCard", "recordCard"], footage:true }]);
 const SHOW = [hybridView, quakeView];
@@ -234,7 +234,7 @@ COMBO.ready.then(() => { const v = COMBO.seg("volcano").views || [], w = COMBO.s
 const PANELS_ALL = [significantCard, () => PANELS.quakeHours(), () => PANELS.quakeBands(), () => PANELS.quakeWeek(), () => PANELS.tsunami()];
 COMBO.ready.then(() => { for (const k of ["volcano", "wildfire", "ice"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 let pickN = 0;
-function pickNext(){ pickN++; if (pickN % 4 !== 2) return null; const cam = (COMBO.seg("volcano").cfg || {}).webcam; return cam ? cam() : null; }   // a live USGS volcano webcam image every fourth item
+function pickNext(){ return null; }   // Peter 12/12: no volcano webcams here (grey, the same as /volcano/)
 
 EL.start({
   id:"pulse", name:"EARTH WATCH", tagline:"Live · earthquakes, volcanoes, wildfires and sea ice · USGS, NIFC, NSIDC · ambient music",
@@ -250,7 +250,7 @@ EL.start({
   },
   maxView: 6, minView: 60, minVideoWidth: 1280, // HD only
   // Peter (12/11): real footage, live webcams, maps and data only; no NASA science/explainer videos on this stream
-  playlist: async () => { const all = await COMBO.playlist(playlist)(), real = all.filter(x => !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
+  playlist: async () => { const all = await COMBO.playlist(playlist)(), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
     return real.length ? real : all; }, pickNext, views: SHOW, viewEvery:2,
   factLabel:"Earth fact", facts: FACTS,
   cards: [], cardEvery: 200, firstCard: 50000, flip: true,
