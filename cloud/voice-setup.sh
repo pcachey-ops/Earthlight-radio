@@ -24,7 +24,7 @@ Description=Earthlight local voice (Piper) for the hourly spoken update
 After=network.target
 [Service]
 User=earthlight
-ExecStart=$V/env/bin/python $V/tts.py --model $V/en-us-libritts-high.onnx --speaker \${EARTHLIGHT_SPEAKER:-20}
+ExecStart=$V/env/bin/python $V/tts.py --model $V/en-us-libritts-high.onnx --speaker \${EARTHLIGHT_SPEAKER}
 Environment=EARTHLIGHT_SPEAKER=20
 Restart=always
 RestartSec=5
