@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/launch-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#120a06">
-<link rel="stylesheet" href="../engine/earthlight.css?v=57">
+<link rel="stylesheet" href="../engine/earthlight.css?v=58">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=57"></script>
-<script src="../engine/feeds.js?v=57"></script>
-<script src="../engine/commons.js?v=57"></script>
+<script src="../engine/earthlight.js?v=58"></script>
+<script src="../engine/feeds.js?v=58"></script>
+<script src="../engine/commons.js?v=58"></script>
 <script>
 "use strict";
 /* Earthlight Launch: every orbital rocket launch coming up, with live countdowns.
@@ -141,8 +141,15 @@ async function nasaLaunches(){ const out = [], seen = new Set();
 async function playlist(){
   const [c, n] = await Promise.all([COMMONS.videos(["filetype:video rocket launch", "filetype:video launch Falcon 9", "filetype:video Space Shuttle launch", "filetype:video Saturn V launch", "filetype:video rocket liftoff"],
     { minWidth:1280, minDur:10, skip: SKIP, maxView: 3 }).catch(() => []), nasaLaunches()]);
-  return [...c.filter(x => ONTOPIC.test(x.label)), ...n];
+  return [...c.filter(x => ONTOPIC.test(x.label)), ...n, ...NASA_2026];
 }
+// Recent NASA launch footage, picked by hand (NASA media, credit NASA; the stations' video is always muted, so no commentary is heard)
+const NASA_2026 = [
+  ["KSC-20261001-VP-FJM01-001-CREW13-LAUNCH-HIGHLIGHTS-M26153", "NASA's SpaceX Crew-13 Launch Highlights · Cape Canaveral SLC-40 · Oct 1, 2026", "NASA"],
+  ["KSC-20261001-MH-CSH02-0001-CCP_SpaceX_Crew_13_High_Speed_Launch_Footage_Causeway-WON_M26153", "Crew-13 high-speed launch footage from the NASA Causeway · Oct 1, 2026", "NASA/Cory S. Huston"],
+  ["art002m1200912222_Liftoff_1", "Artemis II liftoff seen from a camera on the Orion spacecraft · Launch Pad 39B · Apr 1, 2026", "NASA"]
+].map(([id, label, credit]) => { const base = NASA + encodeURI(id) + "/" + encodeURI(id);
+  return { src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit, skip:2, tail:3, label, maxView: 3 }; });
 
 const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
   progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[18,28], cut:[500,1300], bell:[16,30], bellVol:.02, hum:0, video:.94,

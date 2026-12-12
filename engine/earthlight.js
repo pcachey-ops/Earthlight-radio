@@ -421,6 +421,7 @@ function nextView(){
   };
   el.oncanplay = () => {
     if (done) return; done = true; el.oncanplay = null;
+    el.playbackRate = item.rate || 1;   // a short loop (e.g. a 4-second GOES loop) can ask to play slower
     el.play().catch(()=>{});
     el.classList.add("on"); old.classList.remove("on"); imgs.forEach(i => i.classList.remove("on"));
     setTimeout(() => imgs.forEach(i => { if (!i.classList.contains("on")) i.classList.remove("kb"); }), 6000);
@@ -429,7 +430,7 @@ function nextView(){
     showClip(item);
     const left = (el.duration || 60) - (el.currentTime || 0) - (item.tail || 0);
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
-    const minV = CFG.minView || 0;
+    const minV = item.minView || CFG.minView || 0;
     let secs = Math.min(left - 2.5, rand(Math.min(maxV, CFG.viewMin || maxV*.6), maxV));
     if (secs < minV && left > 5 && !item.skip) { el.loop = true; secs = minV; } else el.loop = false;
     V.timer = setTimeout(nextView, Math.max(8, secs) * 1000);
