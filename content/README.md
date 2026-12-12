@@ -30,7 +30,7 @@ The page prints one line per event card (`EL_MARK`) and one per footage clip (`E
 - It never sees a stream key. It finds each station's key by the **name** you gave the key in YouTube Studio and only asks YouTube for names and status, never the key itself.
 
 ## One-time steps for Peter (about 20 minutes, all on his own accounts)
-1. **YouTube Studio**: create one stream key per station and name it after the station (`iss`, `night`, `pulse`...), plus one more named `event` for the dedicated event streams. On the server add it like the others (`earthlight-add event https://earthlightradio.com/event/?stream`); it stays off until an event starts. In Settings > Channel > Feature eligibility, make sure intermediate features are on (phone verification): custom thumbnails need it.
+1. **YouTube Studio**: create one stream key per slot and name it after the slot: `night`, `abyss`, `weather`, `space`, `earthwatch`, `sky` (see `events/lineup.json`). ISS keeps its own key in OBS on the MacBook. In Settings > Channel > Feature eligibility, make sure intermediate features are on (phone verification): custom thumbnails need it.
 2. **Google Cloud Console** (console.cloud.google.com), signed in as the account that owns the channel:
    - Create a project named "Earthlight Radio". Under APIs & Services > Library, enable **YouTube Data API v3**.
    - OAuth consent screen: User type **External**, app name "Earthlight Radio", your email as the contact. Then click **Publish app** so the status is "In production". (In "Testing", Google expires the sign-in every 7 days.) The app doesn't need Google's verification for personal use.
@@ -125,8 +125,7 @@ A station is retitled only for event types its page shows (`retitle` in `station
 
 **Scheduled events** (`events/calendar.json`, rebuilt with `python3 content/tools/build_calendar.py`; dates from NASA eclipse tables, IMO meteor calendar, NWS seasons, computed full moons):
 - Events on a station's own subject change that station's 12-hour title ahead of time (full moon on Moon, solstice on Sun).
-- Big ones get a **dedicated stream** on the `event` key: the broadcast is scheduled 3 days ahead (so it shows as Upcoming in search), the server starts `earthlight@event` 3 minutes before, goes live at the start time, ends it at the end time and puts the replay in the "Earthlight live events" playlist. One event at a time. Each stays under 12 hours (New Year is split in three parts for that reason). Crewed and big launches from the desk are added the same way and follow launch-time changes.
-- A dedicated stream is scheduled only once its page answers on earthlightradio.com; until then the review log says "event stream waiting for its page".
+- Big ones (meteor shower peaks, eclipses) retitle the **Sky** stream for as long as the event lasts (its station lists `meteors` and `eclipse` in `retitle`), and the descriptions and chat announce them ahead ("Coming up on Sky: ..."). Since 12/12 there is no separate event stream. Christmas Eve, New Year and launches are not announced or retitled until a slot shows a page for them (add the key to that station's `retitle`).
 
 | Event | Retitle only (page exists) | Needs a page or card first |
 |---|---|---|
@@ -141,16 +140,15 @@ A station is retitled only for event types its page shows (`retitle` in `station
 | Tsunami messages | | Pulse/Abyss: tsunami card |
 | Extreme NWS warnings | | Storm: warning card |
 | Lunar eclipses | | Moon: eclipse phases |
-| Meteor showers, solar eclipses | | New /sky/ page (dedicated stream) |
-| Crewed and big launches | | New /launch/ page (dedicated stream) |
-| New Year around the world | | New /newyear/ page (3 dedicated streams) |
+| Meteor showers, solar eclipses | Sky | |
+| Crewed and big launches | | A slot that shows /launch/ (or launches on Sky) |
+| New Year around the world | | A slot that shows /newyear/ |
 | Christmas Eve | | /christmas/ page (already queued) |
 
 ## Lineup, schedule and subscribe line
-- `events/lineup.json` lists the fixed slots (`weather` shows the Storm page), the slot events take over and the channel link. The rotating slots come from `engine/rotation.json`, the same file the servers and the on-screen schedule card read: they switch at 00:00 and 12:00 UTC (7 AM / 7 PM EST), and their 12-hour broadcasts renew one minute after each switch. A rotating slot's titles, thumbnails, replays and playlists follow the station it shows, and a live title is corrected if the page differs from the plan.
-- Every live description lists the schedule in Eastern Time: the 24/7 streams, what each rotating stream shows now and next with the switch times, and the next dedicated event streams (with their links once scheduled). It ends with a subscribe link (`?sub_confirmation=1`). Replays keep only the subscribe line, because a schedule goes stale.
-- Every `chat_schedule_hours` (default 6, `0` turns it off) each live stream gets one chat message with what's on now and next, the next event stream and the subscribe link. Each message costs 50 units.
-- Events take over `rotation2`: its 12-hour stream ends with its replay saved, the planned next block is removed, and after the event a fresh block starts.
+- `events/lineup.json` maps each slot to the station it shows (12/12 lineup: night, abyss, weather → Storm, space → Space Weather, earthwatch → Pulse, sky → Sky; ISS on the MacBook). When a merged page ships, change the slot's `station` there. Rotating slots are still supported (add `"rotations_file": "engine/rotation.json"`), but none is used now.
+- Every live description lists the schedule in Eastern Time: the 24/7 streams, and the next big events the Sky stream will carry. It ends with a subscribe link (`?sub_confirmation=1`). Replays keep only the subscribe line, because a schedule goes stale.
+- Every `chat_schedule_hours` (default 6, `0` turns it off) each live stream gets one chat message with the next big event and the subscribe link. Each message costs 50 units.
 - Quota: the two servers share the channel's 10,000 units a day, so each server's default budget is now 4,500.
 
 ## What it can't do (yet)

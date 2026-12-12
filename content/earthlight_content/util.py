@@ -34,7 +34,7 @@ DEFAULTS = {
     # raise it after the YouTube API quota extension (the audit form) is granted.
     "chat_units_per_day": 500,
     "keep": {"segments_hours": 3, "clips_days": 9, "outbox_days": 10},
-    "event_slot": True, "chat_schedule_hours": 6, "category_id": "28",                # Science & Technology
+    "chat_schedule_hours": 6, "category_id": "28",                # Science & Technology
     "thumb_refresh_hours": 3,          # new thumbnail with the page's current live number (EL_STAT); 0 = only at restarts
     "site": "https://earthlightradio.com",
     "stations": {}                      # per-station overrides of stations.json, e.g. {"iss": {"stream_title": "ISS key"}}

@@ -577,6 +577,32 @@
       ],
       "retitle": [],
       "longform": null
+    },
+    "sky": {
+      "name": "Sky",
+      "color": "#6f7fd8",
+      "path": "/sky/",
+      "title": "Meteor Showers & Eclipses · Live Countdowns & Where to Look",
+      "about": "Meteor shower and eclipse footage from NASA and Wikimedia Commons, countdowns to the next meteor shower peaks and eclipses from the IMO calendar and NASA eclipse tables, and where in the world the radiant is up and the sky is dark right now.",
+      "sources": [
+        "International Meteor Organization",
+        "NASA Goddard eclipse tables",
+        "NASA Image and Video Library",
+        "Wikimedia Commons",
+        "GeoNames"
+      ],
+      "tags": [
+        "meteor shower",
+        "meteor shower tonight",
+        "eclipse",
+        "geminids",
+        "night sky"
+      ],
+      "retitle": [
+        "meteors",
+        "eclipse"
+      ],
+      "longform": null
     }
   },
   "_needs_page": {
@@ -591,7 +617,6 @@
     "christmas": "the Christmas Eve page (already queued)"
   },
   "_slots": {
-    "_about": "Stream slots (the server's earthlight@<slot> names and YouTube key names) that are not a station id. Rotating slots are in events/lineup.json.",
-    "weather": "storm"
+    "_about": "Slot names are mapped to stations in events/lineup.json."
   }
 }
