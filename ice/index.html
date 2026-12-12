@@ -151,11 +151,14 @@ const FACTS = [
 const NASA = "https://images-assets.nasa.gov/video/";
 const ONTOPIC = /\bice\b|icebergs?\b|ice ?(sheet|shelf|cap|field)|sea ?ice|glacier|antarctic|arctic|greenland|polar|frozen|snow/i;   // whole words: not "service" or "office"
 const SKIP = /interview|briefing|conference|lecture|podcast|trailer|news|press|launch|game|simulat|music video|hockey|skating|ice cream|curling|europa|enceladus|comet|mars|moon|lunar|3d model|model of|animal|insect|fish|krill|penguin|seal\b/i;
+// NASA ice videos: field footage only (IceBridge flights, B-roll, ice shelves and glaciers). Data visualizations and explainers
+// carry burned-in dates, maps and titles that collide with the cards, so they are left out.
+const NASA_EXPLAINER = /\b(19|20)\d\d\b|record|minimum|maximum|extent|trend|forecast|model|history|ask a|we asked|science live|mission|satellite|measures|mass balance|climate|\bage\b|thinnest|reveals|finds|studies|crater|balloon|greenhouse|dr\.|teaser|highlights|campaign|cyclone|sea level|opposite|velocity|landsat|icesat|views|view of|review|warming|is polar|takes shape/i;
 async function nasaIce(){ const out = [], seen = new Set();
   for (const q of ["sea ice", "Antarctica ice", "Greenland glacier", "IceBridge", "iceberg", "Arctic sea ice"]) {
     try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
       for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
-        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "")) continue; seen.add(d.nasa_id);
+        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "") || NASA_EXPLAINER.test(d.title || "")) continue; seen.add(d.nasa_id);
         const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
         out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:8, tail:8, label:(d.title || "").slice(0, 110), maxView: 3 }); } } catch(e) {} }
   return out; }
