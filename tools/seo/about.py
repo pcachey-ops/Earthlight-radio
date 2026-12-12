@@ -46,7 +46,7 @@ footer{{margin-top:44px;font-size:14px;line-height:1.6;color:var(--faint)}}
   <p class="lead">The Earthlight Radio YouTube channel is <a href="https://www.youtube.com/@EarthlightRadio" rel="me noopener">@EarthlightRadio</a>.</p>
   <nav class="toc" aria-label="Stations">{"".join(f'<a href="#{s["id"]}">{e(s["name"])}</a>' for s in S)}</nav>
 {chr(10).join(secs)}
-  <footer>Earthlight Radio is not affiliated with or endorsed by NASA, NOAA, the National Park Service, USGS or any other source. Footage from Wikimedia Commons is shown with its creator and license. · © 2026 Earthlight Radio · All rights reserved · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
+  <footer>Earthlight Radio is not affiliated with or endorsed by NASA, NOAA, the National Park Service, USGS or any other source. Footage from Wikimedia Commons is shown with its creator and license. · © 2026 Earthlight Radio · All rights reserved · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://ko-fi.com/earthlightradio" rel="noopener">Support on Ko-fi</a></footer>
 </main>
 </body>
 </html>
