@@ -123,7 +123,7 @@ def short(clip, out, headline, detail, footer, brand, color="#3d7bd9", secs=None
     return out
 
 # ---------- thumbnails: red LIVE badge + one subject + one big number ----------
-def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9"):
+def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9", label=""):
     work = out + ".d"; os.makedirs(work, exist_ok=True)
     fb, c = _esc(font(True)), color.lstrip("#")
     sub = _esc(_textfile(os.path.join(work, "s.txt"), subject, 26))
@@ -134,9 +134,15 @@ def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9")
     if live:
         parts += ["drawbox=x=40:y=40:w=190:h=78:color=0xE0241B@1:t=fill",
                   f"drawtext=fontfile='{fb}':text='LIVE':fontsize=56:fontcolor=white:x=40+(190-tw)/2:y=40+(78-th)/2"]
-    if big:
-        bg = _esc(_textfile(os.path.join(work, "b.txt"), big, 12))
-        parts += [f"drawtext=fontfile='{fb}':textfile='{bg}':fontsize=150:fontcolor=white:x=w-tw-48:y=40:shadowcolor=black@0.8:shadowx=5:shadowy=5"]
+    if big:   # the live number, top right; with a label, a small line of what it is under it
+        size = 150 if len(big) <= 6 else 120 if len(big) <= 9 else 96
+        bg = _esc(_textfile(os.path.join(work, "b.txt"), big, 16))
+        if label:   # darken the top band so the number and its label read over any frame
+            parts.insert(1, f"drawbox=x=0:y=0:w=1280:h={size + 130}:color=black@0.55:t=fill")
+        parts += [f"drawtext=fontfile='{fb}':expansion=none:textfile='{bg}':fontsize={size}:fontcolor=white:x=w-tw-48:y=40:shadowcolor=black@0.8:shadowx=5:shadowy=5"]
+        if label:
+            lb = _esc(_textfile(os.path.join(work, "l.txt"), label, 48))
+            parts += [f"drawtext=fontfile='{fb}':expansion=none:textfile='{lb}':fontsize=34:fontcolor=white:x=w-tw-50:y={size + 62}:shadowcolor=black@0.9:shadowx=3:shadowy=3"]
     seek = ["-ss", f"{at:.1f}"] if at else []
     run(["ffmpeg", "-y", "-v", "error"] + seek + ["-i", source, "-frames:v", "1", "-vf", ",".join(parts), "-q:v", "3", out])
     shutil.rmtree(work, ignore_errors=True)

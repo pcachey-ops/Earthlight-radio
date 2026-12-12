@@ -33,6 +33,15 @@ def _ev_to_json(ev):
 def _ev_from_json(d):
     d = dict(d); d["at"] = parse_time(d["at"]); return d
 
+def write_live_id(stream, bid):
+    """The YouTube video id of the broadcast a stream is about to carry. earthlight-stream.sh adds it to the page's
+    address (?yt=ID&key=...) when on-screen chat is switched on (earthlight-content chat-key), so the page reads the
+    chat of the right broadcast after every 12-hour restart."""
+    try:
+        os.makedirs(os.path.join(CONTENT, "yt"), exist_ok=True)
+        with open(os.path.join(CONTENT, "yt", stream), "w") as f: f.write(str(bid))
+    except OSError as e: log("could not save the live video id", stream, e)
+
 def active_stations():
     """Stations streaming on this server right now (the earthlight@<name> services that are running)."""
     try:
@@ -230,6 +239,8 @@ class Pipeline:
             lines = EV.read_new_lines(path, offs)
             for d in EV.parse_lines(lines):
                 if d["_type"] == "clip": self.on_clip(name, d)
+                elif d["_type"] == "stat": self.on_stat(name, d)
+                elif d["_type"] == "pin": log(f"pinned on {name}: {d.get('kind', '')} · {d.get('title', '')}")
                 elif not name.startswith("lf-"): self.on_mark(name, d)
         self.s.set("log_offsets", offs)
 
@@ -241,6 +252,21 @@ class Pipeline:
             m = m or {}; lst = m.get(name, [])
             lst.append({"at": d.get("at") or iso(now()), "credit": credit}); m[name] = lst[-400:]; return m
         self.s.update("footage", add, {})
+
+    def on_stat(self, name, d):
+        """The live number the page showed (EL_STAT), kept for the stream's thumbnail."""
+        big, label = str(d.get("big", ""))[:16].strip(), str(d.get("label", ""))[:60].strip()
+        if not big: return
+        def f(m): m = m or {}; m[name] = {"big": big, "label": label, "at": d.get("at") or iso(now())}; return m
+        self.s.update("stats", f, {})
+
+    def live_stat(self, stream):
+        """(big, label) from the page's latest EL_STAT, if it is under 30 minutes old."""
+        x = (self.s.get("stats", {}) or {}).get(stream)
+        try:
+            if x and now() - parse_time(x["at"]) < TD(minutes=30): return x["big"], x.get("label", "")
+        except (KeyError, ValueError): pass
+        return "", ""
 
     def on_mark(self, name, d):
         try: ev = EV.classify(d)
@@ -404,16 +430,40 @@ class Pipeline:
             blk.pop("retitle_until", None); self.save_block(stream, "current", blk)
             review("title restored", station=stream, title=title)
 
-    def thumb(self, stream, vid, subject, big, live=True):
+    def thumb(self, stream, vid, subject, big, live=True, label=""):
+        """A thumbnail from the stream's newest frame. With no event number, it carries the live number the page
+        itself showed last (EL_STAT), such as "17,110 mph · Space Station speed now"."""
         src = media.latest_frame_source(stream)
         if not src: return
+        if not big: big, label = self.live_stat(stream)
         out = os.path.join(CONTENT, "thumbs", f"{stream}-{now():%Y%m%d-%H%M%S}.jpg")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         st = self.st(stream) or {}
-        media.thumbnail(src, out, subject, big, live=live, at=20, color=st.get("color", "#3d7bd9"))
+        media.thumbnail(src, out, subject, big, live=live, at=20, color=st.get("color", "#3d7bd9"), label=label)
         if self.live():
-            try: YT.set_thumbnail(vid, out)
+            try: YT.set_thumbnail(vid, out); self.s.update("thumb_at", lambda m: dict(m or {}, **{stream: iso(now())}), {})
             except Exception as e: review("thumbnail failed", station=stream, error=str(e))
+        else: review("thumbnail (review only)", station=stream, file=out, number=big, label=label)
+        return out
+
+    def thumbs_tick(self):
+        """Every few hours, a new thumbnail with the current live number for each stream that is on air
+        (thumbnails.set costs 50 units; 4 streams every 3 hours is 1,600 a day). Not while an event title is on."""
+        hrs = float(self.cfg.get("thumb_refresh_hours") or 0)
+        if hrs <= 0 or not self.live(): return
+        done = self.s.get("thumb_at", {}) or {}
+        for stream, b in (self.s.get("blocks", {}) or {}).items():
+            blk = (b or {}).get("current")
+            if not blk or stream in self.rotating: continue
+            if blk.get("retitle_until") and parse_time(blk["retitle_until"]) > now(): continue
+            last = done.get(stream)
+            if last and now() - parse_time(last) < TD(hours=hrs): continue
+            if not self.live_stat(stream)[0]: continue
+            st = self.st(stream)
+            if not st: continue
+            try: self.thumb(stream, blk["bid"], T.subject(st), "")
+            except Exception as e: review("thumbnail refresh failed", station=stream, error=str(e)[:200])
+            return                                             # one per pass, so a slow ffmpeg never holds up the loop
 
     # ---------------- 4. 12-hour restarts ----------------
     def save_block(self, stream, which, blk):
@@ -526,6 +576,7 @@ class Pipeline:
             if cur:
                 try: YT.transition(cur["bid"], "complete")
                 except YT.ApiError as e: review("end of block", station=stream, note=str(e)[:200])
+            write_live_id(stream, nxt["bid"])                    # the page's on-screen chat follows the new broadcast
             subprocess.run(["sudo", "-n", "systemctl", "restart", f"earthlight@{stream}"], check=False)
             self.save_block(stream, "pending_live", nxt)
         # wait for YouTube to see the new stream data, then go live
@@ -891,6 +942,7 @@ class Pipeline:
         try:
             self.hand_over_host(x)
             with open(os.path.join(CONTENT, "event-page"), "w") as f: f.write(f"{x['page']}?event={x['id']}")
+            write_live_id("event", x["bid"])
             subprocess.run(["sudo", "-n", "systemctl", "start", "earthlight@event"], check=False)
             sid = self.stream_id(self.event_host())
             for _ in range(30):
@@ -959,7 +1011,7 @@ class Pipeline:
         while not self.stop:
             for fn in (self.read_logs, self.desk_tick, self.revert_titles, self.rotations, self.slot_tick, self.chat_tick,
                        self.check_rotation_pages,
-                       self.longform_tick, self.recap_tick, self.daily_fill):
+                       self.longform_tick, self.recap_tick, self.daily_fill, self.thumbs_tick):
                 try: fn()
                 except Exception as e: review("step failed", step=fn.__name__, error=repr(e)[:400])
             if not up.is_alive():

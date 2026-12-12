@@ -42,8 +42,9 @@ The page prints one line per event card (`EL_MARK`) and one per footage clip (`E
 ### Suggested audit-form answers
 - *What does your API client do?* An internal tool for one channel, Earthlight Radio, that we own. It schedules our own 24/7 live broadcasts in 12-hour blocks, updates their titles when a public data feed (USGS, NOAA) reports an event that is on screen, and uploads short clips and long recordings made from our own streams.
 - *Who uses it?* Only the channel owner. It isn't offered to other users.
-- *APIs and methods used:* liveBroadcasts (insert, bind, transition, list), liveStreams.list, videos (insert, update, list), thumbnails.set, playlists (list, insert), playlistItems.insert, channels.list.
-- *Expected quota:* below 3,000 units a day and up to 5 uploads a day; the default quota is enough.
+- *APIs and methods used:* liveBroadcasts (insert, update, bind, transition, list, delete), liveStreams.list, liveChatMessages (list, insert), videos (insert, update, list), thumbnails.set, playlists (list, insert), playlistItems.insert, channels.list.
+- *Quota increase requested: 50,000 units a day.* About 9,000 a day goes to running the streams: 6 to 7 live streams on two servers, each with 12-hour broadcasts, event retitles, a thumbnail with a live number refreshed every 3 hours, and a schedule message in each chat every 6 hours. The rest is for reading each stream's live chat, so viewers' messages and locations can show on screen. That costs 5 units a read, and reading every 1 to 2 minutes across 6 streams is roughly 20,000 to 40,000 units a day. Uploads stay at about 5 a day.
+- *After the increase:* raise `quota.units_per_day` on each server and `chat_units_per_day` (see "On-screen live chat").
 - *Data:* nothing is stored except our own OAuth token, on our own server.
 
 ## Quota (checked 2026-12-11)
@@ -53,12 +54,45 @@ YouTube gives each project 10,000 units a day for everything except uploads and 
 |---|---|
 | 12-hour restarts: create, bind, transition, status checks | about 60 |
 | New thumbnail at each restart | 600 |
+| Thumbnail refreshed with the live number every 3 hours (`thumb_refresh_hours`) | up to 2,400 |
 | Replay title + playlist at each block end | 1,200 |
 | Event retitles + thumbnails + title restore (max 12) | up to 1,800 |
 | Shorts, long video, recap: playlist and thumbnail | about 300 |
-| **Total** | **about 2,000–4,000 of 10,000** |
+| **Total** | **about 2,000–6,000 of 10,000** |
 
-The service keeps a ledger (`/etc/earthlight/youtube/quota.json`) and stops at 8,000 units and 20 uploads, to leave room. The day resets at midnight Pacific time.
+The service keeps a ledger (`/etc/earthlight/youtube/quota.json`) and stops at 4,500 units (per server; the two servers share the channel's 10,000) and 20 uploads. Another 500 per server are kept for the on-screen chat (see "On-screen live chat" below). The day resets at midnight Pacific time.
+
+## Thumbnails with a live number
+Every 5 minutes, a page in `?stream` prints the one live number it is showing as an `EL_STAT` line, for example
+`{"big": "17,110 mph", "label": "Space Station speed now · CelesTrak"}`. The service draws that number and its label on the
+stream's thumbnail (at each 12-hour restart, and again every 3 hours while nothing else is in the title). During an event
+the event's own number is used (M6.4, Kp 7, X1.2). A number older than 30 minutes is never used.
+
+| Station | Number | Source |
+|---|---|---|
+| Space Station | speed, e.g. 17,110 mph | computed from CelesTrak orbit data |
+| Night | share of the 3,500 largest cities in darkness, e.g. 56% | Sun position computed in the page, GeoNames |
+| Abyss | warmest coastal water reading, e.g. 79.7°F at Honolulu | NOAA CO-OPS |
+| Storm | U.S. weather alerts in effect, e.g. 544 | api.weather.gov |
+
+Another station gets one by adding `stat()` to its `EL.start({...})` (see night/index.html).
+
+## On-screen live chat
+The page shows viewers' chat messages, puts a pin on the map for "hi from <city>", and answers `!moon`, `!kp`, `!quake`, `!time`.
+It reads the chat with a YouTube Data API **key** (not the sign-in). Before each 12-hour restart the service writes the new
+broadcast's video id to `/var/lib/earthlight/content/yt/<station>`, and `earthlight-stream.sh` adds it to the page address,
+so chat always follows the current broadcast.
+
+Peter's steps (about 5 minutes, in the same Google Cloud project as the sign-in):
+1. console.cloud.google.com > APIs & Services > Credentials > **Create credentials > API key**.
+2. Edit the key: **Application restrictions: Websites**, add `earthlightradio.com/*`. **API restrictions: YouTube Data API v3**. Save.
+3. On the server: `sudo earthlight-content chat-key iss` and paste the key. Then `sudo systemctl restart earthlight@iss`.
+
+Quota: each chat read costs 5 units, and the channel's 10,000 a day are nearly all used by the two servers (4,500 each).
+So only 500 units a day per server (`chat_units_per_day`) are kept for chat: the Space Station alone reads new messages about
+every 15 minutes. Chat becomes useful once YouTube grants more quota: ask for it on the YouTube API audit form (needed for
+uploads anyway), e.g. 50,000 a day. Then raise `chat_units_per_day` (10,000 gives one station a read every 43 s) and run
+`chat-key all`.
 
 ## YouTube's rules on reused and repetitive content, and how this stays clear
 YouTube's monetization policy on **inauthentic content** (renamed from "repetitious content" in July 2025) excludes channels whose videos are mass-produced, made from a template with little variation, or repeated with the same outcome. The **reused content** rule excludes channels that mainly re-upload material from other people without adding significant original commentary or value. ([YouTube channel monetization policies](https://support.google.com/youtube/answer/1311392), [Tubefilter on the July 2026 wording update](https://www.tubefilter.com/2026/07/13/youtube-inauthentic-content-monetization-policy-update/))

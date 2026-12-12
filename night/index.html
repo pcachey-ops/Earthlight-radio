@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/night-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#03050b">
-<link rel="stylesheet" href="../engine/earthlight.css?v=46">
+<link rel="stylesheet" href="../engine/earthlight.css?v=47">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=46"></script>
-<script src="../engine/feeds.js?v=46"></script>
-<script src="../engine/commons.js?v=46"></script>
-<script src="../engine/cities.js?v=46"></script>
+<script src="../engine/earthlight.js?v=47"></script>
+<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/commons.js?v=47"></script>
+<script src="../engine/cities.js?v=47"></script>
 <script>
 "use strict";
 /* Earthlight Night: sleep stream.
@@ -190,6 +190,8 @@ EL.start({
   panels: [async () => darkCard(), async () => moonCard(), auroraCard], panelEvery: 45,
   sideHTML:`<small class="k">The night side of Earth · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
   async mood(){ return { level: .15 + .35 * (1 - NIGHT.share), label: "the share of cities in darkness" }; },
+  async stat(){ if (!NIGHT.lights || !NIGHT.lights.length) return null;   // the number on the YouTube thumbnail
+    return { big: Math.round(NIGHT.share * 100) + "%", label: `of the ${NIGHT.lights.length.toLocaleString()} largest cities in darkness now` }; },
   async countdowns(){ const out = [], fm = EL.nextPhase(180), nm = EL.nextPhase(0);
     if (nm) out.push({ label:"New moon", at: nm, approx:true }); if (fm) out.push({ label:"Full moon", at: fm, approx:true }); return out; },
   onCheckin(p){ const e = sunAlt(p.lat, p.lon, new Date());

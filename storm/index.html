@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=46">
+<link rel="stylesheet" href="../engine/earthlight.css?v=47">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=46"></script>
-<script src="../engine/feeds.js?v=46"></script>
-<script src="../engine/commons.js?v=46"></script>
-<script src="../engine/combo.js?v=46"></script>
+<script src="../engine/earthlight.js?v=47"></script>
+<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/commons.js?v=47"></script>
+<script src="../engine/combo.js?v=47"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -489,6 +489,8 @@ EL.start({
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k" id="sideK">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
+  async stat(){ const c = await FEEDS.nwsCount(); if (c.total == null) return null;   // the number on the YouTube thumbnail
+    return { big: (+c.total).toLocaleString(), label: "U.S. weather alerts in effect now · NWS" }; },
   async mood(){ return OBS.ok && { level: Math.min(1, OBS.wet / OBS.ok * 2.5), label: `precipitation at ${OBS.wet} of ${OBS.ok} airports` }; },
   async countdowns(){ const now = new Date(), y = now.getUTCFullYear(), out = [], se = EL.nextSeason();
     const start = new Date(Date.UTC(y + (now > new Date(Date.UTC(y, 5, 1, 4)) ? 1 : 0), 5, 1, 12));   // June 1
