@@ -44,9 +44,10 @@ body.tickerOn #ticker{display:flex}
 @keyframes elTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes elTickDot{50%{opacity:.25}}
 body.tickerOn #credit{bottom:62px}
-body.tickerOn #now,body.tickerOn #side{bottom:136px}
+body.tickerOn.xLow #xAlso,body.tickerOn.xLow #xNext{bottom:100px}
+body.tickerOn #now,body.tickerOn #side,body.tickerOn #iss{bottom:136px}
 body.tickerOn #ctrl{bottom:128px}
-body.tickerOn.land #now,body.tickerOn.land #side{bottom:190px}
+body.tickerOn.land #now,body.tickerOn.land #side,body.tickerOn.land #iss{bottom:190px}
 body.portrait #ticker{height:66px;font-size:30px}
 body.portrait #tickerLab{padding:0 18px 0 24px;font-size:19px}
 body.portrait .ti i{font-size:20px}
@@ -61,7 +62,7 @@ body.tickerOn #stationsBtn,body.tickerOn #watchBtn,body.tickerOn #cardsBack,body
   function boot(){
     const stage = $("stage") || document.body;
     const t = document.createElement("div"); t.id = "ticker";
-    t.innerHTML = `<div id="tickerLab"><b></b>${esc((window.EL && EL.cfg && EL.cfg.tickerLabel) || "Live")}</div><div id="tickerWin"><div id="tickerTrack"></div></div>`;
+    t.innerHTML = `<div id="tickerLab"><b></b>${esc((window.EL && EL.cfg && EL.cfg.tickerLabel) || window.EL_TICKER_LABEL || "Live")}</div><div id="tickerWin"><div id="tickerTrack"></div></div>`;
     stage.appendChild(t); track = $("tickerTrack");
     const h = () => document.documentElement.style.setProperty("--tickH", Math.ceil(t.getBoundingClientRect().height) + "px"); addEventListener("resize", () => setTimeout(h, 300)); setInterval(h, 5000); setTimeout(h, 1500);
     track.addEventListener("animationiteration", () => { if (track.dataset.pending) { delete track.dataset.pending; render(items); } });

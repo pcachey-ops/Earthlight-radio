@@ -958,6 +958,21 @@ async function commonsCategory(cat, limit){ // files in a Wikimedia Commons cate
   return out;
 }
 
+/* ---------- automatic newsreel roll: for stations without their own CFG.ticker, each live card (panel) becomes one line:
+   its label as the tag, its headline and first two rows as the text. Same words as the cards, so nothing new is invented. ---------- */
+async function autoTicker(){
+  const out = [], seen = new Set(), clean = x => String(x || "").replace(/\s+/g, " ").trim();
+  const fns = [...(CFG.panels || []).filter(f => f !== listeningPanel && f !== countdownPanel), ...(CFG.below ? [CFG.below] : [])];
+  for (const f of fns) { let h = null; try { h = await f(api); } catch(e) {} if (!h || /\bNaN\b|undefined|Invalid Date/.test(h.replace(/<[^>]*>/g, " "))) continue;
+    const d = document.createElement("div"); d.innerHTML = h;
+    const k = clean((d.querySelector("small.k") || {}).textContent).split(" · ")[0], head = clean((d.querySelector("h3") || {}).textContent);
+    if (!head || seen.has(head)) continue; seen.add(head);
+    const rows = [...d.querySelectorAll(".rows > div, tr")].slice(0, 2).map(r => clean([...r.children].map(c => c.textContent).join(" "))).filter(Boolean);
+    let t = [head, ...rows].join(" · "); if (t.length > 160) t = t.slice(0, 157).replace(/\s\S*$/, "") + "…";
+    out.push({ k, t }); }
+  return out;
+}
+
 /* ---------- live data panels: one card slot (where the music card was) rotates through CFG.panels ----------
    each panel: async () => html (or null to skip it this time). Dots show how many panels the station has. */
 const PN = { i:-1, busy:false };
@@ -990,6 +1005,8 @@ async function start(cfg){
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
   { const st = document.createElement("script"); st.src = ENGINE_DIR + "stations.js" + ENGINE_Q; document.head.appendChild(st); }
   { const mz = document.createElement("script"); mz.src = ENGINE_DIR + "mapzoom.js" + ENGINE_Q; document.head.appendChild(mz); }
+  if (!CFG.ticker && !CFG.noAutoTicker && (CFG.panels && CFG.panels.length || CFG.below)) CFG.ticker = autoTicker;   // every station gets the bottom roll: its own live cards, one line each
+  if (!CFG.tickerLabel) CFG.tickerLabel = String(CFG.name || "Live").toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()) + " now";
   if (CFG.ticker && !Q.has("noticker")) { const tk = document.createElement("script"); tk.src = ENGINE_DIR + "ticker.js" + ENGINE_Q; document.head.appendChild(tk); }   // newsreel line of live facts along the bottom
   if (STREAM || Q.has("extras")) { const ex = document.createElement("script"); ex.src = ENGINE_DIR + "extras.js" + ENGINE_Q; document.head.appendChild(ex); }   // schedule, also-live strip, next line, picture-in-picture, event sounds
   layout(); fit(); controls(); buildMeter(); stars();
