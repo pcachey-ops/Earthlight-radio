@@ -193,7 +193,8 @@ body.records #meter{display:none}
 
 /* ---------- live data panels in the lower-left slot (the music card's place); music becomes one footer line ---------- */
 #musicLine{display:none}
-body.panels #musicLine{display:inline-block;margin-top:6px;font-size:14px;letter-spacing:.1em;color:var(--faint);text-transform:none}
+body.panels #musicLine{display:inline-block;margin-top:6px;font-size:14px;letter-spacing:.1em;color:var(--faint);text-transform:none;
+  max-width:760px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}   /* long record credits (several artists) stay under the clock */
 body.portrait.panels #musicLine{font-size:13px;max-width:240px}
 body.panels #now>small.k,body.panels #pieceTitle,body.panels #pieceSub,body.panels #meter,body.panels #now .prog,body.panels #block{display:none}
 body.panels:not(.hasPanel) #now{display:none}
@@ -247,9 +248,9 @@ body.portrait #credit{margin-bottom:96px}
    the data panel stay, drawn larger; the buttons sit to the right of the panel */
 body.land #below,body.land #upnext,body.land #chat,body.land #feature{display:none!important}
 /* the live map card stays when the phone turns sideways: on the right, drawn larger */
-body.land #side{left:auto!important;right:72px!important;bottom:150px;width:520px;transform:scale(1.45);transform-origin:right bottom}
+body.land #side{left:auto!important;right:72px!important;bottom:150px;width:520px;transform:scale(1.2);transform-origin:right bottom}
 body.land #side #sideStats,body.land #side #sideSrc{display:none}
-body.land #now{left:72px!important;right:auto!important;bottom:150px;transform:scale(1.75);transform-origin:left bottom;width:560px}
+body.land #now{left:72px!important;right:auto!important;bottom:150px;transform:scale(1.4);transform-origin:left bottom;width:560px}
 body.land #brand .logo{transform:scale(1.25);transform-origin:left top}
 body.land #brand .live{transform:scale(1.5);transform-origin:left top;margin-top:40px}
 body.land #clock{transform:scale(1.5);transform-origin:right top}
