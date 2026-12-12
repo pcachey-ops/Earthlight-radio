@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/sun-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0602">
-<link rel="stylesheet" href="../engine/earthlight.css?v=51">
+<link rel="stylesheet" href="../engine/earthlight.css?v=52">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=51"></script>
-<script src="../engine/feeds.js?v=51"></script>
-<script src="../engine/commons.js?v=51"></script>
-<script src="../engine/combo.js?v=51"></script>
+<script src="../engine/earthlight.js?v=52"></script>
+<script src="../engine/feeds.js?v=52"></script>
+<script src="../engine/commons.js?v=52"></script>
+<script src="../engine/combo.js?v=52"></script>
 <script>
 "use strict";
 /* Earthlight Sun.
@@ -268,6 +268,11 @@ EL.start({
   sideHTML:`<small class="k">Solar X-ray flux · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading NOAA data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA SWPC</div>`,
   async mood(){ if (!(SW.flux > 0)) await loadSun(); return SW.flux > 0 && { level: (Math.log10(SW.flux) + 8) / 4, label: `solar X-rays (class ${SW.cls})` }; },
   async countdowns(){ const se = EL.nextSeason(); return [{ label: se.name, at: se.at, approx:true, src:"Computed in this page from the Sun's position" }]; },
+  async voice(){ if (!SW.cls) await loadSun().catch(() => {}); const out = [];
+    if (SW.cls) out.push(`The Sun's X-ray brightness, measured by the GOES satellite, is class ${SW.cls}.`);
+    if (SW.speed != null) out.push(`The solar wind is blowing at ${Math.round(SW.speed)} km/s${SW.kp != null ? `, and the planetary K-index is ${SW.kp.toFixed(1)}` : ""}.`);
+    try { const ev = (await COMBO.seg("planets").cfg.countdowns()).filter(e => e.at > Date.now())[0]; if (ev) out.push(`Next in the solar system: ${ev.label}, ${EL.untilText ? EL.untilText(ev.at - Date.now()) : ""}.`.replace(", .", ".")); } catch(e) {}
+    out.push("Data from NOAA's Space Weather Prediction Center."); return out; },
   async boot(el){ window.EL_MAP_ONCE = () => drawSide(); FEEDS.watch.flares(el); FEEDS.watch.kp(el);
     const loops = () => Object.values(LOOPS).forEach(L => L.load()); loops(); setInterval(loops, 30 * 60 * 1000);
     loadNow(); setInterval(loadNow, 5 * 60 * 1000); COMBO.boot();

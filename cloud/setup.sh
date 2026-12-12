@@ -73,6 +73,9 @@ systemctl enable --now earthlight-content >/dev/null
 systemctl enable --now earthlight-takeover.timer >/dev/null
 systemctl restart earthlight-content
 
+echo "== voice for the hourly spoken update (Piper, local only)"
+bash "$HERE/voice-setup.sh" || echo "voice setup failed: the streams still run; the hourly update is shown without being spoken"
+
 echo "== firewall: SSH only (streams only go OUT, nothing needs to come in)"
 ufw allow OpenSSH >/dev/null
 ufw --force enable >/dev/null
