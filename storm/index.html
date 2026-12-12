@@ -27,16 +27,16 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=61">
+<link rel="stylesheet" href="../engine/earthlight.css?v=62">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=61"></script>
-<script src="../engine/feeds.js?v=61"></script>
-<script src="../engine/commons.js?v=61"></script>
-<script src="../engine/combo.js?v=61"></script>
-<script src="../engine/goesloops.js?v=61"></script>
+<script src="../engine/earthlight.js?v=62"></script>
+<script src="../engine/feeds.js?v=62"></script>
+<script src="../engine/commons.js?v=62"></script>
+<script src="../engine/combo.js?v=62"></script>
+<script src="../engine/goesloops.js?v=62"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -461,7 +461,7 @@ const radarLoopView = { secs:45, credit:"NWS NEXRAD mosaic via Iowa Environmenta
    Borrowed from the other weather pages, which keep running on their own: the GOES color loops (/satellite/), the snow maps (/snow/),
    and the river maps (/rivers/). The weather map comes around more often while a tornado or tropical storm is active. */
 COMBO.init([
-  { key:"satellite", page:"../satellite/", panels:["loopCard"] },
+  { key:"satellite", page:"../satellite/station.html", panels:["loopCard"] },
   { key:"snow", page:"../snow/", panels:["snowCard", "coldCard"], footage:true },
   { key:"rivers", page:"../rivers/", panels:["bigCard", "fallsCard"], footage:true }]);
 const HOT = () => HY.warn.some(w => w.t.k === "tor" || w.t.k === "tro") || HY.storms.length > 0;
