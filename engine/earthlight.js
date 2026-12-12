@@ -386,7 +386,7 @@ function liveTag(item){
   if (k === "cam") return { t:"LATEST WEBCAM IMAGE" + ago, c:"new" };
   if (k === "still") return { t:"LATEST IMAGE" + ago, c:"new" };
   if (k === "loop") return { t:"LATEST LOOP" + ago, c:"new" };
-  if (k === "movie") return { t:"LATEST 48 HOURS", c:"new" };
+  if (k === "movie") return { t:"LATEST " + (item.span || "IMAGES"), c:"new" };
   if (item.draw) return item.liveData === false ? null : { t:"LIVE DATA", c:"data" };
   return { t:"RECORDED", c:"rec" };
 }

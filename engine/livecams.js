@@ -123,7 +123,7 @@ window.LIVECAMS = (() => {
   }
 
   /* ---------- the Sun: NASA SDO and SOHO rolling movies of the newest images ---------- */
-  const sdo = (code, what) => ({ live:"movie", credit:"NASA/SDO and the AIA, EVE and HMI science teams", src:`https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_1024_${code}.mp4`,
+  const sdo = (code, what) => ({ live:"movie", span:"48 HOURS", credit:"NASA/SDO and the AIA, EVE and HMI science teams", src:`https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_1024_${code}.mp4`,
     label:`Solar Dynamics Observatory · ${what} · SDO's movie of the latest 48 hours`, rate:.6, minView:45, maxView:1.2, minWidth:1000 });
   const soho = (code, what) => ({ live:"movie", credit:"SOHO (ESA & NASA) · LASCO", src:`https://soho.nascom.nasa.gov/data/LATEST/current_${code}.mp4`,
     label:`SOHO ${what} · the Sun is behind the disk · SOHO's movie of its latest images`, rate:.6, minView:45, maxView:1.2, minWidth:1000 });
