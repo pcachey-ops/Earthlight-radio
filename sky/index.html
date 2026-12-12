@@ -27,14 +27,14 @@
 <link rel="icon" href="/brand/icons/png/sky-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#040814">
-<link rel="stylesheet" href="../engine/earthlight.css?v=62">
+<link rel="stylesheet" href="../engine/earthlight.css?v=63">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=62"></script>
-<script src="../engine/feeds.js?v=62"></script>
-<script src="../engine/commons.js?v=62"></script>
-<script src="../engine/cities.js?v=62"></script>
-<script src="../engine/combo.js?v=62"></script>
+<script src="../engine/earthlight.js?v=63"></script>
+<script src="../engine/feeds.js?v=63"></script>
+<script src="../engine/commons.js?v=63"></script>
+<script src="../engine/cities.js?v=63"></script>
+<script src="../engine/combo.js?v=63"></script>
 <script>
 "use strict";
 /* Earthlight Sky: meteor showers and eclipses.
@@ -165,7 +165,7 @@ const FACTS = [
 /* ---- footage ---- */
 const NASA = "https://images-assets.nasa.gov/video/";
 const ONTOPIC = /meteor|fireball|geminid|perseid|quadrantid|leonid|orionid|lyrid|night sky|milky way|star ?trail|starry|eclipse|totality|annular|corona|diamond ring/i;
-const SKIP = /interview|briefing|conference|lecture|podcast|livestream|trailer|news|launch|countdown|press|q&a|panel|webinar|explain|how to|game|simulat|toy|broadcast|package|studio|aircraft|airplane|armstrong flight|flight research|jet\b/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|livestream|trailer|news|launch|countdown|press|q&a|panel|webinar|explain|how to|game|simulat|toy|broadcast|package|studio|aircraft|airplane|armstrong flight|flight research|jet\b|audio|sound of|sounds of|sonif|listen|radio|spectrogram|waveform/i;
 async function nasaSkyVideos(){
   const out = [], seen = new Set();
   for (const q of ["Geminids", "meteor shower", "meteor all sky camera", "Perseids", "total solar eclipse", "annular solar eclipse", "eclipse totality"]) {
