@@ -1,13 +1,13 @@
 /* Earthlight Motivation: a drum machine generated live in the browser, on top of the shared engine's music.
-   Each program can name a beat: "dnb" (drum and bass, 172 BPM), "lofi" (laid-back hip hop, 84 BPM) or "drive" (downtempo,
-   92 BPM). No beat in the calm program. Every sound is synthesized here: no samples, nothing to license.
+   Each program can name a beat: "dnb" (drum and bass, 172 BPM), "lofi" (laid-back hip hop, 84 BPM) or "drive" (four on
+   the floor, 122 BPM). No beat in the calm program. Every sound is synthesized here: no samples, nothing to license.
    MOTIVATION_BEAT.duck(true) lowers all music while a speech plays. */
 (function(){
   "use strict";
   const STYLES = {
     dnb:   { bpm:172, label:"drum and bass", lvl:.065, kick:[0,10], snare:[4,12], ghost:[7,15], hat:"8", bass:[0,10,11], swing:0 },
     lofi:  { bpm:84,  label:"lo-fi hip hop",  lvl:.055, kick:[0,7,10], snare:[4,12], ghost:[], hat:"8", bass:[0,7,10], swing:.12 },
-    drive: { bpm:92, label:"downtempo", lvl:.04, kick:[0,10], snare:[8], ghost:[], hat:"8", bass:[0,10], swing:.08 }
+    drive: { bpm:122, label:"four on the floor", lvl:.05, kick:[0,4,8,12], snare:[4,12], ghost:[], hat:"off", bass:[2,6,10,14], swing:0 }
   };
   const B = { bus:null, noise:null, next:0, step:0, bar:0, style:null, ducked:false, started:false };
   const EL = () => window.EL;
