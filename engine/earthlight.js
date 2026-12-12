@@ -369,7 +369,7 @@ function plSave(list){ try { const keep = [];   // plain copies only: whatever c
   if (keep.length) localStorage.setItem(PL_KEY(), JSON.stringify({ at: Date.now(), list: keep })); } catch(e) {} }
 function plLoad(){ try { const c = JSON.parse(localStorage.getItem(PL_KEY()) || "null"); if (c && Date.now() - c.at < 864e5 && c.list && c.list.length) return c.list; } catch(e) {} return null; }
 /* never on air, from any source: editing copies (slates, timecode, editor watermarks), news programs and talking heads */
-const OFF_AIR = /rough[ _-]?cut|b[ _-]?roll|\d+[ _-]shot[ _-]sequence|\bslate\b|\bTRT\b|kinemaster|watermark|3d[ _-]model|this week @ ?nasa|this week at nasa|inside ksc|administrator|press conference|news conference|interview|Madeira_New_Year%27s_Fireworks_2017|Madeira_New_Year's_Fireworks_2017|Beach_cleanup_Schiermonnikoog/i;
+const OFF_AIR = /rough[ _-]?cut|b[ _-]?roll|\d+[ _-]shot[ _-]sequence|\bslate\b|\bTRT\b|kinemaster|watermark|3d[ _-]model|this week @ ?nasa|this week at nasa|inside ksc|administrator|press conference|news conference|interview|Madeira_New_Year%27s_Fireworks_2017|Madeira_New_Year's_Fireworks_2017|Beach_cleanup_Schiermonnikoog|launch[ _-]coverage|live[ _-]coverage|sonifi|spectrogram|waveform|oscillo|audio[ _-]?visuali[sz]|audio[ _-]?only|radio[ _-]?echo|meteor[ _-]?scatter|\bgraves\b|\.(ogg|oga|mp3|flac|wav)\b/i;   // Peter 12/12: no clips that are only a picture of sound
 const onAir = list => (list || []).filter(i => !i || i.draw || !OFF_AIR.test(String(i.label || "") + " " + String(i.src || "")));
 function nextFromBag(){
   if (!V.bag.length) { const now = Date.now(), recent = i => now - (V.list[i].shownAt || 0) < 3600e3;   // anything shown in the past hour goes last
@@ -508,6 +508,7 @@ function nextView(){
     setTimeout(() => imgs.forEach(i => { if (!i.classList.contains("on")) i.classList.remove("kb"); }), 6000);
     setTimeout(() => { if (!old.classList.contains("on")) old.pause(); }, 6000);
     V.cur = 1 - V.cur; $("stars").classList.remove("on");
+    if (CS.on) { el.muted = false; el.volume = M.vol; old.muted = true; }   // clip sound follows the new clip
     showClip(item);
     const left = (el.duration || 60) - (el.currentTime || 0) - (item.tail || 0);
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
@@ -908,7 +909,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Weather","/storm/"],["Wild","/wild/"],["Space","/sun/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Earth Watch","/pulse/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Launch & Sky","/sky/"],["Christmas Eve","/christmas/"],["New Year","/newyear/"],["Wildfire","/wildfire/"],["Rivers","/rivers/"],["Ice","/ice/"],["Snow","/snow/"],["Planets","/solarsystem/"],["Atlas","/atlas/"],["History","/history/"],["Spanish","/spanish/"],["Air","/air/"],["Launch","/launch/"],["Floods","/floods/"],["Hurricanes","/hurricanes/"],["Tornadoes","/tornadoes/"],["Vintage","/vintage/"]];
+const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Weather","/storm/"],["Space","/sun/"],["Earth Watch","/pulse/"],["Launch & Sky","/sky/"],["Wild","/wild/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Christmas Eve","/christmas/"],["New Year","/newyear/"],["Wildfire","/wildfire/"],["Rivers","/rivers/"],["Ice","/ice/"],["Snow","/snow/"],["Planets","/solarsystem/"],["Atlas","/atlas/"],["History","/history/"],["Spanish","/spanish/"],["Air","/air/"],["Launch","/launch/"],["Floods","/floods/"],["Hurricanes","/hurricanes/"],["Tornadoes","/tornadoes/"],["Vintage","/vintage/"]];   // the 7 on-air stations first
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");
@@ -950,6 +951,7 @@ function layout(){
     <input id="vol" type="range" min="0" max="1" step="0.01" value="${M.vol}" title="Volume">
     <button id="bNext" title="Next piece (N)">Next piece</button>
     <button id="bView" title="Next clip (V)">Next clip</button>
+    <button id="bClip" title="Hear the clip's own sound instead of the music (C)">Clip sound</button>
     <select id="selProg" title="Program"><option value="auto">Auto schedule</option>${progOpts}</select>
     <button id="bClean" title="Hide overlays (I)">Hide info</button>
     <button id="bFull" title="Full screen (F)">Full screen</button>
@@ -988,19 +990,29 @@ function fillLoop(){
   setTimeout(fillLoop, LITE ? 1000 : 200);
 }
 
+/* website only: swap the station music for the clip's own sound, and back (button "Clip sound", key C) */
+const CS = { on:false };
+function clipSound(on){
+  CS.on = on; const cur = V.els[V.cur];
+  V.els.forEach(v => { v.muted = !(on && v === cur); v.volume = M.vol; });
+  if (on) { if (M.on) { CS.music = true; soundOff(); } } else if (CS.music || !M.on) { CS.music = false; soundOn(); }
+  $("bClip").textContent = on ? "Music" : "Clip sound"; $("bClip").title = on ? "Back to the station music (C)" : "Hear the clip's own sound instead of the music (C)";
+}
 function controls(){
   const start = () => { $("gate").classList.add("gone"); soundOn(); };
   $("tune").onclick = start;
-  $("bSound").onclick = () => M.on ? soundOff() : soundOn();
+  $("bSound").onclick = () => { if (CS.on) clipSound(false); else M.on ? soundOff() : soundOn(); };
   $("vol").oninput = e => { M.vol = +e.target.value; if (M.on && M.ctx) M.master.gain.setTargetAtTime(M.vol*.8, M.ctx.currentTime, .3); };
   $("bNext").onclick = () => newPiece();
   $("bView").onclick = () => nextView();
+  $("bClip").onclick = () => clipSound(!CS.on);
+  if (STREAM) $("bClip").remove();   // streams carry the station music only (clip audio isn't cleared for broadcast)
   $("selProg").onchange = e => { progOverride = e.target.value; newPiece(); };
   $("bClean").onclick = () => document.body.classList.toggle("clean");
   $("bFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{});
   addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
-    if (k === "n") newPiece(); else if (k === "v") nextView(); else if (k === "i") document.body.classList.toggle("clean");
+    if (k === "n") newPiece(); else if (k === "v") nextView(); else if (k === "c" && !STREAM) clipSound(!CS.on); else if (k === "i") document.body.classList.toggle("clean");
     else if (k === "f") $("bFull").onclick(); else if (k === "m" || k === " ") { e.preventDefault(); M.on ? soundOff() : soundOn(); }
   });
   let wakeT; addEventListener("mousemove", () => { document.body.classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(()=>document.body.classList.remove("awake"), 3000); });

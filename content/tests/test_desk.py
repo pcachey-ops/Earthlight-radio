@@ -145,7 +145,7 @@ class Lineup(unittest.TestCase):
         self.assertFalse(p.is_rotating("sky"))
         t = util.parse_time("2026-12-12T12:01:00Z")
         txt = p.schedule_text(t)
-        self.assertIn("Live 24/7: Space Station, Night, Abyss, Storm, Space, Earth Watch, Launch & Sky", txt)
+        self.assertIn("Live 24/7: Space Station, Night, Abyss, Weather, Space, Earth Watch, Launch & Sky", txt)
         self.assertIn("Coming up on Launch & Sky: Geminid Meteor Shower Peak", txt)
         self.assertIn("Coming up on Launch & Sky: Christmas Eve 2026 Around the World", txt)
         self.assertIn("sub_confirmation=1", txt)

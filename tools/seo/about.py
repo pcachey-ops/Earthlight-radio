@@ -10,6 +10,8 @@ for s in S:
     <p class="src">Sources: {src}</p>
     <p><a class="go" href="/{s["id"]}/">Open {e(s["name"])}</a></p>
   </section>''')
+import os   # hand-written sections that are not one station (live cams), kept in about_extra.html
+if os.path.exists(os.path.join(os.path.dirname(sys.argv[2]), "about_extra.html")): secs.append(open(os.path.join(os.path.dirname(sys.argv[2]), "about_extra.html")).read().rstrip("\n"))
 open(f"{R}/about/index.html","w").write(f'''<!DOCTYPE html>
 <html lang="en">
 <head>

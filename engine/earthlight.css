@@ -415,3 +415,5 @@ body.isLive #credit #footage{color:rgba(238,243,255,.82)}
 #ytLive iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0}
 body.ytOn #ytLive{opacity:1}
 body.ytOn video.bg,body.ytOn .bgimg,body.ytOn #dv{opacity:0}
+/* landscape phones: no Ko-fi line (it ran under the bottom roll) */
+body.land #credit .kofi{display:none}
