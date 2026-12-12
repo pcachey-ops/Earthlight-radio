@@ -45,7 +45,7 @@
     async flux10cm(){ const j = await get(SWPC + "products/summary/10cm-flux.json", 1800); const x = Array.isArray(j) ? j[0] : j; return { flux: num(x.flux, x.Flux), at: utc(x.time_tag || x.TimeStamp) }; },
     async quakes(feed){ const j = await get(USGS + feed + ".geojson", 120);
       return j.features.filter(f => f.properties.mag != null).map(f => ({ id:f.id, mag:f.properties.mag, place:f.properties.place || "location not named",
-        time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2], tsunami:f.properties.tsunami, felt:f.properties.felt })); },
+        time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2], tsunami:f.properties.tsunami, felt:f.properties.felt, url:f.properties.url || "" })); },
     async kpNow(){ // the latest 3-hour planetary K-index
       const r = rows(await get(SWPC + "products/noaa-planetary-k-index.json", 300)), l = r[r.length - 1]; if (!l) return null;
       const k = num(l.Kp, l.kp, l.estimated_kp); return isFinite(k) ? { k, at: utc(l.time_tag) } : null; },
@@ -66,8 +66,11 @@
   const day = d => d.toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric", timeZone:"UTC" });
   const tm = (d, tz) => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: tz || "UTC" }).format(d);
   const G = k => k >= 9 ? "G5" : k >= 8 ? "G4" : k >= 7 ? "G3" : k >= 6 ? "G2" : k >= 5 ? "G1" : "";
+  const more = (l, b) => window.EL_MORE ? window.EL_MORE(l, b) : "";   // links and longer text a visitor sees by tapping the card (website only)
+  const quakeLink = x => [`M${x.mag.toFixed(1)} · ${x.place}: USGS event page`, x.url];
+  const alertBody = l => l.slice(0, 6).map(a => `<b>${esc(a.headline || a.event || "")}</b>${esc(String(a.description || "").trim().slice(0, 900))}${a.instruction ? "\n" + esc(String(a.instruction).trim().slice(0, 500)) : ""}`).join("\n");
   const P = window.PANELS = {
-    esc, day, tm,
+    esc, day, tm, more, alertBody,
     async kpOutlook(){
       const f = await F.kpForecast(); if (!f.length) return null; const mx = Math.max(...f.map(x => x.kp));
       return `<small class="k">Geomagnetic outlook · NOAA</small><h3>Highest Kp forecast: ${mx.toFixed(2)}${G(mx) ? " (" + G(mx) + " storm)" : ""}</h3>` +
@@ -113,7 +116,7 @@
       const top = q.slice().sort((a, b) => b.mag - a.mag).slice(0, 4);
       return `<small class="k">Largest earthquakes · past 7 days · USGS</small><h3>M${top[0].mag.toFixed(1)} · ${esc(top[0].place)}</h3>` +
         `<table>${top.slice(1).map(x => `<tr><td>${esc(x.place)}</td><td>M${x.mag.toFixed(1)}</td></tr>`).join("")}</table>` +
-        `<div class="src">Source: U.S. Geological Survey · ${q.length} earthquakes of M4.5+ this week</div>`;
+        `<div class="src">Source: U.S. Geological Survey · ${q.length} earthquakes of M4.5+ this week</div>` + more(top.map(quakeLink));
     },
     async cyclones(){ // NOAA National Hurricane Center: active tropical cyclones, Atlantic and Pacific
       const l = (await F.cyclones()).sort((a, b) => (b.kt || 0) - (a.kt || 0)), c = l[0];
@@ -122,20 +125,21 @@
         `<table><tr><td>Maximum sustained wind</td><td>${c.kt} kt (about ${c.mph} mph)</td></tr>${c.pos ? `<tr><td>Position</td><td>${esc(c.pos)}</td></tr>` : ""}` +
         `${c.move ? `<tr><td>Movement</td><td>${esc(c.move.replace(/^moving /, ""))}</td></tr>` : ""}${isFinite(c.hpa) ? `<tr><td>Pressure</td><td>${c.hpa} mb</td></tr>` : ""}` +
         `${l.slice(1, 3).map(x => `<tr><td>${esc(F.cycloneTitle(x))}</td><td>${x.kt} kt</td></tr>`).join("")}</table>` +
-        `<div class="src">Source: NOAA National Hurricane Center${c.at ? " · updated " + tm(c.at) + " UTC" : ""} · category: Saffir-Simpson scale</div>`;
+        `<div class="src">Source: NOAA National Hurricane Center${c.at ? " · updated " + tm(c.at) + " UTC" : ""} · category: Saffir-Simpson scale</div>` +
+        more([[`${F.cycloneTitle(c)}: public advisory`, c.adv], [`${F.cycloneTitle(c)}: forecast cone and graphics`, c.graphics], ...l.slice(1, 3).map(x => [`${F.cycloneTitle(x)}: public advisory`, x.adv])]);
     },
     async extreme(){ // NWS warnings of extreme severity, other than tornado warnings
       const l = await F.extremeAlerts(); if (!l.length) return null;
       const g = {}; for (const a of l) (g[a.event] = g[a.event] || []).push(a);
       return `<small class="k">Extreme-severity warnings · NWS</small><h3>${l.length} active</h3>` +
         `<table>${Object.entries(g).slice(0, 5).map(([e, a]) => `<tr><td>${esc(e)}</td><td>${esc((a[0].areaDesc || "").split(";")[0])}${a.length > 1 ? ` and ${a.length - 1} more` : ""}</td></tr>`).join("")}</table>` +
-        `<div class="src">Source: National Weather Service · alerts the NWS rates Extreme in severity</div>`;
+        `<div class="src">Source: National Weather Service · alerts the NWS rates Extreme in severity</div>` + more([["All active alerts: weather.gov", "https://alerts.weather.gov/"]], alertBody(l));
     },
     async tsunami(){ // NOAA tsunami warning centers: the latest message
       const l = await F.tsunami(), m = l[0]; if (!m) return null;
       return `<small class="k">Tsunami messages · NOAA</small><h3>${esc(m.title)}</h3><p>${esc(m.sum)}</p>` +
         `<p>${m.serious ? "Follow local officials and tsunami.gov." : "Information statements mean no tsunami threat is expected from the event described."}</p>` +
-        `<div class="src">Source: ${m.center}, issued ${tm(m.at)} UTC ${day(m.at)} · tsunami.gov</div>`;
+        `<div class="src">Source: ${m.center}, issued ${tm(m.at)} UTC ${day(m.at)} · tsunami.gov</div>` + more([["This message at tsunami.gov", m.link]], m.full && m.full.length > m.sum.length ? esc(m.full) : "");
     },
     async quakeHours(){
       const q = await F.quakes("2.5_day"); if (!q.length) return null;
@@ -162,7 +166,8 @@
     return (j.activeStorms || []).map(x => { const kt = F.num(x.intensity), cat = /HU|MH|TY/.test(x.classification) ? category(kt) : 0;
       return { id: x.id, name: x.name, kind: NHC[x.classification] || x.classification, cls: x.classification, kt, mph: isFinite(kt) ? Math.round(kt * 1.15078 / 5) * 5 : NaN, cat,
         pos: x.latitude && x.longitude ? `${x.latitude}, ${x.longitude}` : "", lat: F.num(x.latitudeNumeric), lon: F.num(x.longitudeNumeric),
-        move: x.movementDir != null && x.movementSpeed != null ? `moving ${x.movementDir}° at ${x.movementSpeed} mph` : "", hpa: F.num(x.pressure), at: x.lastUpdate ? new Date(x.lastUpdate) : null }; }); };
+        move: x.movementDir != null && x.movementSpeed != null ? `moving ${x.movementDir}° at ${x.movementSpeed} mph` : "", hpa: F.num(x.pressure), at: x.lastUpdate ? new Date(x.lastUpdate) : null,
+        adv: (x.publicAdvisory || {}).url || "", graphics: (x.forecastGraphics || {}).url || "" }; }); };
   F.cycloneTitle = c => c.cat ? `Hurricane ${c.name}, Category ${c.cat}` : `${c.kind} ${c.name}`;
   F.extremeAlerts = async () => (await F.nwsAlerts("severity=Extreme&status=actual&message_type=alert")).filter(a => !/tornado warning/i.test(a.event || ""));
   const TSU_CACHE = {}, TSU = ["https://www.tsunami.gov/events/xml/PAAQAtom.xml", "https://www.tsunami.gov/events/xml/PHEBAtom.xml"];
@@ -173,7 +178,8 @@
       for (const e of [...x.getElementsByTagName("entry")].slice(0, 5)) { const txt = k => ((e.getElementsByTagName(k)[0] || {}).textContent || "").trim();
         const title = txt("title"), sum = txt("summary").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), at = new Date(txt("updated"));
         const level = (title.match(/warning|advisory|watch|threat|information statement|cancellation/i) || ["message"])[0];
-        out.push({ center: u.includes("PAAQ") ? "National Tsunami Warning Center" : "Pacific Tsunami Warning Center", title, sum: sum.slice(0, 240), at, level: level.toLowerCase(),
+        const ln = [...e.getElementsByTagName("link")].map(x => x.getAttribute("href") || "").find(h => /^https?:\/\//.test(h)) || "";
+        out.push({ center: u.includes("PAAQ") ? "National Tsunami Warning Center" : "Pacific Tsunami Warning Center", title, sum: sum.slice(0, 240), full: sum.slice(0, 2000), link: ln.replace(/^http:/, "https:"), at, level: level.toLowerCase(),
           serious: /warning|advisory|watch|threat/i.test(level) && !/cancel/i.test(title) }); } } catch(e) {} }
     return out.filter(m => !isNaN(m.at)).sort((a, b) => b.at - a.at);
   };
@@ -202,7 +208,7 @@
       const seen = {}; let first = true;
       every(async () => { try { for (const c of await F.cyclones()) { const was = seen[c.id]; seen[c.id] = c.cat;
         if (first || !c.cat || (was != null && c.cat <= was)) continue;
-        EL.takeover({ id:`hu-${c.id}-${c.cat}`, kind:"Hurricane · NOAA National Hurricane Center", title: F.cycloneTitle(c), secs:35, hold:12, rank:4 + c.cat / 10,
+        EL.takeover({ id:`hu-${c.id}-${c.cat}`, kind:"Hurricane · NOAA National Hurricane Center", title: F.cycloneTitle(c), secs:35, hold:12, rank:4 + c.cat / 10, url: c.adv,
           live: async () => { const n = (await F.cyclones()).find(x => x.id === c.id); return n && `${F.cycloneTitle(n)} · ${n.mph} mph${n.move ? " · " + n.move : ""}`; },
           html:`<h3>${esc(F.cycloneTitle(c))}</h3><p>Maximum sustained wind ${c.kt} knots (about ${c.mph} mph)${c.pos ? `, at ${esc(c.pos)}` : ""}${c.move ? `, ${esc(c.move)}` : ""}.</p><div class="src">Source: NOAA National Hurricane Center</div>` }); }
         first = false; } catch(e) {} }, 10);
@@ -213,21 +219,21 @@
         const area = (a.areaDesc || "").split(";").slice(0, 3).join(";");
         EL.takeover({ id:`ext-${a.id}`, kind:"Extreme warning · National Weather Service", title:`${a.event}: ${area}`, secs:30, rank:4,
           hold: a.expires ? Math.max(.5, Math.min(6, (new Date(a.expires) - new Date(a.sent)) / 36e5)) : 6, at: new Date(a.sent),
-          html:`<h3>${esc(a.event)}</h3><p>${esc(area)}. Issued ${tm(new Date(a.sent))} UTC${a.expires ? `, until ${tm(new Date(a.expires))} UTC` : ""}.</p><div class="src">Source: National Weather Service</div>` }); }
+          html:`<h3>${esc(a.event)}</h3><p>${esc(area)}. Issued ${tm(new Date(a.sent))} UTC${a.expires ? `, until ${tm(new Date(a.expires))} UTC` : ""}.</p><div class="src">Source: National Weather Service</div>${window.PANELS.more(null, window.PANELS.alertBody([a]))}` }); }
         first = false; } catch(e) {} }, 5);
     },
     tsunami(EL){ // a new tsunami warning, advisory, watch or threat message
       const seen = new Set(); let first = true;
       every(async () => { try { for (const m of await F.tsunami()) { const k = m.center + m.at.toISOString(); if (seen.has(k)) continue; seen.add(k);
         if (first || !m.serious || Date.now() - m.at > 6 * 36e5) continue;
-        EL.takeover({ id:`tsu-${k}`, kind:`Tsunami ${m.level} · ${m.center}`, title: m.title, sound:"none", secs:40, hold:6, at:m.at, rank:5,
+        EL.takeover({ id:`tsu-${k}`, kind:`Tsunami ${m.level} · ${m.center}`, title: m.title, sound:"none", secs:40, hold:6, at:m.at, rank:5, url: m.link,
           html:`<h3>${esc(m.title)}</h3><p>${esc(m.sum)}</p><p>Issued ${tm(m.at)} UTC. Follow local officials and tsunami.gov.</p><div class="src">Source: ${m.center} (NOAA)</div>` }); }
         first = false; } catch(e) {} }, 3);
     },
     quakes(EL, min){ // the largest new earthquake of magnitude min or more in the past hour
       every(async () => { try {
         const q = (await F.quakes("4.5_hour")).filter(x => x.mag >= (min || 4.5) && Date.now() - x.time < 36e5).sort((a, b) => b.mag - a.mag)[0]; if (!q) return;
-        EL.takeover({ id:`quake-${q.id}`, kind:"Earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), hold: q.mag >= 6 ? 6 : 2, at:q.time, rank:q.mag - 3,
+        EL.takeover({ id:`quake-${q.id}`, kind:"Earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), hold: q.mag >= 6 ? 6 : 2, at:q.time, rank:q.mag - 3, url:q.url,
           html:`<h3>M${q.mag.toFixed(1)} · ${esc(q.place)}</h3><p>${tm(q.time)} UTC, ${Math.round(q.depth)} km deep.${q.tsunami ? " USGS flags it in an ocean region (see tsunami.gov for any tsunami message)." : ""}</p><div class="src">Source: U.S. Geological Survey</div>` });
       } catch(e) {} }, 2);
     }

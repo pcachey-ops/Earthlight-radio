@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/hurricanes-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#1a0a06">
-<link rel="stylesheet" href="../engine/earthlight.css?v=60">
+<link rel="stylesheet" href="../engine/earthlight.css?v=61">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=60"></script>
-<script src="../engine/feeds.js?v=60"></script>
-<script src="../engine/commons.js?v=60"></script>
+<script src="../engine/earthlight.js?v=61"></script>
+<script src="../engine/feeds.js?v=61"></script>
+<script src="../engine/commons.js?v=61"></script>
 <script>
 "use strict";
 /* Earthlight Hurricanes: every active tropical storm and hurricane in the Atlantic, eastern and central Pacific, live.
@@ -183,7 +183,7 @@ function watch(el){
   setInterval(async () => { try { await loadStorms(); } catch(e) { return; }
     for (const s of D.storms) { const k = s.id + (/TS|STS|HU|MH/.test(s.cls) ? "-named" : ""); if (seen.has(k)) continue; seen.add(k);
       if (first || !/TS|STS/.test(s.cls)) continue;
-      el.takeover({ id:`ts-${s.id}`, kind:"Tropical storm · NOAA National Hurricane Center", title:`Tropical Storm ${s.name}`, secs:30,
+      el.takeover({ id:`ts-${s.id}`, kind:"Tropical storm · NOAA National Hurricane Center", title:`Tropical Storm ${s.name}`, secs:30, url: s.adv,
         html:`<h3>Tropical Storm ${EL.esc(s.name)}</h3><p>Maximum sustained wind ${s.kt} knots (about ${s.mph} mph)${s.pos ? `, centered at ${EL.esc(s.pos)}` : ""}, advisory of ${s.at ? tz(s.at) : "now"}.</p><div class="src">Source: NOAA National Hurricane Center · not an official warning source</div>` }); }
     first = false; drawSide(); }, 10 * 60 * 1000);
 }

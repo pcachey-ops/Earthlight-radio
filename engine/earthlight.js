@@ -22,6 +22,20 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmtTime = (d, tz) => new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz||TZ}).format(d);
 let CFG = null;
+/* a card's hidden "more" block: links to the record itself ([[text, https url], ...]) and longer text (html, already escaped),
+   shown when a visitor taps the card (engine/more.js). Returns "" in ?stream, so the stream's cards are unchanged. */
+function more(links, body){ if (STREAM) return ""; const l = (links || []).filter(x => x && /^https:\/\//.test(x[1] || "")); if (!l.length && !body) return "";
+  return `<div class="more" hidden>${l.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join("")}${body ? `<div class="mbody">${body}</div>` : ""}</div>`; }
+window.EL_MORE = more;
+/* the page of the footage on screen: the NASA library item or the Commons file it comes from */
+function pageOf(item){
+  if (!item) return "";
+  if (/^https:\/\//.test(item.page || "")) return item.page;
+  const s = String(item.src || "");
+  let m = s.match(/images-assets\.nasa\.gov\/(?:video|image|audio)\/([^/]+)\//); if (m) return "https://images.nasa.gov/details/" + m[1];
+  m = s.match(/upload\.wikimedia\.org\/wikipedia\/commons\/(?:transcoded\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/); if (m) return "https://commons.wikimedia.org/wiki/File:" + m[1];
+  return "";
+}
 if (STREAM) document.body.classList.add("stream");
 if (LITE) document.body.classList.add("lite");
 
@@ -369,6 +383,7 @@ function showClip(item){
   V.item = item; V.fails = 0; item.shownAt = Date.now(); if (!item.draw) dvOff();
   const tag = liveTag(item);
   $("footage").innerHTML = (tag ? `<b class="ftag ${tag.c}">${esc(tag.t)}</b> ` : "") + esc((item.credit || "") + (item.label ? " · " + item.label : ""));
+  if (!STREAM) { const pg = pageOf(item), f = $("footage"); if (pg) { f.dataset.more = pg; f.dataset.moreLabel = /nasa\.gov/.test(pg) ? "This video at the NASA Image and Video Library" : "This file on Wikimedia Commons"; } else { delete f.dataset.more; delete f.dataset.moreLabel; } }
   document.body.classList.toggle("isLive", !!(tag && tag.c !== "rec"));
   if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, credit: item.credit || "", label: item.label || "", tag: tag ? tag.t : "" })); } catch(e) {} // credits for video descriptions
   if (CFG.onClip) try { CFG.onClip(item); } catch(e) { console.warn(e); }
@@ -779,7 +794,7 @@ function takeover(o){
   TK.on = true; TK.last = Date.now();
   if (o.sound === "thunder") thunder(o.strength || .7); else if (o.sound !== "none") bloom();
   const el = $("feature"); el.classList.add("takeover"); document.body.classList.add("takeoverOn");
-  showFeature(`<small class="k">${esc(o.kind || "Live event")}</small>${o.html}`, o.secs || 40);
+  showFeature(`<small class="k">${esc(o.kind || "Live event")}</small>${o.html}${o.url ? more([["Open the event record", o.url]]) : ""}`, o.secs || 40);
   setTimeout(() => { el.classList.remove("takeover"); document.body.classList.remove("takeoverOn"); TK.on = false; }, (o.secs || 40) * 1000 + 1700);
   mark(o.kind || "Live event", o.title || "", o.id);
   return true;
@@ -796,12 +811,13 @@ function pinEvent(o){
   const at = +(o.at || Date.now()), until = at + o.hold * 3600e3;
   if (Date.now() > until) return;
   if (PIN.o && PIN.o.id !== o.id && Date.now() < PIN.o.until && (PIN.o.rank || 0) > (o.rank || 0)) return;
-  PIN.o = { id:o.id, kind:o.kind || "Live event", title:o.title || "", at, until, live:o.live, rank:o.rank || 0 };
+  PIN.o = { id:o.id, kind:o.kind || "Live event", title:o.title || "", at, until, live:o.live, rank:o.rank || 0, url:o.url || "" };
   let el = $("pin"); if (!el) { el = document.createElement("div"); el.id = "pin"; el.className = "ui"; el.setAttribute("aria-live", "polite"); const s = $("stage") || document.body; s.appendChild(el); }
   const draw = () => {
     const p = PIN.o; if (!p || Date.now() > p.until) { el.classList.remove("on"); document.body.classList.remove("pinOn"); clearInterval(PIN.timer); PIN.o = null; return; }
     const [what, src] = p.kind.split(" · ");
     el.innerHTML = `<b>Live event</b><span class="t">${esc(p.title)}</span><span class="s">${esc(what)}${src ? " · " + esc(src) : ""} · since ${fmtTime(new Date(p.at), "UTC")} UTC</span>`;
+    if (!STREAM) { if (p.url) { el.dataset.more = p.url; el.dataset.moreLabel = "Open the event record"; } else { delete el.dataset.more; delete el.dataset.moreLabel; } }
     el.classList.add("on"); document.body.classList.add("pinOn");
   };
   const refresh = async () => { const p = PIN.o; if (p && p.live) { try { const t = await p.live(); if (t && PIN.o === p) p.title = t; } catch(e) {} } draw(); };
@@ -1126,6 +1142,7 @@ async function start(cfg){
   if (Q.has("clips")) setTimeout(clipList, 500);
   if (STREAM) { setTimeout(statTick, 60000); setInterval(statTick, 5 * 60 * 1000); }
   { const sl = document.createElement("script"); sl.src = ENGINE_DIR + "sleep.js" + ENGINE_Q; document.head.appendChild(sl); }
+  if (!STREAM) { const mo = document.createElement("script"); mo.src = ENGINE_DIR + "more.js" + ENGINE_Q; document.head.appendChild(mo); }   // tap a card for its full text and source links (website only)
   if (!$("stars").classList.contains("on")) $("stars").classList.add("on");   // never a plain black screen while the first clip loads
   const cached = !Q.has("clips") && onAir(plLoad()); if (cached && cached.length) { V.list = cached; nextView(); }
   try { const fresh = onAir(await CFG.playlist()); if (fresh && fresh.length) { V.list = fresh; V.bag = []; plSave(fresh); } else if (!cached) V.list = []; } catch(e) { if (!cached) V.list = []; }
@@ -1148,6 +1165,6 @@ window.EL_showPanel = () => showPanel();
 window.EL_startPanels = () => { if (!document.body.classList.contains("panels") && CFG.panels && CFG.panels.length) startPanels(); };
 const api = { start, Q, STREAM, LITE, TZ, $, rand, pick, esc, fmtTime, getJSON, texture, thunder, ping, showFeature, nextView, V, M, P,
   takeover, pinEvent, mark, drawPins, land, mapProj, drawLand, mapTitle, mapLabel, untilText, get pins(){ return CHAT.pins; },
-  sunTimes, moonPhase, phaseName, nextPhase, nextSeason, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
+  more, sunTimes, moonPhase, phaseName, nextPhase, nextSeason, worldMap, commonsCategory, setVideoBrightness, get cfg(){ return CFG; } };
 return api;
 })();
