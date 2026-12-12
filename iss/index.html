@@ -354,11 +354,13 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=49"></script>
-<script src="../engine/stations.js?v=49"></script>
-<script src="../engine/mapzoom.js?v=49"></script>
-<script src="../engine/sleep.js?v=49"></script>
-<script src="../engine/extras.js?v=49"></script>
+<script src="../engine/swipe.js?v=51"></script>
+<script src="../engine/stations.js?v=51"></script>
+<script src="../engine/mapzoom.js?v=51"></script>
+<script src="../engine/sleep.js?v=51"></script>
+<script src="../engine/extras.js?v=51"></script>
+<script>window.EL_TICKER_LABEL = "Space Station now";</script>
+<script src="../engine/ticker.js?v=51"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -430,7 +432,34 @@ function currentProgramKey(){
    MUSIC ENGINE (Web Audio): pads + drone + bells + cabin hum
    ============================================================ */
 const M = { ctx:null, on:false, vol:Math.min(1, Math.max(0, +(Q.get("vol")||0.8) || 0)) };
-window.EL_SLEEP_AUDIO = M;   // engine/sleep.js fades this music for the sleep timer
+window.EL_SLEEP_AUDIO = M;
+// bottom roll, like the other streams: the station's own live numbers and the card below it, each with its source
+/* Sunrise and sunset right now (from the Sunrise station): world cities where the Sun's upper edge crosses the horizon
+   within 4 minutes of now. Sun position from the NOAA low-precision formulas; cities GeoNames (CC BY 4.0), loaded on demand. */
+let CITY = null, SUN_AT = 0, SUN_L = { rise: [], set: [] };
+if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=51"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
+  CITY = C.rows.split("\n").slice(0, 1500).map(line => { const p = line.split("|"); return { name: p[0].split("~")[0], lat:+p[3], lon:+p[4] }; }); }; document.head.appendChild(sc); }
+function sunAltAt(t, lat, lon){ const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * Math.PI / 180, q = 280.459 + .98564736 * d,
+  L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * Math.PI / 180, e = (23.439 - 3.6e-7 * d) * Math.PI / 180,
+  ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L)),
+  gmst = (18.697374558 + 24.06570982441908 * d) % 24, ha = (gmst * 15 + lon) * Math.PI / 180 - ra, la = lat * Math.PI / 180;
+  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) * 180 / Math.PI; }
+function SUNNOW(){ if (!CITY || Date.now() - SUN_AT < 50000) return SUN_L; const t = Date.now(), rise = [], set = [], H = -0.833;
+  for (const c of CITY) { const a = sunAltAt(t - 4 * 60000, c.lat, c.lon), b = sunAltAt(t + 4 * 60000, c.lat, c.lon);
+    if (a < H && b >= H) rise.push(c); else if (a >= H && b < H) set.push(c); }
+  SUN_AT = t; return SUN_L = { rise, set }; }
+if (window.EL_ticker && !new URLSearchParams(location.search).has("noticker")) EL_ticker.add(async () => {
+  const out = [], txt = id => (($(id) || {}).textContent || "").replace(/\s+/g, " ").trim();
+  if (ISS.over) out.push({ k:"Over now · CelesTrak orbit", t: ISS.over });
+  if (ISS.vel > 20000) out.push({ k:"Speed", t: `${Math.round(ISS.vel).toLocaleString("en-US")} km/h · ${Math.round(ISS.vel * 0.621371).toLocaleString("en-US")} mph` });
+  if (ISS.alt) out.push({ k:"Altitude", t: `${Math.round(ISS.alt)} km · ${Math.round(ISS.alt * 0.621371)} miles` });
+  if (ISS.sunlit != null) out.push({ k:"Sunlight", t: ISS.sunlit ? "The station is in sunlight" : "The station is in Earth's shadow" });
+  if (ISS.people) out.push({ k:"People in orbit", t: `${ISS.people}${ISS.crew && ISS.crew.length ? " · on the station: " + ISS.crew.slice(0, 7).join(", ") : ""}` });
+  for (const [k, l] of [["Sunrise now · computed", SUNNOW().rise], ["Sunset now · computed", SUNNOW().set]]) if (l.length)
+    out.push({ k, t: `The Sun is ${/rise/i.test(k) ? "rising" : "setting"} in ${l.length} listed ${l.length === 1 ? "city" : "cities"}: ${l.slice(0, 5).map(c => c.name).join(", ")}` });
+  const b = $("below"); if (b && b.classList.contains("on")) { const h = (b.querySelector("h3") || {}).textContent; const rows = [...b.querySelectorAll("tr, .rows > div")].slice(0, 2).map(r => r.textContent.replace(/\s+/g, " ").trim());
+    if (h) out.push({ k:"Below the station", t: [h, ...rows].join(" · ") }); }
+  return out; });   // engine/sleep.js fades this music for the sleep timer
 const mhz = m => 440*Math.pow(2,(m-69)/12);
 function impulse(ctx, secs, decay){
   const len = Math.floor(ctx.sampleRate*secs), b = ctx.createBuffer(2,len,ctx.sampleRate);
@@ -956,7 +985,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=49"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=51"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();

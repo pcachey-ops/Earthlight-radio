@@ -1,8 +1,8 @@
 {
-  "_about": "Earthlight rotating slots. Each slot shows one page per block of block_hours, starting at 00:00 and 12:00 UTC. Page for a block = pages[(floor(unix_seconds / (block_hours*3600)) + offset) % pages.length]. The cloud servers (cloud/earthlight-stream.sh) and the on-screen schedule both use this file.",
+  "_about": "Earthlight stream slots read by the cloud servers (cloud/earthlight-stream.sh), the content daemon and the on-screen schedule. Since 2026-12-12 nothing rotates: every stream runs one station 24/7 (ISS, Night, Abyss, Weather, Space, Earth Watch, Launch & Sky). rotation1 and rotation2 keep their slot names (and stream keys) with one page each. A slot with more pages would switch every block_hours, starting 00:00 and 12:00 UTC: pages[(floor(unix_seconds / (block_hours*3600)) + offset) % pages.length].",
   "block_hours": 12,
   "slots": {
-    "rotation1": { "label": "Rotation 1", "offset": 0, "pages": ["/wild/", "/sun/", "/solarsystem/", "/pulse/", "/train/", "/ship/"] },
-    "rotation2": { "label": "Rotation 2", "offset": 0, "pages": ["/ice/", "/sunrise/", "/vintage/", "/motivation/", "/history/", "/atlas/"] }
+    "rotation1": { "label": "Space", "offset": 0, "pages": ["/sun/"] },
+    "rotation2": { "label": "Earth Watch", "offset": 0, "pages": ["/pulse/"] }
   }
 }

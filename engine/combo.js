@@ -27,7 +27,8 @@ async function loadSeg(seg){
   if (!code) throw new Error("no station script in " + seg.page);
   seg.box = document.createElement("div"); seg.box.className = "comboBox"; seg.box.dataset.seg = seg.key;
   const keep = [window.EL_MAP_ONCE, window.EL_MAP_REDRAW];
-  new Function("EL", code)(scopedEL(seg));   // the page's own script, in its own scope
+  C.inSeg = true;   // a borrowed page that is itself a combo keeps its own combo calls quiet (the host's segments stand in)
+  try { new Function("EL", code)(scopedEL(seg)); } finally { C.inSeg = false; }   // the page's own script, in its own scope
   [window.EL_MAP_ONCE, window.EL_MAP_REDRAW] = keep;
   if (!seg.cfg) throw new Error("no EL.start in " + seg.page);
   seg.box.innerHTML = seg.cfg.sideHTML || "";
@@ -35,24 +36,29 @@ async function loadSeg(seg){
   const want = seg.panels; seg.panels = (seg.cfg.panels || []).filter(p => !want || want.includes(p.name));
 }
 C.init = segs => {
+  if (C.inSeg) return C.ready || Promise.resolve();
   C.segs = segs.map(s => Object.assign({}, s));
   C.ready = Promise.all(C.segs.map(s => loadSeg(s).catch(e => { console.warn("combo", s.key, e); s.broken = true; s.views = []; s.panels = []; })));
   return C.ready;
 };
 C.seg = key => C.segs.find(s => s.key === key) || { views: [], panels: [], broken: true };
-C.playlist = hostPlaylist => async () => {
+C.playlist = hostPlaylist => C.inSeg ? (hostPlaylist || (async () => [])) : async () => {
   const own = hostPlaylist ? await hostPlaylist().catch(() => []) : [];
   await C.ready;
   const more = await Promise.all(C.segs.filter(s => s.footage && s.cfg && s.cfg.playlist).map(s => s.cfg.playlist().catch(() => [])));
   return own.concat(...more.map(l => l || []));
 };
 C.boot = async () => {
+  if (C.booting) return;
   await C.ready;
   let holder = document.getElementById("comboBoxes");
   if (!holder) { holder = document.createElement("div"); holder.id = "comboBoxes"; holder.style.display = "none"; document.body.appendChild(holder); }
   for (const s of C.segs) if (s.cfg) holder.appendChild(s.box);
   const keep = [window.EL_MAP_ONCE, window.EL_MAP_REDRAW];
-  await Promise.all(C.segs.filter(s => s.cfg && s.cfg.boot).map(async s => { try { await s.cfg.boot(scopedEL(s)); } catch(e) { console.warn("combo boot", s.key, e); } }));
+  C.booting = true;
+  const boots = C.segs.filter(s => s.cfg && s.cfg.boot).map(async s => { try { await s.cfg.boot(scopedEL(s)); } catch(e) { console.warn("combo boot", s.key, e); } });
+  C.booting = false;
+  await Promise.all(boots);
   [window.EL_MAP_ONCE, window.EL_MAP_REDRAW] = keep;
 };
 })();

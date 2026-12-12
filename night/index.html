@@ -27,13 +27,14 @@
 <link rel="icon" href="/brand/icons/png/night-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#03050b">
-<link rel="stylesheet" href="../engine/earthlight.css?v=49">
+<link rel="stylesheet" href="../engine/earthlight.css?v=51">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=49"></script>
-<script src="../engine/feeds.js?v=49"></script>
-<script src="../engine/commons.js?v=49"></script>
-<script src="../engine/cities.js?v=49"></script>
+<script src="../engine/earthlight.js?v=51"></script>
+<script src="../engine/feeds.js?v=51"></script>
+<script src="../engine/commons.js?v=51"></script>
+<script src="../engine/cities.js?v=51"></script>
+<script src="../engine/combo.js?v=51"></script>
 <script>
 "use strict";
 /* Earthlight Night: sleep stream.
@@ -170,11 +171,16 @@ const FACTS = [
 const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
   progs:[[0,5,3,4],[0,3,5,0],[0,4,5,3]], chord:[38,54], cut:[700,1500], bell:[40,80], bellVol:.008, hum:0, video:.5, dim:true, drone:.04 }, extra||{});
 
+/* Aurora joins Night as a segment: its station and ground aurora footage and its forecast cards; /aurora/ keeps running on its own */
+COMBO.init([{ key:"aurora", page:"../aurora/", panels:["kpCard", "citiesCard"], footage:true }]);
+const NIGHT_PANELS = [async () => darkCard(), async () => moonCard(), auroraCard];
+COMBO.ready.then(() => { const a = COMBO.seg("aurora").panels; if (a[0]) NIGHT_PANELS.splice(1, 0, a[0]); if (a[1]) NIGHT_PANELS.push(a[1]); });
+
 EL.start({
-  id:"night", name:"NIGHT", tagline:"Live · the night side of Earth · slow music for sleep",
+  id:"night", name:"NIGHT", tagline:"Live · the night side of Earth and the aurora · slow music for sleep",
   gateLines:["The night side of Earth right now, with slow music for sleep."],
   footageSummary:"Wikimedia Commons contributors and NASA, credited per clip",
-  footer:"Music generated live by Earthlight · footage from Wikimedia Commons (creator and license per clip) and NASA (public domain) · cities: GeoNames (CC BY 4.0) · not affiliated with or endorsed by NASA",
+  footer:"Music generated live by Earthlight · footage from Wikimedia Commons (creator and license per clip) and NASA (public domain) · aurora forecast NOAA SWPC · cities: GeoNames (CC BY 4.0) · not affiliated with or endorsed by NASA or NOAA",
   orb:["#1b3d78","#070f22"], accent:"#c9d6ff",
   programs:{
     evening: PROG("Evening", 18, 0, 38, "aeolian", { video:.52 }),
@@ -183,11 +189,11 @@ EL.start({
   },
   maxView: 3, minView: 45, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
   views:[nightView], viewEvery:4,
-  playlist,
+  playlist: COMBO.playlist(playlist),
   factLabel:"Fact",
   facts: FACTS,
   cards: [], cardEvery: 600, firstCard: 120000,
-  panels: [async () => darkCard(), async () => moonCard(), auroraCard], panelEvery: 45,
+  panels: NIGHT_PANELS, panelEvery: 30,
   sideHTML:`<small class="k">The night side of Earth · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
   async mood(){ return { level: .15 + .35 * (1 - NIGHT.share), label: "the share of cities in darkness" }; },
   async stat(){ if (!NIGHT.lights || !NIGHT.lights.length) return null;   // the number on the YouTube thumbnail
@@ -198,7 +204,7 @@ EL.start({
     return e < -6 ? `It is night there: the Sun is ${Math.round(-e)}° below the horizon.` : e < 0 ? `It is twilight there: the Sun is ${Math.round(-e)}° below the horizon.` : `It is day there: the Sun is ${Math.round(e)}° above the horizon.`; },
   async boot(el){
     FEEDS.watch.kp(el);
-    scanNight(); drawSide(); setInterval(drawSide, EL.LITE ? 4000 : 1000); window.EL_MAP_REDRAW = drawSide;
+    scanNight(); drawSide(); setInterval(drawSide, EL.LITE ? 4000 : 1000); window.EL_MAP_REDRAW = drawSide; COMBO.boot();
   }
 });
 </script>

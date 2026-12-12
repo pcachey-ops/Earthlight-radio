@@ -45,7 +45,7 @@ class Events(unittest.TestCase):
         self.assertEqual((ev["key"], ev["fields"]["mag"], ev["fields"]["usgs_id"], ev["fields"]["region"]), ("quake", "6.4", "us7000abcd", "Japan"))
         self.assertEqual(ev["score"], 80)
         self.assertIn("eventpage/us7000abcd", T.event_line(ev))
-        self.assertEqual(T.short_title(ev, CAT["stations"]["pulse"]), "M6.4 Earthquake, 25 km SSE of Hachinohe, Japan · USGS Data · Earthlight Pulse")
+        self.assertEqual(T.short_title(ev, CAT["stations"]["pulse"]), "M6.4 Earthquake, 25 km SSE of Hachinohe, Japan · USGS Data · Earthlight Earth Watch")
     def test_kp_flare_volcano(self):
         kp = EV.classify(mark("Geomagnetic storm · NOAA", "G3 storm, Kp 7.33"))
         self.assertEqual((kp["key"], kp["fields"]["g"], kp["fields"]["kp"], kp["score"]), ("kp", 3, "7.33", 75))
