@@ -7,7 +7,7 @@
     "ambient music",
     "24/7"
   ],
-  "description_footer": "Earthlight Radio is a set of 24/7 stations built from public-domain footage, live public data and ambient music generated live in the browser.\nAll stations: {site}\nData and footage are credited on screen and below. Times are UTC unless marked.",
+  "description_footer": "Earthlight Radio is a set of 24/7 stations built from public-domain footage, live public data and ambient music generated live in the browser.\nAll stations: {site}\nSupport Earthlight Radio (no ads on the stations): https://ko-fi.com/earthlightradio\nData and footage are credited on screen and below. Times are UTC unless marked.",
   "stations": {
     "iss": {
       "name": "Space Station",

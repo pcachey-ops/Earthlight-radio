@@ -860,7 +860,7 @@ function layout(){
   <section id="chat" class="ui" aria-live="polite"></section>
   <section id="below" class="card ui"></section>
   <section id="feature" class="card"></section>
-  <footer id="credit" class="ui"><span id="footage"></span><span id="rights">${esc(CFG.footer)} · music, data graphics and design © 2026 Earthlight Radio</span></footer>
+  <footer id="credit" class="ui"><span id="footage"></span><span class="kofi">Support Earthlight Radio: ko-fi.com/earthlightradio</span><span id="rights">${esc(CFG.footer)} · music, data graphics and design © 2026 Earthlight Radio</span></footer>
   <div id="ctrl">
     <button id="bSound" title="Sound on/off (M)">Sound</button>
     <input id="vol" type="range" min="0" max="1" step="0.01" value="${M.vol}" title="Volume">

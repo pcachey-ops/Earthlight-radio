@@ -80,6 +80,7 @@ small.k{display:block;font-size:15px;letter-spacing:.3em;text-transform:uppercas
 #credit{text-shadow:0 1px 8px rgba(0,0,0,.9);position:absolute;left:72px;right:72px;bottom:22px;display:flex;flex-direction:column;gap:4px;font-size:15px;color:rgba(238,243,255,.5);letter-spacing:.04em}
 #credit span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #credit #footage{color:rgba(238,243,255,.62)}
+#credit .kofi{color:rgba(238,243,255,.5)}
 #side[hidden]{display:none!important}
 
 /* start screen: covers the page, large and readable on any screen */
