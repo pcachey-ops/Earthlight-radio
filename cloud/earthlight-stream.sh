@@ -18,11 +18,6 @@ ENV_FILE="${ENV_FILE:-/etc/earthlight/$NAME.env}"
 if [[ -z "${STATION_URL:-}" && -r "$ENV_FILE" ]]; then set -a; . "$ENV_FILE"; set +a; fi
 
 : "${STATION_URL:?STATION_URL missing (see $ENV_FILE)}"
-# The event slot opens the page of the event the content service is about to stream (written just before it starts).
-if [[ "$NAME" == "event" && -r /var/lib/earthlight/content/event-page ]]; then
-  EP="$(head -c 200 /var/lib/earthlight/content/event-page)"
-  if [[ "$EP" =~ ^/[a-z0-9-]+/\?event=[a-z0-9-]+$ ]]; then STATION_URL="https://earthlightradio.com${EP%%\?*}?stream&${EP#*\?}"; fi
-fi
 # Rotating slots (rotation1, rotation2): one page per 12-hour block starting 00:00 / 12:00 UTC.
 # The lists live in engine/rotation.json (the on-screen schedule reads the same file), so the page
 # for any block is fixed and can be announced ahead. ROTATION="/a/ /b/" in the .env overrides the list.

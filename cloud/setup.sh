@@ -43,8 +43,6 @@ install -d -o earthlight -g earthlight -m 755 /var/lib/earthlight/rec /var/lib/e
 # the content service may restart a station (for the 12-hour restart) and nothing else
 cat > /etc/sudoers.d/earthlight-content <<'SUDO'
 earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl restart earthlight@*
-earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl start earthlight@event
-earthlight ALL=(root) NOPASSWD: /usr/bin/systemctl stop earthlight@event
 SUDO
 # Lineup of 12/12 has no rotating slots or event takeover: remove those units if an older setup left them.
 install -m 644 "$HERE/../engine/rotation.json" /opt/earthlight/rotation.json   # still read by the on-screen schedule code
