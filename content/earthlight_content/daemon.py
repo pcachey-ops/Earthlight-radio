@@ -168,8 +168,10 @@ class Pipeline:
         L, zone = self.lineup(), at.astimezone(tz()).strftime("%Z")
         lines = [f"Earthlight Radio live streams (times are {zone}):"]
         fixed = [self.cat[f["station"]]["name"] for f in L.get("fixed", []) if f["station"] in self.cat]
+        rot = {k: v for k, v in (L.get("rotations") or {}).items() if len(set(v)) > 1}   # a slot with one page is 24/7 too
+        fixed += [self.cat[v[0]]["name"] for k, v in (L.get("rotations") or {}).items() if k not in rot and v and v[0] in self.cat]
         if fixed: lines.append("• Live 24/7: " + ", ".join(fixed))
-        for i, slot in enumerate(L.get("rotations") or {}, 1):
+        for i, slot in enumerate(rot, 1):
             _, t1, t2 = self.restarts(slot, at)
             a, b, c = (self.cat.get(self.planned(slot, t)) or {} for t in (at, t1, t2))
             if a and b and c:
@@ -188,7 +190,7 @@ class Pipeline:
         if self.is_rotating(slot):
             t1 = self.restarts(slot, at)[1]
             a, b = self.st(slot), self.cat.get(self.planned(slot, t1)) or {}
-            if a and b: parts.append(f"Now: {a['name']}. Next, at {self._when(t1, day=False)} {at.astimezone(tz()):%Z}: {b['name']}.")
+            if a and b and a.get("name") != b.get("name"): parts.append(f"Now: {a['name']}. Next, at {self._when(t1, day=False)} {at.astimezone(tz()):%Z}: {b['name']}.")
         ev = self.upcoming_events(at, 1)
         if ev:
             e = ev[0][0]

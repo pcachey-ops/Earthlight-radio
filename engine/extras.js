@@ -12,7 +12,7 @@ if (!(Q.has("stream") || Q.has("extras")) || Q.has("noextras")) return;
 const DIR = (document.currentScript && document.currentScript.src || "").replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 const TZ = Q.get("tz") || "America/New_York";
 const HERE = "/" + (location.pathname.split("/").filter(Boolean)[0] || "") + "/";
-const ALWAYS = [["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Weather","/storm/"]];
+const ALWAYS = [["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Weather","/storm/"],["Launch & Sky","/sky/"]];   // plus each one-page slot in rotation.json (Space, Earth Watch)
 const SUB = "Subscribe and turn on notifications for new streams";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
@@ -30,21 +30,24 @@ async function loadRot(){ try { ROT = await getJSON(DIR + "rotation.json?t=" + M
 function rotation(at){   // { rotation1: { label, now:{name,path}, next:{name,path}, at:Date }, ... }
   if (!ROT || !ROT.slots) return null;
   const B = (ROT.block_hours || 12) * 3600, t = (at || Date.now()) / 1000, k = Math.floor(t / B), out = {};
-  for (const [id, s] of Object.entries(ROT.slots)) { const n = (s.pages || []).length; if (!n) continue;
+  for (const [id, s] of Object.entries(ROT.slots)) { const n = (s.pages || []).length; if (n < 2) continue;   // a one-page slot is 24/7, not a rotation
     const p = i => s.pages[(((i + (s.offset || 0)) % n) + n) % n];
     out[id] = { id, label: s.label || id, now:{ path:p(k), name:nameOf(p(k)) }, next:{ path:p(k + 1), name:nameOf(p(k + 1)) }, at: new Date((k + 1) * B * 1000) }; }
   return out;
 }
 window.EL_rotation = rotation;
+function always(){ const l = ALWAYS.slice(); if (ROT && ROT.slots) for (const s of Object.values(ROT.slots)) if ((s.pages || []).length === 1 && !l.some(a => a[1] === s.pages[0])) l.push([nameOf(s.pages[0]), s.pages[0]]); return l; }
 function mySlot(){ const r = rotation(); return r && Object.values(r).find(s => s.now.path === HERE); }
 
 async function schedulePanel(){
-  const r = rotation(); if (!r) return null; const slots = Object.values(r); if (!slots.length) return null;
-  const at = slots[0].at, mine = mySlot();
+  const r = rotation() || {}, slots = Object.values(r), mine = mySlot(), all = always();
+  if (!slots.length) return `<small class="k">Earthlight live streams</small><h3>${all.length} streams, live 24/7</h3>` +
+    `<table>${all.map(a => `<tr><td>${a[1] === HERE ? "This stream" : "24/7"}</td><td>${esc(a[0])}</td></tr>`).join("")}</table><p>${SUB}</p><div class="src">youtube.com/@EarthlightRadio</div>`;
+  const at = slots[0].at;
   return `<small class="k">Earthlight live schedule</small>` +
     `<h3>${mine ? `On ${esc(mine.label)} now: ${esc(mine.now.name)} · next at ${hm(mine.at)}: ${esc(mine.next.name)}` : `Next change ${hm(at)} · ${until(at - Date.now())}`}</h3>` +
     `<table>${slots.map(s => `<tr><td>${esc(s.label)}</td><td>${esc(s.now.name)} now · ${esc(s.next.name)} at ${hm(s.at)}</td></tr>`).join("")}` +
-    `<tr><td>24/7</td><td>${ALWAYS.map(a => a[0]).join(" · ")}</td></tr></table>` +
+    `<tr><td>24/7</td><td>${all.map(a => a[0]).join(" · ")}</td></tr></table>` +
     `<p>${SUB}</p><div class="src">Rotations change every ${ROT.block_hours || 12} hours, at ${(() => { const d = new Date(), a = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); return [0, 12].map(h => hm(new Date(+a + h * 3600e3))).sort().join(" and "); })()}</div>`;
 }
 
@@ -88,13 +91,15 @@ const HEAD = {
     return f && f.max_class ? `latest flare ${f.max_class}` : null; },
   "/aurora/": async () => { const j = await getJSON("https://services.swpc.noaa.gov/json/planetary_k_index_1m.json"); const k = j && j.length && +j[j.length - 1].estimated_kp;
     return isFinite(k) ? `Kp ${k.toFixed(1)}` : null; },
+  "/sky/": async () => { const j = await getJSON("https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=1&mode=list"); const l = j && j.results && j.results[0];
+    if (!l || !l.net) return null; const h = (new Date(l.net) - Date.now()) / 3600e3; return h > 0 ? `next launch ${l.name.split("|")[0].trim()} in ${h < 1 ? Math.round(h * 60) + " min" : Math.round(h) + " h"}` : null; },
   "/pulse/": async () => { const j = await getJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson"); const q = (j.features || []).sort((a, b) => b.properties.mag - a.properties.mag)[0];
     return j.features ? `${plural(j.features.length, "earthquake")} M2.5+ today${q ? `, largest M${q.properties.mag.toFixed(1)}` : ""}` : null; },
 };
 let AL_I = 0;
 async function alsoLive(){
   const el = $("xAlso"); if (!el || document.body.classList.contains("takeoverOn") || document.body.classList.contains("clean")) return;
-  const r = rotation() || {}, list = ALWAYS.map(a => ({ name:a[0], path:a[1] }));
+  const r = rotation() || {}, list = always().map(a => ({ name:a[0], path:a[1] }));
   for (const s of Object.values(r)) list.push({ name: s.now.name, path: s.now.path, slot: s.label });
   const others = list.filter(x => x.path !== HERE); if (!others.length) return;
   const pickN = [], n = Math.min(2, others.length); for (let i = 0; i < n; i++) pickN.push(others[(AL_I + i) % others.length]); AL_I += n;

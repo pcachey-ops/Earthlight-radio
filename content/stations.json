@@ -40,7 +40,7 @@
       "color": "#4b5fa8",
       "path": "/night/",
       "title": "Earth at Night from the Space Station · NASA Time-lapses · Live Kp Index",
-      "about": "Night time-lapses photographed from the International Space Station (NASA), with live space-weather data from NOAA.",
+      "about": "Night time-lapses photographed from the International Space Station (NASA), with live space-weather data from NOAA, NOAA's aurora forecast and aurora footage.",
       "sources": [
         "NASA Johnson Space Center",
         "NOAA Space Weather Prediction Center"
@@ -139,24 +139,26 @@
       }
     },
     "sun": {
-      "name": "Space Weather",
+      "name": "Space",
       "color": "#ff9b3d",
       "path": "/sun/",
-      "title": "Space Weather · The Sun, Solar Wind & Aurora Forecast · NOAA Kp & X-ray Flux",
-      "about": "Animated views of the Sun from GOES-19 SUVI and SOHO, NOAA's aurora forecast and solar wind model, live X-ray flux, Kp and NOAA space weather scales, with aurora footage.",
+      "title": "Space · The Sun, Space Weather & the Planets · NOAA X-ray Flux, Kp & Planet Positions",
+      "about": "Animated views of the Sun from GOES-19 SUVI and SOHO, live X-ray flux, Kp and NOAA space weather scales, where every planet is now (computed from JPL orbital elements), the Moon's phase, Mars time and NASA's Deep Space Network, with NASA footage.",
       "sources": [
         "NASA SDO",
         "GOES-19 SUVI (NOAA)",
         "SOHO (ESA/NASA)",
         "NOAA Space Weather Prediction Center",
-        "Wikimedia Commons"
+        "NASA/JPL",
+        "NASA Deep Space Network"
       ],
       "tags": [
         "space weather",
         "solar flare",
-        "aurora forecast",
-        "kp index",
-        "the sun today"
+        "the sun today",
+        "planets tonight",
+        "solar system live",
+        "kp index"
       ],
       "retitle": [
         "flare",
@@ -227,24 +229,30 @@
       "longform": null
     },
     "pulse": {
-      "name": "Pulse",
+      "name": "Earth Watch",
       "color": "#c4542e",
       "path": "/pulse/",
-      "title": "Earthquakes Worldwide · Live USGS Earthquake Feed",
-      "about": "Earthquakes around the world as the U.S. Geological Survey reports them, with earthquake footage.",
+      "title": "Earth Watch · Earthquakes, Volcanoes, Wildfires & Sea Ice · Live USGS, NIFC & NSIDC Data",
+      "about": "Earthquakes as the U.S. Geological Survey reports them, U.S. volcano alert levels, large wildfires from NIFC and NASA FIRMS, and Arctic and Antarctic sea ice from NSIDC, with real footage. Not an official warning source.",
       "sources": [
         "U.S. Geological Survey",
+        "NIFC",
+        "NASA FIRMS",
+        "NSIDC",
         "NASA",
         "Wikimedia Commons"
       ],
       "tags": [
         "earthquake live",
         "earthquake today",
-        "USGS",
-        "earthquake tracker"
+        "volcano",
+        "wildfire map",
+        "sea ice",
+        "USGS"
       ],
       "retitle": [
-        "quake"
+        "quake",
+        "volcano"
       ],
       "longform": null
     },
@@ -574,6 +582,29 @@
         "day night map",
         "golden hour",
         "relaxing"
+      ],
+      "retitle": [],
+      "longform": null
+    },
+    "sky": {
+      "name": "Launch & Sky",
+      "color": "#4f6fd0",
+      "path": "/sky/",
+      "title": "Rocket Launches, Meteor Showers & Eclipses · Live Countdowns · Launch Library 2 & IMO",
+      "about": "Countdowns to every upcoming orbital rocket launch (Launch Library 2 by The Space Devs), the next meteor shower peaks (International Meteor Organization) and eclipses (NASA Goddard), with where to look and NASA and Wikimedia Commons footage.",
+      "sources": [
+        "Launch Library 2 (The Space Devs)",
+        "International Meteor Organization",
+        "NASA Goddard",
+        "NASA",
+        "Wikimedia Commons"
+      ],
+      "tags": [
+        "rocket launch live",
+        "launch countdown",
+        "meteor shower tonight",
+        "geminids",
+        "eclipse 2027"
       ],
       "retitle": [],
       "longform": null

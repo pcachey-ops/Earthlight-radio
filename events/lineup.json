@@ -1,5 +1,5 @@
 {
-  "_about": "The fixed on-air slots, which slot an event stream takes over, and the channel link. The rotating slots and their pages are in engine/rotation.json (switch at 00:00 and 12:00 UTC), which the servers and the on-screen schedule card read too.",
+  "_about": "The fixed on-air slots, which slot an event stream takes over, and the channel link. Since 2026-12-12 all seven streams run 24/7; rotation1 (Space) and rotation2 (Earth Watch) keep their names in engine/rotation.json with one page each.",
   "fixed": [
     {
       "slot": "iss",
@@ -16,6 +16,10 @@
     {
       "slot": "weather",
       "station": "storm"
+    },
+    {
+      "slot": "sky",
+      "station": "sky"
     }
   ],
   "rotations_file": "engine/rotation.json",

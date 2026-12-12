@@ -16,7 +16,7 @@ BANNED = [r"\bbreaking\b", r"\bjust now\b", r"\bminutes? ago\b", r"\bhours? ago\
           r"\bmassive\b", r"\bhuge\b", r"\bepic\b", r"\bstunning\b", r"\bbeautiful\b", r"\bamazing\b",
           r"\bmust see\b", r"\byou won'?t believe\b", r"\bwatch till\b", r"\bgone wrong\b", r"\bdisaster\b",
           r"\bnow\s*!+", r"!", r"\?{2,}", r"\burgent\b", r"\balert!\b", r"\bwarning!\b", r"\bbest\b", r"\bultimate\b"]
-ALLOWED_CAPS = {"LIVE", "ISS", "NASA", "NOAA", "USGS", "NWS", "SDO", "GOES", "UTC", "ET", "U.S.", "CO-OPS", "NSIDC",
+ALLOWED_CAPS = {"LIVE", "ISS", "NASA", "NOAA", "USGS", "NWS", "SDO", "GOES", "UTC", "ET", "U.S.", "CO-OPS", "NSIDC", "NIFC", "IMO", "JPL",
                 "WARNING", "WATCH", "ADVISORY", "NORMAL", "RED", "ORANGE", "YELLOW", "GREEN", "JPL-CALTECH", "AM", "PM",
                 "SSE", "SSW", "NNE", "NNW", "ENE", "ESE", "WNW", "WSW", "NE", "NW", "SE", "SW", "N", "S", "E", "W", "km", "M", "X"}
 

@@ -140,14 +140,14 @@ class Lineup(unittest.TestCase):
             for i in ids: self.assertIn(i, p.cat)                       # every rotating page has titles
         t = util.parse_time("2026-12-12T12:01:00Z")                       # just after the 12:00 UTC switch
         blk = int(t.timestamp() // 43200)
-        self.assertEqual(p.station_of("rotation1", t), L["rotations"]["rotation1"][blk % 6])
+        self.assertEqual(p.station_of("rotation1", t), L["rotations"]["rotation1"][blk % len(L["rotations"]["rotation1"])])
         # what the server really opened wins over the plan
         d = os.path.join(util.VAR, "rotation1"); os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "rotation"), "w") as f: f.write(f"{blk} 2 /moon/\n")
         self.assertEqual(p.station_of("rotation1"), "moon"); self.assertEqual(p.st("rotation1")["name"], "Moon")
         txt = p.schedule_text(t)
         self.assertIn("Live 24/7: Space Station, Night, Abyss, Storm", txt)
-        self.assertIn("Rotation 1: ", txt); self.assertIn("until Dec 12, 7:00 PM", txt); self.assertIn("sub_confirmation=1", txt)
+        self.assertIn("Launch & Sky, Space, Earth Watch", txt); self.assertNotIn("Rotation 1: ", txt); self.assertIn("sub_confirmation=1", txt)   # nothing rotates: every slot is 24/7
         self.assertIn("Event stream: Geminid Meteor Shower Peak", txt)
         T.check(txt.splitlines()[1][2:])
         c = p.chat_text("rotation1")
