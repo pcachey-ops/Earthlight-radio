@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/tornadoes-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#1a0a10">
-<link rel="stylesheet" href="../engine/earthlight.css?v=60">
+<link rel="stylesheet" href="../engine/earthlight.css?v=61">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=60"></script>
-<script src="../engine/feeds.js?v=60"></script>
-<script src="../engine/commons.js?v=60"></script>
+<script src="../engine/earthlight.js?v=61"></script>
+<script src="../engine/feeds.js?v=61"></script>
+<script src="../engine/commons.js?v=61"></script>
 <script>
 "use strict";
 /* Earthlight Tornadoes: tornado warnings and watches in effect in the United States right now, today's NOAA Storm
@@ -146,7 +146,7 @@ function watch(el){
   setInterval(async () => { await loadAlerts().catch(() => {});
     for (const f of D.tor) { const p = f.properties; if (seen.has(p.id)) continue; seen.add(p.id); if (first || !emergency(p)) continue;
       el.takeover({ id:`tem-${p.id}`, kind:"Tornado emergency · National Weather Service", title:`Tornado Emergency, ${area(p).split(";")[0]}`, sound:"none", secs:35,
-        html:`<h3>Tornado Emergency</h3><p>${EL.esc(area(p))}. Issued ${tz(new Date(p.sent))}, until ${tz(new Date(p.expires))}. Follow local officials and weather.gov.</p><div class="src">Source: National Weather Service</div>` }); }
+        html:`<h3>Tornado Emergency</h3><p>${EL.esc(area(p))}. Issued ${tz(new Date(p.sent))}, until ${tz(new Date(p.expires))}. Follow local officials and weather.gov.</p><div class="src">Source: National Weather Service</div>${EL.more(null, PANELS.alertBody([p]))}` }); }
     for (const p of D.watch) { if (seen.has(p.id)) continue; seen.add(p.id); if (first || !pds(p)) continue;
       el.takeover({ id:`pds-${p.id}`, kind:"Tornado watch · NOAA Storm Prediction Center", title:"Particularly Dangerous Situation Tornado Watch", sound:"none", secs:30,
         html:`<h3>Tornado Watch: Particularly Dangerous Situation</h3><p>${EL.esc(area(p))}. Until ${tz(new Date(p.expires))}.</p><div class="src">Source: NOAA Storm Prediction Center and National Weather Service</div>` }); }

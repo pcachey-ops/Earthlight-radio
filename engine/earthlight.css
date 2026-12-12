@@ -81,6 +81,9 @@ small.k{display:block;font-size:15px;letter-spacing:.3em;text-transform:uppercas
 #credit span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #credit #footage{color:rgba(238,243,255,.62)}
 #credit .kofi{color:rgba(238,243,255,.5)}
+#credit a.kofi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.portrait #credit a.kofi{white-space:normal}
+.more{display:none!important}   /* a card's links and longer text, opened by tapping it on the website (engine/more.js) */
 #side[hidden]{display:none!important}
 
 /* start screen: covers the page, large and readable on any screen */

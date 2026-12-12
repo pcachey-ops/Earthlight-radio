@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/launch-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#120a06">
-<link rel="stylesheet" href="../engine/earthlight.css?v=60">
+<link rel="stylesheet" href="../engine/earthlight.css?v=61">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=60"></script>
-<script src="../engine/feeds.js?v=60"></script>
-<script src="../engine/commons.js?v=60"></script>
+<script src="../engine/earthlight.js?v=61"></script>
+<script src="../engine/feeds.js?v=61"></script>
+<script src="../engine/commons.js?v=61"></script>
 <script>
 "use strict";
 /* Earthlight Launch: every orbital rocket launch coming up, with live countdowns.
@@ -53,7 +53,14 @@ function norm(l){ const pad = l.pad || {}, loc = pad.location || {}, mis = l.mis
     orbit: mis.orbit && mis.orbit.name || "", type: mis.type || "", desc: mis.description || "", provider: (l.launch_service_provider || {}).name || "",
     status: (l.status || {}).name || "", abbrev: (l.status || {}).abbrev || "", net: new Date(l.net), winEnd: l.window_end ? new Date(l.window_end) : null,
     pad: pad.name || "", place: loc.name || "", country: loc.country_code || "", lat: +pad.latitude, lon: +pad.longitude, crewed: /human|crew/i.test(mis.type || "") || /crew/i.test(l.name || ""),
-    precision: (l.net_precision && l.net_precision.name) || "" }; }
+    precision: (l.net_precision && l.net_precision.name) || "",
+    link: linkOf(l) }; }
+/* the launch's own page, for visitors who tap a card (website only): the mission's info or video link, else its program's */
+function linkOf(l){ const m = l.mission || {}, u = x => x && (typeof x === "string" ? x : x.url);
+  const c = [...(m.info_urls || []).map(u), ...(m.vid_urls || []).map(u), ...(l.infoURLs || []).map(u), ...(l.vidURLs || []).map(u),
+    ...(l.program || []).flatMap(p => [p.info_url, p.wiki_url]), (l.pad || {}).wiki_url].filter(x => /^https:\/\//.test(x || ""));
+  return c[0] || ""; }
+const launchLinks = list => EL.more(list.filter(x => x.link).map(x => [`${x.rocket} · ${x.mission}`, x.link]));
 async function load(){
   try { const j = await cached("upcoming/?limit=20&mode=normal&hide_recent_previous=true", 20 * 60e3); D.up = (j.results || []).map(norm).filter(l => l.net > Date.now() - 3 * 3600e3); D.at = new Date(); } catch(e) {}
   try { const j = await cached("previous/?limit=10&mode=normal", 30 * 60e3); D.past = (j.results || []).map(norm); } catch(e) {} }
@@ -71,7 +78,7 @@ function drawSide(){ const l = focus();
   EL.$("sideK").textContent = EVENT && l.id === EVENT ? "Launch · event" : "Next launch";
   EL.$("sideMain").innerHTML = `${EL.esc(l.rocket)}<br><span style="font-size:.8em;opacity:.85">${EL.esc(l.mission)}</span>`;
   const rows = [["Countdown", exact(l) ? tminus(l.net - Date.now()) : EL.untilText(l.net - Date.now())], ["Status", l.status], ["Provider", l.provider], ["Pad", `${l.pad}${l.country ? " · " + l.country : ""}`]];
-  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>` + launchLinks([l]);
   EL.$("sideSrc").textContent = `${when(l)} · data: Launch Library 2 (The Space Devs)`;
 }
 
@@ -102,14 +109,15 @@ const mapView = { secs:45, credit:"Launch Library 2 (The Space Devs) · map draw
 async function nextCard(){ const l = D.up.filter(x => x.net > Date.now() - 600e3).slice(0, 6); if (!l.length) return null;
   return `<small class="k">Upcoming launches</small><h3>${EL.esc(l[0].rocket)} · ${EL.esc(l[0].mission)}</h3><table>` +
     l.slice(1).map(x => `<tr><td>${EL.esc(x.rocket)} · ${EL.esc(x.mission.slice(0, 34))}</td><td>${EL.untilText(x.net - Date.now())}</td></tr>`).join("") +
-    `</table><div class="src">Scheduled times (NET) from Launch Library 2 (The Space Devs)</div>`; }
+    `</table><div class="src">Scheduled times (NET) from Launch Library 2 (The Space Devs)</div>` + launchLinks(l); }
 async function missionCard(){ const l = focus(); if (!l || !l.desc) return null;
   return `<small class="k">The mission · ${EL.esc(l.provider)}</small><h3>${EL.esc(l.mission)}</h3><p>${EL.esc(l.desc.length > 300 ? l.desc.slice(0, 297).replace(/\s+\S*$/, "") + "…" : l.desc)}</p>` +
-    `<div class="src">Mission description: Launch Library 2 (The Space Devs)${l.orbit ? " · orbit: " + EL.esc(l.orbit) : ""}</div>`; }
+    `<div class="src">Mission description: Launch Library 2 (The Space Devs)${l.orbit ? " · orbit: " + EL.esc(l.orbit) : ""}</div>` +
+    EL.more(l.link ? [[`${l.rocket} · ${l.mission}`, l.link]] : [], l.desc.length > 300 ? EL.esc(l.desc) : ""); }
 async function recentCard(){ if (!D.past.length) return null;
   return `<small class="k">Recent launches</small><h3>${EL.esc(D.past[0].rocket)}: ${EL.esc(D.past[0].status)}</h3><table>` +
     D.past.slice(1, 6).map(x => `<tr><td>${EL.esc(x.rocket)} · ${EL.esc(x.mission.slice(0, 30))}</td><td>${EL.esc(x.status.replace(/^Launch /, ""))}</td></tr>`).join("") +
-    `</table><div class="src">Launch Library 2 (The Space Devs)</div>`; }
+    `</table><div class="src">Launch Library 2 (The Space Devs)</div>` + launchLinks(D.past.slice(0, 6)); }
 async function providerCard(){ const l = D.up.filter(x => x.net - Date.now() < 30 * 864e5 && x.net > Date.now()); if (l.length < 2) return null;
   const by = {}; for (const x of l) by[x.provider] = (by[x.provider] || 0) + 1; const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return `<small class="k">Next 30 days, of the listed launches</small><h3>${l.length} launches scheduled</h3><table>` + rows.map(([p, n]) => `<tr><td>${EL.esc(p)}</td><td>${n}</td></tr>`).join("") +
@@ -183,10 +191,10 @@ EL.start({
     const done = new Set(D.past.map(l => l.id));
     setInterval(async () => { await load();   // a launch reported successful in the last 3 hours
       for (const l of D.past) { if (done.has(l.id)) continue; done.add(l.id);
-        if (/success/i.test(l.status) && Date.now() - l.net < 3 * 3600e3) el.takeover({ id:`ll-ok-${l.id}`, kind:"Launch · Launch Library 2", title:`${l.rocket}: ${l.status}`, secs:30,
+        if (/success/i.test(l.status) && Date.now() - l.net < 3 * 3600e3) el.takeover({ id:`ll-ok-${l.id}`, url:l.link, kind:"Launch · Launch Library 2", title:`${l.rocket}: ${l.status}`, secs:30,
           html:`<h3>${EL.esc(l.rocket)}: ${EL.esc(l.status)}</h3><p>${EL.esc(l.mission)} · ${EL.esc(l.provider)} · ${EL.esc(l.pad)}. Launched ${tz(l.net)}.</p><div class="src">Source: Launch Library 2 (The Space Devs)</div>` }); } }, 10 * 60 * 1000);
     setInterval(() => { const l = focus(); if (!l) return; const dt = l.net - Date.now();   // the scheduled time arriving for a launch that is Go
-      if (dt <= 0 && dt > -120e3 && /^go/i.test(l.status)) el.takeover({ id:`ll-t0-${l.id}-${l.net.toISOString()}`, kind:"Scheduled launch time · Launch Library 2", title:`${l.rocket} · ${l.mission}`, secs:40,
+      if (dt <= 0 && dt > -120e3 && /^go/i.test(l.status)) el.takeover({ id:`ll-t0-${l.id}-${l.net.toISOString()}`, url:l.link, kind:"Scheduled launch time · Launch Library 2", title:`${l.rocket} · ${l.mission}`, secs:40,
         html:`<h3>${EL.esc(l.rocket)} · ${EL.esc(l.mission)}</h3><p>The scheduled launch time, ${tz(l.net)}, has arrived. Last listed status: ${EL.esc(l.status)}. ${EL.esc(l.pad)}.</p><div class="src">Source: Launch Library 2 (The Space Devs) · status may lag the launch</div>` }); }, 15000);
   }
 });

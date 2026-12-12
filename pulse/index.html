@@ -27,16 +27,16 @@
 <link rel="icon" href="/brand/icons/png/pulse-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
-<link rel="stylesheet" href="../engine/earthlight.css?v=60">
+<link rel="stylesheet" href="../engine/earthlight.css?v=61">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=60"></script>
-<script src="../engine/feeds.js?v=60"></script>
-<script src="../engine/combo.js?v=60"></script>
-<script src="../engine/commons.js?v=60"></script>
-<script src="../engine/goesloops.js?v=60"></script>
+<script src="../engine/earthlight.js?v=61"></script>
+<script src="../engine/feeds.js?v=61"></script>
+<script src="../engine/combo.js?v=61"></script>
+<script src="../engine/commons.js?v=61"></script>
+<script src="../engine/goesloops.js?v=61"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -95,7 +95,7 @@ async function loadQuakes(){
   try {
     const j = await EL.getJSON(USGS + "2.5_day.geojson");
     Q.list = j.features.filter(f => f.properties.mag != null).map(f => ({ id:f.id, mag:f.properties.mag, place:f.properties.place || "location not named",
-      time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2] }));
+      time:new Date(f.properties.time), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], depth:f.geometry.coordinates[2], url:f.properties.url || "" }));
     Q.at = new Date(j.metadata.generated);
     const big = Q.list.filter(q => q.mag >= 4.5);
     if (Q.seen) { // one announcement per update: the largest new earthquake
@@ -106,7 +106,7 @@ async function loadQuakes(){
   drawSide();
 }
 function announce(q){ // a new M4.5+ earthquake: a large card and a low rumble
-  EL.takeover({ id:`quake-${q.id}`, kind:"New earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), secs:30, hold: q.mag >= 6 ? 6 : 2, at:q.time, rank:q.mag - 3,
+  EL.takeover({ id:`quake-${q.id}`, kind:"New earthquake · USGS", title:`M${q.mag.toFixed(1)} ${q.place}`, url:q.url, sound:"thunder", strength: Math.min(1, (q.mag - 3.5) / 4), secs:30, hold: q.mag >= 6 ? 6 : 2, at:q.time, rank:q.mag - 3,
     html:`<h3>M${q.mag.toFixed(1)} · ${EL.esc(q.place)}</h3><p>${EL.fmtTime(q.time)} (${EL.fmtTime(q.time, "UTC")} UTC), ${Math.round(q.depth)} km deep.</p><div class="src">Source: U.S. Geological Survey</div>` });
 }
 function drawSide(){
@@ -151,7 +151,8 @@ async function significantCard(){
   if (!f) return `<small class="k">Significant earthquakes · USGS</small><h3>None in the past 7 days</h3><div class="src">Source: U.S. Geological Survey</div>`;
   const p = f.properties, t = new Date(p.time);
   return `<small class="k">Latest significant earthquake · USGS</small><h3>M${p.mag.toFixed(1)} · ${EL.esc(p.place || "location not named")}</h3>` +
-    `<p>${t.toLocaleDateString("en-US", { month:"long", day:"numeric", timeZone:EL.TZ })} at ${EL.fmtTime(t)}, ${Math.round(f.geometry.coordinates[2])} km deep. ${j.features.length} significant earthquake${j.features.length === 1 ? "" : "s"} in the past 7 days.</p><div class="src">Source: U.S. Geological Survey</div>`;
+    `<p>${t.toLocaleDateString("en-US", { month:"long", day:"numeric", timeZone:EL.TZ })} at ${EL.fmtTime(t)}, ${Math.round(f.geometry.coordinates[2])} km deep. ${j.features.length} significant earthquake${j.features.length === 1 ? "" : "s"} in the past 7 days.</p><div class="src">Source: U.S. Geological Survey</div>` +
+    EL.more(j.features.slice(0, 5).map(x => [`M${x.properties.mag.toFixed(1)} · ${x.properties.place || "location not named"}: USGS event page`, x.properties.url]));
 }
 async function countCard(){
   const j = await EL.getJSON(USGS + "all_day.geojson"), n = j.features.length;
@@ -262,7 +263,7 @@ EL.start({
     const mins = Math.max(0, Math.round((Date.now() - q.time) / 60000));
     return `<small class="k">Latest earthquake · USGS</small><h3>M${q.mag.toFixed(1)} · ${EL.esc(q.place)}</h3>` +
       `<div class="facts"><span><b>${mins < 60 ? mins + " min" : Math.round(mins/60) + " h"}</b> ago</span><span>Depth: <b>${Math.round(q.depth)} km</b></span></div>` +
-      `<div class="src">Source: U.S. Geological Survey</div>`;
+      `<div class="src">Source: U.S. Geological Survey</div>` + EL.more([[`M${q.mag.toFixed(1)} · ${q.place}: USGS event page`, q.url]]);
   },
   sideHTML:`<small class="k">Earthquakes · past 24 hours · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading USGS data</div><div id="sideStats"></div><div id="sideSrc">Source: USGS</div>`,
   async mood(){ const n = Q.list.filter(q => Date.now() - q.time < 36e5).length; return Q.at && { level: n / 12, label: `M2.5+ earthquakes in the past hour (${n})` }; },

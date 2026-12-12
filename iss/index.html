@@ -241,6 +241,7 @@ body.land #brand .logo,body.land #brand .live{transform:scale(1.5);transform-ori
 body.land #brand .live{margin-top:40px}
 body.land #clock{transform:scale(1.5);transform-origin:right top}
 body.land #credit span:last-child{display:none}
+.more{display:none!important}   /* a card's links, opened by tapping it on the website (engine/more.js) */
 body.land #credit{font-size:24px;right:900px}
 @media (max-height:520px){
   #gate{gap:12px;padding:14px 24px;justify-content:safe center}
@@ -369,13 +370,14 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=60"></script>
-<script src="../engine/stations.js?v=60"></script>
-<script src="../engine/mapzoom.js?v=60"></script>
-<script src="../engine/sleep.js?v=60"></script>
-<script src="../engine/extras.js?v=60"></script>
+<script src="../engine/swipe.js?v=61"></script>
+<script src="../engine/stations.js?v=61"></script>
+<script src="../engine/mapzoom.js?v=61"></script>
+<script src="../engine/sleep.js?v=61"></script>
+<script src="../engine/more.js?v=61"></script>
+<script src="../engine/extras.js?v=61"></script>
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
-<script src="../engine/ticker.js?v=60"></script>
+<script src="../engine/ticker.js?v=61"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -390,6 +392,9 @@ body.portrait .logo b{letter-spacing:.24em}
    ============================================================ */
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.has("stream");
+/* a card's hidden links for the website (engine/more.js opens them when the card is tapped); "" in ?stream */
+function more(links){ if (STREAM) return ""; const l = (links || []).filter(x => x && x[0] && /^https:\/\//.test(x[1] || "")); if (!l.length) return "";
+  return `<div class="more" hidden>${l.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join("")}</div>`; }
 const LITE = (STREAM || Q.has("lite")) && !Q.has("full"); // light mode for OBS: no blur, no video filter, slower map redraws
 const TZ = Q.get("tz") || "America/New_York";
 const $ = id => document.getElementById(id);
@@ -452,7 +457,7 @@ window.EL_SLEEP_AUDIO = M;
 /* Sunrise and sunset right now (from the Sunrise station): world cities where the Sun's upper edge crosses the horizon
    within 4 minutes of now. Sun position from the NOAA low-precision formulas; cities GeoNames (CC BY 4.0), loaded on demand. */
 let CITY = null, SUN_AT = 0, SUN_L = { rise: [], set: [] };
-if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=60"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
+if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=61"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
   CITY = C.rows.split("\n").slice(0, 1500).map(line => { const p = line.split("|"); return { name: p[0].split("~")[0], lat:+p[3], lon:+p[4] }; }); }; document.head.appendChild(sc); }
 function sunAltAt(t, lat, lon){ const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * Math.PI / 180, q = 280.459 + .98564736 * d,
   L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * Math.PI / 180, e = (23.439 - 3.6e-7 * d) * Math.PI / 180,
@@ -492,7 +497,7 @@ window.EL_VOICE = async () => { const out = [];
   if (ISS.people) out.push(`${ISS.people} people are in orbit right now${ISS.crew && ISS.crew.length ? `, ${ISS.crew.length} of them on the station` : ""}.`);
   const s = SUNNOW(); if (s.rise.length) out.push(`The Sun is rising in ${s.rise.slice(0, 3).map(c => c.name).join(", ")}.`);
   return out; };
-if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=60"; document.head.appendChild(vo); }
+if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=61"; document.head.appendChild(vo); }
 if (window.EL_ticker && !new URLSearchParams(location.search).has("noticker")) EL_ticker.add(async () => {
   const out = [], txt = id => (($(id) || {}).textContent || "").replace(/\s+/g, " ").trim();
   if (ISS.over) out.push({ k:"Over now · CelesTrak orbit", t: ISS.over });
@@ -703,6 +708,8 @@ function nextView(){
     V.cur = 1 - V.cur; V.reel = i; r.fails = 0;
     $("stars").classList.remove("on");
     $("footage").textContent = "Footage: " + r.label;
+    if (!STREAM) { const m = String(r.src || "").match(/images-assets\.nasa\.gov\/video\/([^/]+)\//); const f = $("footage");
+      if (m) { f.dataset.more = "https://images.nasa.gov/details/" + m[1]; f.dataset.moreLabel = "This video at the NASA Image and Video Library"; } else { delete f.dataset.more; delete f.dataset.moreLabel; } }
     if (STREAM && !LIVE.on) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station:"iss", credit:"NASA Johnson Space Center", label: r.label || "" })); } catch(e) {}
     V.timer = setTimeout(nextView, rand(4, 7) * 60000);
     if (LIVE.on) { clearTimeout(V.timer); setTimeout(() => { if (LIVE.on) el.pause(); }, 200); $("footage").textContent = "Live video: NASA, International Space Station" + (LIVE.title ? " · " + LIVE.title : ""); }
@@ -1117,7 +1124,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=60"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=61"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();
@@ -1256,7 +1263,7 @@ async function countryData(id){
   if (id in BELOW.cache) return BELOW.cache[id];
   BELOW.cache[id] = null;
   try {
-    const r = await fetch(`https://restcountries.com/v3.1/alpha/${encodeURIComponent(id)}?fields=name,capital,population,area,timezones`);
+    const r = await fetch(`https://restcountries.com/v3.1/alpha/${encodeURIComponent(id)}?fields=name,capital,population,area,timezones,maps`);
     if (r.ok) { let j = await r.json(); if (Array.isArray(j)) j = j[0]; BELOW.cache[id] = j || null; }
   } catch(e) {}
   return BELOW.cache[id];
@@ -1289,6 +1296,8 @@ async function updateBelow(){
       if (d.area) rows.push(`Area: <b>${Math.round(d.area).toLocaleString()} km²</b>`);
       if (d.timezones && d.timezones.length === 1) { const t = localTimeFor(d.timezones[0]); if (t) rows.push(`Local time: <b>${t}</b>`); }
       html += `<div class="facts">${rows.map(r => `<span>${r}</span>`).join("")}</div><div class="src">Source: REST Countries (restcountries.com)</div>`;
+      const nm = d.name && d.name.common;   // website only: tapping the card opens these (engine/more.js)
+      html += more([[nm ? `${nm} on Wikipedia` : "", nm ? "https://en.wikipedia.org/wiki/Special:Search?go=Go&search=" + encodeURIComponent(nm) : ""], [nm ? `${nm} on OpenStreetMap` : "", d.maps && d.maps.openStreetMaps]]);
     }
   }
   el.innerHTML = html; el.classList.add("on");
