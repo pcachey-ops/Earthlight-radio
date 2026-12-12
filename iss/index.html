@@ -360,13 +360,13 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=54"></script>
-<script src="../engine/stations.js?v=54"></script>
-<script src="../engine/mapzoom.js?v=54"></script>
-<script src="../engine/sleep.js?v=54"></script>
-<script src="../engine/extras.js?v=54"></script>
+<script src="../engine/swipe.js?v=55"></script>
+<script src="../engine/stations.js?v=55"></script>
+<script src="../engine/mapzoom.js?v=55"></script>
+<script src="../engine/sleep.js?v=55"></script>
+<script src="../engine/extras.js?v=55"></script>
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
-<script src="../engine/ticker.js?v=54"></script>
+<script src="../engine/ticker.js?v=55"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -443,7 +443,7 @@ window.EL_SLEEP_AUDIO = M;
 /* Sunrise and sunset right now (from the Sunrise station): world cities where the Sun's upper edge crosses the horizon
    within 4 minutes of now. Sun position from the NOAA low-precision formulas; cities GeoNames (CC BY 4.0), loaded on demand. */
 let CITY = null, SUN_AT = 0, SUN_L = { rise: [], set: [] };
-if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=54"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
+if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=55"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
   CITY = C.rows.split("\n").slice(0, 1500).map(line => { const p = line.split("|"); return { name: p[0].split("~")[0], lat:+p[3], lon:+p[4] }; }); }; document.head.appendChild(sc); }
 function sunAltAt(t, lat, lon){ const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * Math.PI / 180, q = 280.459 + .98564736 * d,
   L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * Math.PI / 180, e = (23.439 - 3.6e-7 * d) * Math.PI / 180,
@@ -454,7 +454,7 @@ function SUNNOW(){ if (!CITY || Date.now() - SUN_AT < 50000) return SUN_L; const
   for (const c of CITY) { const a = sunAltAt(t - 4 * 60000, c.lat, c.lon), b = sunAltAt(t + 4 * 60000, c.lat, c.lon);
     if (a < H && b >= H) rise.push(c); else if (a >= H && b < H) set.push(c); }
   SUN_AT = t; return SUN_L = { rise, set }; }
-/* Map block: 3 minutes of every quarter hour (:00, :15, :30, :45) the live orbit map fills the screen over the footage
+/* Map block: the first minute of every hour (:00) the live orbit map fills the screen over the footage
    (?mapblock to preview, ?mapblock=now to hold it, ?nomapblock off). Hourly spoken update: engine/voice.js. */
 { const q = new URLSearchParams(location.search), on = !q.has("nomapblock") && (q.has("stream") || q.has("mapblock")), hold = q.get("mapblock") === "now";
   const cv = $("mbMap"), g = cv.getContext("2d");
@@ -464,7 +464,7 @@ function SUNNOW(){ if (!CITY || Date.now() - SUN_AT < 50000) return SUN_L; const
     g.fillText(`The International Space Station right now${ISS.over ? " · " + (/^(over|above|near)\b/i.test(ISS.over) ? ISS.over.replace(/^\w/, c => c.toLowerCase()) : "over " + ISS.over) : ""}`, 960, 1080 - 150);
     g.fillStyle = "rgba(200,212,235,.65)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText("Position computed in this page from the CelesTrak orbit · drawn live", 960, 1080 - 120); };
   let t = null;
-  if (on) setInterval(() => { const blk = hold || new Date().getUTCMinutes() % 15 < 3;
+  if (on) setInterval(() => { const blk = hold || new Date().getUTCMinutes() < 1;
     document.body.classList.toggle("mapBlock", blk);
     if (blk && !t) { draw(); t = setInterval(draw, 1000); } else if (!blk && t) { clearInterval(t); t = null; } }, 3000); }
 /* vertical-safe in ?stream (?novsafe off, ?vsafe to preview): one slim line of where the station is + the time, top centre,
@@ -483,7 +483,7 @@ window.EL_VOICE = async () => { const out = [];
   if (ISS.people) out.push(`${ISS.people} people are in orbit right now${ISS.crew && ISS.crew.length ? `, ${ISS.crew.length} of them on the station` : ""}.`);
   const s = SUNNOW(); if (s.rise.length) out.push(`The Sun is rising in ${s.rise.slice(0, 3).map(c => c.name).join(", ")}.`);
   return out; };
-if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=54"; document.head.appendChild(vo); }
+if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=55"; document.head.appendChild(vo); }
 if (window.EL_ticker && !new URLSearchParams(location.search).has("noticker")) EL_ticker.add(async () => {
   const out = [], txt = id => (($(id) || {}).textContent || "").replace(/\s+/g, " ").trim();
   if (ISS.over) out.push({ k:"Over now · CelesTrak orbit", t: ISS.over });
@@ -1021,7 +1021,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=54"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=55"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();
@@ -1242,7 +1242,7 @@ async function checkUpdate(){
     if (UPD.pending !== t) { UPD.pending = t; setTimeout(checkUpdate, 60000); return; } // confirm a minute later
     if (STREAM) {
       if (M.ctx && M.on) M.master.gain.setTargetAtTime(0, M.ctx.currentTime, .5);
-      setTimeout(() => location.reload(), 2500);
+      setTimeout(() => { const u = new URL(location.href); u.searchParams.set("r", Date.now().toString(36)); location.replace(u.href); }, 2500);   // new URL: skips the 10-minute cached copy
     } else {
       const h = $("hint"); h.textContent = "A new version of the station is ready. Tap to refresh.";
       h.style.display = "block"; h.onclick = () => location.reload();

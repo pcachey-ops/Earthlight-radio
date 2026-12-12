@@ -371,12 +371,12 @@ function showClip(item){
   if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station: CFG.id, credit: item.credit || "", label: item.label || "" })); } catch(e) {} // credits for video descriptions
   if (CFG.onClip) try { CFG.onClip(item); } catch(e) { console.warn(e); }
 }
-/* ---------- map block: 3 minutes of every quarter hour (:00, :15, :30, :45) the station's own live maps and charts
+/* ---------- map block: the first minute of every hour (:00) the station's own live maps and charts
    fill the screen and the footage stops. Stations with no full-screen views show their live side map full size.
    On in ?stream (and with ?mapblock); ?mapblock=now holds it on for a preview; ?nomapblock turns it off. */
-const MB = { on: !Q.has("nomapblock") && (STREAM || Q.has("mapblock")), now: Q.get("mapblock") === "now", mins: 3, was: false, i: 0 };
-function inMapBlock(t){ if (!MB.on) return false; if (MB.now) return true; const d = t || new Date(); return d.getUTCMinutes() % 15 < MB.mins; }
-function mapBlockLeft(){ const d = new Date(); return MB.now ? 9e9 : ((MB.mins - d.getUTCMinutes() % 15) * 60 - d.getUTCSeconds()) * 1000; }
+const MB = { on: !Q.has("nomapblock") && (STREAM || Q.has("mapblock")), now: Q.get("mapblock") === "now", mins: 1, was: false, i: 0 };
+function inMapBlock(t){ if (!MB.on) return false; if (MB.now) return true; const d = t || new Date(); return d.getUTCMinutes() < MB.mins; }
+function mapBlockLeft(){ const d = new Date(); return MB.now ? 9e9 : ((MB.mins - d.getUTCMinutes()) * 60 - d.getUTCSeconds()) * 1000; }
 const SIDE_VIEW = { secs: 60, credit: "Live map drawn in this page", label: "", draw(g, W, H){
   const c = document.getElementById("map"); if (!c || !c.width) return false;
   g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H);
@@ -390,7 +390,7 @@ function mapBlockTick(){ const on = inMapBlock() && mapViews().length > 0;
   else if (!on && MB.was) { MB.was = false; nextView(); } }
 function nextView(){
   clearTimeout(V.timer); clearTimeout(V.guard); V.n = (V.n || 0) + 1;
-  if (inMapBlock()) { const mv = mapViews(); if (mv.length) {   // the quarter-hour map block: the station's own maps only
+  if (inMapBlock()) { const mv = mapViews(); if (mv.length) {   // the hourly map block: the station's own maps only
     const item = mv[MB.i++ % mv.length]; showDraw(item); clearTimeout(V.timer);
     V.timer = setTimeout(nextView, Math.max(5000, Math.min((item.secs || 45) * 1000, mapBlockLeft()))); return; } }
   const views = (CFG.views || []).filter(v => !v.off);
@@ -804,6 +804,7 @@ async function countdownPanel(){
    (checks this page and the shared engine files)
    ============================================================ */
 const UPD = { base:null, pending:null };
+function freshReload(){ const u = new URL(location.href); u.searchParams.set("r", Date.now().toString(36)); location.replace(u.href); }   // a new URL, so the browser can't hand back its cached copy of the old page (Pages caches 10 min)
 async function versionText(){
   const urls = [location.pathname, "../engine/earthlight.js", "../engine/earthlight.css", "../engine/swipe.js", "../engine/stations.js", "../engine/feeds.js", ...(CFG.watchFiles||[])];
   const parts = await Promise.all(urls.map(u => fetch(u + (u.includes("?")?"&":"?") + "check=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.text() : "").catch(()=>"")));
@@ -815,7 +816,7 @@ async function checkUpdate(){
     if (UPD.base === null) { UPD.base = t; return; }
     if (t === UPD.base) { UPD.pending = null; return; }
     if (UPD.pending !== t) { UPD.pending = t; setTimeout(checkUpdate, 60000); return; }
-    if (STREAM) { if (M.ctx && M.on) M.master.gain.setTargetAtTime(0, M.ctx.currentTime, .5); setTimeout(() => location.reload(), 2500); }
+    if (STREAM) { if (M.ctx && M.on) M.master.gain.setTargetAtTime(0, M.ctx.currentTime, .5); setTimeout(freshReload, 2500); }
     else { const h = $("hint"); h.textContent = "A new version of this station is ready. Tap to refresh."; h.style.display = "block"; h.onclick = () => location.reload(); }
   } catch(e) {}
 }

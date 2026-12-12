@@ -27,14 +27,14 @@
 <link rel="icon" href="/brand/icons/png/abyss-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#01060a">
-<link rel="stylesheet" href="../engine/earthlight.css?v=54">
+<link rel="stylesheet" href="../engine/earthlight.css?v=55">
 <style>/* NOAA Ocean Exploration's burned-in logo sits in the top-left corner: zoom past it and darken that corner under the Earthlight logo */
 video.bg:not(.whole){transform:scale(1.12)}
 .shade::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 0% 0%,rgba(0,0,0,.8),transparent 75%)}</style>
 </head>
 <body>
-<script src="../engine/earthlight.js?v=54"></script>
-<script src="../engine/feeds.js?v=54"></script>
+<script src="../engine/earthlight.js?v=55"></script>
+<script src="../engine/feeds.js?v=55"></script>
 <script src="clips.js"></script>
 <script>
 "use strict";
@@ -67,7 +67,7 @@ const STATIONS = [
 ];
 const COORD = { "1612340":[21.307,-157.867], "8723214":[25.731,-80.162], "9414290":[37.806,-122.466], "8724580":[24.551,-81.808], "9413450":[36.605,-121.888],
   "8418150":[43.657,-70.246], "9447130":[47.603,-122.339], "8771450":[29.310,-94.793], "8638610":[36.947,-76.330], "9452210":[58.298,-134.412] };
-/* the quarter-hour map block (engine): coastal water temperature at the NOAA tide stations, drawn here */
+/* the hourly map block (engine): coastal water temperature at the NOAA tide stations, drawn here */
 const coastView = { secs: 60, credit: "Map drawn in this page · NOAA CO-OPS", label: "Coastal water temperature now", draw(g, W, H){
   const rows = Object.entries(OCEAN.temps).filter(([id]) => COORD[id]); if (!rows.length) return false;
   const proj = EL.mapProj(W, H, [-166, 14, -60, 62]); EL.drawLand(g, W, H, proj, "#0f1a26", "rgba(120,170,220,.3)");
