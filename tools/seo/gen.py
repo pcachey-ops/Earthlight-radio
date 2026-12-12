@@ -69,9 +69,4 @@ def aboutld(T, D):
       {"@type":"AboutPage","@id":BASE+"/about/#page","url":BASE+"/about/","name":T,"description":D,"isPartOf":{"@id":BASE+"/#website"},"about":{"@id":BASE+"/#org"},"inLanguage":"en",
        "breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":BASE+"/"},{"@type":"ListItem","position":2,"name":"About and sources","item":BASE+"/about/"}]}}]}
 inject(f"{R}/about/index.html", BASE+"/about/", BASE+"/og/home.jpg", "Earthlight Radio card", aboutld)
-def gearld(T, D):
-    return {"@context":"https://schema.org","@graph":[ORG, SITE,
-      {"@type":"WebPage","@id":BASE+"/gear/#page","url":BASE+"/gear/","name":T,"description":D,"isPartOf":{"@id":BASE+"/#website"},"inLanguage":"en",
-       "breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":BASE+"/"},{"@type":"ListItem","position":2,"name":"Gear","item":BASE+"/gear/"}]}}]}
-inject(f"{R}/gear/index.html", BASE+"/gear/", BASE+"/og/home.jpg", "Earthlight Radio card", gearld)
 json.dump(meta, open("/tmp/seo-meta.json","w"), indent=1)
