@@ -27,20 +27,20 @@
 <link rel="icon" href="/brand/icons/png/night-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#03050b">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
-<script src="../engine/commons.js?v=47"></script>
-<script src="../engine/cities.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
+<script src="../engine/commons.js?v=48"></script>
+<script src="../engine/cities.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Night: sleep stream.
    Footage: NASA Crew Earth Observations night time-lapses from the ISS (public domain),
    listed live from Wikimedia Commons, with a fixed fallback list. */
 const C = "https://upload.wikimedia.org/wikipedia/commons/";
-const FALLBACK = [["7/7d/ISS074-E-853388-855572-20260723-Both_-_2026-07-23_ISS074_2185_Day_and_Night.webm",87],["4/4b/ISS074-E-873824-877321-20260723-Night_-_2026-07-23_ISS074_3498_Night.webm",140],["a/af/ISS074-E-888643-891942-20260719-Night_-_2026-07-19_ISS074_3300_Night.webm",132],["2/2a/ISS074-E-835537-838250-20260715-Night_-_2026-07-15_ISS074_2714_Night.webm",109],["d/dc/ISS074-E-850088-853387-20260717-Night_-_2026-07-17_ISS074_3300_Night.webm",132],["8/87/ISS074-E-763858-766857-20260620-Night_-_2026-06-20_ISS074_3000_Night.webm",120],["f/fe/ISS074-E-772670-774669-20260614-Night_-_2026-06-14_ISS074_2000_Night.webm",80],["8/81/ISS074-E-732189-735475-20260606-Night_-_2026-06-06_ISS074_3287_Night.webm",131],["6/68/ISS074-E-748919-750815-20260611-Night_-_2026-06-11_ISS074_1897_Night.webm",76],["2/2f/ISS074-E-774677-776341-20260614-Night_-_2026-06-14_ISS074_1665_Night.webm",67],["5/57/ISS074-E-729823-732068-20260606-Night_-_2026-06-06_ISS074_2246_Night.webm",90],["3/31/ISS074-E-699457-700991-20260605-Night_-_2026-06-05_ISS074_1535_Night.webm",61],["3/3a/ISS074-E-696799-699456-20260605-Night_-_2026-06-05_ISS074_2658_Night.webm",106],["3/32/ISS074-E-707385-710071-20260605-Night_-_2026-06-05_ISS074_2687_Night.webm",107],["9/99/ISS074-E-693499-695971-20260605-Night_-_2026-06-05_ISS074_2473_Night.webm",99],["9/92/ISS074-E-724073-727572-20260605-Night_-_2026-06-05_ISS074_3500_Night.webm",140],["7/78/ISS074-E-737403-739678-20260605-Night_-_2026-06-05_ISS074_2276_Night.webm",91]];
+const FALLBACK = [["4/4b/ISS074-E-873824-877321-20260723-Night_-_2026-07-23_ISS074_3498_Night.webm",140],["a/af/ISS074-E-888643-891942-20260719-Night_-_2026-07-19_ISS074_3300_Night.webm",132],["2/2a/ISS074-E-835537-838250-20260715-Night_-_2026-07-15_ISS074_2714_Night.webm",109],["d/dc/ISS074-E-850088-853387-20260717-Night_-_2026-07-17_ISS074_3300_Night.webm",132],["8/87/ISS074-E-763858-766857-20260620-Night_-_2026-06-20_ISS074_3000_Night.webm",120],["f/fe/ISS074-E-772670-774669-20260614-Night_-_2026-06-14_ISS074_2000_Night.webm",80],["8/81/ISS074-E-732189-735475-20260606-Night_-_2026-06-06_ISS074_3287_Night.webm",131],["6/68/ISS074-E-748919-750815-20260611-Night_-_2026-06-11_ISS074_1897_Night.webm",76],["2/2f/ISS074-E-774677-776341-20260614-Night_-_2026-06-14_ISS074_1665_Night.webm",67],["5/57/ISS074-E-729823-732068-20260606-Night_-_2026-06-06_ISS074_2246_Night.webm",90],["3/31/ISS074-E-699457-700991-20260605-Night_-_2026-06-05_ISS074_1535_Night.webm",61],["3/3a/ISS074-E-696799-699456-20260605-Night_-_2026-06-05_ISS074_2658_Night.webm",106],["3/32/ISS074-E-707385-710071-20260605-Night_-_2026-06-05_ISS074_2687_Night.webm",107],["9/99/ISS074-E-693499-695971-20260605-Night_-_2026-06-05_ISS074_2473_Night.webm",99],["9/92/ISS074-E-724073-727572-20260605-Night_-_2026-06-05_ISS074_3500_Night.webm",140],["7/78/ISS074-E-737403-739678-20260605-Night_-_2026-06-05_ISS074_2276_Night.webm",91]];
 
 // "ISS074-E-729823-732068-20260606-Night - 2026-06-06 ISS074 2246 Night.webm" -> factual label
 function describe(name){
@@ -58,7 +58,7 @@ async function blackMarble(){ // NASA pictures of Earth at night (Black Marble, 
   for (const q of ["Black Marble", "Earth at night", "city lights at night VIIRS", "night lights from space"]) { try {
     const j = await EL.getJSON(NASA_IMG + encodeURIComponent(q));
     for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0], href = ((it.links || [])[0] || {}).href; if (!d || !href || seen.has(d.nasa_id)) continue;
-      const t = d.title || ""; if (!/night|black marble|city lights|lights/i.test(t + " " + (d.description || "").slice(0, 300)) || /launch|rocket|crew|astronaut|portrait|meeting|press|conference/i.test(t)) continue;
+      const t = d.title || ""; if (!/night|black marble|city lights|lights/i.test(t + " " + (d.description || "").slice(0, 300)) || /launch|rocket|crew|astronaut|portrait|meeting|press|conference|blue marble|daytime|sunlit|day side|dayside/i.test(t)) continue;
       seen.add(d.nasa_id); out.push({ img:true, secs:75, src: href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~large.$2"), alt:[href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~orig.$2")],
         credit: (d.secondary_creator || d.photographer || "NASA").slice(0, 80), label: t.slice(0, 110), maxView: 2 }); if (out.length >= 14) return out; }
   } catch(e) {} }
@@ -70,7 +70,7 @@ async function playlist(){
   let iss = [];
   try {
     const files = [...await EL.commonsCategory("Time-lapse videos of 2026 from ISS", 3), ...await EL.commonsCategory("Time-lapse videos of 2025 from ISS", 3)];
-    iss = files.filter(f => f.type === "VIDEO" && /Night/.test(f.title) && f.dur >= 40 && f.w >= 1280).map(f => item(f.url, f.title));
+    iss = files.filter(f => f.type === "VIDEO" && /Night/.test(f.title) && !/Day/.test(f.title) && f.dur >= 40 && f.w >= 1280).map(f => item(f.url, f.title));
   } catch(e) {}
   if (iss.length < 10) iss = iss.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
   iss = iss.sort(() => Math.random() - .5).slice(0, 6);   // a few from the space station; the rest is the night sky seen from the ground and Earth's lights from orbit

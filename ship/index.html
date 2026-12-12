@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/ship-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#050a10">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
-<script src="../engine/commons.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
+<script src="../engine/commons.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Ship: sea and cruise port stream.
@@ -166,7 +166,7 @@ EL.start({
   views:[portView], viewEvery:4,
   playlist: () => COMMONS.videos(["filetype:video cruise ship", "filetype:video ship at sea", "filetype:video ship sailing", "filetype:video container ship",
     "filetype:video ferry sea", "filetype:video ocean waves ship", "filetype:video harbor ships"],
-    { minWidth:1280, minDur:20, skip:/crash|accident|collision|sink|wreck|fire|explosion|model|toy|lego|simulat|game|protest|refugee|migrant|rescue|combat|missile|clean-?up|container loss|beach|truck|car\b/i,
+    { minWidth:1280, minDur:20, skip:/crash|accident|collision|sink|wreck|fire|explosion|model|toy|lego|simulat|game|protest|refugee|migrant|rescue|combat|missile|clean-?up|container loss|beach|truck|car\b|navy|naval|warship|destroyer|frigate|corvette|cruiser\b|battleship|aircraft carrier|submarine|military|coast guard|JMSDF|JS |USS |HMS |exercise|drill/i,
       must:/ship|vessel|boat|ferry|cruise|freighter|tanker|liner|sail|harbou?r|port\b|tug|container|cargo|steamer|yacht/i }),
   factLabel:"Sea fact",
   facts: FACTS,

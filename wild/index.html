@@ -27,11 +27,11 @@
 <link rel="icon" href="/brand/icons/png/wild-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#07080a">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Wild: national parks stream.
@@ -165,10 +165,11 @@ function drawSide(){
   const p = PARKS[curPark], now = new Date(), s = EL.sunTimes(now, p.lat, p.lon), w = W[curPark];
   EL.$("sideMain").textContent = p.name;
   const rows = [["Local time", EL.fmtTime(now, p.tz)], ["Sunrise", s.rise ? EL.fmtTime(s.rise, p.tz) : "none"], ["Sunset", s.set ? EL.fmtTime(s.set, p.tz) : "none"]];
-  if (w && w.c != null) rows.push(["Temperature", `${Math.round(w.c * 9/5 + 32)}°F · ${Math.round(w.c)}°C`]);
-  if (w && w.d) rows.push(["Weather", w.d]);
+  const fresh = w && now - w.t < 3 * 3600e3;   // NWS park stations can stop reporting for hours: older readings are left off, not shown as current
+  if (fresh && w.c != null) rows.push(["Temperature", `${Math.round(w.c * 9/5 + 32)}°F · ${Math.round(w.c)}°C`]);
+  if (fresh && w.d) rows.push(["Weather", w.d]);
   EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
-  EL.$("sideSrc").textContent = `${p.place} · weather: National Weather Service, ${p.obsName}${w ? " · observed " + EL.fmtTime(w.t, p.tz) : ""} · sun times computed in this page`;
+  EL.$("sideSrc").textContent = `${p.place} · weather: National Weather Service, ${p.obsName}${fresh ? " · observed " + EL.fmtTime(w.t, p.tz) : " · no recent report"} · sun times computed in this page`;
 }
 
 /* sound follows the footage: water for river clips, wind for rims and desert */

@@ -468,7 +468,11 @@ function mapLabel(g, W, H, text, x, y) {   // keeps map labels out of the header
 }
 function mapTitle(g, W, H, text, sub){ // a small factual label in the lower middle of a data view
   g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; const lift = document.body.classList.contains("tickerOn") ? 44 : 0; g.fillText(text, W / 2, H - 140 - lift);
-  if (sub) { g.fillStyle = "rgba(238,243,255,.5)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(sub, W / 2, H - 110 - lift); }
+  if (sub) { g.fillStyle = "rgba(238,243,255,.5)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    // keep the line between the lower cards (about 42% of a wide screen): a longer one breaks at a " · " onto a second line
+    const max = W >= 1200 ? W * .42 : W - 40, parts = sub.split(" · "); let l1 = sub, l2 = "";
+    if (g.measureText(sub).width > max && parts.length > 1) { for (let i = parts.length - 1; i > 0; i--) { l1 = parts.slice(0, i).join(" · "); l2 = parts.slice(i).join(" · "); if (g.measureText(l1).width <= max) break; } }
+    g.fillText(l1, W / 2, H - 110 - lift, max); if (l2) g.fillText(l2, W / 2, H - 88 - lift, max); }
   g.textAlign = "left";
 }
 function showImage(item){
@@ -833,7 +837,7 @@ function layout(){
   <section id="chat" class="ui" aria-live="polite"></section>
   <section id="below" class="card ui"></section>
   <section id="feature" class="card"></section>
-  <footer id="credit" class="ui"><span id="footage"></span><span id="rights">${esc(CFG.footer)} · © 2026 Earthlight Radio · All rights reserved</span></footer>
+  <footer id="credit" class="ui"><span id="footage"></span><span id="rights">${esc(CFG.footer)} · music, data graphics and design © 2026 Earthlight Radio</span></footer>
   <div id="ctrl">
     <button id="bSound" title="Sound on/off (M)">Sound</button>
     <input id="vol" type="range" min="0" max="1" step="0.01" value="${M.vol}" title="Volume">

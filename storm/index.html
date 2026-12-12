@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
-<script src="../engine/commons.js?v=47"></script>
-<script src="../engine/combo.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
+<script src="../engine/commons.js?v=48"></script>
+<script src="../engine/combo.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -48,14 +48,10 @@ const NPS = id => ({ src:`https://www.nps.gov/nps-audiovideo/audiovideo/${id}108
   alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] });
 const PARK = { GC:"Grand Canyon National Park", JT:"Joshua Tree National Park" };
 const NPS_CLIPS = [
-  ["e83a0c47-003e-4107-acef-095a2910f123","GC","Time-lapse Video of Rain Moving Through Grand Canyon"],
-  ["1087279e-d7f9-4e5b-ac38-96dfb56bade5","GC","Winter Storm Time-lapse from Yaki (Yaqui) Point"],
-  ["456bc1b9-c5b7-4913-8b0b-4df89ecd4d43","GC","Winter Storm Rolls In"],
-  ["3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a","GC","Mt. Hayden in Snowstorm"],
   ["ee60de2e-739a-4e54-89cf-5d8a93b63de8","JT","Lightning Over the Joshua Tree National Park Entrance Sign"],
   ["36c63a4f-c143-439b-b8c4-b1c927241c9b","JT","Snow at the West Entrance"]
 ];
-// Only clips with rain, snow or lightning in them: the calm cloud and inversion time-lapses also run on Wild.
+// Only clips with rain, snow or lightning in them, and none from Grand Canyon, which Wild shows.
 const CW = "https://upload.wikimedia.org/wikipedia/commons/";
 // [hash path, file name, label]
 const GOES_LOOPS = [
