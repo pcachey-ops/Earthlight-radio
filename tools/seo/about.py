@@ -46,7 +46,7 @@ footer{{margin-top:44px;font-size:14px;line-height:1.6;color:var(--faint)}}
   <p class="lead">The Earthlight Radio YouTube channel is <a href="https://www.youtube.com/@EarthlightRadio" rel="me noopener">@EarthlightRadio</a>.</p>
   <nav class="toc" aria-label="Stations">{"".join(f'<a href="#{s["id"]}">{e(s["name"])}</a>' for s in S)}</nav>
 {chr(10).join(secs)}
-  <footer>Earthlight Radio is not affiliated with or endorsed by NASA, NOAA, the National Park Service, USGS or any other source. Footage from Wikimedia Commons is shown with its creator and license. · © 2026 Earthlight Radio · All rights reserved</footer>
+  <footer>Earthlight Radio is not affiliated with or endorsed by NASA, NOAA, the National Park Service, USGS or any other source. Footage from Wikimedia Commons is shown with its creator and license. · © 2026 Earthlight Radio · All rights reserved · <a href="/privacy/">Privacy</a></footer>
 </main>
 </body>
 </html>
@@ -54,7 +54,7 @@ footer{{margin-top:44px;font-size:14px;line-height:1.6;color:var(--faint)}}
 # sitemap
 import datetime
 d=datetime.date.today().isoformat()
-urls=["/","/about/","/apps/"]+[f"/{s['id']}/" for s in S]
+urls=["/","/about/","/apps/","/privacy/"]+[f"/{s['id']}/" for s in S]
 open(f"{R}/sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"  <url><loc>https://earthlightradio.com{u}</loc><lastmod>{d}</lastmod></url>\n" for u in urls)+"</urlset>\n")
 open(f"{R}/robots.txt","w").write("User-agent: *\nAllow: /\n\nSitemap: https://earthlightradio.com/sitemap.xml\n")
 SHORTCUTS=["iss","night","abyss","storm","aurora","deepspace"]   # app icon long-press menu (phones show about 4)
