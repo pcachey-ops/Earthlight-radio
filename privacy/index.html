@@ -52,12 +52,23 @@ footer{margin-top:44px;font-size:14px;line-height:1.6;color:var(--faint)}
 
   <section>
     <h2>YouTube live chat on the streams</h2>
-    <p>During a live stream, the stream page can read the stream's public YouTube live chat through the YouTube Data API, to show chat messages and the places viewers name on the map. Only public chat messages and display names are read, they are shown on the stream as YouTube already shows them, and they are not stored. This uses YouTube API Services: see the <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.</p>
+    <p>During a live stream, the stream page can read the stream's public YouTube live chat through the YouTube Data API, to show chat messages and the places viewers name on the map. Only public chat messages and display names are read, they are shown on the stream as YouTube already shows them, and they are not stored.</p>
+  </section>
+
+  <section>
+    <h2>YouTube API Services</h2>
+    <p>Earthlight Radio uses YouTube API Services. By watching an Earthlight Radio stream or taking part in its live chat, you are also bound by the <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a>, and Google's handling of your data is covered by the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.</p>
   </section>
 
   <section>
     <h2>The channel's own YouTube access</h2>
-    <p>The automation that schedules and ends broadcasts, sets their titles, posts the channel's own messages in its live chat and uploads videos signs in to the Earthlight Radio channel's own YouTube account with Google OAuth. The only data it keeps is that OAuth token, held on our own server. It does not collect or store data about viewers. The channel owner can revoke this access at any time in their Google Account under Security, then Third-party apps and services.</p>
+    <p>The automation that schedules and ends broadcasts, sets their titles, posts the channel's own messages in its live chat and uploads videos signs in to the Earthlight Radio channel's own YouTube account with Google OAuth. It keeps that OAuth token on our own server, along with the IDs of the channel's own broadcasts, videos and playlists so it can update them. It does not collect or store data about viewers.</p>
+    <p>Access can be revoked at any time on the Google security settings page, <a href="https://security.google.com/settings/security/permissions" rel="noopener">security.google.com/settings/security/permissions</a>. After that, the stored token no longer works.</p>
+  </section>
+
+  <section>
+    <h2>Data deletion</h2>
+    <p>We store no viewer data, so there is no viewer data to delete. Live chat messages read by a stream page exist only in that page while it runs and are gone when it reloads. The channel's own OAuth token and the cached IDs of its broadcasts, videos and playlists are deleted from our server within 7 days after access is revoked, or after a request sent through the channel below.</p>
   </section>
 
   <section>
@@ -65,7 +76,7 @@ footer{margin-top:44px;font-size:14px;line-height:1.6;color:var(--faint)}
     <p>For questions about this page, contact Earthlight Radio through the YouTube channel <a href="https://www.youtube.com/@EarthlightRadio" rel="me noopener">@EarthlightRadio</a>.</p>
   </section>
 
-  <footer>© 2026 Earthlight Radio · <a href="/about/">About</a> · <a href="/">Stations</a></footer>
+  <footer>© 2026 Earthlight Radio · <a href="/terms/">Terms</a> · <a href="/about/">About</a> · <a href="/">Stations</a></footer>
 </main>
 </body>
 </html>
