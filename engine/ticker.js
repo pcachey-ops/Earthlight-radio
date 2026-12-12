@@ -46,7 +46,7 @@ body.tickerOn #ticker{display:flex}
 body.tickerOn #credit{bottom:62px}
 body.tickerOn.xLow #xAlso,body.tickerOn.xLow #xNext{bottom:100px}
 body.tickerOn #now,body.tickerOn #side,body.tickerOn #iss{bottom:136px}
-body.tickerOn #ctrl{bottom:128px}
+body.tickerOn:not(.portrait) #ctrl{bottom:128px}
 body.tickerOn.land #now,body.tickerOn.land #side,body.tickerOn.land #iss{bottom:190px}
 body.portrait #ticker{height:66px;font-size:30px}
 body.portrait #tickerLab{padding:0 18px 0 24px;font-size:19px}
