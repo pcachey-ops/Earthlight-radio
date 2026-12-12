@@ -1,9 +1,10 @@
 {
-  "_about": "The fixed on-air slots, which slot an event stream takes over, and the channel link. The rotating slots and their pages are in engine/rotation.json (switch at 00:00 and 12:00 UTC), which the servers and the on-screen schedule card read too.",
+  "_about": "The on-air slots (Peter, 2026-12-12): ISS runs from Peter's MacBook (OBS), the cloud runs the other six, 24/7, with no rotation. station = the stations.json entry whose page the slot shows today; change it when a merged page ships under a new path. Scheduled events (events/calendar.json) retitle the slot whose station lists the event's key in 'retitle' (Launch & Sky: launches, meteor showers, eclipses, and Christmas Eve and New Year's Eve, when that slot switches to those pages).",
   "fixed": [
     {
       "slot": "iss",
-      "station": "iss"
+      "station": "iss",
+      "host": "macbook"
     },
     {
       "slot": "night",
@@ -16,9 +17,26 @@
     {
       "slot": "weather",
       "station": "storm"
+    },
+    {
+      "slot": "space",
+      "station": "sun"
+    },
+    {
+      "slot": "earthwatch",
+      "station": "pulse"
+    },
+    {
+      "slot": "sky",
+      "station": "sky"
     }
   ],
-  "rotations_file": "engine/rotation.json",
-  "event_host": "rotation2",
-  "channel_url": "https://www.youtube.com/@EarthlightRadio"
+  "channel_url": "https://www.youtube.com/@EarthlightRadio",
+  "takeovers": {
+    "_about": "On these calendar entries the slot opens the entry's page (events/calendar.json 'page') for the entry's start-end window, then returns to its own page.",
+    "sky": [
+      "christmas",
+      "newyear"
+    ]
+  }
 }
