@@ -47,6 +47,14 @@ video.bg.on{opacity:1}
 body.lite #liveCam iframe{width:1280px;height:720px;transform:scale(1.5);transform-origin:0 0}
 body.liveCam #liveCam{opacity:1}
 body.liveCam video.bg{opacity:0}
+#satView{position:absolute;inset:0;background:#000;opacity:0;transition:opacity 2s ease;pointer-events:none;overflow:hidden}
+#satView.on{opacity:1}
+#satView img{position:absolute;left:50%;top:50%;height:100%;width:auto;max-width:none;transform:translate(-50%,-50%) scale(1);transition:transform 55s linear}
+#satView.wide img{width:100%;height:100%;object-fit:cover}
+#satView.on img{transform:translate(-50%,-50%) scale(1.06)}
+#satLbl{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);text-align:center;color:rgba(238,243,255,.85);font-size:24px;font-weight:600;text-shadow:0 1px 8px #000;width:min(90%,900px)}
+#satLbl small{display:block;margin-top:6px;font-size:16px;font-weight:400;color:rgba(238,243,255,.55)}
+body.portrait #satLbl{bottom:24%;font-size:18px}
 #stars{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 4s}
 #stars.on{opacity:1}
 .shade{position:absolute;inset:0;pointer-events:none;
@@ -305,6 +313,7 @@ body.portrait .logo b{letter-spacing:.24em}
   <canvas id="stars" width="1920" height="1080"></canvas>
   <video class="bg" id="vA" muted playsinline preload="auto"></video>
   <video class="bg" id="vB" muted playsinline preload="auto"></video>
+  <div id="satView"><img alt=""><div id="satLbl"></div></div>
   <div id="liveCam" aria-hidden="true"><div id="livePl"></div></div>
   <canvas id="mbMap" width="1920" height="1080"></canvas>
   <div id="vdim"></div>
@@ -370,14 +379,14 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=61"></script>
-<script src="../engine/stations.js?v=61"></script>
-<script src="../engine/mapzoom.js?v=61"></script>
-<script src="../engine/sleep.js?v=61"></script>
-<script src="../engine/more.js?v=61"></script>
-<script src="../engine/extras.js?v=61"></script>
+<script src="../engine/swipe.js?v=62"></script>
+<script src="../engine/stations.js?v=62"></script>
+<script src="../engine/mapzoom.js?v=62"></script>
+<script src="../engine/sleep.js?v=62"></script>
+<script src="../engine/more.js?v=62"></script>
+<script src="../engine/extras.js?v=62"></script>
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
-<script src="../engine/ticker.js?v=61"></script>
+<script src="../engine/ticker.js?v=62"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -457,7 +466,7 @@ window.EL_SLEEP_AUDIO = M;
 /* Sunrise and sunset right now (from the Sunrise station): world cities where the Sun's upper edge crosses the horizon
    within 4 minutes of now. Sun position from the NOAA low-precision formulas; cities GeoNames (CC BY 4.0), loaded on demand. */
 let CITY = null, SUN_AT = 0, SUN_L = { rise: [], set: [] };
-if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=61"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
+if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=62"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
   CITY = C.rows.split("\n").slice(0, 1500).map(line => { const p = line.split("|"); return { name: p[0].split("~")[0], lat:+p[3], lon:+p[4] }; }); }; document.head.appendChild(sc); }
 function sunAltAt(t, lat, lon){ const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * Math.PI / 180, q = 280.459 + .98564736 * d,
   L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * Math.PI / 180, e = (23.439 - 3.6e-7 * d) * Math.PI / 180,
@@ -497,7 +506,7 @@ window.EL_VOICE = async () => { const out = [];
   if (ISS.people) out.push(`${ISS.people} people are in orbit right now${ISS.crew && ISS.crew.length ? `, ${ISS.crew.length} of them on the station` : ""}.`);
   const s = SUNNOW(); if (s.rise.length) out.push(`The Sun is rising in ${s.rise.slice(0, 3).map(c => c.name).join(", ")}.`);
   return out; };
-if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=61"; document.head.appendChild(vo); }
+if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=62"; document.head.appendChild(vo); }
 if (window.EL_ticker && !new URLSearchParams(location.search).has("noticker")) EL_ticker.add(async () => {
   const out = [], txt = id => (($(id) || {}).textContent || "").replace(/\s+/g, " ").trim();
   if (ISS.over) out.push({ k:"Over now · CelesTrak orbit", t: ISS.over });
@@ -686,9 +695,10 @@ const REELS = [
 ].map(r => ({ ...r, src: NASA + encodeURI(r.id) + "/" + encodeURI(r.id) + "~large.mp4", dur: 0, fails: 0 }));
 const V = { els:[$("vA"),$("vB")], cur:0, reel:-1, timer:null, failed:0 };
 function setVideoBrightness(b){ document.documentElement.style.setProperty("--vb", b); document.documentElement.style.setProperty("--vdim", Math.max(0, 1 - b).toFixed(3)); }
-function nextView(){
+function nextView(fromSat){
   clearTimeout(V.timer);
   if (LIVE.on) return;   // NASA live video is up: recorded reels wait
+  if (!fromSat && V.reel >= 0 && ++SAT.n % 3 === 0) { satShow().then(up => { if (!up) nextView(true); }); return; }   // every third view: a satellite image
   const ok = REELS.map((r,i)=>i).filter(i => i !== V.reel && REELS[i].fails < 3);
   if (!ok.length) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 60000); return; }
   const i = pick(ok), r = REELS[i], el = V.els[1 - V.cur], old = V.els[V.cur];
@@ -719,6 +729,38 @@ function nextView(){
 }
 // if a reel reaches its end, move on
 V.els.forEach(el => el.addEventListener("ended", () => nextView()));
+
+/* ============================================================
+   SATELLITE (merged from /satellite/, Peter 12/12): every third view, the newest
+   whole-Earth image for about a minute, then back to the reels. Still images only
+   (no time-lapse), so the page stays light for streaming.
+   GOES-19 East / GOES-18 West full disk and GOES-19 U.S. view: NOAA NESDIS STAR
+   (public domain); Earth from DSCOVR: NASA EPIC (public domain).
+   ============================================================ */
+const STAR = "https://cdn.star.nesdis.noaa.gov/";
+const SAT = { n:0, i:0, on:false };
+async function satItems(){
+  const t = Math.floor(Date.now() / 300000), out = [
+    { src: STAR + "GOES19/ABI/FD/GEOCOLOR/1808x1808.jpg?t=" + t, title:"Earth from GOES-19 (GOES East), 35,786 km up", sub:"Newest full-disk image, taken every 10 minutes · GeoColor · NOAA NESDIS STAR", credit:"NOAA GOES-19 · NESDIS STAR (GeoColor: CIRA/NOAA)" },
+    { src: STAR + "GOES18/ABI/FD/GEOCOLOR/1808x1808.jpg?t=" + t, title:"Earth from GOES-18 (GOES West), 35,786 km up", sub:"Newest full-disk image, taken every 10 minutes · GeoColor · NOAA NESDIS STAR", credit:"NOAA GOES-18 · NESDIS STAR (GeoColor: CIRA/NOAA)" },
+    { src: STAR + "GOES19/ABI/CONUS/GEOCOLOR/2500x1500.jpg?t=" + t, wide:true, title:"The United States from GOES-19", sub:"Newest image, taken every 5 minutes · GeoColor · NOAA NESDIS STAR", credit:"NOAA GOES-19 · NESDIS STAR (GeoColor: CIRA/NOAA)" }];
+  try { const a = await (await fetch("https://epic.gsfc.nasa.gov/api/natural")).json(), im = a[a.length - 1];
+    if (im) out.push({ src:`https://epic.gsfc.nasa.gov/archive/natural/${im.date.slice(0, 10).replace(/-/g, "/")}/jpg/${im.image}.jpg`,
+      title:"Earth from DSCOVR, 1.5 million km away", sub:`NASA EPIC camera · ${new Date(im.date.replace(" ", "T") + "Z").toUTCString().slice(5, 22)} UTC`, credit:"NASA EPIC team · NOAA DSCOVR" }); } catch(e) {}
+  return out;
+}
+async function satShow(){   // true if a satellite image went up; it calls nextView itself when done
+  const list = await satItems(), it = list[SAT.i++ % list.length], box = $("satView"), img = box.querySelector("img");
+  const ok = await new Promise(res => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = it.src; setTimeout(() => res(false), 20000); });
+  if (!ok || LIVE.on) return false;
+  img.src = it.src; box.classList.toggle("wide", !!it.wide); box.classList.remove("on"); void box.offsetWidth;
+  $("satLbl").innerHTML = `${esc(it.title)}<small>${esc(it.sub)}</small>`; box.classList.add("on"); SAT.on = true;
+  $("footage").textContent = "Image: " + it.credit;
+  if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station:"iss", credit: it.credit, label: it.title })); } catch(e) {}
+  setTimeout(() => { const v = V.els[V.cur]; if (SAT.on) v.pause(); }, 2500);   // the reel underneath waits, so only one thing is drawing
+  V.timer = setTimeout(() => { SAT.on = false; box.classList.remove("on"); const v = V.els[V.cur]; if (v.src) v.play().catch(()=>{}); nextView(true); }, 55000);
+  return true;
+}
 
 /* ============================================================
    LIVE: NASA's own live video from the ISS, embedded from YouTube
@@ -1124,7 +1166,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=61"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=62"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();
