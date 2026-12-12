@@ -107,7 +107,7 @@ window.LIVECAMS = (() => {
   /* ---------- GOES and EPIC: the newest images of the whole Earth and of the weather ---------- */
   const STAR = "https://cdn.star.nesdis.noaa.gov/";
   const goesFD = (sat, name) => ({ img:true, whole:true, live:"still", secs:50, credit:`NOAA ${name} · NESDIS STAR · GeoColor: CIRA/NOAA`,
-    label:`${name} · the latest full-disk image of the Earth (a new one every 10 minutes) · night side: city lights are a fixed map layer`,
+    label:`The latest full-disk image of the Earth (a new one every 10 minutes) · night side: city lights are a fixed map layer`,
     get src(){ return `${STAR}${sat}/ABI/FD/GEOCOLOR/1808x1808.jpg?t=${t10()}`; } });
   const meso = n => ({ img:true, whole:true, live:"still", secs:40, credit:"NOAA GOES-19 · NESDIS STAR · GeoColor: CIRA/NOAA",
     label:`GOES-19 mesoscale sector ${n} · a 1,000 km square NOAA points at active weather, imaged every minute`,
