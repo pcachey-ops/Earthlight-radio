@@ -49,9 +49,28 @@ install -m 644 "$HERE/../engine/rotation.json" /opt/earthlight/rotation.json   #
 systemctl disable --now earthlight-rotate.timer >/dev/null 2>&1 || true
 rm -f /etc/systemd/system/earthlight-rotate.timer /etc/systemd/system/earthlight-rotate.service
 rm -rf /etc/systemd/system/earthlight@event.service.d
+# Calendar takeovers: a slot shows an event page during its window (Christmas Eve, New Year on the sky slot).
+install -m 644 "$HERE/../events/lineup.json" "$HERE/../events/calendar.json" /opt/earthlight/
+install -m 755 "$HERE/takeover.py" /opt/earthlight/takeover.py
+cat > /etc/systemd/system/earthlight-takeover.service <<'UNIT'
+[Unit]
+Description=Earthlight: switch slots to and from calendar takeover pages
+[Service]
+Type=oneshot
+ExecStart=/opt/earthlight/takeover.py check
+UNIT
+cat > /etc/systemd/system/earthlight-takeover.timer <<'UNIT'
+[Unit]
+Description=Earthlight: check calendar takeovers every minute
+[Timer]
+OnCalendar=*-*-* *:*:10
+[Install]
+WantedBy=timers.target
+UNIT
 chmod 440 /etc/sudoers.d/earthlight-content && visudo -cf /etc/sudoers.d/earthlight-content >/dev/null
 systemctl daemon-reload
 systemctl enable --now earthlight-content >/dev/null
+systemctl enable --now earthlight-takeover.timer >/dev/null
 systemctl restart earthlight-content
 
 echo "== firewall: SSH only (streams only go OUT, nothing needs to come in)"

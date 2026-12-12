@@ -60,7 +60,9 @@ earthlight-add space      https://earthlightradio.com/sun/?stream
 earthlight-add earthwatch https://earthlightradio.com/pulse/?stream
 earthlight-add sky        https://earthlightradio.com/sky/?stream
 ```
-Each command asks for that stream's YouTube key (hidden). When a merged page ships under a new path, change the slot's URL in `/etc/earthlight/<slot>.env` and run `systemctl restart earthlight@<slot>`. The stream script still understands a `ROTATION` list (see `engine/rotation.json`), but no slot uses one now.
+Each command asks for that stream's YouTube key (hidden). When a merged page ships under a new path, change the slot's URL in `/etc/earthlight/<slot>.env` and run `systemctl restart earthlight@<slot>`. **Calendar takeovers.** `events/lineup.json` → `"takeovers"` lets a slot show an event page during that event's window in `events/calendar.json`. For example, the sky slot shows `/christmas/` on Dec 24 (09:00–20:30 UTC) and `/newyear/` in 3 parts from Dec 31 09:30 to Jan 1 12:15 UTC, then goes back to `/sky/`. `earthlight-takeover.timer` checks every minute and restarts the slot when a window or part opens or closes. Each part becomes its own YouTube broadcast. Setup copies both JSON files to `/opt/earthlight/`, so after changing them, run `git -C /root/earthlight-radio pull && bash /root/earthlight-radio/cloud/setup.sh`. To check a slot, run `/opt/earthlight/takeover.py state sky`.
+
+The stream script still understands a `ROTATION` list (see `engine/rotation.json`), but no slot uses one now.
 
 ## Measured CPU use (tested 2026-12-11)
 Tested on a 4-vCPU Intel Xeon at 2.3 GHz with a 1080p30 H.264 video playing under the Night station page, output 720p30:

@@ -18,6 +18,13 @@ ENV_FILE="${ENV_FILE:-/etc/earthlight/$NAME.env}"
 if [[ -z "${STATION_URL:-}" && -r "$ENV_FILE" ]]; then set -a; . "$ENV_FILE"; set +a; fi
 
 : "${STATION_URL:?STATION_URL missing (see $ENV_FILE)}"
+# Calendar takeovers (events/lineup.json "takeovers"): e.g. the sky slot shows /christmas/ on Christmas Eve.
+# earthlight-takeover.timer restarts the slot when a window opens or closes.
+if [[ -x /opt/earthlight/takeover.py ]]; then
+  TP="$(/opt/earthlight/takeover.py page "$NAME" 2>/dev/null)"
+  mkdir -p "${STATE_DIR:-/var/lib/earthlight}/$NAME" && /opt/earthlight/takeover.py state "$NAME" > "${STATE_DIR:-/var/lib/earthlight}/$NAME/takeover" 2>/dev/null
+  if [[ "$TP" =~ ^/[a-z0-9-]+/$ ]]; then STATION_URL="https://earthlightradio.com${TP}?stream"; fi
+fi
 # Rotating slots (rotation1, rotation2): one page per 12-hour block starting 00:00 / 12:00 UTC.
 # The lists live in engine/rotation.json (the on-screen schedule reads the same file), so the page
 # for any block is fixed and can be announced ahead. ROTATION="/a/ /b/" in the .env overrides the list.
