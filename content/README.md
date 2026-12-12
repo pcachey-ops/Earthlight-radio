@@ -125,7 +125,7 @@ A station is retitled only for event types its page shows (`retitle` in `station
 
 **Scheduled events** (`events/calendar.json`, rebuilt with `python3 content/tools/build_calendar.py`; dates from NASA eclipse tables, IMO meteor calendar, NWS seasons, computed full moons):
 - Events on a station's own subject change that station's 12-hour title ahead of time (full moon on Moon, solstice on Sun).
-- Big ones (meteor shower peaks, eclipses) retitle the **Sky** stream for as long as the event lasts (its station lists `meteors` and `eclipse` in `retitle`), and the descriptions and chat announce them ahead ("Coming up on Sky: ..."). Since 12/12 there is no separate event stream. Christmas Eve, New Year and launches are not announced or retitled until a slot shows a page for them (add the key to that station's `retitle`).
+- Big ones retitle the **Launch & Sky** stream (`sky` slot) for as long as they last: meteor shower peaks, eclipses, crewed and big launches (from the desk, net −50 min to +70 min), and Christmas Eve and New Year's Eve. On those two nights the slot switches to the `/christmas/` or `/newyear/` page (`takeovers` in `events/lineup.json`; the server switches the page). Descriptions and chat announce them ahead ("Coming up on Launch & Sky: ..."). Since 12/12 there is no separate event stream.
 
 | Event | Retitle only (page exists) | Needs a page or card first |
 |---|---|---|
@@ -141,13 +141,13 @@ A station is retitled only for event types its page shows (`retitle` in `station
 | Extreme NWS warnings | | Storm: warning card |
 | Lunar eclipses | | Moon: eclipse phases |
 | Meteor showers, solar eclipses | Sky | |
-| Crewed and big launches | | A slot that shows /launch/ (or launches on Sky) |
-| New Year around the world | | A slot that shows /newyear/ |
-| Christmas Eve | | /christmas/ page (already queued) |
+| Crewed and big launches | Launch & Sky (once its page shows the countdown) | |
+| New Year around the world | Launch & Sky (takes over with /newyear/) | |
+| Christmas Eve | Launch & Sky (takes over with /christmas/) | |
 
 ## Lineup, schedule and subscribe line
-- `events/lineup.json` maps each slot to the station it shows (12/12 lineup: night, abyss, weather → Storm, space → Space Weather, earthwatch → Pulse, sky → Sky; ISS on the MacBook). When a merged page ships, change the slot's `station` there. Rotating slots are still supported (add `"rotations_file": "engine/rotation.json"`), but none is used now.
-- Every live description lists the schedule in Eastern Time: the 24/7 streams, and the next big events the Sky stream will carry. It ends with a subscribe link (`?sub_confirmation=1`). Replays keep only the subscribe line, because a schedule goes stale.
+- `events/lineup.json` maps each slot to the station it shows (12/12 lineup: night, abyss, weather → Storm, space → Space Weather, earthwatch → Pulse, sky → Launch & Sky; ISS on the MacBook). When a merged page ships, change the slot's `station` there. Rotating slots are still supported (add `"rotations_file": "engine/rotation.json"`), but none is used now.
+- Every live description lists the schedule in Eastern Time: the 24/7 streams, and the next big events Launch & Sky will carry. It ends with a subscribe link (`?sub_confirmation=1`). Replays keep only the subscribe line, because a schedule goes stale.
 - Every `chat_schedule_hours` (default 6, `0` turns it off) each live stream gets one chat message with the next big event and the subscribe link. Each message costs 50 units.
 - Quota: the two servers share the channel's 10,000 units a day, so each server's default budget is now 4,500.
 

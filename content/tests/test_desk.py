@@ -64,6 +64,7 @@ class Feeds(unittest.TestCase):
                            "rocket": {"configuration": {"full_name": "Starship"}}}]}
         l = desk.launches(ll)
         self.assertEqual([(e["id"], e["score"]) for e in l], [("launch-abc-1", 90), ("launch-abc-3", 75)])
+        self.assertEqual(l[0]["stations"], ["sky"])
         sp = desk.space_events({"results": [{"id": 7, "name": "US Spacewalk 95", "type": {"name": "EVA"}, "date": util.iso(ago(hours=1))},
                                             {"id": 8, "name": "Press conference", "type": {"name": "Press Event"}, "date": util.iso(ago(hours=1))}]})
         self.assertEqual([e["key"] for e in sp], ["eva"])
@@ -106,18 +107,19 @@ class Slot(unittest.TestCase):
                 "score": 80, "source": "IMO", "stations": ["sky"]},
                {"id": "xmas", "key": "christmas", "title": "Christmas Eve 2026 Around the World", "at": t0,
                 "start": t0 - dt.timedelta(hours=1), "end": t0 + dt.timedelta(hours=7), "dedicated": True, "page": "/christmas/",
-                "score": 90, "stations": []}]
+                "score": 90, "stations": ["sky"]}]
         p.calendar = lambda: cal
         daemon.active_stations = lambda: ["weather", "sky", "space"]
         p.event_tick()
         with open(os.path.join(util.CONTENT, "review.jsonl")) as f: rv = [json.loads(l) for l in f]
         rt = [r for r in rv if r["what"] == "retitle (review only)" and r.get("station") == "sky"]
-        self.assertEqual(len(rt), 1); self.assertIn("🔴 LIVE: Geminid Meteor Shower Peak", rt[0]["title"])
+        self.assertIn("🔴 LIVE: Geminid Meteor Shower Peak", rt[0]["title"])
         self.assertEqual(rt[0]["until"], util.iso(cal[0]["end"]))
         self.assertFalse(any(r.get("station") == "weather" and r["what"].startswith("retitle") for r in rv))
+        self.assertTrue(any(r.get("station") == "sky" and "Christmas Eve 2026" in r.get("title", "") for r in rv))   # takeover night
         p.event_tick()                                           # once per event
         with open(os.path.join(util.CONTENT, "review.jsonl")) as f: n = sum('"retitle (review only)", "mode": "review", "station": "sky"' in l for l in f)
-        self.assertEqual(n, 1)
+        self.assertEqual(n, 2)
 
     def test_desk_retitles_only_where_shown(self):
         p = daemon.Pipeline()
@@ -139,13 +141,13 @@ class Lineup(unittest.TestCase):
         p = daemon.Pipeline()
         for f in p.lineup()["fixed"]: self.assertIn(f["station"], p.cat, f)   # every slot has YouTube titles
         self.assertEqual(p.station_of("weather"), "storm"); self.assertEqual(p.station_of("space"), "sun")
-        self.assertEqual(p.station_of("earthwatch"), "pulse"); self.assertEqual(p.st("sky")["name"], "Sky")
+        self.assertEqual(p.station_of("earthwatch"), "pulse"); self.assertEqual(p.st("sky")["name"], "Launch & Sky")
         self.assertFalse(p.is_rotating("sky"))
         t = util.parse_time("2026-12-12T12:01:00Z")
         txt = p.schedule_text(t)
-        self.assertIn("Live 24/7: Space Station, Night, Abyss, Storm, Space Weather, Pulse, Sky", txt)
-        self.assertIn("Coming up on Sky: Geminid Meteor Shower Peak", txt)
-        self.assertNotIn("Christmas", txt)                     # no stream shows it, so it isn't promised
+        self.assertIn("Live 24/7: Space Station, Night, Abyss, Storm, Space Weather, Pulse, Launch & Sky", txt)
+        self.assertIn("Coming up on Launch & Sky: Geminid Meteor Shower Peak", txt)
+        self.assertIn("Coming up on Launch & Sky: Christmas Eve 2026 Around the World", txt)
         self.assertIn("sub_confirmation=1", txt)
         T.check(txt.splitlines()[1][2:])
         c = p.chat_text("sky")

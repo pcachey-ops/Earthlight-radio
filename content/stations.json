@@ -579,12 +579,13 @@
       "longform": null
     },
     "sky": {
-      "name": "Sky",
+      "name": "Launch & Sky",
       "color": "#6f7fd8",
       "path": "/sky/",
-      "title": "Meteor Showers & Eclipses · Live Countdowns & Where to Look",
-      "about": "Meteor shower and eclipse footage from NASA and Wikimedia Commons, countdowns to the next meteor shower peaks and eclipses from the IMO calendar and NASA eclipse tables, and where in the world the radiant is up and the sky is dark right now.",
+      "title": "Rocket Launches, Meteor Showers & Eclipses · Live Countdowns & Where to Look",
+      "about": "Rocket launch countdowns from Launch Library 2, meteor shower and eclipse footage from NASA and Wikimedia Commons, countdowns to the next meteor shower peaks and eclipses from the IMO calendar and NASA eclipse tables, and where in the world the radiant is up and the sky is dark right now. On Christmas Eve and New Year's Eve this stream follows those nights around the world.",
       "sources": [
+        "Launch Library 2 (The Space Devs)",
         "International Meteor Organization",
         "NASA Goddard eclipse tables",
         "NASA Image and Video Library",
@@ -592,15 +593,18 @@
         "GeoNames"
       ],
       "tags": [
+        "rocket launch live",
         "meteor shower",
-        "meteor shower tonight",
         "eclipse",
-        "geminids",
+        "launch countdown",
         "night sky"
       ],
       "retitle": [
         "meteors",
-        "eclipse"
+        "eclipse",
+        "launch",
+        "christmas",
+        "newyear"
       ],
       "longform": null
     }
