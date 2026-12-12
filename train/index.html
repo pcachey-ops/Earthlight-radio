@@ -27,12 +27,12 @@
 <link rel="icon" href="/brand/icons/png/train-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0907">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
-<script src="../engine/commons.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
+<script src="../engine/commons.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Train: rail stream.
@@ -153,10 +153,13 @@ EL.start({
   },
   maxView: 4, minView: 40, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
   views:[routeView], viewEvery:4,
-  playlist: () => COMMONS.videos(["filetype:video cab ride", "filetype:video train", "filetype:video locomotive", "filetype:video railway line",
-    "filetype:video passenger train", "filetype:video freight train", "filetype:video steam locomotive"],
+  // U.S. trains first, to match the U.S. routes on screen; other countries only if too few U.S. clips are found
+  playlist: async () => { const all = await COMMONS.videos(["filetype:video Amtrak", "filetype:video BNSF", "filetype:video Union Pacific train", "filetype:video CSX train",
+    "filetype:video Norfolk Southern", "filetype:video freight train United States", "filetype:video cab ride", "filetype:video train", "filetype:video locomotive", "filetype:video passenger train", "filetype:video freight train"],
     { minWidth:1280, minDur:20, skip:/crash|accident|derail|collision|model|toy|lego|simulat|game|fire|protest|subway|metro|tram|loading|unloading|maintenance|cleaning|workshop/i,
-      must:/train|rail|locomotive|cab ride|express|zephyr|limited|steam|diesel|crh|tgv|ice \d|shinkansen|amtrak|station/i }),
+      must:/train|rail|locomotive|cab ride|express|zephyr|limited|steam|diesel|amtrak|station|bnsf|union pacific|csx|norfolk/i });
+    const us = all.filter(c => /amtrak|bnsf|union pacific|\bup \d|csx|norfolk southern|metra|caltrain|sounder|nj transit|metro-north|septa|marc\b|united states|\busa\b|u\.s\.|alabama|alaska|arizona|california|colorado|connecticut|florida|georgia|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|wisconsin|wyoming/i.test((c.label || "") + " " + (c.src || "")));
+    return us.length >= 6 ? us : all; },
   factLabel:"Rail fact",
   facts: FACTS,
   cards: [],

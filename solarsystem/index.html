@@ -28,13 +28,13 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0716">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0716'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffcf6a'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%238a90b8' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='32' cy='32' r='23' stroke='%238a90b8' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='46' cy='32' r='3' fill='%235fa8ff'/%3E%3Ccircle cx='16' cy='20' r='4' fill='%23e8c79a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
-<script src="../engine/commons.js?v=47"></script>
-<script src="../engine/combo.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
+<script src="../engine/commons.js?v=48"></script>
+<script src="../engine/combo.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Solar System: where the planets are right now, computed in this page.
@@ -243,7 +243,8 @@ EL.start({
   },
   maxView: 3, minView: 30, minVideoWidth: 1280,
   views: SHOW, viewEvery: 2,
-  playlist: COMBO.playlist(nasaImages),
+  // planets only: no neutron star, black hole or gravitational wave animations (they carry burned-in text that hits the header)
+  playlist: async () => (await COMBO.playlist(nasaImages)()).filter(c => !/neutron|gravitational|pulsar|magnetar|black hole|kilonova|merger|simulat|animation|visuali[sz]/i.test((c.label || "") + " " + (c.src || ""))),
   factLabel:"Planet fact",
   facts: FACTS,
   cards: [],

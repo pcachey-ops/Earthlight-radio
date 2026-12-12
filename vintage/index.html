@@ -27,11 +27,11 @@
 <link rel="icon" href="/brand/icons/png/vintage-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0c0906">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Vintage.
@@ -114,7 +114,7 @@ async function playlist(){
 /* "On this day": events from 1890 to the record cutoff year, from Wikipedia's On this day feed, one at a time */
 const OTD = { list:null, i:0 }, BT = { n:0 };
 async function onThisDay(){
-  if (!OTD.list) { try { const j = await FEEDS.onThisDay(); OTD.list = (j.events || []).filter(e => e.year >= 1890 && e.year <= REC_MAX_YEAR).sort(() => Math.random() - .5); } catch(e) { OTD.list = []; } }
+  if (!OTD.list) { try { const j = await FEEDS.onThisDay(); OTD.list = (j.events || []).filter(e => e.year >= 1890 && e.year <= REC_MAX_YEAR && (e.text || "").length <= 130).sort(() => Math.random() - .5); } catch(e) { OTD.list = []; } }
   if (!OTD.list.length) return null; const e = OTD.list[OTD.i++ % OTD.list.length];
   const today = new Date().toLocaleDateString("en-US", { month:"long", day:"numeric" });
   return `<small class="k">On this day · ${today}, ${e.year}</small><h3>${EL.esc(e.text)}</h3><div class="src">Source: Wikipedia, On this day</div>`;

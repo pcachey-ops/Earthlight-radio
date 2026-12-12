@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/sun-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0602">
-<link rel="stylesheet" href="../engine/earthlight.css?v=47">
+<link rel="stylesheet" href="../engine/earthlight.css?v=48">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=47"></script>
-<script src="../engine/feeds.js?v=47"></script>
-<script src="../engine/commons.js?v=47"></script>
-<script src="../engine/combo.js?v=47"></script>
+<script src="../engine/earthlight.js?v=48"></script>
+<script src="../engine/feeds.js?v=48"></script>
+<script src="../engine/commons.js?v=48"></script>
+<script src="../engine/combo.js?v=48"></script>
 <script>
 "use strict";
 /* Earthlight Sun.
@@ -198,7 +198,7 @@ const nowView = { secs:45, label:"", credit:"NOAA SWPC · GOES-19 SUVI · OVATIO
     g.strokeStyle = "rgba(255,190,110,.35)"; g.setLineDash([10, 14]); g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]);
     g.fillStyle = "rgba(255,200,120,.85)"; g.beginPath(); g.arc(x1 + (x2 - x1) * pulse, y1 + (y2 - y1) * pulse, 6, 0, 7); g.fill();
     g.textAlign = "center"; g.font = "600 22px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(238,243,255,.9)";
-    g.fillText("The Sun now · 19.5 nm", sx, sy - S / 2 - 12); g.fillText("Aurora forecast now · north", ax, ay + S / 2 + 30);
+    g.fillText("The Sun now · 19.5 nm", sx, sy - S / 2 - 12); g.fillText("Aurora forecast now · north", ax, ay - S / 2 - 12);
     if (SW.speed != null) { g.font = "20px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(255,210,160,.9)"; g.fillText(`Solar wind ${Math.round(SW.speed)} km/s`, (x1 + x2) / 2 - 40, (y1 + y2) / 2 + 34); }
     // key: the NOAA scales and the numbers behind them
     const sc = NOW.scales || {}, lv = v => (v && v.Scale) || "0";
