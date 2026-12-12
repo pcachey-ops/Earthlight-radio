@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/pulse-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
-<link rel="stylesheet" href="../engine/earthlight.css?v=51">
+<link rel="stylesheet" href="../engine/earthlight.css?v=52">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=51"></script>
-<script src="../engine/feeds.js?v=51"></script>
-<script src="../engine/combo.js?v=51"></script>
-<script src="../engine/commons.js?v=51"></script>
+<script src="../engine/earthlight.js?v=52"></script>
+<script src="../engine/feeds.js?v=52"></script>
+<script src="../engine/combo.js?v=52"></script>
+<script src="../engine/commons.js?v=52"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -257,6 +257,12 @@ EL.start({
   onCheckin(p){ if (!Q.list.length) return "";
     const near = Q.list.map(q => ({ q, km: kmTo(p, q) })).sort((a, b) => a.km - b.km)[0];
     return `Nearest M2.5+ earthquake in the past 24 hours: M${near.q.mag.toFixed(1)}, ${EL.esc(near.q.place)}, about ${Math.round(near.km).toLocaleString()} km from ${EL.esc(p.name)}.`; },
+  async voice(){ const out = [], big = Q.list.length ? Q.list.reduce((a, b) => b.mag > a.mag ? b : a) : null;   // the hourly spoken update (engine/voice.js)
+    if (Q.at) out.push(`The U.S. Geological Survey lists ${Q.list.length} earthquakes of magnitude 2.5 or more in the past 24 hours${big ? `. The largest, magnitude ${big.mag.toFixed(1)}, ${big.place}` : ""}.`);
+    const L = await ticker().catch(() => []), v = L.find(x => /^Volcanoes/.test(x.k)), f = L.find(x => /^Largest U.S. fires/.test(x.k));
+    if (v) out.push(v.t.replace(/\(([a-z]+)\)/g, "at $1") + ".");
+    if (f) out.push(`The largest U.S. wildfire in the NIFC list: ${f.t.split(" · ").slice(0, 2).join(", ")}.`);
+    out.push("Earth Watch is not an official warning source. Follow your local officials."); return out; },
   async boot(el){
     FEEDS.watch.tsunami(el); window.EL_MAP_REDRAW = drawSide; COMBO.boot();
     try { const w = await EL.worldMap(); Q.land = w.land; } catch(e) {}

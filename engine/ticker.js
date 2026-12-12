@@ -68,7 +68,7 @@ body.tickerOn #stationsBtn,body.tickerOn #watchBtn,body.tickerOn #cardsBack,body
     track.addEventListener("animationiteration", () => { if (track.dataset.pending) { delete track.dataset.pending; render(items); } });
     refresh(true); setTimeout(() => refresh(true), 9000); setTimeout(() => refresh(true), 30000); setInterval(refresh, 60 * 1000);
   }
-  window.EL_ticker = { add(f){ SOURCES.push(f); if (track) refresh(true); }, refresh: () => refresh(true) };
+  window.EL_ticker = { add(f){ SOURCES.push(f); if (track) refresh(true); }, refresh: () => refresh(true), sources: SOURCES };
   css();
   if (window.EL && EL.cfg && typeof EL.cfg.ticker === "function") SOURCES.push(EL.cfg.ticker);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

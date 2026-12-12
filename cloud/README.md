@@ -86,3 +86,23 @@ Here 100% means one full core. With two stations at once on the 4 vCPUs, the ser
 `setup.sh` also installs `earthlight-content.service`, which reads each station's Chrome log and a rolling recording that `earthlight-stream.sh` now keeps in 60-second pieces (`/var/lib/earthlight/rec/<station>/`, from the same encode, so no extra CPU; pieces older than 3 hours are deleted). It starts in **review mode** and sends nothing to YouTube until `sudo earthlight-content go-live`. Everything about it, including the one-time YouTube sign-in, is in [`content/README.md`](../content/README.md).
 
 Long videos use a third Chrome + ffmpeg for 8–10 hours a night (about 1.8 cores at 720p30). The service skips a night if the server's load is over 70% per core or the disk is short (about 10 GB per 10-hour video, deleted after upload).
+
+## Map block and hourly spoken update (all 7 streams)
+
+- **Map block**: for 3 minutes of every quarter hour (:00, :15, :30, :45 UTC, which is also :00/:15/:30/:45 Eastern) each
+  stream shows its own live maps full screen, with the footage and cards hidden. Built into the pages; nothing to set up.
+  `?nomapblock` turns it off, `?mapblock=now` previews it.
+- **Hourly update**: at the top of each hour the page reads 3 to 5 sentences written from its own live data (time, station,
+  facts), with the music turned down, and shows the words on screen. The voice comes from a local service on the stream
+  computer: `voice-setup.sh` (run by `setup.sh`) installs Piper and the LibriTTS voice (CC BY 4.0) as `earthlight-tts`
+  on 127.0.0.1:5005, plus a Chrome policy that lets earthlightradio.com reach it. Check it: `curl -s 127.0.0.1:5005/health`.
+  Change the voice: `systemctl edit earthlight-tts` and set `Environment=EARTHLIGHT_SPEAKER=<number>` (0 to 903).
+  Without the service the update still shows on screen, unspoken. `?novoice` turns it off; `?voice=now` reads one at once.
+- **On the Mac (Space Station in OBS)**, once, in Terminal:
+  ```
+  python3 -m venv ~/earthlight-voice && ~/earthlight-voice/bin/pip install "piper-tts>=1.3,<2"
+  mkdir -p ~/earthlight-voice/v && curl -L https://github.com/rhasspy/piper/releases/download/v0.0.2/voice-en-us-libritts-high.tar.gz | tar -xz -C ~/earthlight-voice/v
+  curl -L -o ~/earthlight-voice/tts.py https://raw.githubusercontent.com/pcachey-ops/Earthlight-radio/main/cloud/tts.py
+  ~/earthlight-voice/bin/python ~/earthlight-voice/tts.py --model ~/earthlight-voice/v/en-us-libritts-high.onnx
+  ```
+  Leave that window open while streaming. The OBS browser source plays the voice with the music.

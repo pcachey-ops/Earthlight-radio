@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=51">
+<link rel="stylesheet" href="../engine/earthlight.css?v=52">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=51"></script>
-<script src="../engine/feeds.js?v=51"></script>
-<script src="../engine/commons.js?v=51"></script>
-<script src="../engine/combo.js?v=51"></script>
+<script src="../engine/earthlight.js?v=52"></script>
+<script src="../engine/feeds.js?v=52"></script>
+<script src="../engine/commons.js?v=52"></script>
+<script src="../engine/combo.js?v=52"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -498,6 +498,12 @@ EL.start({
   async onCheckin(p){ if (p.cc !== "US") return "";
     const a = await FEEDS.nwsAlerts(`point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
     return a.length ? `Active National Weather Service alerts there: ${a.slice(0, 2).map(x => EL.esc(x.event)).join(", ")}.` : `No active National Weather Service alerts for ${EL.esc(p.name)}.`; },
+  async voice(){ const out = [], n = k => HY.warn.filter(w => w.t && w.t.k === k).length, pl = (k, w) => `${k || "no"} ${w}${k === 1 ? "" : "s"}`;   // the hourly spoken update (engine/voice.js)
+    if (HY.at.warn || HY.warn.length) out.push(`The National Weather Service has ${pl(n("tor"), "tornado warning")}, ${pl(n("svr"), "severe storm warning")}, ${pl(n("fld"), "flood warning")} and ${pl(n("win"), "winter weather warning")} in effect.`);
+    const cls = { HU:"Hurricane", MH:"Major hurricane", TS:"Tropical storm", TD:"Tropical depression", STS:"Subtropical storm", PTC:"Potential tropical cyclone" };
+    if (HY.storms.length) out.push(`Active in the tropics: ${HY.storms.slice(0, 3).map(c => `${(cls[c.cls] || c.cls)} ${c.name}${isFinite(c.kt) ? `, ${Math.round(c.kt * 1.15078 / 5) * 5} mph` : ""}`).join("; ")}.`);
+    if (OBS.ok) out.push(`${OBS.list.filter(o => o.wet).length} of ${OBS.ok} major airports report precipitation right now.`);
+    out.push("Earthlight Weather is not an official warning source."); return out; },
   async boot(el){
     window.EL_MAP_ONCE = () => drawRadar();
     tornadoWatch(el); floodWatch(el); FEEDS.watch.cyclones(el); FEEDS.watch.extreme(el);

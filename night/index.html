@@ -27,14 +27,14 @@
 <link rel="icon" href="/brand/icons/png/night-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#03050b">
-<link rel="stylesheet" href="../engine/earthlight.css?v=51">
+<link rel="stylesheet" href="../engine/earthlight.css?v=52">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=51"></script>
-<script src="../engine/feeds.js?v=51"></script>
-<script src="../engine/commons.js?v=51"></script>
-<script src="../engine/cities.js?v=51"></script>
-<script src="../engine/combo.js?v=51"></script>
+<script src="../engine/earthlight.js?v=52"></script>
+<script src="../engine/feeds.js?v=52"></script>
+<script src="../engine/commons.js?v=52"></script>
+<script src="../engine/cities.js?v=52"></script>
+<script src="../engine/combo.js?v=52"></script>
 <script>
 "use strict";
 /* Earthlight Night: sleep stream.
@@ -202,6 +202,11 @@ EL.start({
     if (nm) out.push({ label:"New moon", at: nm, approx:true }); if (fm) out.push({ label:"Full moon", at: fm, approx:true }); return out; },
   onCheckin(p){ const e = sunAlt(p.lat, p.lon, new Date());
     return e < -6 ? `It is night there: the Sun is ${Math.round(-e)}° below the horizon.` : e < 0 ? `It is twilight there: the Sun is ${Math.round(-e)}° below the horizon.` : `It is day there: the Sun is ${Math.round(e)}° above the horizon.`; },
+  async voice(){ const out = [];
+    if (NIGHT.lights && NIGHT.lights.length) out.push(`It is night in ${Math.round(NIGHT.share * 100)} percent of the ${NIGHT.lights.length.toLocaleString("en-US")} largest cities on this map.`);
+    const m = EL.moonPhase(new Date()); if (m) out.push(`The Moon is ${EL.phaseName(m.el).toLowerCase()}, ${Math.round(m.illum * 100)} percent lit.`);
+    const k = await FEEDS.kpNow().catch(() => null); if (k) out.push(`The planetary K-index for aurora activity is ${k.k.toFixed(1)}${k.k >= 5 ? ", geomagnetic storm level" : ""}.`);
+    return out; },
   async boot(el){
     FEEDS.watch.kp(el);
     scanNight(); drawSide(); setInterval(drawSide, EL.LITE ? 4000 : 1000); window.EL_MAP_REDRAW = drawSide; COMBO.boot();

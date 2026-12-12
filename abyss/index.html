@@ -27,14 +27,14 @@
 <link rel="icon" href="/brand/icons/png/abyss-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#01060a">
-<link rel="stylesheet" href="../engine/earthlight.css?v=51">
+<link rel="stylesheet" href="../engine/earthlight.css?v=52">
 <style>/* NOAA Ocean Exploration's burned-in logo sits in the top-left corner: zoom past it and darken that corner under the Earthlight logo */
 video.bg:not(.whole){transform:scale(1.12)}
 .shade::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 0% 0%,rgba(0,0,0,.8),transparent 75%)}</style>
 </head>
 <body>
-<script src="../engine/earthlight.js?v=51"></script>
-<script src="../engine/feeds.js?v=51"></script>
+<script src="../engine/earthlight.js?v=52"></script>
+<script src="../engine/feeds.js?v=52"></script>
 <script src="clips.js"></script>
 <script>
 "use strict";
@@ -65,6 +65,18 @@ const STATIONS = [
   ["9447130", "Seattle, WA"], ["8771450", "Galveston Pier 21, TX"], ["8638610", "Sewells Point, VA"],
   ["9452210", "Juneau, AK"]
 ];
+const COORD = { "1612340":[21.307,-157.867], "8723214":[25.731,-80.162], "9414290":[37.806,-122.466], "8724580":[24.551,-81.808], "9413450":[36.605,-121.888],
+  "8418150":[43.657,-70.246], "9447130":[47.603,-122.339], "8771450":[29.310,-94.793], "8638610":[36.947,-76.330], "9452210":[58.298,-134.412] };
+/* the quarter-hour map block (engine): coastal water temperature at the NOAA tide stations, drawn here */
+const coastView = { secs: 60, credit: "Map drawn in this page · NOAA CO-OPS", label: "Coastal water temperature now", draw(g, W, H){
+  const rows = Object.entries(OCEAN.temps).filter(([id]) => COORD[id]); if (!rows.length) return false;
+  const proj = EL.mapProj(W, H, [-166, 14, -60, 62]); EL.drawLand(g, W, H, proj, "#0f1a26", "rgba(120,170,220,.3)");
+  const col = f => { const t = Math.max(0, Math.min(1, (f - 40) / 45)); return `hsl(${220 - t * 200},85%,${55 + t * 5}%)`; };
+  g.font = "600 24px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.textAlign = "left";
+  for (const [id, r] of rows.sort((a, b) => b[1].f - a[1].f)) { const [x, y] = proj(COORD[id][1], COORD[id][0]);
+    g.fillStyle = col(r.f); g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "rgba(238,243,255,.95)"; EL.mapLabel(g, W, H, `${r.name.replace(/, [A-Z]{2}$/, "")} ${r.f.toFixed(1)}°F`, x + 20, y + 8); }
+  EL.mapTitle(g, W, H, "Coastal water temperature now · NOAA tide stations", `${rows.length} stations reporting · latest readings · drawn in this page`); } };
 const COOPS = (st, q) => `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${st}&time_zone=gmt&units=english&format=json&application=earthlightradio&${q}`;
 const OCEAN = { temps: {}, at: 0 };
 async function loadTemps(){
@@ -201,6 +213,12 @@ EL.start({
       if (h) out.push({ label:`High tide, ${name}`, at: h.t, src:"NOAA CO-OPS tide predictions" }); } catch(e) {} }
     const nm = EL.nextPhase(0), fm = EL.nextPhase(180), m = [nm && ["New moon", nm], fm && ["Full moon", fm]].filter(Boolean).sort((a, b) => a[1] - b[1])[0];
     if (m) out.push({ label: m[0] + " (spring tides)", at: m[1], approx:true });
+    return out; },
+  mapViews: [coastView],
+  async voice(){ const r = Object.values(OCEAN.temps).filter(x => x.f > 0).sort((a, b) => b.f - a.f), out = [];   // the hourly spoken update (engine/voice.js)
+    if (r.length >= 2) out.push(`Coastal water at the NOAA tide stations ranges from ${r[0].f.toFixed(0)} °F at ${r[0].name.replace(/, ([A-Z]{2})$/, "")} to ${r[r.length - 1].f.toFixed(0)} °F at ${r[r.length - 1].name.replace(/, ([A-Z]{2})$/, "")}.`);
+    try { const q = (await FEEDS.quakes("4.5_day")) || []; out.push(`The U.S. Geological Survey lists ${q.length} earthquakes of magnitude 4.5 or more in the past 24 hours${q[0] ? `; the latest, magnitude ${q[0].mag.toFixed(1)}, ${q[0].place}` : ""}.`); } catch(e) {}
+    try { const c = (await this.countdowns()).find(x => /High tide/.test(x.label)); if (c) out.push(`Next high tide at ${c.label.replace("High tide, ", "").replace(/, ([A-Z]{2})$/, "")}: ${EL.untilText(c.at - Date.now())}.`); } catch(e) {}
     return out; },
   async boot(el){ FEEDS.watch.quakes(el, 6); FEEDS.watch.tsunami(el); await loadTemps(); setInterval(loadTemps, 10 * 60 * 1000); }
 });
