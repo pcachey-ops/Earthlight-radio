@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/sun-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0602">
-<link rel="stylesheet" href="../engine/earthlight.css?v=46">
+<link rel="stylesheet" href="../engine/earthlight.css?v=47">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=46"></script>
-<script src="../engine/feeds.js?v=46"></script>
-<script src="../engine/commons.js?v=46"></script>
-<script src="../engine/combo.js?v=46"></script>
+<script src="../engine/earthlight.js?v=47"></script>
+<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/commons.js?v=47"></script>
+<script src="../engine/combo.js?v=47"></script>
 <script>
 "use strict";
 /* Earthlight Sun.
@@ -204,11 +204,21 @@ const nowView = { secs:45, label:"", credit:"NOAA SWPC · GOES-19 SUVI · OVATIO
     const sc = NOW.scales || {}, lv = v => (v && v.Scale) || "0";
     const l1 = `X-ray flux class ${SW.cls || "–"}${SW.kp != null ? ` · Kp ${SW.kp.toFixed(2)}` : ""}${SW.speed != null ? ` · solar wind ${Math.round(SW.speed)} km/s` : ""}`;
     const l2 = `R${lv(sc.R)} radio blackouts · S${lv(sc.S)} radiation storms · G${lv(sc.G)} geomagnetic storms`;
-    const kw = 760, kx = W / 2 - kw / 2, ky = H - 250;
+    const kw = 760, kx = W / 2 - kw / 2, ky = H - 250 - (document.body.classList.contains("tickerOn") ? 44 : 0);
     g.fillStyle = "rgba(6,10,20,.8)"; g.fillRect(kx, ky, kw, 86);
     g.font = "600 15px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(255,200,120,.9)"; g.fillText("KEY · NOAA SPACE WEATHER SCALES, 0 (NONE) TO 5 (EXTREME)", W / 2, ky + 22);
     g.font = "19px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(238,243,255,.88)"; g.fillText(l1, W / 2, ky + 50); g.fillText(l2, W / 2, ky + 76);
     EL.mapTitle(g, W, H, "Space weather right now", "NOAA Space Weather Prediction Center · GOES-19 SUVI · OVATION aurora model"); } };
+
+/* ---- newsreel ticker along the bottom: the latest readings, each with its source ---- */
+async function ticker(){
+  const out = [], sc = NOW.scales || {}, lv = v => +((v && v.Scale) || 0);
+  if (SW.cls) out.push({ k:"X-ray flux · GOES", t:`Class ${SW.cls}${SW.at ? " at " + EL.fmtTime(SW.at) : ""}`, c:"#ffb46a", hot: /^X/.test(SW.cls) });
+  if (SW.kp != null) out.push({ k:"Kp index · NOAA", t: SW.kp.toFixed(2) + (SW.kp >= 5 ? " · geomagnetic storm level" : ""), c:"#7dffb0", hot: SW.kp >= 5 });
+  if (SW.speed != null) out.push({ k:"Solar wind · DSCOVR/ACE", t:`${Math.round(SW.speed)} km/s${SW.dens != null ? ` · ${(+SW.dens).toFixed(1)} protons/cm³` : ""}`, c:"#ffd27a" });
+  if (NOW.scales) out.push({ k:"NOAA scales now", t:`R${lv(sc.R)} radio blackouts · S${lv(sc.S)} radiation storms · G${lv(sc.G)} geomagnetic storms`, c:"#b9d4ff", hot: lv(sc.R) >= 3 || lv(sc.S) >= 3 || lv(sc.G) >= 3 });
+  return out;
+}
 
 /* Aurora joins as a segment: its footage (station and ground aurora), its cards; /aurora/ keeps running on its own */
 COMBO.init([{ key:"aurora", page:"../aurora/", panels:["kpCard", "citiesCard"], footage:true }]);
@@ -233,7 +243,8 @@ EL.start({
   views: SHOW, viewEvery:2,
   factLabel:"Space weather fact", facts: FACTS,
   cards: [], cardEvery: 240, firstCard: 60000, flip: true,
-  panels: PANELS_ALL, panelEvery: 22,
+  panels: PANELS_ALL, panelEvery: 12,
+  ticker, tickerLabel:"Space weather now",
   belowEvery: 120,
   async below(){
     if (!SW.cls) return null;

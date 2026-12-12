@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/pulse-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
-<link rel="stylesheet" href="../engine/earthlight.css?v=46">
+<link rel="stylesheet" href="../engine/earthlight.css?v=47">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=46"></script>
-<script src="../engine/feeds.js?v=46"></script>
-<script src="../engine/combo.js?v=46"></script>
-<script src="../engine/commons.js?v=46"></script>
+<script src="../engine/earthlight.js?v=47"></script>
+<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/combo.js?v=47"></script>
+<script src="../engine/commons.js?v=47"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -188,6 +188,22 @@ const hybridView = { secs:50, label:"", credit:"USGS · NASA FIRMS · USGS Volca
     EL.mapTitle(g, W, H, "Restless Earth right now", "Earthquakes, fires seen from space and U.S. volcano alert levels · USGS · NASA FIRMS"); } };
 
 /* Volcano and Wildfire join as segments (footage, maps, cards, webcams); their own pages keep running */
+/* ---- newsreel ticker along the bottom: the latest earthquakes, fires and volcano alerts, each with its source ---- */
+async function ticker(){
+  const out = [], now = Date.now(), ago = d => { const m = Math.round((now - d) / 60000); return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  const big = Q.list.filter(q => q.mag >= 4.5).sort((a, b) => b.time - a.time).slice(0, 5);
+  for (const q of big) out.push({ k:`M${q.mag.toFixed(1)} earthquake`, t:`${q.place} · ${ago(q.time)}`, c: q.mag >= 6 ? "#ff5a4a" : "#7cc8ff", hot: q.mag >= 6 });
+  if (Q.at) out.push({ k:"Earthquakes · USGS", t:`${Q.list.length} of magnitude 2.5 or more in the past 24 hours` + (Q.list.length ? `, largest M${Math.max(...Q.list.map(q => q.mag)).toFixed(1)}` : ""), c:"#7cc8ff" });
+  try { const V = COMBO.seg("volcano").cfg.volcData(); if (V && V.VD.elevated) { const w = V.VD.elevated.filter(e => /WARNING|WATCH/i.test(e.alert_level || ""));
+    out.push({ k:"Volcanoes · USGS", t:`${V.VD.elevated.length} U.S. volcanoes at elevated alert` + (w.length ? `: ${w.slice(0, 4).map(e => `${e.volcano_name} (${String(e.alert_level).toLowerCase()})`).join(", ")}` : ""), c:"#ff8a3a", hot: V.VD.elevated.some(e => /WARNING/i.test(e.alert_level || "")) }); } } catch(e) {}
+  try { const F = COMBO.seg("wildfire").cfg.fireData(); if (F) {
+    if (F.world.length) out.push({ k:"Fires · NASA FIRMS", t:`${F.world.length.toLocaleString("en-US")} fire detections from space worldwide in 24 hours`, c:"#ffa040" });
+    const l = (F.fires || []).filter(f => f.acres > 0).sort((a, b) => b.acres - a.acres).slice(0, 3);
+    if (l.length) out.push({ k:"Largest U.S. fires · NIFC", t: l.map(f => `${f.name} Fire, ${f.state} · ${f.acres.toLocaleString("en-US")} acres${f.pct != null ? ` · ${f.pct}% contained` : ""}`).join(" · "), c:"#ffa040" });
+    if (F.red && F.red.length) out.push({ k:"Red flag warnings · NWS", t:`${F.red.length} in effect`, c:"#ff5a4a" }); } } catch(e) {}
+  return out;
+}
+
 COMBO.init([
   { key:"volcano", page:"../volcano/", panels:["noticeCard", "quakeNearCard"], footage:true },
   { key:"wildfire", page:"../wildfire/", panels:["largestCard", "redCard"], footage:true }]);
@@ -215,7 +231,8 @@ EL.start({
   playlist: COMBO.playlist(playlist), pickNext, views: SHOW, viewEvery:2,
   factLabel:"Earth fact", facts: FACTS,
   cards: [], cardEvery: 200, firstCard: 50000, flip: true,
-  panels: PANELS_ALL, panelEvery: 22,
+  panels: PANELS_ALL, panelEvery: 12,
+  ticker, tickerLabel:"Restless Earth now",
   belowEvery: 60,
   async below(){
     const q = Q.list.reduce((a, b) => (!a || b.time > a.time) ? b : a, null); if (!q) return null;

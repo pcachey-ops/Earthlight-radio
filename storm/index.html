@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=46">
+<link rel="stylesheet" href="../engine/earthlight.css?v=47">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=46"></script>
-<script src="../engine/feeds.js?v=46"></script>
-<script src="../engine/commons.js?v=46"></script>
-<script src="../engine/combo.js?v=46"></script>
+<script src="../engine/earthlight.js?v=47"></script>
+<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/commons.js?v=47"></script>
+<script src="../engine/combo.js?v=47"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -128,11 +128,19 @@ function drawRadar(){
   g.save(); g.translate(-95, -151); g.scale(1.35, 1.35); // zoom to the lower 48
   const path = d3.geoPath(proj(), g);
   if (R.nation) { g.beginPath(); path(R.nation); g.fillStyle = "#0e1d33"; g.fill(); }
-  for (const t of R.tiles) if (t.im.complete && t.im.naturalWidth && !t.im.bad) g.drawImage(t.im, (t.x-2)*256, (t.y-5)*256);
+  const m = miniMode(), P = proj();
+  if (m === "radar") for (const t of R.tiles) if (t.im.complete && t.im.naturalWidth && !t.im.bad) g.drawImage(t.im, (t.x-2)*256, (t.y-5)*256);
+  if (m === "warn") for (const w of [...HY.warn].sort((a, b) => W_TYPES.indexOf(b.t) - W_TYPES.indexOf(a.t))) {
+    const geos = w.geo ? [w.geo] : w.ugc.map(z => HY.zones[z]).filter(Boolean);
+    for (const geo of geos) { g.beginPath(); path(ring(geo)); g.fillStyle = w.t.c + "b0"; g.fill(); g.strokeStyle = w.t.c; g.lineWidth = 1; g.stroke(); } }
   if (R.states) { g.beginPath(); path(R.states); g.strokeStyle = "rgba(190,210,240,.35)"; g.lineWidth = 1; g.stroke(); }
   if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(190,210,240,.55)"; g.lineWidth = 1.4; g.stroke(); }
-  for (const s of OBS.list) if (s.wet) {
-    const [x, y] = proj()([s.lon, s.lat]); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = s.thunder ? "#ffe08a" : "#9fd0ff"; g.fill();
+  if (m === "radar") for (const s of OBS.list) if (s.wet) {
+    const [x, y] = P([s.lon, s.lat]); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = s.thunder ? "#ffe08a" : "#9fd0ff"; g.fill();
+  }
+  if (m === "rivers") {
+    for (const r of usgs()) { const [x, y] = P([r.lon, r.lat]); g.beginPath(); g.arc(x, y, 3 + Math.sqrt(r.q) / 40, 0, 7); g.fillStyle = "rgba(90,170,240,.45)"; g.fill(); g.strokeStyle = "rgba(140,200,255,.8)"; g.lineWidth = 1; g.stroke(); }
+    for (const r of [...HY.gauges].reverse()) { const [x, y] = P([r.lon, r.lat]); g.beginPath(); g.arc(x, y, 3 + GCAT[r.cat].r, 0, 7); g.fillStyle = GCAT[r.cat].c; g.fill(); }
   }
   g.restore();
 }
@@ -172,11 +180,27 @@ function applySound(){
 }
 setInterval(() => { if (OBS.storm && Math.random() < 1/9) EL.thunder(EL.rand(.35, .8)); }, 10000);
 function drawSide(){
+  const m = miniMode(), K = EL.$("sideK"), main = EL.$("sideMain"), st = EL.$("sideStats"), src = EL.$("sideSrc"); if (!main) return;
+  const rows = l => l.length ? `<div class="rows">${l.map(([a, b, hot]) => `<div class="${hot ? "hot" : ""}"><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>` : "";
+  if (m === "warn") {
+    if (K) K.textContent = "Warnings now · National Weather Service";
+    const n = HY.warn.length; main.textContent = HY.at.warn ? (n ? `${n} warning${n === 1 ? "" : "s"} in effect` : "No warnings of these types in effect") : "Loading warnings";
+    st.innerHTML = rows(W_TYPES.map(t => [t.n, String(HY.warn.filter(w => w.t.k === t.k).length), t.k === "tor" && HY.warn.some(w => w.t.k === "tor")]).filter(r => r[1] !== "0").slice(0, 4));
+    src.textContent = `Warnings: api.weather.gov${HY.at.warn ? " · updated " + EL.fmtTime(HY.at.warn) + " " + zone(HY.at.warn) : ""}`; return; }
+  if (m === "rivers") {
+    if (K) K.textContent = "Rivers now · NWS and USGS";
+    const gc = {}; for (const g of HY.gauges) gc[g.cat] = (gc[g.cat] || 0) + 1;
+    main.textContent = HY.at.gauges ? (HY.gauges.length ? `${HY.gauges.length} river gauges at or above action stage` : "No river gauges at or above action stage") : "Loading river gauges";
+    const big = usgs().slice().sort((a, b) => b.q - a.q).slice(0, 2);
+    st.innerHTML = rows([...["major", "moderate", "minor"].filter(c => gc[c]).map(c => [GCAT[c].n.replace("River gauge: ", "").replace(/^./, x => x.toUpperCase()), String(gc[c]), c !== "minor"]),
+      ...big.map(g => [g.name.replace(/ (at|near) .*/, ""), cfsTxt(g.q)])].slice(0, 4));
+    src.textContent = `Flood stages: NWS river gauges${HY.at.gauges ? " · updated " + EL.fmtTime(HY.at.gauges) + " " + zone(HY.at.gauges) : ""}${big.length ? " · flow: USGS streamgages, provisional" : ""}`; return; }
+  if (K) K.textContent = "U.S. weather radar · live";
   const wet = OBS.list.filter(s => s.wet);
-  EL.$("sideMain").textContent = OBS.ok ? `Precipitation at ${wet.length} of ${OBS.ok} airports` : "Waiting for NWS observations";
-  EL.$("sideStats").innerHTML = wet.length ? `<div class="rows">${wet.slice(0, 4).map(s =>
+  main.textContent = OBS.ok ? `Precipitation at ${wet.length} of ${OBS.ok} airports` : "Waiting for NWS observations";
+  st.innerHTML = wet.length ? `<div class="rows">${wet.slice(0, 4).map(s =>
     `<div class="${s.thunder ? "hot" : ""}"><span>${EL.esc(s.city)}</span><b>${EL.esc(s.d)}</b></div>`).join("")}</div>` : "";
-  EL.$("sideSrc").textContent = `Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet · observations: National Weather Service${OBS.at ? " · updated " + EL.fmtTime(OBS.at) + " " + zone(OBS.at) : ""}`;
+  src.textContent = `Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet · observations: National Weather Service${OBS.at ? " · updated " + EL.fmtTime(OBS.at) + " " + zone(OBS.at) : ""}`;
 }
 
 /* ---- cards ---- */
@@ -294,10 +318,15 @@ const W_TYPES = [
   { k:"win", n:"Winter warning", c:"#5aa8ff", ev:["Blizzard Warning", "Winter Storm Warning", "Ice Storm Warning", "Lake Effect Snow Warning"] },
   { k:"tro", n:"Hurricane or tropical storm warning", c:"#ff5ad2", ev:["Hurricane Warning", "Tropical Storm Warning", "Storm Surge Warning"] }];
 const TYPE_OF = Object.fromEntries(W_TYPES.flatMap(t => t.ev.map(e => [e, t])));
+const RW = new WeakMap();   // d3 wants clockwise rings; GeoJSON (RFC 7946) is often counterclockwise, which d3 would fill as "the whole world minus this area"
+function ring(geo){ if (!geo || RW.has(geo)) return RW.get(geo) || geo; let out = geo;
+  try { if (/Polygon/.test(geo.type) && d3.geoArea(geo) > 2 * Math.PI) out = { type: geo.type, coordinates: geo.type === "Polygon" ? geo.coordinates.map(r => r.slice().reverse()) : geo.coordinates.map(p => p.map(r => r.slice().reverse())) }; } catch(e) {}
+  RW.set(geo, out); return out; }
 const HY = { warn: [], zones: {}, gauges: [], storms: [], cone: {}, track: {}, at: {} };
 async function loadWarnings(){ try {
   const j = await FEEDS.get("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=" + Object.keys(TYPE_OF).map(encodeURIComponent).join(","), 180);
-  HY.warn = (j.features || []).filter(f => TYPE_OF[f.properties.event]).map(f => ({ t: TYPE_OF[f.properties.event], geo: f.geometry, ugc: (f.properties.geocode && f.properties.geocode.UGC) || [], id: f.properties.id }));
+  HY.warn = (j.features || []).filter(f => TYPE_OF[f.properties.event]).map(f => ({ t: TYPE_OF[f.properties.event], geo: f.geometry, ugc: (f.properties.geocode && f.properties.geocode.UGC) || [], id: f.properties.id,
+    ev: f.properties.event, area: f.properties.areaDesc || "", ends: f.properties.ends || f.properties.expires ? new Date(f.properties.ends || f.properties.expires) : null }));
   HY.at.warn = new Date();
   const need = [...new Set(HY.warn.filter(w => !w.geo).flatMap(w => w.ugc))].filter(z => !(z in HY.zones)).slice(0, 80);   // warnings issued for whole zones: fetch each zone's outline once
   for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async z => { HY.zones[z] = null;
@@ -336,9 +365,9 @@ function hybridDraw(g, W, H, t){
   // warnings: outlines drawn by the NWS, or the zones the warning names
   const on = {}, pulse = .55 + .25 * Math.sin(t * 2.4);
   for (const w of HY.warn) { const geos = w.geo ? [w.geo] : w.ugc.map(z => HY.zones[z]).filter(Boolean); if (!geos.length) continue; on[w.t.k] = (on[w.t.k] || 0) + 1;
-    for (const ge of geos) { g.beginPath(); path(ge); g.fillStyle = w.t.c + "40"; g.fill(); g.strokeStyle = w.t.c; g.globalAlpha = w.t.k === "tor" ? pulse + .2 : .9; g.lineWidth = 2.2 / k; g.stroke(); g.globalAlpha = 1; } }
+    for (const ge of geos) { g.beginPath(); path(ring(ge)); g.fillStyle = w.t.c + "40"; g.fill(); g.strokeStyle = w.t.c; g.globalAlpha = w.t.k === "tor" ? pulse + .2 : .9; g.lineWidth = 2.2 / k; g.stroke(); g.globalAlpha = 1; } }
   // tropical: NHC cone and track
-  for (const st of HY.storms) { for (const f of HY.cone[st.id] || []) if (f.geometry) { g.beginPath(); path(f.geometry); g.fillStyle = "rgba(255,255,255,.1)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5 / k; g.stroke(); }
+  for (const st of HY.storms) { for (const f of HY.cone[st.id] || []) if (f.geometry) { g.beginPath(); path(ring(f.geometry)); g.fillStyle = "rgba(255,255,255,.1)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5 / k; g.stroke(); }
     for (const f of HY.track[st.id] || []) if (f.geometry) { g.beginPath(); path(f.geometry); g.setLineDash([6 / k, 6 / k]); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2 / k; g.stroke(); g.setLineDash([]); } }
   if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(190,210,240,.55)"; g.lineWidth = 1.4 / k; g.stroke(); }
   g.restore();
@@ -365,6 +394,37 @@ function hybridDraw(g, W, H, t){
   const nw = HY.warn.length;
   EL.mapTitle(g, W, H, "U.S. weather right now", `Radar ${R.at ? EL.fmtTime(R.at) + " " + zone(R.at) : ""}${nw ? ` · ${nw} warning${nw === 1 ? "" : "s"} shown` : " · no tornado, severe, flood or winter warnings in effect"} · not an official warning source`);
 }
+/* ---- the map box (bottom right) switches between small maps every 20 s: radar, warnings, rivers ---- */
+const MINI = ["radar", "warn", "rivers"]; let MINI_I = 0;
+function miniMode(){ return MINI[MINI_I % MINI.length]; }
+const usgs = () => { try { const f = COMBO.seg("rivers").cfg.riverData; return f ? f() : []; } catch(e) { return []; } };
+const states = ugc => [...new Set(ugc.map(z => z.slice(0, 2)))];
+const cfsTxt = n => Math.round(n).toLocaleString("en-US") + " ft³/s";
+function nextMini(){ MINI_I++; drawSide(); drawRadar(); }
+
+/* ---- newsreel ticker along the bottom: every live warning and reading, sourced ---- */
+async function ticker(){
+  const out = [], til = d => d ? ` · until ${EL.fmtTime(d)} ${zone(d)}` : "";
+  const W = k => HY.warn.filter(w => w.t.k === k);
+  const short = a => { const p = a.split(/;\s*/); return p.length > 3 ? p.slice(0, 3).join("; ") + ` and ${p.length - 3} more` : a; };
+  for (const w of W("tor").slice(0, 6)) out.push({ k:"Tornado warning", t: short(w.area) + til(w.ends), c:"#ff4040", hot:true });
+  for (const w of HY.warn.filter(w => w.ev === "Flash Flood Emergency").slice(0, 3)) out.push({ k:"Flash flood emergency", t: short(w.area) + til(w.ends), c:"#2fd06a", hot:true });
+  for (const w of W("tro").slice(0, 4)) out.push({ k: w.ev, t: short(w.area), c:"#ff5ad2", hot:true });
+  for (const c of HY.storms.slice(0, 4)) out.push({ k:"Tropics · NHC", t: `${c.name} · ${({ HU:"Hurricane", MH:"Major hurricane", TS:"Tropical storm", TD:"Tropical depression", STS:"Subtropical storm", PTC:"Potential tropical cyclone" })[c.cls] || c.cls} · ${isFinite(c.kt) ? c.kt + " kt (" + Math.round(c.kt * 1.15078) + " mph)" : ""}`, c:"#ff5ad2" });
+  const group = (k, label, c) => { const l = W(k); if (!l.length) return;
+    const byEv = {}; for (const w of l) byEv[w.ev] = (byEv[w.ev] || 0) + 1;
+    out.push({ k: label, t: Object.entries(byEv).map(([e, n]) => `${n} ${e.toLowerCase()}${n === 1 ? "" : "s"}`).join(", ") + ` · ${states(l.flatMap(w => w.ugc)).sort().join(", ")}`, c }); };
+  group("svr", "Severe storms", "#ffd23a"); group("fld", "Floods", "#2fd06a"); group("win", "Winter", "#5aa8ff");
+  if (!W("tor").length) out.push({ k:"Tornadoes", t:"No tornado warnings in effect", c:"#ff4040" });
+  const gc = {}; for (const g of HY.gauges) gc[g.cat] = (gc[g.cat] || 0) + 1;
+  if (HY.at.gauges) out.push({ k:"River gauges · NWS", t: HY.gauges.length ? ["major", "moderate", "minor", "action"].filter(c => gc[c]).map(c => `${gc[c]} ${c === "action" ? "at action stage" : "in " + c + " flood"}`).join(", ") : "No gauges at or above action stage", c:"#c33cff" });
+  const big = usgs().slice().sort((a, b) => b.q - a.q).slice(0, 3);
+  if (big.length) out.push({ k:"River flow · USGS", t: big.map(g => `${g.name.replace(/ (at|near) .*/, "")} ${cfsTxt(g.q)}`).join(" · "), c:"#5ab4ff" });
+  if (OBS.ok) { const wet = OBS.list.filter(o => o.wet);
+    out.push({ k:"Airports · NWS", t: `Precipitation at ${wet.length} of ${OBS.ok}` + (wet.length ? ": " + wet.slice(0, 5).map(o => `${o.city} ${o.d.toLowerCase()}`).join(", ") : ""), c:"#9fd0ff" }); }
+  return out;
+}
+
 const hybridView = { secs:75, credit:"NWS radar, warnings and river gauges · NOAA NHC · map drawn in this page", label:"U.S. weather right now", draw: hybridDraw };
 
 /* ---- the radar loop: the past 50 minutes of the NWS NEXRAD mosaic, full screen ---- */
@@ -423,11 +483,12 @@ EL.start({
   factLabel:"Weather fact",
   facts: FACTS,
   cards: [],
-  panels: PANELS_ALL, panelEvery: 22,
+  panels: PANELS_ALL, panelEvery: 12,
+  ticker, tickerLabel:"Weather now",
   views: SHOW, viewEvery:2,
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
-  sideHTML:`<small class="k">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
+  sideHTML:`<small class="k" id="sideK">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
   async stat(){ const c = await FEEDS.nwsCount(); if (c.total == null) return null;   // the number on the YouTube thumbnail
     return { big: (+c.total).toLocaleString(), label: "U.S. weather alerts in effect now · NWS" }; },
   async mood(){ return OBS.ok && { level: Math.min(1, OBS.wet / OBS.ok * 2.5), label: `precipitation at ${OBS.wet} of ${OBS.ok} airports` }; },
@@ -444,7 +505,7 @@ EL.start({
     tornadoWatch(el); floodWatch(el); FEEDS.watch.cyclones(el); FEEDS.watch.extreme(el);
     loadTropics(); setInterval(loadTropics, 10 * 60 * 1000);
     loadLoop(); setInterval(loadLoop, 5 * 60 * 1000); COMBO.boot();
-    loadWarnings(); setInterval(loadWarnings, 3 * 60 * 1000); loadGauges(); setInterval(loadGauges, 15 * 60 * 1000); loadNhc(); setInterval(loadNhc, 10 * 60 * 1000);
+    loadWarnings(); setInterval(loadWarnings, 3 * 60 * 1000); loadGauges(); setInterval(loadGauges, 15 * 60 * 1000); setInterval(nextMini, 20 * 1000); loadNhc(); setInterval(loadNhc, 10 * 60 * 1000);
     try { await loadStates(); } catch(e) {}
     loadRadar(); setInterval(loadRadar, 5 * 60 * 1000);
     await loadObs(); setInterval(loadObs, 10 * 60 * 1000);

@@ -28,12 +28,12 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#031420">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23031420'/%3E%3Cpath d='M14 26c6-5 12 5 18 0s12 5 18 0M14 36c6-5 12 5 18 0s12 5 18 0M14 46c6-5 12 5 18 0s12 5 18 0' stroke='%237cc8ff' stroke-width='3.5' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../engine/earthlight.css?v=46">
+<link rel="stylesheet" href="../engine/earthlight.css?v=47">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=46"></script>
-<script src="../engine/feeds.js?v=46"></script>
-<script src="../engine/commons.js?v=46"></script>
+<script src="../engine/earthlight.js?v=47"></script>
+<script src="../engine/feeds.js?v=47"></script>
+<script src="../engine/commons.js?v=47"></script>
 <script>
 "use strict";
 /* Earthlight Rivers & Waterfalls: how much water is flowing right now in famous U.S. rivers and above and below famous waterfalls.
@@ -179,6 +179,7 @@ EL.start({
   facts: FACTS,
   cards: [],
   panels: [bigCard, fallsCard, heightCard, floodCard], panelEvery: 22,
+  riverData: () => live(),   // for the Weather station's map box and ticker
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k" id="sideK">Streamflow now · USGS</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
   async mood(){ const l = live(); if (!l.length) return null; const m = l.filter(g => g.note).reduce((a, g) => a + Math.log10(g.q + 1), 0) / Math.max(1, l.filter(g => g.note).length);

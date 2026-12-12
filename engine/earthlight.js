@@ -467,8 +467,8 @@ function mapLabel(g, W, H, text, x, y) {   // keeps map labels out of the header
   g.__lb.push([x, y, w]); g.fillText(text, x, y);
 }
 function mapTitle(g, W, H, text, sub){ // a small factual label in the lower middle of a data view
-  g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(text, W / 2, H - 140);
-  if (sub) { g.fillStyle = "rgba(238,243,255,.5)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(sub, W / 2, H - 110); }
+  g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; const lift = document.body.classList.contains("tickerOn") ? 44 : 0; g.fillText(text, W / 2, H - 140 - lift);
+  if (sub) { g.fillStyle = "rgba(238,243,255,.5)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; g.fillText(sub, W / 2, H - 110 - lift); }
   g.textAlign = "left";
 }
 function showImage(item){
@@ -974,7 +974,7 @@ async function showPanel(){
     if (!el.innerHTML || ++PN.empty >= 2) { el.innerHTML = ""; document.body.classList.remove("hasPanel"); }
   } finally { PN.busy = false; }
 }
-function startPanels(){ document.body.classList.add("panels"); setTimeout(showPanel, 1500); setInterval(showPanel, (CFG.panelEvery || 20) * 1000); }
+function startPanels(){ document.body.classList.add("panels"); setTimeout(showPanel, 1500); setInterval(showPanel, Math.min(CFG.panelEvery || 12, 12) * 1000); }   // 12 s at most: Peter found 20+ s too slow
 
 /* ============================================================
    START
@@ -986,6 +986,7 @@ async function start(cfg){
   { const sw = document.createElement("script"); sw.src = ENGINE_DIR + "swipe.js" + ENGINE_Q; document.head.appendChild(sw); }
   { const st = document.createElement("script"); st.src = ENGINE_DIR + "stations.js" + ENGINE_Q; document.head.appendChild(st); }
   { const mz = document.createElement("script"); mz.src = ENGINE_DIR + "mapzoom.js" + ENGINE_Q; document.head.appendChild(mz); }
+  if (CFG.ticker && !Q.has("noticker")) { const tk = document.createElement("script"); tk.src = ENGINE_DIR + "ticker.js" + ENGINE_Q; document.head.appendChild(tk); }   // newsreel line of live facts along the bottom
   if (STREAM || Q.has("extras")) { const ex = document.createElement("script"); ex.src = ENGINE_DIR + "extras.js" + ENGINE_Q; document.head.appendChild(ex); }   // schedule, also-live strip, next line, picture-in-picture, event sounds
   layout(); fit(); controls(); buildMeter(); stars();
   tickClock(); setInterval(tickClock, 1000);
