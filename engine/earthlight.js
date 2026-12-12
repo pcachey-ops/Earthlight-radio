@@ -569,6 +569,7 @@ function showImage(item){
   V.imgCur = 1 - (V.imgCur || 0); const img = $(V.imgCur ? "bgImg2" : "bgImg"), other = $(V.imgCur ? "bgImg" : "bgImg2"), probe = new Image(); let done = false;
   probe.onload = () => { if (done) return; done = true;
     img.style.backgroundImage = `url("${item.src}")`;
+    img.style.backgroundSize = item.whole ? "contain" : "";   // a round disk of the Earth or the Sun is shown whole, on black
     img.style.setProperty("--kb", (item.secs||90) + "s"); img.style.setProperty("--kx", rand(-2.5,2.5).toFixed(2)+"%"); img.style.setProperty("--ky", rand(-1.5,1.5).toFixed(2)+"%");
     img.classList.remove("on", "kb"); void img.offsetWidth; img.classList.add("on", "kb"); other.classList.remove("on");
     setTimeout(() => { if (!other.classList.contains("on")) other.classList.remove("kb"); }, 6000);

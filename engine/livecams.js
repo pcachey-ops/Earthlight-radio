@@ -106,10 +106,10 @@ window.LIVECAMS = (() => {
 
   /* ---------- GOES and EPIC: the newest images of the whole Earth and of the weather ---------- */
   const STAR = "https://cdn.star.nesdis.noaa.gov/";
-  const goesFD = (sat, name) => ({ img:true, live:"still", secs:50, credit:`NOAA ${name} · NESDIS STAR · GeoColor: CIRA/NOAA`,
+  const goesFD = (sat, name) => ({ img:true, whole:true, live:"still", secs:50, credit:`NOAA ${name} · NESDIS STAR · GeoColor: CIRA/NOAA`,
     label:`${name} · the latest full-disk image of the Earth (a new one every 10 minutes) · night side: city lights are a fixed map layer`,
     get src(){ return `${STAR}${sat}/ABI/FD/GEOCOLOR/1808x1808.jpg?t=${t10()}`; } });
-  const meso = n => ({ img:true, live:"still", secs:40, credit:"NOAA GOES-19 · NESDIS STAR · GeoColor: CIRA/NOAA",
+  const meso = n => ({ img:true, whole:true, live:"still", secs:40, credit:"NOAA GOES-19 · NESDIS STAR · GeoColor: CIRA/NOAA",
     label:`GOES-19 mesoscale sector ${n} · a 1,000 km square NOAA points at active weather, imaged every minute`,
     get src(){ return `${STAR}GOES19/ABI/MESO/M${n}/GEOCOLOR/1000x1000.jpg?t=${Math.floor(Date.now() / 6e4)}`; } });
   const EPIC = { at:0, item:null };
@@ -117,16 +117,16 @@ window.LIVECAMS = (() => {
     if (Date.now() - EPIC.at < 3 * 3600e3) return; EPIC.at = Date.now();
     try { const a = await EL.getJSON("https://epic.gsfc.nasa.gov/api/natural"), im = a[a.length - 1]; if (!im) return;
       const d = im.date.slice(0, 10).replace(/-/g, "/"), at = new Date(im.date.replace(" ", "T") + "Z");
-      EPIC.item = { img:true, live:"still", at, secs:45, src:`https://epic.gsfc.nasa.gov/archive/natural/${d}/jpg/${im.image}.jpg`,
+      EPIC.item = { img:true, whole:true, live:"still", at, secs:45, src:`https://epic.gsfc.nasa.gov/archive/natural/${d}/jpg/${im.image}.jpg`,
         credit:"NASA EPIC camera on NOAA's DSCOVR spacecraft", label:`The sunlit side of the Earth from 1.5 million km · NASA's newest EPIC image, taken ${at.toISOString().slice(0, 16).replace("T", " ")} UTC` };
     } catch(e) {}
   }
 
   /* ---------- the Sun: NASA SDO and SOHO rolling movies of the newest images ---------- */
   const sdo = (code, what) => ({ live:"movie", credit:"NASA/SDO and the AIA, EVE and HMI science teams", src:`https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_1024_${code}.mp4`,
-    label:`Solar Dynamics Observatory · ${what} · SDO's movie of the latest 48 hours`, rate:.6, minView:45, maxView:1.2 });
+    label:`Solar Dynamics Observatory · ${what} · SDO's movie of the latest 48 hours`, rate:.6, minView:45, maxView:1.2, minWidth:1000 });
   const soho = (code, what) => ({ live:"movie", credit:"SOHO (ESA & NASA) · LASCO", src:`https://soho.nascom.nasa.gov/data/LATEST/current_${code}.mp4`,
-    label:`SOHO ${what} · the Sun is behind the disk · SOHO's movie of its latest images`, rate:.6, minView:45, maxView:1.2 });
+    label:`SOHO ${what} · the Sun is behind the disk · SOHO's movie of its latest images`, rate:.6, minView:45, maxView:1.2, minWidth:1000 });
   const SUN = [sdo("0171", "AIA 171 Å, quiet corona"), sdo("0193", "AIA 193 Å, corona and hot flare plasma"), sdo("0304", "AIA 304 Å, chromosphere"),
     sdo("211193171", "AIA 211, 193 and 171 Å combined"), sdo("HMIIC", "HMI intensitygram, sunspots"),
     soho("c2", "LASCO C2 coronagraph"), soho("c3", "LASCO C3 coronagraph")];
