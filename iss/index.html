@@ -221,7 +221,7 @@ body.portrait #ctrl button,body.portrait #ctrl select{font-size:20px;padding:12p
 body.lite *,body.lite *:before,body.lite *:after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.lite .card{background:rgba(6,10,20,.74);box-shadow:none}
 body.lite #upnext,body.lite .msg{background:rgba(6,10,22,.82)}
-body.lite video.bg{filter:none}
+body.lite video.bg{filter:none;transition:opacity 2s ease}   /* short crossfade: two clips decode together for 2 s, not 7 */
 .vLine{display:none}
 body.vsafe:not(.portrait):not(.land) .vLine{display:block;position:fixed;top:12px;left:50%;transform:translateX(-50%);max-width:600px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:rgba(238,243,255,.62);text-shadow:0 1px 8px rgba(0,0,0,.9);font-variant-numeric:tabular-nums;z-index:6;pointer-events:none}
 body.vsafe .vLine b{color:rgba(238,243,255,.9);font-weight:600}
@@ -229,6 +229,8 @@ body.vsafe .vLine b{color:rgba(238,243,255,.9);font-weight:600}
 body.mapBlock #mbMap{opacity:1} body.mapBlock .card:not(#feature){opacity:0 !important;transition:opacity 1.2s} body.portrait #mbMap{display:none}
 body.lite #vdim{display:block;opacity:var(--vdim,0)}
 body.lite .live i{animation:none;box-shadow:none}
+body.lite #tickerLab b{animation:none}
+body.lite .prog div{transition:none}   /* a 1 s width transition re-laid the page out on every frame */
 body.lite .orb:after{filter:none}
 body.lite #chat{-webkit-mask-image:none;mask-image:none}
 body.lite #sunglow{mix-blend-mode:normal}
@@ -367,13 +369,13 @@ body.portrait .logo b{letter-spacing:.24em}
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
-<script src="../engine/swipe.js?v=58"></script>
-<script src="../engine/stations.js?v=58"></script>
-<script src="../engine/mapzoom.js?v=58"></script>
-<script src="../engine/sleep.js?v=58"></script>
-<script src="../engine/extras.js?v=58"></script>
+<script src="../engine/swipe.js?v=59"></script>
+<script src="../engine/stations.js?v=59"></script>
+<script src="../engine/mapzoom.js?v=59"></script>
+<script src="../engine/sleep.js?v=59"></script>
+<script src="../engine/extras.js?v=59"></script>
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
-<script src="../engine/ticker.js?v=58"></script>
+<script src="../engine/ticker.js?v=59"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -450,7 +452,7 @@ window.EL_SLEEP_AUDIO = M;
 /* Sunrise and sunset right now (from the Sunrise station): world cities where the Sun's upper edge crosses the horizon
    within 4 minutes of now. Sun position from the NOAA low-precision formulas; cities GeoNames (CC BY 4.0), loaded on demand. */
 let CITY = null, SUN_AT = 0, SUN_L = { rise: [], set: [] };
-if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=58"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
+if (window.EL_ticker) { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=59"; sc.onload = () => { const C = window.EL_CITIES; if (!C) return;
   CITY = C.rows.split("\n").slice(0, 1500).map(line => { const p = line.split("|"); return { name: p[0].split("~")[0], lat:+p[3], lon:+p[4] }; }); }; document.head.appendChild(sc); }
 function sunAltAt(t, lat, lon){ const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * Math.PI / 180, q = 280.459 + .98564736 * d,
   L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * Math.PI / 180, e = (23.439 - 3.6e-7 * d) * Math.PI / 180,
@@ -490,7 +492,7 @@ window.EL_VOICE = async () => { const out = [];
   if (ISS.people) out.push(`${ISS.people} people are in orbit right now${ISS.crew && ISS.crew.length ? `, ${ISS.crew.length} of them on the station` : ""}.`);
   const s = SUNNOW(); if (s.rise.length) out.push(`The Sun is rising in ${s.rise.slice(0, 3).map(c => c.name).join(", ")}.`);
   return out; };
-if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=58"; document.head.appendChild(vo); }
+if (new URLSearchParams(location.search).has("stream") || new URLSearchParams(location.search).has("voice")) { const vo = document.createElement("script"); vo.src = "../engine/voice.js?v=59"; document.head.appendChild(vo); }
 if (window.EL_ticker && !new URLSearchParams(location.search).has("noticker")) EL_ticker.add(async () => {
   const out = [], txt = id => (($(id) || {}).textContent || "").replace(/\s+/g, " ").trim();
   if (ISS.over) out.push({ k:"Over now · CelesTrak orbit", t: ISS.over });
@@ -644,7 +646,8 @@ function scheduler(){
   if (t + .5 >= P.nextBell) { if (P.nextBell > 0) playBell(P.nextBell); P.nextBell = Math.max(t,P.nextBell) + rand(pr.bell[0], pr.bell[1]) * (P.tempo || 1) / st.bells; }
   if (st.pluck && t + .5 >= P.nextPluck) { if (P.nextPluck > 0 && Math.random() < .8) playPluck(P.nextPluck);
     P.nextPluck = Math.max(t, P.nextPluck) + (Math.random() < .15 ? rand(8, 14) : rand(1.8, 4.5) / st.pluck); }
-  $("pieceBar").style.width = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(1)+"%";
+  const pw = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(LITE ? 0 : 1)+"%";   // ?stream: whole percents, a change every few seconds
+  if ($("pieceBar").style.width !== pw) $("pieceBar").style.width = pw;
 }
 function soundOn(){
   if (!M.ctx) initAudio();
@@ -664,7 +667,7 @@ setInterval(() => {
   if (!M.analyser) return; fbuf = fbuf || new Uint8Array(M.analyser.frequencyBinCount);
   M.analyser.getByteFrequencyData(fbuf);
   bars.forEach((b,i) => { const v = fbuf[2+i*3]/255; b.style.height = Math.max(8, Math.min(100, v*140))+"%"; });
-}, 200);
+}, LITE ? 1000 : 200);   // ?stream: once a second
 
 /* ============================================================
    VIDEO: NASA Earth-from-orbit reels, crossfaded every few minutes
@@ -696,7 +699,7 @@ function nextView(){
     if (done) return; done = true; el.oncanplay = null;
     el.play().catch(()=>{});
     el.classList.add("on"); old.classList.remove("on");
-    setTimeout(() => { if (!old.classList.contains("on")) { old.pause(); } }, 7000);
+    setTimeout(() => { if (!old.classList.contains("on")) { old.pause(); if (LITE) { old.removeAttribute("src"); old.load(); } } }, LITE ? 2500 : 7000);   // ?stream: free the old clip's decoder too
     V.cur = 1 - V.cur; V.reel = i; r.fails = 0;
     $("stars").classList.remove("on");
     $("footage").textContent = "Footage: " + r.label;
@@ -800,9 +803,9 @@ function liveTick(){   // called every second from tickISS
   function draw(){
     g.fillStyle="#02040a"; g.fillRect(0,0,1920,1080);
     const grd = g.createRadialGradient(960,1650,300,960,1650,900); grd.addColorStop(0,"#1d5fae"); grd.addColorStop(.62,"#0b2a55"); grd.addColorStop(.66,"rgba(255,217,160,.55)"); grd.addColorStop(.7,"rgba(2,4,10,0)");
-    for (const s of S){ s.x -= .05 + s.z*.25; if (s.x<0) s.x=1920; g.fillStyle=`rgba(255,255,255,${.25+s.z*.6})`; g.fillRect(s.x,s.y,1+s.z*1.4,1+s.z*1.4); }
+    for (const s of S){ s.x -= (.05 + s.z*.25) * (LITE ? 4 : 1); if (s.x<0) s.x=1920; g.fillStyle=`rgba(255,255,255,${.25+s.z*.6})`; g.fillRect(s.x,s.y,1+s.z*1.4,1+s.z*1.4); }
     g.fillStyle = grd; g.beginPath(); g.arc(960,1650,900,0,Math.PI*2); g.fill();
-    if (!c.classList.contains("on")) setTimeout(draw, 1000); else if (LITE) setTimeout(draw, 66); else requestAnimationFrame(draw);
+    if (!c.classList.contains("on")) setTimeout(draw, 1000); else if (LITE) setTimeout(draw, 250); else requestAnimationFrame(draw);   // ?stream: 4 fps
   }
   draw();
 })();
@@ -1114,7 +1117,7 @@ function cityFrom(text){
   return c;
 }
 async function geocode(q){ // city lookup from GeoNames (engine/cities.js), largest city of that name first; "Austin, TX" picks the region
-  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=58"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.EL_CITIES) await new Promise(res => { const sc = document.createElement("script"); sc.src = "../engine/cities.js?v=59"; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
   const C = window.EL_CITIES; if (!C) return null;
   const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   if (!CHAT.idx) { CHAT.idx = new Map();
@@ -1353,7 +1356,7 @@ if (location.protocol.startsWith("http")) { checkUpdate(); setInterval(checkUpda
   setVideoBrightness(PROGRAMS[P.key].video);
   await Promise.all([loadTLE(), loadMap(), loadPeople()]);
   computeTrack(); tickISS(); drawMap();
-  setInterval(tickISS, 1000); setInterval(drawMap, LITE ? 1000 : 250); setInterval(computeTrack, 30000);
+  setInterval(tickISS, 1000); setInterval(drawMap, LITE ? 2000 : 250); setInterval(computeTrack, 30000);
   setInterval(loadTLE, 6*3600*1000); setInterval(loadPeople, 3600*1000);
   updateBelow(); setInterval(updateBelow, 10000);
   computeUpNext(); setInterval(computeUpNext, 20000); setInterval(renderUpNext, 5000);

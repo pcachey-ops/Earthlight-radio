@@ -267,7 +267,7 @@ function scheduler(){
   if (st.pluck && t + .5 >= P.nextPluck) { if (P.nextPluck > 0 && Math.random() < .8) playPluck(P.nextPluck);
     P.nextPluck = Math.max(t, P.nextPluck) + (Math.random() < .15 ? rand(8, 14) : rand(1.8, 4.5) / st.pluck); }   // short phrases with pauses
   if (pr.ping && Math.random() < 250/(pr.ping*1000)) ping();
-  $("pieceBar").style.width = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(1)+"%";
+  { const pw = Math.min(100,(Date.now()-P.start)/P.len*100).toFixed(LITE ? 0 : 1)+"%"; if ($("pieceBar").style.width !== pw) $("pieceBar").style.width = pw; }
 }
 function soundOn(){
   if (!M.ctx) initAudio();
@@ -326,7 +326,7 @@ function recFail(){ const r = REC.item; if (!r) return; const alt = r.alt || [];
   if (REC.gain && !REC.played && ++REC.cf >= 3) { const old = REC.el; old.onerror = old.onended = null; old.removeAttribute("src"); old.load(); REC.el = recElement(false); }
   setTimeout(recNext, 800); }
 function recTick(){ const a = REC.el; if (!a || !a.duration) return;
-  $("pieceBar").style.width = Math.min(100, a.currentTime / a.duration * 100).toFixed(1) + "%"; if (M.on && !REC.gain) a.volume = Math.min(1, M.vol * .45); }
+  { const pw = Math.min(100, a.currentTime / a.duration * 100).toFixed(LITE ? 0 : 1) + "%"; if ($("pieceBar").style.width !== pw) $("pieceBar").style.width = pw; } if (M.on && !REC.gain) a.volume = Math.min(1, M.vol * .45); }
 
 function buildMeter(){
   const meter = $("meter"); for (let i=0;i<28;i++) meter.appendChild(document.createElement("i"));
@@ -335,7 +335,7 @@ function buildMeter(){
     if (!M.analyser) return; fbuf = fbuf || new Uint8Array(M.analyser.frequencyBinCount);
     M.analyser.getByteFrequencyData(fbuf);
     bars.forEach((b,i) => { const v = fbuf[2+i*3]/255; b.style.height = Math.max(8, Math.min(100, v*140))+"%"; });
-  }, 200);
+  }, LITE ? 1000 : 200);   // ?stream: once a second
 }
 
 /* ============================================================
@@ -443,7 +443,7 @@ function nextView(){
 const DV = { raf:null, item:null };
 function dvOff(){ const c = $("dv"); if (c) c.classList.remove("on"); cancelAnimationFrame(DV.raf); DV.raf = null; DV.item = null; }
 function showDraw(item){
-  const c = $("dv"), g = c.getContext("2d"), t0 = performance.now(), fps = LITE ? 8 : 15; let last = 0;
+  const c = $("dv"), g = c.getContext("2d"), t0 = performance.now(), fps = LITE ? 4 : 15; let last = 0;
   try { if (item.draw(g, c.width, c.height, 0) === false) { V.timer = setTimeout(nextView, 500); return; } } catch(e) { item.off = true; V.timer = setTimeout(nextView, 500); return; }
   DV.item = item; cancelAnimationFrame(DV.raf);
   const loop = now => { if (DV.item !== item) return; DV.raf = requestAnimationFrame(loop);
@@ -520,8 +520,8 @@ function stars(){
   for (let i=0;i<380;i++) S.push({x:Math.random()*1920,y:Math.random()*1080,z:Math.random()});
   function draw(){
     g.fillStyle="#02040a"; g.fillRect(0,0,1920,1080);
-    for (const s of S){ s.x -= .05 + s.z*.25; if (s.x<0) s.x=1920; g.fillStyle=`rgba(255,255,255,${.25+s.z*.6})`; g.fillRect(s.x,s.y,1+s.z*1.4,1+s.z*1.4); }
-    if (!c.classList.contains("on")) setTimeout(draw, 1000); else if (LITE) setTimeout(draw, 66); else requestAnimationFrame(draw);
+    for (const s of S){ s.x -= (.05 + s.z*.25) * (LITE ? 4 : 1); if (s.x<0) s.x=1920; g.fillStyle=`rgba(255,255,255,${.25+s.z*.6})`; g.fillRect(s.x,s.y,1+s.z*1.4,1+s.z*1.4); }
+    if (!c.classList.contains("on")) setTimeout(draw, 1000); else if (LITE) setTimeout(draw, 250); else requestAnimationFrame(draw);   // ?stream: 4 fps
   }
   draw();
 }
@@ -898,6 +898,7 @@ function wholeFrame(el){
   el.classList.toggle("whole", 1 - Math.min(va / sa, sa / va) > .06);   // more than 6% of the frame would be cut
 }
 function fillLoop(){
+  if (LITE) { document.body.classList.remove("vfill"); return; }   // ?stream: no background copy of the clip (whole clip on black)
   const c = $("vfill"), el = V.els.find(e => e.classList.contains("on") && e.classList.contains("whole"));
   document.body.classList.toggle("vfill", !!el);
   if (el && c && el.readyState >= 2) try { c.getContext("2d").drawImage(el, 0, 0, c.width, c.height); } catch(e) {}

@@ -237,6 +237,8 @@ body.lite #upnext,body.lite .msg{background:rgba(6,10,22,.82)}
 body.lite .bg{filter:none}
 body.lite #vdim{display:block;opacity:var(--vdim,0)}
 body.lite .live i{animation:none;box-shadow:none}
+body.lite #tickerLab b{animation:none}
+body.lite .prog div{transition:none}
 body.lite .orb:after{filter:none}
 body.lite #chat{-webkit-mask-image:none;mask-image:none}
 body.lite #sunglow{mix-blend-mode:normal}
