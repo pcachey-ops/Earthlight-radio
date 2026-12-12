@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=48">
+<link rel="stylesheet" href="../engine/earthlight.css?v=49">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=48"></script>
-<script src="../engine/feeds.js?v=48"></script>
-<script src="../engine/commons.js?v=48"></script>
-<script src="../engine/combo.js?v=48"></script>
+<script src="../engine/earthlight.js?v=49"></script>
+<script src="../engine/feeds.js?v=49"></script>
+<script src="../engine/commons.js?v=49"></script>
+<script src="../engine/combo.js?v=49"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -135,8 +135,8 @@ function drawRadar(){
     const [x, y] = P([s.lon, s.lat]); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = s.thunder ? "#ffe08a" : "#9fd0ff"; g.fill();
   }
   if (m === "rivers") {
-    for (const r of usgs()) { const [x, y] = P([r.lon, r.lat]); g.beginPath(); g.arc(x, y, 3 + Math.sqrt(r.q) / 40, 0, 7); g.fillStyle = "rgba(90,170,240,.45)"; g.fill(); g.strokeStyle = "rgba(140,200,255,.8)"; g.lineWidth = 1; g.stroke(); }
-    for (const r of [...HY.gauges].reverse()) { const [x, y] = P([r.lon, r.lat]); g.beginPath(); g.arc(x, y, 3 + GCAT[r.cat].r, 0, 7); g.fillStyle = GCAT[r.cat].c; g.fill(); }
+    for (const r of usgs()) { const [x, y] = P([r.lon, r.lat]); g.beginPath(); g.arc(x, y, 4 + Math.sqrt(r.q) / 35, 0, 7); g.fillStyle = "rgba(90,170,240,.6)"; g.fill(); g.strokeStyle = "rgba(170,215,255,.95)"; g.lineWidth = 1.5; g.stroke(); }
+    for (const r of [...HY.gauges].reverse()) { const [x, y] = P([r.lon, r.lat]); g.beginPath(); g.arc(x, y, 4 + GCAT[r.cat].r, 0, 7); g.fillStyle = GCAT[r.cat].c; g.fill(); g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 1; g.stroke(); }
   }
   g.restore();
 }
@@ -475,7 +475,9 @@ EL.start({
     evening: PROG("Evening", 18, 22, 40, "aeolian", { video:.76 })
   },
   maxView: 5, minView: 45, minVideoWidth: 1280, // HD only
-  playlist: COMBO.playlist(playlist), pickNext,
+  // footage only from NOAA, the National Park Service and NASA: the Commons searches of the borrowed pages (snow, rivers) also matched
+  // things like a high school hockey broadcast, so anything else is left out
+  playlist: async () => (await COMBO.playlist(playlist)()).filter(c => /NOAA|National Park Service|NASA|GOES/i.test(c.credit || "") && !/hockey|sport|game|match|news|school/i.test(c.label || "")), pickNext,
   factLabel:"Weather fact",
   facts: FACTS,
   cards: [],
