@@ -89,7 +89,7 @@ Long videos use a third Chrome + ffmpeg for 8–10 hours a night (about 1.8 core
 
 ## Map block and hourly spoken update (all 7 streams)
 
-- **Map block**: for 3 minutes of every quarter hour (:00, :15, :30, :45 UTC, which is also :00/:15/:30/:45 Eastern) each
+- **Map block**: for the first minute of every hour (:00) each
   stream shows its own live maps full screen, with the footage and cards hidden. Built into the pages; nothing to set up.
   `?nomapblock` turns it off, `?mapblock=now` previews it.
 - **Hourly update**: at the top of each hour the page reads 3 to 5 sentences written from its own live data (time, station,
