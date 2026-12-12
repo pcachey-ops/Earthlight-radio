@@ -42,6 +42,11 @@ html,body{height:100%;background:#000;color:var(--ink);overflow:hidden;
   transform:translate(-50%,-50%) scale(var(--s,1));overflow:hidden;background:#02040a}
 video.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 6s ease;filter:brightness(var(--vb,1)) saturate(1.05)}
 video.bg.on{opacity:1}
+#liveCam{position:absolute;inset:0;opacity:0;transition:opacity 4s ease;pointer-events:none;overflow:hidden;background:#000}
+#liveCam iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0}
+body.lite #liveCam iframe{width:1280px;height:720px;transform:scale(1.5);transform-origin:0 0}
+body.liveCam #liveCam{opacity:1}
+body.liveCam video.bg{opacity:0}
 #stars{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 4s}
 #stars.on{opacity:1}
 .shade{position:absolute;inset:0;pointer-events:none;
@@ -297,6 +302,7 @@ body.portrait .logo b{letter-spacing:.24em}
   <canvas id="stars" width="1920" height="1080"></canvas>
   <video class="bg" id="vA" muted playsinline preload="auto"></video>
   <video class="bg" id="vB" muted playsinline preload="auto"></video>
+  <div id="liveCam" aria-hidden="true"><div id="livePl"></div></div>
   <canvas id="mbMap" width="1920" height="1080"></canvas>
   <div id="vdim"></div>
   <div class="shade"></div>
@@ -674,6 +680,7 @@ const V = { els:[$("vA"),$("vB")], cur:0, reel:-1, timer:null, failed:0 };
 function setVideoBrightness(b){ document.documentElement.style.setProperty("--vb", b); document.documentElement.style.setProperty("--vdim", Math.max(0, 1 - b).toFixed(3)); }
 function nextView(){
   clearTimeout(V.timer);
+  if (LIVE.on) return;   // NASA live video is up: recorded reels wait
   const ok = REELS.map((r,i)=>i).filter(i => i !== V.reel && REELS[i].fails < 3);
   if (!ok.length) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 60000); return; }
   const i = pick(ok), r = REELS[i], el = V.els[1 - V.cur], old = V.els[V.cur];
@@ -693,14 +700,96 @@ function nextView(){
     V.cur = 1 - V.cur; V.reel = i; r.fails = 0;
     $("stars").classList.remove("on");
     $("footage").textContent = "Footage: " + r.label;
-    if (STREAM) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station:"iss", credit:"NASA Johnson Space Center", label: r.label || "" })); } catch(e) {}
+    if (STREAM && !LIVE.on) try { console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station:"iss", credit:"NASA Johnson Space Center", label: r.label || "" })); } catch(e) {}
     V.timer = setTimeout(nextView, rand(4, 7) * 60000);
+    if (LIVE.on) { clearTimeout(V.timer); setTimeout(() => { if (LIVE.on) el.pause(); }, 200); $("footage").textContent = "Live video: NASA, International Space Station" + (LIVE.title ? " · " + LIVE.title : ""); }
   };
   setTimeout(() => { if (!done) fail(); }, 25000);
   el.src = r.src; el.load();
 }
 // if a reel reaches its end, move on
 V.els.forEach(el => el.addEventListener("ended", () => nextView()));
+
+/* ============================================================
+   LIVE: NASA's own live video from the ISS, embedded from YouTube
+   (never downloaded or re-sent). The playlist is the one nasa.gov/live
+   links as "Space Station Views". Shown while the station is in sunlight;
+   in Earth's shadow, or whenever the live video is down, the NASA reels
+   above play instead. Checked again every 15 minutes. ?nolive turns it off.
+   ============================================================ */
+const LIVE = { list:"PL2aBZuCeDwlQMf6xMgQAUAY_nbHAgW5jz", off:Q.has("nolive"), on:false, player:null, api:null,
+  retryAt:0, skip:false, hops:0, title:"", guard:null };
+function ytApi(){
+  return LIVE.api || (LIVE.api = new Promise(res => {
+    if (window.YT && YT.Player) return res();
+    const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(); };
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { LIVE.api = null; res(); };
+    document.head.appendChild(s); setTimeout(res, 20000);
+  }));
+}
+function liveDrop(reason, retryMin){
+  clearTimeout(LIVE.guard);
+  const was = LIVE.on;
+  if (LIVE.player) { try { LIVE.player.destroy(); } catch(e) {} LIVE.player = null; }
+  if (!$("livePl")) { const d = document.createElement("div"); d.id = "livePl"; $("liveCam").appendChild(d); }   // destroy() removes the iframe
+  LIVE.on = false; document.body.classList.remove("liveCam");
+  if (retryMin) LIVE.retryAt = Date.now() + retryMin * 60000;
+  if (was) {   // back to the NASA reels
+    const el = V.els[V.cur];
+    if (V.reel >= 0 && el.src) { el.play().catch(()=>{}); V.timer = setTimeout(nextView, rand(3, 6) * 60000); } else nextView();
+    $("footage").textContent = "Footage: " + (REELS[V.reel] ? REELS[V.reel].label : "NASA Johnson Space Center, Earth views from the ISS");
+  }
+  if (STREAM) try { console.log("EL_LIVE " + JSON.stringify({ at: new Date().toISOString(), station:"iss", live:false, reason })); } catch(e) {}
+}
+function liveShow(){
+  if (LIVE.on) return;
+  clearTimeout(LIVE.guard); LIVE.on = true; LIVE.hops = 0;
+  clearTimeout(V.timer);
+  document.body.classList.add("liveCam");
+  setTimeout(() => { if (LIVE.on) V.els.forEach(el => el.pause()); }, 4500);   // after the fade: only one video decoding
+  $("footage").textContent = "Live video: NASA, International Space Station" + (LIVE.title ? " · " + LIVE.title : "");
+  if (STREAM) try {
+    console.log("EL_LIVE " + JSON.stringify({ at: new Date().toISOString(), station:"iss", live:true, title: LIVE.title }));
+    console.log("EL_CLIP " + JSON.stringify({ at: new Date().toISOString(), station:"iss", credit:"NASA (live video from the ISS)", label: LIVE.title || "NASA live video from the ISS" }));
+  } catch(e) {}
+}
+function liveState(e){
+  const p = LIVE.player; if (!p) return;
+  if (e.data === 1) {   // playing
+    let d = {}; try { d = p.getVideoData() || {}; } catch(x) {}
+    if (d.isLive === false) return liveNext("not live");   // an ended broadcast in the playlist
+    LIVE.title = (d.title || "").slice(0, 90);
+    liveShow();
+  } else if (e.data === 0) liveDrop("ended", 15);
+}
+function liveNext(reason){
+  const p = LIVE.player; let n = 0; try { n = (p.getPlaylist() || []).length; } catch(x) {}
+  if (++LIVE.hops < Math.min(n, 6)) { try { p.nextVideo(); return; } catch(x) {} }
+  liveDrop(reason, 15);
+}
+async function liveStart(){
+  if (LIVE.off || LIVE.player || LIVE.skip || Date.now() < LIVE.retryAt) return;
+  LIVE.retryAt = Date.now() + 60000;   // no double starts while loading
+  await ytApi();
+  if (!(window.YT && YT.Player)) return liveDrop("api", 15);
+  if (LIVE.player || !ISS.sunlit) return;
+  LIVE.hops = 0;
+  LIVE.player = new YT.Player("livePl", {
+    width: LITE ? 1280 : 1920, height: LITE ? 720 : 1080,   // ?stream: a 720p-sized player, so YouTube sends 720p
+    playerVars: { listType:"playlist", list:LIVE.list, autoplay:1, mute:1, controls:0, disablekb:1, fs:0, rel:0, iv_load_policy:3, playsinline:1, modestbranding:1 },
+    events: {
+      onReady: e => { try { e.target.mute(); e.target.playVideo(); } catch(x) {} },
+      onStateChange: liveState,
+      onError: () => liveNext("error")   // embedding off, removed, private
+    }
+  });
+  LIVE.guard = setTimeout(() => { if (!LIVE.on) liveDrop("timeout", 15); }, 45000);
+}
+function liveTick(){   // called every second from tickISS
+  if (LIVE.off) return;
+  if (!ISS.sunlit) { LIVE.skip = false; if (LIVE.player) liveDrop("night", 0); return; }
+  if (!LIVE.player) liveStart();
+}
 
 /* fallback star field (only shown if NASA video can't load) */
 (function stars(){
@@ -818,6 +907,7 @@ function tickISS(){
   const perp = Math.hypot(r.x - d*s.x, r.y - d*s.y, r.z - d*s.z);
   ISS.sunlit = !(d < 0 && perp < 6371);
   checkSun();
+  liveTick();
   const pl = placeName(p.lat, p.lon); ISS.over = pl.long; ISS.overShort = pl.short;
   $("issOver").textContent = ISS.over;
   const mph = Math.round(ISS.vel*0.621371).toLocaleString(), kmh = Math.round(ISS.vel).toLocaleString();
@@ -1211,13 +1301,13 @@ $("tune").onclick = start;
 $("bSound").onclick = () => M.on ? soundOff() : soundOn();
 $("vol").oninput = e => { M.vol = +e.target.value; if (M.on && M.ctx) M.master.gain.setTargetAtTime(M.vol*.8, M.ctx.currentTime, .3); };
 $("bNext").onclick = () => newPiece("skip");
-$("bView").onclick = () => nextView();
+$("bView").onclick = () => { if (LIVE.on) { LIVE.skip = true; liveDrop("skip", 0); } else nextView(); };
 $("selProg").onchange = e => { progOverride = e.target.value; newPiece("program"); };
 $("bClean").onclick = () => document.body.classList.toggle("clean");
 $("bFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{});
 addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
-  if (k === "n") newPiece("skip"); else if (k === "v") nextView(); else if (k === "i") document.body.classList.toggle("clean");
+  if (k === "n") newPiece("skip"); else if (k === "v") $("bView").onclick(); else if (k === "i") document.body.classList.toggle("clean");
   else if (k === "f") $("bFull").onclick(); else if (k === "m" || k === " ") { e.preventDefault(); M.on ? soundOff() : soundOn(); }
 });
 let wakeT; const wake = () => { document.body.classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(()=>document.body.classList.remove("awake"), 4000); };
