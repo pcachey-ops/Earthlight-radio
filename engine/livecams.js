@@ -60,7 +60,7 @@ window.LIVECAMS = (() => {
       const im = new Image(); im.decoding = "async"; const b = buoyImgs[id] = { k, im, ok:false, bad:false };
       im.onload = () => { b.ok = im.naturalWidth >= 1000; b.bad = !b.ok; }; im.onerror = () => { b.bad = true; };
       im.src = `https://www.ndbc.noaa.gov/buoycam.php?station=${id}&t=${t10()}`; return b; };
-    return { live:"cam", secs:40, credit:"NOAA National Data Buoy Center BuoyCAM", label:`Station ${id} · ${name} · the latest photos from the buoy`,
+    return { live:"cam", secs:40, credit:"NOAA National Data Buoy Center BuoyCAM", label:`Station ${id} · ${name}`,
       get ready(){ if (!daylight(lat, lon)) return false; const b = load(); return b.ok; },
       draw(g, W, H){ const b = buoyImgs[id]; if (!b || !b.ok) return false;
         const im = b.im, n = Math.max(1, Math.round(im.naturalWidth / 480)), fw = im.naturalWidth / n, fh = im.naturalHeight;
@@ -95,13 +95,13 @@ window.LIVECAMS = (() => {
     ["yose", "Yosemite National Park", "View from Turtleback Dome, looking southwest", 37.716, -119.7]
   ];
   const npsItem = ([f, park, view, lat, lon]) => ({ img:true, live:"cam", secs:45, credit:"National Park Service air quality webcam", place:{ lat, lon },
-    label:`${park} · ${view} · latest image`, get ready(){ return daylight(lat, lon); },
+    label:`${park} · ${view}`, get ready(){ return daylight(lat, lon); },
     get src(){ return `${NPS_AQ}${f}large.jpg?t=${t10()}`; } });
   const YELL = [ // Yellowstone National Park webcams (NPS); names as on the NPS camera pages
     ["mammoth_parade", "Mammoth Hot Springs, Travertine Terraces"], ["washburn_ne", "Mount Washburn, northeastern view"],
     ["washburn_sw", "Mount Washburn, southern view"], ["mammoth_electric", "North Entrance, Electric Peak"]];
   const yellItem = ([f, view]) => ({ img:true, live:"cam", secs:45, credit:"National Park Service, Yellowstone National Park webcam",
-    label:`Yellowstone National Park · ${view} · latest image`, get ready(){ return daylight(44.8, -110.5); },
+    label:`Yellowstone National Park · ${view}`, get ready(){ return daylight(44.8, -110.5); },
     get src(){ return `https://www.nps.gov/webcams-yell/${f}.jpg?t=${t10()}`; } });
 
   /* ---------- GOES and EPIC: the newest images of the whole Earth and of the weather ---------- */
@@ -110,7 +110,7 @@ window.LIVECAMS = (() => {
     label:`${name} · the latest full-disk image of the Earth (a new one every 10 minutes) · night side: city lights are a fixed map layer`,
     get src(){ return `${STAR}${sat}/ABI/FD/GEOCOLOR/1808x1808.jpg?t=${t10()}`; } });
   const meso = n => ({ img:true, live:"still", secs:40, credit:"NOAA GOES-19 · NESDIS STAR · GeoColor: CIRA/NOAA",
-    label:`GOES-19 mesoscale sector ${n} · the latest image of the small area NOAA is watching most closely now (imaged every minute)`,
+    label:`GOES-19 mesoscale sector ${n} · a 1,000 km square NOAA points at active weather, imaged every minute`,
     get src(){ return `${STAR}GOES19/ABI/MESO/M${n}/GEOCOLOR/1000x1000.jpg?t=${Math.floor(Date.now() / 6e4)}`; } });
   const EPIC = { at:0, item:null };
   async function epicLoad(){
