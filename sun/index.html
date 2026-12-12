@@ -27,13 +27,13 @@
 <link rel="icon" href="/brand/icons/png/sun-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0602">
-<link rel="stylesheet" href="../engine/earthlight.css?v=57">
+<link rel="stylesheet" href="../engine/earthlight.css?v=58">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=57"></script>
-<script src="../engine/feeds.js?v=57"></script>
-<script src="../engine/commons.js?v=57"></script>
-<script src="../engine/combo.js?v=57"></script>
+<script src="../engine/earthlight.js?v=58"></script>
+<script src="../engine/feeds.js?v=58"></script>
+<script src="../engine/commons.js?v=58"></script>
+<script src="../engine/combo.js?v=58"></script>
 <script>
 "use strict";
 /* Earthlight Sun.
@@ -172,10 +172,11 @@ function stampOf(u){ const m = u.match(/(\d{8})[_T](\d{4})/) || u.match(/s(\d{8}
 function utcHM(d){ return d.toLocaleString("en-US", { month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23", timeZone:"UTC" }) + " UTC"; }
 const V304 = swpcLoop("suvi-primary-304", { span:96, every:4, max:24, fps:5, secs:40, title:"The Sun in extreme ultraviolet, 30.4 nm, the last 6 hours", src:"NOAA GOES-19 SUVI via SWPC", credit:"NOAA GOES-19 SUVI · loop built in this page" });
 const V195 = swpcLoop("suvi-primary-195", { span:96, every:4, max:24, fps:5, secs:40, title:"The Sun's corona, 19.5 nm, the last 6 hours", src:"NOAA GOES-19 SUVI via SWPC", credit:"NOAA GOES-19 SUVI · loop built in this page" });
-const VC3 = swpcLoop("lasco-c3", { max:60, fps:8, secs:35, title:"Solar wind and eruptions leaving the Sun, the last day", src:"SOHO LASCO C3 coronagraph (ESA/NASA) via NOAA SWPC; the disk blocks the Sun", credit:"SOHO LASCO C3 (ESA/NASA) · NOAA SWPC" });
-const VC2 = swpcLoop("lasco-c2", { max:60, fps:8, secs:35, title:"The Sun's outer corona, the last day", src:"SOHO LASCO C2 coronagraph (ESA/NASA) via NOAA SWPC; the disk blocks the Sun", credit:"SOHO LASCO C2 (ESA/NASA) · NOAA SWPC" });
+const VC3 = swpcLoop("lasco-c3", { max:60, fps:8, secs:35, title:"Solar wind and eruptions leaving the Sun, the last day", src:"SOHO (ESA & NASA) LASCO C3 coronagraph via NOAA SWPC; the disk blocks the Sun", credit:"SOHO (ESA & NASA) LASCO C3 · NOAA SWPC" });
+const VC2 = swpcLoop("lasco-c2", { max:60, fps:8, secs:35, title:"The Sun's outer corona, the last day", src:"SOHO (ESA & NASA) LASCO C2 coronagraph via NOAA SWPC; the disk blocks the Sun", credit:"SOHO (ESA & NASA) LASCO C2 · NOAA SWPC" });
 const VAN = swpcLoop("ovation_north_24h", { every:4, max:72, fps:8, secs:35, title:"Aurora forecast, northern hemisphere, the last 24 hours", src:"NOAA SWPC OVATION model", credit:"NOAA Space Weather Prediction Center" });
 const VAS = swpcLoop("ovation_south_24h", { every:4, max:72, fps:8, secs:35, title:"Aurora forecast, southern hemisphere, the last 24 hours", src:"NOAA SWPC OVATION model", credit:"NOAA Space Weather Prediction Center" });
+const VHM = swpcLoop("sdo-hmii", { every:1, max:48, fps:6, secs:35, title:"The Sun's visible surface, where sunspots appear", src:"NASA SDO HMI intensitygram via NOAA SWPC", credit:"NASA SDO HMI · NOAA SWPC · loop built in this page" });
 const VEN = swpcLoop("enlil", { every:2, max:85, fps:8, secs:35, crop:[.065, .12, .505, .97], title:"Solar wind model from the Sun out past Earth (WSA-Enlil)", src:"NOAA WSA-Enlil model via SWPC; a model forecast, not an observation", credit:"NOAA SWPC WSA-Enlil" });
 
 /* ---- space weather now: the Sun, the aurora oval and the numbers on one screen, with a key ---- */
@@ -227,12 +228,12 @@ COMBO.init([
   { key:"moon", page:"../moon/", panels:["phasesCard", "lunarEclipseCard"], footage:true },
   { key:"mars", page:"../mars/", panels:["mtcCard", "seasonCard"], footage:true },
   { key:"deepspace", page:"../deepspace/", panels:["dsnCard", "asteroidCard"], footage:true }]);
-const SHOW = [nowView, V304, VAN, VC3, nowView, V195, VEN, VAS, VC2];
+const SHOW = [nowView, V304, VAN, VC3, nowView, V195, VHM, VEN, VAS, VC2];
 const PANELS_ALL = [flareCard, () => PANELS.scales(), () => PANELS.solarWind(), sunspotCard, () => PANELS.kpOutlook(), () => PANELS.alert()];
 COMBO.ready.then(() => {
   const pl = (COMBO.seg("planets").views || []).slice(0, 3), craft = (COMBO.seg("deepspace").views || []).slice(0, 1);
   SHOW.length = 0;   // the Sun's loops, then the planets, the Moon's month and the farthest spacecraft
-  SHOW.push(nowView, V304, VAN, ...pl.slice(0, 1), VC3, V195, ...pl.slice(1, 2), nowView, VEN, ...craft, VAS, VC2, ...pl.slice(2, 3));
+  SHOW.push(nowView, V304, VAN, ...pl.slice(0, 1), VC3, V195, ...pl.slice(1, 2), nowView, VHM, VEN, ...craft, VAS, VC2, ...pl.slice(2, 3));
   // alternate: a Sun card, then a planets card
   const more = [...COMBO.seg("planets").panels, ...COMBO.seg("moon").panels, ...COMBO.seg("mars").panels, ...COMBO.seg("deepspace").panels], sun = PANELS_ALL.splice(0);
   for (let i = 0; i < Math.max(sun.length, more.length); i++) { if (sun[i]) PANELS_ALL.push(sun[i]); if (more[i]) PANELS_ALL.push(more[i]); }
@@ -243,7 +244,7 @@ EL.start({
   id:"sun", name:"SPACE", tagline:"Live · the Sun, space weather and the planets · NOAA, NASA, JPL · ambient music",
   gateLines:["The Sun from NASA's Solar Dynamics Observatory, and where every planet is right now."],
   footageSummary:"NASA, public domain",
-  footer:"Music generated live by Earthlight · images and video NASA, public domain · data NOAA SWPC, NASA DSN, JPL · planet positions computed in this page · not affiliated with or endorsed by NASA, NOAA or JPL",
+  footer:"Music generated live by Earthlight · images and video NASA, public domain · coronagraph SOHO (ESA & NASA) · data NOAA SWPC, NASA DSN, JPL · planet positions computed in this page · not affiliated with or endorsed by NASA, NOAA or JPL",
   orb:["#ff9b3d","#3a1404"], accent:"#ffc27a",
   programs:{
     night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.8, bellVol:.014 }),

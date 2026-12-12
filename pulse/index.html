@@ -27,15 +27,16 @@
 <link rel="icon" href="/brand/icons/png/pulse-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
-<link rel="stylesheet" href="../engine/earthlight.css?v=57">
+<link rel="stylesheet" href="../engine/earthlight.css?v=58">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=57"></script>
-<script src="../engine/feeds.js?v=57"></script>
-<script src="../engine/combo.js?v=57"></script>
-<script src="../engine/commons.js?v=57"></script>
+<script src="../engine/earthlight.js?v=58"></script>
+<script src="../engine/feeds.js?v=58"></script>
+<script src="../engine/combo.js?v=58"></script>
+<script src="../engine/commons.js?v=58"></script>
+<script src="../engine/goesloops.js?v=58"></script>
 <script>
 "use strict";
 /* Earthlight Pulse.
@@ -70,10 +71,21 @@ async function playlist(){
       "filetype:video USGS earthquake", "filetype:video San Andreas Fault", "filetype:video earthquake shaking", "filetype:video earthquake damage survey"],
       { minWidth:1280, minDur:15, skip: GRIM, maxView: 4 }).catch(() => []),
     nasaQuakeVideos()]);
-  const list = [...commons.filter(c => ONTOPIC.test(c.label)), ...nasa];
+  const list = [...commons.filter(c => ONTOPIC.test(c.label)), ...nasa,
+    ...GOESLOOPS.items(["CONUS", "CAN"]),   // NOAA STAR rolling GeoColor loops, about the last 4 hours
+    ...(EL.LITE ? [] : SVS_5DAY), ...EO_STILLS];
   if (list.length >= 3) return list;
   return [...list, ...REELS.map(([id, label]) => ({ src: NASA + encodeURI(id) + "/" + encodeURI(id) + "~large.mp4", credit:"NASA/JSC", label, maxView: 6 }))];
 }
+
+// NASA SVS 5120: GOES-East and GOES-West true color over the past 5 days. 2160x2160 files near 1 GB, so website only (not ?stream).
+const SVS = "https://svs.gsfc.nasa.gov/vis/a000000/a005100/a005120/";
+const SVS_5DAY = [["PR_WorldView_geostationary_east_2160x2160_en.mp4", "GOES-East"], ["PL_WorldView_geostationary_west_2160x2160_en.mp4", "GOES-West"]]
+  .map(([f, sat]) => ({ src: SVS + f, credit:"NASA Scientific Visualization Studio · CIRA/NOAA", maxView: 3,
+    label:`NOAA ${sat} true color, the past 5 days · night city lights are a fixed layer, not real time` }));
+// NASA Earth Observatory Image of the Day, Dec 9, 2026
+const EO_STILLS = [{ img:true, secs:60, src:"https://assets.science.nasa.gov/content/dam/science/esd/eo/images/iotd/2026/hunting-for-hidden-fires-in-the-amazon-/amazoncandidatefiresviirsonly_virs_20261023.jpg",
+  credit:"NASA Earth Observatory/Lauren Dauphin", label:"Hunting for Hidden Fires in the Amazon · candidate fires, Santarém region, Brazil · VIIRS · Oct 23, 2026" }];
 
 /* ---------- live: USGS earthquakes ---------- */
 const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";

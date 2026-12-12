@@ -27,15 +27,16 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=57">
+<link rel="stylesheet" href="../engine/earthlight.css?v=58">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=57"></script>
-<script src="../engine/feeds.js?v=57"></script>
-<script src="../engine/commons.js?v=57"></script>
-<script src="../engine/combo.js?v=57"></script>
+<script src="../engine/earthlight.js?v=58"></script>
+<script src="../engine/feeds.js?v=58"></script>
+<script src="../engine/commons.js?v=58"></script>
+<script src="../engine/combo.js?v=58"></script>
+<script src="../engine/goesloops.js?v=58"></script>
 <script>
 "use strict";
 /* Earthlight Storm: rain and weather stream.
@@ -71,9 +72,20 @@ function goesItem([h, f, label]){
 async function playlist(){
   return [
     ...NPS_CLIPS.map(([id, p, t]) => Object.assign(NPS(id), { skip:8, tail:4, credit:"National Park Service", label:`${t} · ${PARK[p]}` })),
-    ...GOES_LOOPS.map(goesItem)
+    ...GOES_LOOPS.map(goesItem),
+    ...GOESLOOPS.items(["EUS", "CAR", "MEX", "TAW", "CONUS"]),   // NOAA STAR rolling loops, about the last 4 hours
+    ...(EL.LITE ? [] : SVS_5DAY),   // 2160x2160 files near 1 GB: website only, too heavy for the stream servers to decode
+    ...EO_STILLS
   ];
 }
+// NASA SVS 5120: GOES-East and GOES-West true color over the past 5 days (NASA; credit NASA SVS and CIRA/NOAA). Night city lights are not real time.
+const SVS = "https://svs.gsfc.nasa.gov/vis/a000000/a005100/a005120/";
+const SVS_5DAY = [["PR_WorldView_geostationary_east_2160x2160_en.mp4", "GOES-East"], ["PL_WorldView_geostationary_west_2160x2160_en.mp4", "GOES-West"]]
+  .map(([f, sat]) => ({ src: SVS + f, credit:"NASA Scientific Visualization Studio · CIRA/NOAA", maxView: 3,
+    label:`NOAA ${sat} true color, the past 5 days · night city lights are a fixed layer, not real time` }));
+// NASA Earth Observatory Image of the Day, shown as stills with the credit printed on the page
+const EO_STILLS = [{ img:true, secs:60, src:"https://assets.science.nasa.gov/content/dam/science/esd/eo/images/iotd/2026/twin-cyclones,-opposite-spin/twincyclones_vir_20261210.jpg",
+  credit:"NASA Earth Observatory/Michala Garrison", label:"Twin Cyclones, Opposite Spin · NOAA-20 VIIRS · Dec 10, 2026, 08:30 UTC" }];
 
 /* ---- the latest GOES-19 image, shown every third view ---- */
 const STAR = "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/";
