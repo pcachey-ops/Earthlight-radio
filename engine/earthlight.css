@@ -391,9 +391,8 @@ body.portrait #pin .s{font-size:18px}
 body.land #pin{display:none!important}
 body.pinOn:not(.portrait) #below,body.pinOn:not(.portrait) #feature:not(.takeover){margin-top:44px}
 
-/* vertical-safe stream layout (YouTube's vertical view keeps the middle 608 px of the 1920 frame): the live map card sits
-   bottom centre with the time on top of it; the other cards stay at the sides for the wide view. On in ?stream, ?novsafe off. */
-.vClock{display:none}
-body.vsafe:not(.portrait):not(.land) .vClock{display:block;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-variant-numeric:tabular-nums}
-body.vsafe .vClock b{color:var(--ink);font-weight:600;letter-spacing:.1em}
-body.vsafe:not(.portrait):not(.land) #side{left:50%!important;right:auto!important;transform:translateX(-50%);width:560px}
+/* vertical-safe stream layout (YouTube's vertical view keeps the middle 608 px of the 1920 frame): the cards stay where they
+   are for the wide view; one slim line of station + time sits top centre, inside that strip. On in ?stream, ?novsafe off. */
+.vLine{display:none}
+body.vsafe:not(.portrait):not(.land) .vLine{display:block;position:fixed;top:24px;left:50%;transform:translateX(-50%);max-width:580px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:rgba(238,243,255,.62);text-shadow:0 1px 8px rgba(0,0,0,.9);font-variant-numeric:tabular-nums;z-index:6;pointer-events:none}
+body.vsafe .vLine b{color:rgba(238,243,255,.9);font-weight:600}

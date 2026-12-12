@@ -488,7 +488,7 @@ function mapLabel(g, W, H, text, x, y) {   // keeps map labels out of the header
 }
 function mapTitle(g, W, H, text, sub){ // a small factual label in the lower middle of a data view
   g.textAlign = "center"; g.fillStyle = "rgba(238,243,255,.85)"; g.font = "600 26px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"; const lift = document.body.classList.contains("tickerOn") ? 44 : 0, bc = document.body.classList;
-  const y0 = bc.contains("vsafe") && !bc.contains("mapBlock") && !bc.contains("portrait") && !bc.contains("land") && W >= 1200 ? 262 : H - 140 - lift;   // vertical-safe: the map card sits bottom centre, so the label goes up top
+  const y0 = H - 140 - lift;
   g.fillText(text, W / 2, y0);
   if (sub) { g.fillStyle = "rgba(238,243,255,.5)"; g.font = "18px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
     // keep the line between the lower cards (about 42% of a wide screen): a longer one breaks at a " · " onto a second line
@@ -1022,10 +1022,11 @@ function startPanels(){ document.body.classList.add("panels"); setTimeout(showPa
    ============================================================ */
 const ENGINE_SRC = document.currentScript && document.currentScript.src || "";
 const ENGINE_DIR = ENGINE_SRC.replace(/[?#].*$/, "").replace(/[^/]*$/, ""), ENGINE_Q = (ENGINE_SRC.match(/\?[^#]*/) || [""])[0];
-function vsafe(){   // vertical-safe: the time inside the centred map card, so YouTube's vertical crop keeps it
-  document.body.classList.add("vsafe"); const side = $("side"); if (!side) return;
-  const vc = document.createElement("div"); vc.className = "vClock"; side.prepend(vc);
-  const tick = () => { const d = new Date(); vc.innerHTML = `<b>${d.toISOString().slice(11, 16)}</b> UTC · ${esc(fmtTime(d))} ${esc(tzAbbr())}`; };
+function vsafe(){   // vertical-safe: one slim line of station + time top centre, so YouTube's vertical crop keeps it
+  document.body.classList.add("vsafe");
+  const vl = document.createElement("div"); vl.className = "vLine"; document.body.appendChild(vl);
+  const name = "Earthlight " + String(CFG.name || "").toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase());
+  const tick = () => { const d = new Date(); vl.innerHTML = `${esc(name)} · <b>${d.toISOString().slice(11, 16)}</b> UTC · ${esc(fmtTime(d))} ${esc(tzAbbr())}`; };
   tick(); setInterval(tick, 1000);
 }
 async function start(cfg){
