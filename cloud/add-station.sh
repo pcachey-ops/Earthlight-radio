@@ -16,7 +16,6 @@ elif [[ "$URL" =~ ^/ ]]; then
   for p in $URL; do [[ "$p" =~ ^/[a-z0-9-]+/$ ]] || { echo "Rotation pages look like /wild/ (got '$p')"; exit 1; }; done
   ROT="$URL"; set -- $URL; URL="https://earthlightradio.com$1?stream"
 fi
-[[ "$NAME" == "event" ]] && echo "The event slot takes over rotating slot 2 during events, so paste the SAME key you used for rotation2."
 
 # Give each station its own virtual screen number (99, 100, 101, ...)
 if [[ -f "$ENV" ]] && grep -q '^DISPLAY_NUM=' "$ENV"; then NUM=$(grep '^DISPLAY_NUM=' "$ENV" | cut -d= -f2)
@@ -46,12 +45,6 @@ if [[ -z "$KEY" ]]; then
     timeout ${TEST_SECS:-150} /opt/earthlight/earthlight-stream.sh "$NAME" || true
   rm -f "/var/lib/earthlight/$NAME-test.env"
   ls -lh "/var/lib/earthlight/$NAME-test.flv" 2>/dev/null && echo "Copy it to your computer to check:  scp root@SERVER:/var/lib/earthlight/$NAME-test.flv ."
-  exit 0
-fi
-if [ "$NAME" = "event" ]; then
-  # The event slot only runs during scheduled events: the content service starts and stops it.
-  systemctl disable "earthlight@event" >/dev/null 2>&1 || true
-  echo "Event slot saved. It stays off until a scheduled event (eclipse, meteor shower, launch, holiday) starts."
   exit 0
 fi
 systemctl enable "earthlight@$NAME" >/dev/null

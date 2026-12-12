@@ -205,7 +205,7 @@ def launches(data=None):
         out.append(ev("launch", f"launch-{l['id']}", f"{rocket} launch, {mission}", "Rocket launch · Launch Library 2", net,
                       90 if crewed else 75, {"rocket": rocket, "mission": mission, "pad": pad, "status": status, "crewed": crewed,
                                               "window_start": l.get("window_start", ""), "net_precision": ((l.get("net_precision") or {}).get("abbrev") or "")},
-                      l.get("url", ""), ["launch"]))
+                      l.get("url", ""), ["sky"]))
     return out
 
 def space_events(data=None):

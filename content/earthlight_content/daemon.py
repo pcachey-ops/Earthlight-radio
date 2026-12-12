@@ -84,7 +84,7 @@ class Pipeline:
         {"fixed": [...], "rotations": {slot: [ids]}, "offsets": {slot: n}, "block_hours": 12, ...}"""
         root = os.path.dirname(REPO_CONTENT)
         L = dict(load_json(os.path.join(root, "events", "lineup.json"), {}) or {})
-        R = load_json(os.path.join(root, L.get("rotations_file", "engine/rotation.json")), {}) or {}
+        R = load_json(os.path.join(root, L["rotations_file"]), {}) or {} if L.get("rotations_file") else {}
         by_path = {v.get("path"): k for k, v in self.cat.items()}
         L["block_hours"] = R.get("block_hours", 12)
         L["rotations"] = {k: [by_path.get(p, p) for p in v.get("pages", [])] for k, v in (R.get("slots") or {}).items()}
@@ -138,7 +138,6 @@ class Pipeline:
         return self.planned(slot, at)
 
     def is_rotating(self, slot): return slot in (self.lineup().get("rotations") or {})
-    def event_host(self): return self.lineup().get("event_host") or "rotation2"
 
     def check_rotation_pages(self):
         """The server's rotating slots must list the same pages as events/lineup.json, or the schedule is wrong."""
@@ -159,25 +158,23 @@ class Pipeline:
         return f"{l:%b} {l.day}, {hm}" if day else hm
 
     def upcoming_events(self, at, n=3):
-        sched = (self.s.get("slot", {}) or {}).get("scheduled", {})
-        evs = sorted([e for e in self.calendar() if e.get("dedicated") and e["end"] > at and e["start"] < at + TD(days=30)],
-                     key=lambda e: e["start"])[:n]
-        return [(e, (sched.get(e["id"]) or {}).get("bid")) for e in evs]
+        """The next big scheduled events that a stream will be retitled for: [(event, station name)]."""
+        evs = sorted([e for e in self.calendar() if e.get("dedicated") and e.get("stations") and e["end"] > at
+                      and e["start"] < at + TD(days=30)], key=lambda e: e["start"])[:n]
+        return [(e, self.cat[e["stations"][0]]["name"]) for e in evs]
 
     def schedule_text(self, at):
         L, zone = self.lineup(), at.astimezone(tz()).strftime("%Z")
         lines = [f"Earthlight Radio live streams (times are {zone}):"]
         fixed = [self.cat[f["station"]]["name"] for f in L.get("fixed", []) if f["station"] in self.cat]
-        rot = {k: v for k, v in (L.get("rotations") or {}).items() if len(set(v)) > 1}   # a slot with one page is 24/7 too
-        fixed += [self.cat[v[0]]["name"] for k, v in (L.get("rotations") or {}).items() if k not in rot and v and v[0] in self.cat]
         if fixed: lines.append("• Live 24/7: " + ", ".join(fixed))
-        for i, slot in enumerate(rot, 1):
+        for i, slot in enumerate(L.get("rotations") or {}, 1):
             _, t1, t2 = self.restarts(slot, at)
             a, b, c = (self.cat.get(self.planned(slot, t)) or {} for t in (at, t1, t2))
             if a and b and c:
                 lines.append(f"• {L.get('labels', {}).get(slot) or f'Rotation {i}'}: {a['name']} until {self._when(t1)}, then {b['name']} until {self._when(t2)}, then {c['name']}")
-        for e, bid in self.upcoming_events(at):
-            lines.append(f"• Event stream: {e['title']}, starts {self._when(e['start'])}" + (f" https://youtu.be/{bid}" if bid else ""))
+        for e, name in self.upcoming_events(at):
+            lines.append(f"• Coming up on {name}: {e['title']}, from {self._when(e['start'])}")
         lines.append(self.cta())
         return "\n".join(lines)
 
@@ -190,11 +187,11 @@ class Pipeline:
         if self.is_rotating(slot):
             t1 = self.restarts(slot, at)[1]
             a, b = self.st(slot), self.cat.get(self.planned(slot, t1)) or {}
-            if a and b and a.get("name") != b.get("name"): parts.append(f"Now: {a['name']}. Next, at {self._when(t1, day=False)} {at.astimezone(tz()):%Z}: {b['name']}.")
+            if a and b: parts.append(f"Now: {a['name']}. Next, at {self._when(t1, day=False)} {at.astimezone(tz()):%Z}: {b['name']}.")
         ev = self.upcoming_events(at, 1)
         if ev:
-            e = ev[0][0]
-            parts.append(f"Next event stream: {e['title'].split(',')[0]}, {self._when(e['start'])} {e['start'].astimezone(tz()):%Z}.")
+            e, name = ev[0]
+            parts.append(f"Next on {name}: {e['title'].split(',')[0]}, {self._when(e['start'])} {e['start'].astimezone(tz()):%Z}.")
         parts.append("Subscribe for new streams: " + (self.lineup().get("channel_url") or "youtube.com/@EarthlightRadio").replace("https://www.", ""))
         out = ""
         for p in parts:
@@ -400,7 +397,7 @@ class Pipeline:
         try: title = T.live_title(st, start, end, tz(), ev)
         except T.NotFactual as e: review("retitle skipped", event=ev["title"], why=str(e)); return
         desc = T.description(self.catfile, st, self.cfg["site"], lead="Now: " + T.event_line(ev))
-        until = ev["at"] + TD(hours=HOLD_HOURS.get(ev["key"], 3))
+        until = ev.get("until") or ev["at"] + TD(hours=HOLD_HOURS.get(ev["key"], 3))
         if not (self.live() and blk):
             review("retitle (review only)", station=stream, title=title, until=until); return
         try:
@@ -526,6 +523,8 @@ class Pipeline:
         for e in (load_json(path, {}) or {}).get("events", []) + list((self.s.get("dyn_calendar", {}) or {}).values()):
             try:
                 e = dict(e); e["at"], e["start"], e["end"] = parse_time(e["at"]), parse_time(e["start"]), parse_time(e["end"])
+                if e.get("dedicated") and not e.get("stations"):        # big events: the station whose page shows that kind (Sky)
+                    e["stations"] = [k for k, v in self.cat.items() if e.get("key") in (v.get("retitle") or [])]
                 out.append(e)
             except (KeyError, ValueError): pass
         return out
@@ -534,7 +533,6 @@ class Pipeline:
         streams = active_stations()
         for stream in streams:
             if stream == "event" or not self.st(stream): continue
-            if stream == self.event_host() and self.event_busy(): continue          # an event has this slot
             b = (self.s.get("blocks", {}) or {}).get(stream, {})
             cur = b.get("current")
             due = parse_time(cur["end"]) if cur else None
@@ -875,118 +873,22 @@ class Pipeline:
         self.s.set("dyn_calendar", {k: v for k, v in dyn.items() if parse_time(v["end"]) > now() - TD(days=1)})
         self.s.set("desk_seen", sorted(seen)[-2000:])
 
-    # ---------------- 10. dedicated event streams (the "event" stream key) ----------------
-    def page_ready(self, page):
-        try:
-            req = DESK.urllib.request.Request(self.cfg["site"] + page, method="HEAD", headers={"User-Agent": DESK.UA})
-            with DESK.urllib.request.urlopen(req, timeout=15) as r: return r.status == 200
-        except Exception: return False
-
-    def event_busy(self):
-        slot = self.s.get("slot", {}) or {}
-        if slot.get("current") or "event" in self.rotating: return True
-        return any(parse_time(x["start"]) - TD(minutes=20) <= now() < parse_time(x["end"]) for x in (slot.get("scheduled") or {}).values())
-
-    def slot_tick(self):
-        if not ({self.event_host(), "event"} & set(active_stations()) or os.path.exists(os.path.join(ETC, "event.env"))):
-            return                                               # the event slot runs on the server that has the host slot
-        slot = self.s.get("slot", {}) or {"scheduled": {}, "current": None}
-        cal = [e for e in self.calendar() if e.get("dedicated") and e["end"] > now()]
-        cal.sort(key=lambda e: (e["start"], -e["score"]))
-        cur = slot.get("current")
-        if cur and now() >= parse_time(cur["end"]):
-            self.slot_finish(slot, cur); return
-        for e in cal:
-            lead = TD(days=e.get("lead_days", 3))
-            if now() < e["start"] - lead: continue
-            sch = slot["scheduled"].get(e["id"])
-            if not sch:
-                clash = [x for x in slot["scheduled"].values() if parse_time(x["start"]) < e["end"] and parse_time(x["end"]) > e["start"]]
-                if clash: continue                                   # one event stream at a time: the first scheduled keeps it
-                if not self.page_ready(e["page"]):
-                    if not self.s.get(f"slot_nopage_{e['id']}"):
-                        self.s.set(f"slot_nopage_{e['id']}", True)
-                        review("event stream waiting for its page", event=e["title"], page=e["page"],
-                               needs=self.catfile.get("_needs_page", {}).get(e["key"], ""))
-                    continue
-                title = T.check(T.fit([T.LIVE + e["title"], sky.SOURCE_LABEL.get(e.get("source", ""), "")]))
-                desc = T.description(self.catfile, {"about": "A dedicated Earthlight Radio stream for this event.", "path": e["page"],
-                                     "sources": [e["source"]] if e.get("source") else ["Earthlight Radio"]}, self.cfg["site"],
-                                     lead=e.get("line", "") + (f"\nSource: {e['url']}" if e.get("url") else ""))
-                if not (self.live() and self.cfg.get("event_slot")):
-                    if not self.s.get(f"slot_rev_{e['id']}"):
-                        self.s.set(f"slot_rev_{e['id']}", True)
-                        review("event stream (review only)", title=title, start=e["start"], end=e["end"], page=e["page"])
-                    continue
-                sid = self.stream_id(self.event_host())          # the event slot streams on the host slot's YouTube key
-                if not sid: continue
-                try:
-                    b = YT.create_broadcast(title, desc, iso(e["start"]))
-                    YT.bind(b["id"], sid)
-                except Exception as ex: review("event stream not scheduled", event=e["title"], error=str(ex)[:200]); continue
-                slot["scheduled"][e["id"]] = {"id": e["id"], "bid": b["id"], "title": title, "start": iso(e["start"]), "end": iso(e["end"]),
-                                              "key": e["key"], "page": e["page"]}
-                self.s.set("slot", slot)
-                review("event stream scheduled", title=title, start=e["start"], url=f"https://youtu.be/{b['id']}")
-            elif e["key"] == "launch" and abs((parse_time(sch["start"]) - e["start"]).total_seconds()) > 600 and not cur:
-                try:                                                  # launch time moved: move the broadcast
-                    YT.update_broadcast(sch["bid"], sch["title"], iso(e["start"]))
-                    sch["start"], sch["end"] = iso(e["start"]), iso(e["end"]); self.s.set("slot", slot)
-                    review("event stream moved", title=sch["title"], start=e["start"])
-                except Exception as ex: review("event stream move failed", error=str(ex)[:200])
-        if not cur and self.live() and self.cfg.get("event_slot"):
-            due = [x for x in slot["scheduled"].values() if parse_time(x["start"]) - TD(minutes=4) <= now() < parse_time(x["end"])]
-            if due and "event" not in self.rotating:
-                self.rotating.add("event")
-                threading.Thread(target=self.slot_start, args=(due[0],), daemon=True).start()
-
-    def slot_start(self, x):
-        try:
-            self.hand_over_host(x)
-            with open(os.path.join(CONTENT, "event-page"), "w") as f: f.write(f"{x['page']}?event={x['id']}")
-            write_live_id("event", x["bid"])
-            subprocess.run(["sudo", "-n", "systemctl", "start", "earthlight@event"], check=False)
-            sid = self.stream_id(self.event_host())
-            for _ in range(30):
-                if YT.stream_status(sid).get("streamStatus") == "active": break
-                time.sleep(10)
-            while now() < parse_time(x["start"]) - TD(seconds=30): time.sleep(5)
-            for _ in range(6):
-                try: YT.transition(x["bid"], "live"); break
-                except YT.ApiError as e:
-                    if e.reason == "redundantTransition": break
-                    time.sleep(15)
-            slot = self.s.get("slot", {}) or {}; slot["current"] = x; self.s.set("slot", slot)
-            review("event stream live", title=x["title"], url=f"https://youtu.be/{x['bid']}")
-        except Exception as e: review("event stream start failed", error=repr(e)[:300])
-        finally: self.rotating.discard("event")
-
-    def hand_over_host(self, x):
-        """Before an event: end the host slot's 12-hour stream (its replay is saved) and drop its next block.
-        systemd stops the host when earthlight@event starts and starts it again when the event ends; the 12-hour
-        restart then opens a fresh block for it."""
-        host = self.event_host()
-        b = (self.s.get("blocks", {}) or {}).get(host, {}) or {}
-        if b.get("current"):
-            try: YT.transition(b["current"]["bid"], "complete")
-            except Exception as e: review("end of block", station=host, note=str(e)[:200])
-            self.finish_replay(host, b["current"])
-        if b.get("next"):
-            try: YT.delete_broadcast(b["next"]["bid"])
-            except Exception as e: review("could not remove the next block", station=host, error=str(e)[:200])
-        for k in ("current", "next", "pending_live"): self.save_block(host, k, None)
-        review("event takes over", station=host, event=x["title"])
-
-    def slot_finish(self, slot, x):
-        try: YT.transition(x["bid"], "complete")
-        except Exception as e: review("event stream end", note=str(e)[:200])
-        subprocess.run(["sudo", "-n", "systemctl", "stop", "earthlight@event"], check=False)
-        try:
-            YT.set_video_meta(x["bid"], x["title"].replace(T.LIVE, ""), None)
-            YT.add_to_playlist(self.playlist("Earthlight live events", "Dedicated Earthlight Radio streams for eclipses, meteor showers, launches and holidays."), x["bid"])
-        except Exception as e: review("event replay update failed", error=str(e)[:200])
-        slot["current"] = None; slot["scheduled"].pop(x["id"], None); self.s.set("slot", slot)
-        review("event stream ended", title=x["title"], url=f"https://youtu.be/{x['bid']}")
+    # ---------------- 10. scheduled events: retitle the stream whose page shows them ----------------
+    def event_tick(self):
+        """While a big calendar event is on (a meteor shower peak, an eclipse), the slot showing it (Sky) carries it
+        in its live title until the event ends."""
+        done = set(self.s.get("cal_retitled", []) or [])
+        slots = [x for x in active_stations() if self.st(x)]
+        for e in self.calendar():
+            if not e.get("dedicated") or e["id"] in done or not (e["start"] <= now() < e["end"]): continue
+            for slot in slots:
+                station = self.station_of(slot)
+                if station not in (e.get("stations") or []): continue
+                ev = dict(sky.as_event(e, station), at=e["start"], until=e["end"], dkey="cal-" + e["id"], stream=slot,
+                          stations=[station], first=True)
+                self.retitle(slot, ev)
+            done.add(e["id"])
+        self.s.set("cal_retitled", sorted(done)[-300:])
 
     # ---------------- the loop ----------------
     def media_worker(self):
@@ -1011,7 +913,7 @@ class Pipeline:
         last_house = 0
         signal.signal(signal.SIGTERM, lambda *a: setattr(self, "stop", True))
         while not self.stop:
-            for fn in (self.read_logs, self.desk_tick, self.revert_titles, self.rotations, self.slot_tick, self.chat_tick,
+            for fn in (self.read_logs, self.desk_tick, self.revert_titles, self.rotations, self.event_tick, self.chat_tick,
                        self.check_rotation_pages,
                        self.longform_tick, self.recap_tick, self.daily_fill, self.thumbs_tick):
                 try: fn()

@@ -588,25 +588,32 @@
     },
     "sky": {
       "name": "Launch & Sky",
-      "color": "#4f6fd0",
+      "color": "#6f7fd8",
       "path": "/sky/",
-      "title": "Rocket Launches, Meteor Showers & Eclipses · Live Countdowns · Launch Library 2 & IMO",
-      "about": "Countdowns to every upcoming orbital rocket launch (Launch Library 2 by The Space Devs), the next meteor shower peaks (International Meteor Organization) and eclipses (NASA Goddard), with where to look and NASA and Wikimedia Commons footage.",
+      "title": "Rocket Launches, Meteor Showers & Eclipses · Live Countdowns & Where to Look",
+      "about": "Rocket launch countdowns from Launch Library 2, meteor shower and eclipse footage from NASA and Wikimedia Commons, countdowns to the next meteor shower peaks and eclipses from the IMO calendar and NASA eclipse tables, and where in the world the radiant is up and the sky is dark right now. On Christmas Eve and New Year's Eve this stream follows those nights around the world.",
       "sources": [
         "Launch Library 2 (The Space Devs)",
         "International Meteor Organization",
-        "NASA Goddard",
-        "NASA",
-        "Wikimedia Commons"
+        "NASA Goddard eclipse tables",
+        "NASA Image and Video Library",
+        "Wikimedia Commons",
+        "GeoNames"
       ],
       "tags": [
         "rocket launch live",
+        "meteor shower",
+        "eclipse",
         "launch countdown",
-        "meteor shower tonight",
-        "geminids",
-        "eclipse 2027"
+        "night sky"
       ],
-      "retitle": [],
+      "retitle": [
+        "meteors",
+        "eclipse",
+        "launch",
+        "christmas",
+        "newyear"
+      ],
       "longform": null
     }
   },
@@ -622,7 +629,6 @@
     "christmas": "the Christmas Eve page (already queued)"
   },
   "_slots": {
-    "_about": "Stream slots (the server's earthlight@<slot> names and YouTube key names) that are not a station id. Rotating slots are in events/lineup.json.",
-    "weather": "storm"
+    "_about": "Slot names are mapped to stations in events/lineup.json."
   }
 }
