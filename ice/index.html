@@ -27,15 +27,15 @@
 <link rel="icon" href="/brand/icons/png/ice-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#061620">
-<link rel="stylesheet" href="../engine/earthlight.css?v=63">
+<link rel="stylesheet" href="../engine/earthlight.css?v=64">
 <style>/* white ice behind the header: a darker band at the top keeps it readable */
 .shade::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.4) 20%,transparent 34%)}
 #brand,#clock{text-shadow:0 2px 12px rgba(0,0,0,.8)}</style>
 </head>
 <body>
-<script src="../engine/earthlight.js?v=63"></script>
-<script src="../engine/feeds.js?v=63"></script>
-<script src="../engine/commons.js?v=63"></script>
+<script src="../engine/earthlight.js?v=64"></script>
+<script src="../engine/feeds.js?v=64"></script>
+<script src="../engine/commons.js?v=64"></script>
 <script>
 "use strict";
 /* Earthlight Ice: sea ice at both poles, today, against the 1981–2010 average.
@@ -168,9 +168,9 @@ async function playlist(){
     nasaIce()]);
   // three NASA clips checked to exist (Dec 12, 2026) go first, so the station opens on footage instead of stars;
   // many NASA search results have no MP4 file, and Commons searches can take a while
-  const START = [["GSFC_20161208_Larsen_m12449_First_Pass", "IceBridge images of crack in Larsen C Ice Shelf First Pass"],
-    ["GSFC_20161208_IceBridge_m12449_IceBridge", "IceBridge images of crack in Larsen C Ice Shelf"],
-    ["GSFC_20150817_Landsat_m11973_Lakes_Glacier", "Lakes On A Glacier"]].sort(() => Math.random() - .5)
+  const START = [["GSFC_20161208_Larsen_m12449_First_Pass", "IceBridge images of crack in Larsen C Ice Shelf First Pass"],   // raw flight footage only: no wrap-up videos or scientists talking (Peter 12/12)
+    ["GSFC_20161208_Larsen_m12449_Second_Pass", "Operation IceBridge over the crack in the Larsen C Ice Shelf, Antarctica"],
+    ["GSFC_20161208_Larsen_m12449_Scenic_nadirs", "Operation IceBridge, looking straight down over the Antarctic Peninsula"]].sort(() => Math.random() - .5)
     .map(([id, label]) => ({ src: NASA + id + "/" + id + "~orig.mp4", alt:[NASA + id + "/" + id + "~large.mp4"], credit:"NASA", skip:8, tail:8, label, maxView: 3, real: true }));   // real IceBridge/Landsat footage, kept on Earth Watch
   const ids = new Set(START.map(x => x.src));
   return [...START, ...c.filter(x => ONTOPIC.test(x.label)), ...n.filter(x => !ids.has(x.src))];
