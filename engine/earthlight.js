@@ -475,6 +475,7 @@ function nextView(){
   let picked = null; try { picked = CFG.pickNext && CFG.pickNext(); } catch(e) {}   // may run before the station's data has loaded
   let live = null; if (!picked && window.LIVECAMS) try { live = LIVECAMS.next(CFG); } catch(e) { console.warn(e); }
   if (live && live.yt && STREAM) live = null;
+  if (V.n === 1 && CFG.firstView && views.length && !picked) { V.vi = 0; return showDraw(views[0]); }   // stations that open on their live map
   let item = picked || live || (views.length && V.n % (CFG.viewEvery || 4) === 0 && views[(V.vi = ((V.vi || 0) + 1)) % views.length]) || nextFromBag();
   if (!item && views.length) item = views[(V.vi = ((V.vi || 0) + 1)) % views.length];   // no footage: show a live data view rather than an empty screen
   if (!item) { $("stars").classList.add("on"); V.timer = setTimeout(nextView, 30000); return; }
