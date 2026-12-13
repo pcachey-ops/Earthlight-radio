@@ -151,6 +151,21 @@ async function goodCard(){ const s = nextShower(), l = goodNow(s, Date.now()); i
     `<table>${l.slice(0, 5).map(x => `<tr><td>${EL.esc(place(x.c))}</td><td>${EL.fmtTime(new Date(), x.c.tz)} · radiant ${Math.round(x.rad)}°</td></tr>`).join("")}</table>` +
     `<div class="src">Radiant more than 10° up and the Sun at least 12° below the horizon · weather not included · computed in this page</div>`; }
 
+/* NASA All Sky Fireball Network: the stream computer's local feed (cloud/fireballs.py) mirrors fireballs.ndc.nasa.gov,
+   which sends no CORS header; on the website (no local feed) the card is skipped */
+const SHOWER_CODE = { GEM:"Geminid", QUA:"Quadrantid", LYR:"Lyrid", ETA:"Eta Aquariid", PER:"Perseid", ORI:"Orionid", LEO:"Leonid", URS:"Ursid", STA:"Southern Taurid", NTA:"Northern Taurid", MON:"Monocerotid", HYD:"Sigma Hydrid", COM:"Comae Berenicid", DSX:"Daytime Sextantid", SDA:"Southern Delta Aquariid", CAP:"Alpha Capricornid" };
+let FB = null, FBt = 0;
+async function fireballs(){ if (Date.now() - FBt < 5 * 60000) return FB; FBt = Date.now();
+  try { const r = await fetch("http://127.0.0.1:5006/fireballs.json", { cache:"no-store" }); const j = await r.json(); FB = j && j.ok ? j : null; } catch(e) { FB = null; }
+  return FB; }
+async function fireballCard(){ const f = await fireballs(); if (!f || !f.latest || !f.latest.length) return null;
+  const nm = c => c ? (SHOWER_CODE[c] || c) : "sporadic";
+  const h = f.gem24 ? `${f.gem24} Geminid fireball${f.gem24 === 1 ? "" : "s"} detected by NASA cameras in the last 24 hours` : `${f.last24} fireball${f.last24 === 1 ? "" : "s"} detected by NASA cameras in the last 24 hours`;
+  return `<small class="k">NASA All Sky Fireball Network · detections</small><h3>${h}</h3>` +
+    `<table>${f.latest.slice(0, 5).map(x => { const d = new Date(x.at);
+      return `<tr><td>${EL.esc(nm(x.shower))}<br><small>${d.toUTCString().slice(5, 22)} UTC</small></td><td>${x.v} km/s${x.beg && x.end ? ` · ${Math.round(x.beg)} to ${Math.round(x.end)} km up` : ""}</td></tr>`; }).join("")}</table>` +
+    `<div class="src">Source: NASA Meteoroid Environment Office, All Sky Fireball Network (fireballs.ndc.nasa.gov) · camera detections over the U.S., posted after processing · ${f.gem3d} Geminids of ${f.total3d} fireballs in the last 3 days</div>`; }
+
 const FACTS = [
   ["Geminids", "The Geminids come from asteroid 3200 Phaethon, not from a comet like most meteor showers.", "NASA"],
   ["Zenithal hourly rate", "A shower's ZHR is the number of meteors one observer would see in an hour under a perfectly dark sky with the radiant overhead. Real counts are usually lower.", "International Meteor Organization"],
@@ -195,7 +210,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
    (its countdown map, its cards, its footage and its launch takeovers) and keeps running on its own URL. */
 COMBO.init([{ key:"launch", page:"../launch/", panels:["nextCard", "missionCard", "recentCard"], footage:true }]);
 const SHOW = [radiantView];
-const PANELS_ALL = [showersCard, goodCard, radiantCard, moonCard, eclipseCard];
+const PANELS_ALL = [fireballCard, showersCard, goodCard, radiantCard, moonCard, eclipseCard];
 COMBO.ready.then(() => { const lv = COMBO.seg("launch").views || [], lp = COMBO.seg("launch").panels;
   SHOW.push(...lv);   // the radiant map, then the launch countdown and launch-site map
   const sky = PANELS_ALL.splice(0); for (let i = 0; i < Math.max(sky.length, lp.length); i++) { if (lp[i]) PANELS_ALL.push(lp[i]); if (sky[i]) PANELS_ALL.push(sky[i]); } });
@@ -233,6 +248,7 @@ EL.start({
   async voice(){ const out = [], s = nextShower();
     try { const L = (await COMBO.seg("launch").cfg.countdowns()).filter(l => l.at > Date.now())[0];
       if (L) out.push(`The next rocket launch on the schedule: ${L.label}, ${EL.untilText(L.at - Date.now())}${L.approx ? ", time not yet final" : ""}.`); } catch(e) {}
+    try { const f = await fireballs(); if (f && f.gem24) out.push(`NASA's All Sky Fireball Network cameras detected ${f.gem24} Geminid fireball${f.gem24 === 1 ? "" : "s"} in the last 24 hours.`); } catch(e) {}
     if (s) out.push(`The next meteor shower peak is the ${s.name}, ${EL.untilText(s.at - Date.now())}, with up to about ${s.zhr} meteors an hour under ideal dark skies.`);
     const e = ECLIPSES.find(x => x.at > Date.now()); if (e) out.push(`The next eclipse: ${e.kind}, ${EL.untilText(e.at - Date.now())}.`);
     return out; },
