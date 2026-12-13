@@ -239,7 +239,7 @@
     const l = D.launches[0]; if (l) { y += 10; g.font = `600 22px ${FONT}`; g.fillStyle = "rgba(190,205,235,.85)"; g.fillText("NEXT LAUNCH", x, y);
       g.font = `800 44px ${FONT}`; g.fillStyle = COL.launch; g.fillText(tminus(l.net), x, y + 50);
       g.font = `500 24px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(`${l.rocket}${l.mission ? " · " + l.mission : ""}`.slice(0, 44), x, y + 84); }
-    if (own) { g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(180,195,225,.6)"; g.fillText("Globe: NASA Blue Marble and Earth at Night (public domain) · day and night computed in this page", x - 1240 + 60, H - 34); }
+    if (own) { g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(180,195,225,.6)"; g.fillText("Globe: NASA Blue Marble and Earth at Night (public domain) · day and night computed in this page", x - 1240 + 60, H - 70); }
     g.shadowBlur = 0;
   }
 
