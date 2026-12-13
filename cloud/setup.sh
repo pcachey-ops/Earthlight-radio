@@ -76,6 +76,24 @@ systemctl restart earthlight-content
 echo "== voice for the hourly spoken update (Piper, local only)"
 bash "$HERE/voice-setup.sh" || echo "voice setup failed: the streams still run; the hourly update is shown without being spoken"
 
+echo "== NASA fireball detections for the Launch & Sky page (local only, http://127.0.0.1:5006/fireballs.json)"
+install -D -m 755 "$HERE/fireballs.py" /opt/earthlight/fireballs.py
+cat > /etc/systemd/system/earthlight-fireballs.service <<UNIT
+[Unit]
+Description=Earthlight NASA fireball feed (local JSON for the sky page)
+After=network-online.target
+[Service]
+User=nobody
+ExecStart=/usr/bin/python3 /opt/earthlight/fireballs.py --port 5006
+Restart=always
+RestartSec=30
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now earthlight-fireballs >/dev/null
+systemctl restart earthlight-fireballs
+
 echo "== firewall: SSH only (streams only go OUT, nothing needs to come in)"
 ufw allow OpenSSH >/dev/null
 ufw --force enable >/dev/null
