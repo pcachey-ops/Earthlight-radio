@@ -32,7 +32,7 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=64"></script>
+<script src="../engine/earthlight.js?v=65"></script>
 <script src="../engine/feeds.js?v=64"></script>
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
@@ -495,7 +495,7 @@ EL.start({
   cards: [],
   panels: PANELS_ALL, panelEvery: 12,
   ticker, tickerLabel:"Weather now",
-  views: SHOW, viewEvery:2,
+  views: SHOW, viewEvery:2, firstView:true,   // open on the full U.S. map, then footage
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k" id="sideK">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
