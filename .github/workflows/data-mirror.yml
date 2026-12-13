@@ -1,4 +1,4 @@
-# Copies two public U.S. government feeds that browsers can't read from another website (their servers send no CORS header)
+# Copies public feeds (NHC, NSIDC, and the ISS orbit from CelesTrak for the live globe) that browsers can't read from another website (their servers send no CORS header)
 # to the "data" branch, where pages read them through raw.githubusercontent.com (which allows any website):
 #   - NOAA National Hurricane Center CurrentStorms.json            -> /hurricanes/, engine/feeds.js
 #   - NSIDC Sea Ice Index v4 daily extent and climatology CSVs      -> /ice/
@@ -38,6 +38,8 @@ jobs:
           }
           fetch nhc/CurrentStorms.json https://www.nhc.noaa.gov/CurrentStorms.json
           python3 -c "import json,sys; json.load(open('new/nhc/CurrentStorms.json'))" 2>/dev/null || { echo "::warning::NHC JSON did not parse"; rm -f new/nhc/CurrentStorms.json; [ -f old/nhc/CurrentStorms.json ] && cp old/nhc/CurrentStorms.json new/nhc/ || true; }
+          fetch celestrak/iss.tle "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"
+          grep -q "^1 25544" new/celestrak/iss.tle 2>/dev/null || { echo "::warning::ISS TLE missing"; rm -f new/celestrak/iss.tle; [ -f old/celestrak/iss.tle ] && mkdir -p new/celestrak && cp old/celestrak/iss.tle new/celestrak/ || true; }
           N=https://noaadata.apps.nsidc.org/NOAA/G02135
           for p in north:N south:S; do d=${p%%:*}; k=${p##*:}
             fetch "nsidc/$d/daily/data/${k}_seaice_extent_daily_v4.0.csv" "$N/$d/daily/data/${k}_seaice_extent_daily_v4.0.csv"
