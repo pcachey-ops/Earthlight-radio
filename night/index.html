@@ -28,6 +28,7 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#03050b">
 <link rel="stylesheet" href="../engine/earthlight.css?v=64">
+<style>body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}</style>
 </head>
 <body>
 <script src="../engine/earthlight.js?v=64"></script>
@@ -35,6 +36,7 @@
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/cities.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
+<script src="../engine/globe-preview.js?v=5"></script>
 <script>
 "use strict";
 /* Earthlight Night: sleep stream.
@@ -176,6 +178,8 @@ COMBO.init([{ key:"aurora", page:"../aurora/", panels:["kpCard", "citiesCard"], 
 const NIGHT_PANELS = [async () => darkCard(), async () => moonCard(), auroraCard];
 COMBO.ready.then(() => { const a = COMBO.seg("aurora").panels; if (a[0]) NIGHT_PANELS.splice(1, 0, a[0]); if (a[1]) NIGHT_PANELS.push(a[1]); });
 
+/* Peter 12/14 ("Yes to night"): slow, calm globe segments: the night side centred on local midnight, city lights, the aurora oval as NOAA forecasts it. No events, no voice. ?noglobe turns it off. */
+const NGLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ preset:"night", secs: 120 }) : null;
 EL.start({
   id:"night", name:"NIGHT", tagline:"Live · the night side of Earth and the aurora · slow music for sleep",
   gateLines:["The night side of Earth right now, with slow music for sleep."],
@@ -188,7 +192,7 @@ EL.start({
     day:     PROG("Daytime rest", 6, 18, 40, "dorian", { video:.55 })
   },
   maxView: 3, minView: 45, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
-  views:[nightView], viewEvery:4,
+  views: NGLOBE ? [NGLOBE, nightView] : [nightView], viewEvery:4,
   playlist: COMBO.playlist(playlist),
   factLabel:"Fact",
   facts: FACTS,
