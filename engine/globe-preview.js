@@ -256,7 +256,7 @@
                geo: (W, H, portrait, vis) => portrait ? { R: vis * 1.05, cx: W / 2, cy: H * .58 } : { R: 1250, cx: 880, cy: 610 } },
     iss:     { tilt: 20, kinds:[], stops: () => [], layers:"iss", title:"International Space Station", turn:false, follow:"iss",
                geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .6, cx: W / 2, cy: H * .52 } : { R: 640, cx: 760, cy: own ? 560 : 600 } },
-    temp:    { tilt: 14, kinds:[], stops: tempStops, layers:"temp", title:"Air temperature now", turn:true },
+    temp:    { tilt: 14, kinds:[], stops: tempStops, layers:"temp", title:"Air temperature", turn:true },
     night:   { tilt: 30, kinds:[], stops: () => [], layers:"night", title:"The night side of Earth", turn:false, follow:"midnight",   // calm: no events, no tour
                geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .44, cx: W / 2, cy: H * .5 } : { R: 470, cx: 760, cy: own ? 545 : 580 } }
   };
@@ -410,7 +410,7 @@
     g.textAlign = "left"; y += bh + 100;
     const row = (k, p, col) => { if (!p) return; g.fillStyle = col; g.beginPath(); g.arc(x + 12, y - 9, 10, 0, 2 * Math.PI); g.fill(); g.font = `600 20px ${FONT}`; g.fillStyle = "rgba(190,205,235,.85)"; g.fillText(k.toUpperCase(), x + 34, y - 2);
       g.font = `700 34px ${FONT}`; g.fillStyle = "#fff"; g.fillText(`${Math.round(p.c)} °C · ${Math.round(p.c * 9 / 5 + 32)} °F`, x + 34, y + 38); y += 90; };
-    row("Coldest on land now", TT.lo, "rgb(110,40,160)"); row("Hottest on land now", TT.hi, "rgb(220,40,40)");
+    row("Coldest on land", TT.lo, "rgb(110,40,160)"); row("Hottest on land", TT.hi, "rgb(220,40,40)");
     g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(190,205,235,.7)";
     g.fillText(TT.at ? `Air temperature 2 m above ground · NOAA GFS model for ${hm(TT.at)}` : "Loading NOAA GFS model temperatures", x, y); g.fillText("Coldest and hottest: model grid points, 1° apart", x, y + 26); g.shadowBlur = 0; }
   function sideWorld(g, W, H, now, own, P){ // the key on the right: what each mark is, how many there are, and where it comes from
