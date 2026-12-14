@@ -111,8 +111,9 @@ function loadNohrsc(kind){ // today's 05 UTC map if it is out, otherwise the day
   next(0);
 }
 function nohrscView(key, title){ return { secs:45, credit:"NOAA NOHRSC National Snow Analyses", label: title,
-  draw(g, W, H, t){ const m = IMG[key]; if (!m) return false; const im = m.im, s = Math.min((W - 120) / im.naturalWidth, (H - 300) / im.naturalHeight) * (1 + .03 * Math.min(1, t / 45));
-    const w = im.naturalWidth * s, h = im.naturalHeight * s; g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H); g.drawImage(im, (W - w) / 2, 150 + (H - 300 - h) / 2, w, h);
+  draw(g, W, H, t){ const m = IMG[key]; if (!m) return false; const im = m.im, cx = Math.round(im.naturalWidth * .06), iw = im.naturalWidth - cx;   // crop NOAA's sideways "National Snow Analysis"/OWP label strip on the left
+    const s = Math.min((W - 120) / iw, (H - 300) / im.naturalHeight) * (1 + .03 * Math.min(1, t / 45));
+    const w = iw * s, h = im.naturalHeight * s; g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H); g.drawImage(im, cx, 0, iw, im.naturalHeight, (W - w) / 2, 150 + (H - 300 - h) / 2, w, h);
     EL.mapTitle(g, W, H, title, `Modeled analysis for ${m.d.toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric", timeZone:"UTC" })}, 05 UTC · NOAA National Operational Hydrologic Remote Sensing Center`); } }; }
 const VIEWS = [mapView, nohrscView("depth", "Snow depth, United States"), nohrscView("swe", "Snow water equivalent, United States")];
 
