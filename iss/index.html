@@ -246,6 +246,7 @@ body.lite #sunglow{mix-blend-mode:normal}
 /* phone held sideways: the stage shrinks to about 0.4, so keep only the title, clock and the live position card, drawn larger */
 body.land #now,body.land #below,body.land #upnext,body.land #chat,body.land #feature{display:none!important}
 body.land #iss{left:72px!important;right:auto!important;bottom:150px;top:auto;transform:scale(1.55);transform-origin:left bottom}
+body.land #iss.hasPip{left:auto!important;right:72px!important;bottom:210px;transform:scale(1.15);transform-origin:right bottom}body.land #iss #globePip{width:210px;height:210px}   /* Peter 12/14: with the globe in it, the position card sits bottom right on phones in landscape too */
 body.land #brand .logo,body.land #brand .live{transform:scale(1.5);transform-origin:center top}
 body.land #brand .live{margin-top:40px}
 body.land #clock{transform:scale(1.5);transform-origin:right top}
@@ -308,6 +309,7 @@ body.portrait #credit{margin-bottom:96px}
 body.portrait .logo{font-size:27px;letter-spacing:.24em}
 body.portrait .logo b{letter-spacing:.24em}
 </style>
+<style>body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}#iss #globePip{display:block;width:290px;height:290px;margin:4px auto 0;border-radius:50%;opacity:0;transition:opacity 1.2s}#iss #globePip.on{opacity:1}body:not(.portrait) #iss.hasPip #map{display:none}</style>
 </head>
 <body>
 <div id="wrap"><div id="stage">
@@ -389,7 +391,8 @@ body.portrait .logo b{letter-spacing:.24em}
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
 <script src="../engine/ticker.js?v=64"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
-<script src="../engine/globe.js?v=67"></script>
+<script src="../engine/globe-preview.js?v=7"></script>
+<script>addEventListener("load", () => { if (window.EL_GLOBE && !new URLSearchParams(location.search).has("nopip")) { const pp = EL_GLOBE.pip(document.body, { hidden: () => (typeof SAT !== "undefined" && SAT.on) || (typeof LIVE !== "undefined" && LIVE.on) }); const card = document.getElementById("iss"); card.insertBefore(pp.el, document.getElementById("issOver")); card.classList.add("hasPip"); /* Peter 12/14: the globe takes the flat map's place in the position card (same information, shown once) */ } });   // Peter 12/14 ("I approve iss"): the live globe in the position card</script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script>
@@ -755,7 +758,7 @@ async function satItems(){
 function globeShow(){   // engine/globe.js: the turning Earth with live events where they happen, 90 s, the ISS among them
   const v = V.els[V.cur]; SAT.on = true; setTimeout(() => { if (SAT.on) v.pause(); }, 2500);
   $("footage").textContent = "Globe: NASA Blue Marble and Earth at Night · live events: USGS, NWS, NOAA, NASA, Launch Library 2";
-  EL_GLOBE.overlay($("satView").parentNode, 90, () => { SAT.on = false; if (v.src) v.play().catch(()=>{}); nextView(true); });
+  EL_GLOBE.overlay($("satView").parentNode, 90, () => { SAT.on = false; if (v.src) v.play().catch(()=>{}); nextView(true); }, { preset: (SAT.g = (SAT.g || 0) + 1) % 2 ? "iss" : "world" });   // the station's own track, then the world's events
 }
 async function satShow(){   // true if a satellite image went up; it calls nextView itself when done
   const list = await satItems(), it = list[SAT.i++ % list.length], box = $("satView"), img = box.querySelector("img");
