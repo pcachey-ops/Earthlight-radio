@@ -154,7 +154,8 @@
         place: ((p.location || {}).name) || p.name || "", net: new Date(l.net), status: (l.status || {}).abbrev || "" }; })
       .filter(l => isFinite(l.lat) && isFinite(l.lon) && l.net > now - 3600e3 && l.net < now + 7 * 864e5).sort((a, b) => a.net - b.net); }
   async function aurora(){ const j = await getJSON("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json", 1800);
-    D.aurora = j.coordinates.filter(c => c[2] >= 10 && c[0] % 2 === 0 && c[1] % 2 === 0).map(c => [c[1], c[0] > 180 ? c[0] - 360 : c[0], c[2]]); D.auroraAt = new Date(j["Forecast Time"]); }
+    D.aurora = j.coordinates.filter(c => c[2] >= 10 && c[0] % 2 === 0 && c[1] % 2 === 0).map(c => [c[1], c[0] > 180 ? c[0] - 360 : c[0], c[2]]); D.auroraAt = new Date(j["Forecast Time"]);
+    D.auroraAll = j.coordinates.filter(c => c[2] >= 4).map(c => [c[1], c[0] > 180 ? c[0] - 360 : c[0], c[2]]); }   // every grid point, for Night's glow
   async function volcanoes(){ // USGS: U.S. volcanoes above normal alert level (fields are read defensively; ones without a position are left off)
     const j = await getJSON("https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes", 600), n = (...v) => { for (const x of v) { const f = parseFloat(x); if (isFinite(f)) return f; } return NaN; };
     D.volcanoes = (Array.isArray(j) ? j : []).filter(v => v.volcano_name && v.alert_level).map(v => ({ kind:"volcano", id: v.volcano_name + "|" + v.alert_level + "|" + v.color_code,
@@ -180,6 +181,7 @@
   const STARTED = {};
   function startData(set){
     const every = (name, fn, s) => { if (STARTED[name]) return; STARTED[name] = 1; safe(name, fn); setInterval(() => safe(name, fn), s * 1000); };
+    if (set === "night") { every("aurora", aurora, 600); return; }
     if (set === "iss") { every("iss", issInit, 6 * 3600); return; }   // the close-up needs only the orbit
     if (set === "weather") { every("warnings", warnings, 100); every("radar", radar, 300); every("storms", storms, 600); return; }
     every("storms", storms, 600); every("launches", launches, 600); every("aurora", aurora, 600); every("volcanoes", volcanoes, 600);
@@ -224,7 +226,9 @@
     weather: { tilt: 38, lon: -96, kinds:["warning", "storm"], stops: weatherStops, layers:"weather", title:"U.S. weather right now", turn:false, radar:true,
                geo: (W, H, portrait, vis) => portrait ? { R: vis * 1.05, cx: W / 2, cy: H * .58 } : { R: 1250, cx: 880, cy: 610 } },
     iss:     { tilt: 20, kinds:[], stops: () => [], layers:"iss", title:"International Space Station", turn:false, follow:"iss",
-               geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .6, cx: W / 2, cy: H * .52 } : { R: 640, cx: 760, cy: own ? 560 : 600 } }
+               geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .6, cx: W / 2, cy: H * .52 } : { R: 640, cx: 760, cy: own ? 560 : 600 } },
+    night:   { tilt: 30, kinds:[], stops: () => [], layers:"night", title:"The night side of Earth", turn:false, follow:"midnight",   // calm: no events, no tour
+               geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .44, cx: W / 2, cy: H * .5 } : { R: 470, cx: 760, cy: own ? 545 : 580 } }
   };
 
   /* ---------- drawing one frame ---------- */
@@ -250,6 +254,9 @@
       const cw = g.canvas.clientWidth || W, ch = g.canvas.clientHeight || H, vis = Math.min(W, H * cw / ch);
       if (P.follow === "iss") { if (!STARTED.iss) startData("iss"); const p = issNow(now);   // the view rides along under the station
         if (p) { S.lon = p.lon; const want = Math.max(-40, Math.min(40, Math.round(p.lat / 5) * 5)) * RAD; if (Math.abs(want - tilt) > 1e-6) { tilt = want; ct = Math.cos(tilt); st = Math.sin(tilt); } } }
+      if (P.follow === "midnight") { if (!STARTED.aurora) startData("night");   // centred on local midnight, which moves west 15° an hour; on the website it also sways slowly
+        S.lon = subSolar(now).lon + 180 + (LITE ? 0 : 12 * Math.sin(ms / 40000)); const n = now.getUTCMonth(), want = (n >= 3 && n <= 8 ? -1 : 1) * Math.abs(P.tilt) * RAD;   // the hemisphere in its long nights
+        if (Math.abs(want - tilt) > 1e-6) { tilt = want; ct = Math.cos(tilt); st = Math.sin(tilt); } }
       const geo = o.pip ? { R: W * .44, cx: W / 2, cy: H / 2 } : P.geo ? P.geo(W, H, portrait, vis, own) : portrait ? { R: vis * .37, cx: W / 2, cy: H * .5 } : own ? { R: 450, cx: 720, cy: 545 } : { R: 385, cx: 720, cy: 575 };
       const { R, cx, cy } = geo, G = S.G, k = R * (W / vis) > 560 ? .5 : LITE ? .62 : .8;   // a big globe is already past the texture's detail: fewer pixels, same picture
       if (!o.pip) { LAY.on = Date.now(); document.body.classList.add("globeOn"); }
@@ -266,6 +273,7 @@
       g.drawImage(S.bg, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.k, G.cv.height / G.k);
       const dot = (p, rad, fill) => { g.beginPath(); g.arc(p.x, p.y, rad, 0, 2 * Math.PI); g.fillStyle = fill; g.fill(); };
       const pulse = LITE ? .5 : (ms % 1600) / 1600, onScreen = p => p.z > .05 && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
+      if (P.layers === "night") nightLayer(g, now, proj, cx, cy, R, W, H, portrait, own, ms);
       if (P.layers === "iss") issLayer(g, now, proj, cx, cy, R, W, H, portrait || !!o.pip, own);
       if (P.layers === "world") {
         for (const a of D.aurora) { const p = proj(a[0], a[1], cx, cy, R); if (p.z > .05) { g.fillStyle = `rgba(61,255,154,${Math.min(.5, a[2] / 120) * p.z})`; g.fillRect(p.x - 3, p.y - 3, 6, 6); } }
@@ -303,9 +311,29 @@
           g.textAlign = portrait ? "center" : left ? "right" : "left"; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = 10;
           g.fillStyle = s.isNew ? "#ffe27a" : "#fff"; g.fillText(fit(title, f1), tx, ly - 4);
           g.fillStyle = "rgba(225,235,255,.9)"; g.fillText(fit(sub, f2), tx, ly + 32); g.shadowBlur = 0; } }
-      if (!portrait && P.layers !== "iss") (P.layers === "world" ? sideWorld : sideWeather)(g, W, H, now, own, P);
+      if (!portrait && P.layers !== "iss" && P.layers !== "night") (P.layers === "world" ? sideWorld : sideWeather)(g, W, H, now, own, P);
       return true;
     };
+  }
+  const NL = {};
+  /* Night: the aurora oval as NOAA forecasts it, a soft glow; one quiet panel */
+  function nightLayer(g, now, proj, cx, cy, R, W, H, portrait, own, ms){
+    // drawn small and scaled up, so the forecast grid becomes a soft glow instead of rows of dots
+    const q = 8, A = NL.c || (NL.c = document.createElement("canvas")); if (A.width !== Math.ceil(W / q)) { A.width = Math.ceil(W / q); A.height = Math.ceil(H / q); }
+    const a2 = A.getContext("2d"), br = LITE ? 1 : .8 + .2 * Math.sin(ms / 3000); a2.clearRect(0, 0, A.width, A.height); a2.globalCompositeOperation = "lighter";
+    for (const a of D.auroraAll || D.aurora) { const p = proj(a[0], a[1], cx, cy, R); if (p.z <= .05) continue; const v = Math.min(1, a[2] / 50) * Math.sqrt(p.z) * br;
+      if (v < .02) continue; a2.fillStyle = `rgba(61,255,154,${(.16 * v).toFixed(3)})`; a2.beginPath(); a2.arc(p.x / q, p.y / q, 1.2, 0, 2 * Math.PI); a2.fill(); }
+    g.save(); g.globalCompositeOperation = "lighter"; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(A, 0, 0, W, H);
+    g.restore(); if (portrait) return;
+    const lon = ((subSolar(now).lon + 360) % 360) - 180, x = 1440, y0 = own ? 200 : 300, nh = D.aurora.filter(a => a[0] > 0), sh = D.aurora.filter(a => a[0] < 0);
+    const top = l => l.reduce((m, a) => Math.max(m, a[2]), 0);
+    head(g, x, y0, now, "Night side now"); let y = y0 + 110;
+    const row = (k, v) => { g.font = `600 20px ${FONT}`; g.fillStyle = "rgba(190,205,235,.8)"; g.fillText(k.toUpperCase(), x, y); g.font = `700 34px ${FONT}`; g.fillStyle = "#fff"; g.fillText(v, x, y + 40); y += 84; };
+    row("Midnight now at", `${Math.abs(lon).toFixed(0)}° ${lon >= 0 ? "E" : "W"} longitude`);
+    if (D.aurora.length) { row("Aurora chance, north", `up to ${top(nh)}%`); row("Aurora chance, south", `up to ${top(sh)}%`); }
+    g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(190,205,235,.7)";
+    g.fillText(D.auroraAt ? `Green: NOAA SWPC OVATION forecast for ${hm(D.auroraAt)}` : "Aurora: NOAA SWPC OVATION", x, y + 6);
+    g.fillText("Lights: NASA Earth at Night", x, y + 32); g.shadowBlur = 0;
   }
   /* ISS close-up: the ground track 45 minutes back (solid) and ahead (dotted), the station, and its numbers, all computed from the orbit */
   const TR = { at:0, back:[], ahead:[] };
@@ -372,7 +400,7 @@
 
   function view(o){ o = o || {}; const P = PRESETS[o.preset || "world"]; startData(P.layers); loadTex().catch(() => {}); const draw = makeView(o);
     return { secs: o.secs || 75, label: P.title + (P.layers === "iss" ? " · ground track" : ""),
-      credit: P.layers === "weather" ? "Globe: NASA Blue Marble and Earth at Night · radar: NWS NEXRAD via Iowa Environmental Mesonet · warnings: National Weather Service · NOAA NHC"
+      credit: P.layers === "night" ? "Globe: NASA Blue Marble and Earth at Night · aurora: NOAA SWPC OVATION forecast" : P.layers === "weather" ? "Globe: NASA Blue Marble and Earth at Night · radar: NWS NEXRAD via Iowa Environmental Mesonet · warnings: National Weather Service · NOAA NHC"
         : "Globe: NASA Blue Marble and Earth at Night · live events: USGS, NWS, NOAA NHC, NASA FIRMS, Launch Library 2, NOAA SWPC, CelesTrak",
       draw(g, W, H){ return draw(g, W, H); } }; }
   function overlay(parent, secs, done, o){ // for pages that run their own loop: a full-screen canvas for secs seconds
