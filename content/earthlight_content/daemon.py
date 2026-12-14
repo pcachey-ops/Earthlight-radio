@@ -493,10 +493,11 @@ class Pipeline:
     def stream_id(self, stream):
         ids = self.s.get("streams", {})
         if stream in ids: return ids[stream]
-        st = self.cat.get(stream) or {}
-        want = {stream.lower(), st.get("name", "").lower(), (st.get("stream_title") or "").lower()} - {""}
+        st = self.st(stream) or {}   # the slot's station too (earthwatch -> pulse "Earth Watch", sky -> "Launch & Sky")
+        key = lambda x: "".join(ch for ch in (x or "").lower().replace("&", "and") if ch.isalnum())   # "Launch and Sky" = "Launch & Sky"
+        want = {key(stream), key(st.get("name")), key(st.get("stream_title"))} - {""}
         for it in YT.my_streams():
-            if it["snippet"]["title"].strip().lower() in want:
+            if key(it["snippet"]["title"]) in want:
                 ids[stream] = it["id"]; self.s.set("streams", ids); return it["id"]
         review("stream key not found", station=stream,
                why=f"In YouTube Studio, name this station's stream key one of: {sorted(want)}")
