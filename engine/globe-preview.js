@@ -180,6 +180,7 @@
   const STARTED = {};
   function startData(set){
     const every = (name, fn, s) => { if (STARTED[name]) return; STARTED[name] = 1; safe(name, fn); setInterval(() => safe(name, fn), s * 1000); };
+    if (set === "iss") { every("iss", issInit, 6 * 3600); return; }   // the close-up needs only the orbit
     if (set === "weather") { every("warnings", warnings, 100); every("radar", radar, 300); every("storms", storms, 600); return; }
     every("storms", storms, 600); every("launches", launches, 600); every("aurora", aurora, 600); every("volcanoes", volcanoes, 600);
     every("quakes", quakes, 60);      // USGS updates the feed every minute
@@ -247,11 +248,11 @@
       if (!T.day) { loadTex().catch(() => {}); return false; }
       const now = new Date(), ms = performance.now(), portrait = document.body.classList.contains("portrait");
       const cw = g.canvas.clientWidth || W, ch = g.canvas.clientHeight || H, vis = Math.min(W, H * cw / ch);
-      if (P.follow === "iss") { if (!STARTED.iss) startData("world"); const p = issNow(now);   // the view rides along under the station
+      if (P.follow === "iss") { if (!STARTED.iss) startData("iss"); const p = issNow(now);   // the view rides along under the station
         if (p) { S.lon = p.lon; const want = Math.max(-40, Math.min(40, Math.round(p.lat / 5) * 5)) * RAD; if (Math.abs(want - tilt) > 1e-6) { tilt = want; ct = Math.cos(tilt); st = Math.sin(tilt); } } }
-      const geo = P.geo ? P.geo(W, H, portrait, vis, own) : portrait ? { R: vis * .37, cx: W / 2, cy: H * .5 } : own ? { R: 450, cx: 720, cy: 545 } : { R: 385, cx: 720, cy: 575 };
+      const geo = o.pip ? { R: W * .44, cx: W / 2, cy: H / 2 } : P.geo ? P.geo(W, H, portrait, vis, own) : portrait ? { R: vis * .37, cx: W / 2, cy: H * .5 } : own ? { R: 450, cx: 720, cy: 545 } : { R: 385, cx: 720, cy: 575 };
       const { R, cx, cy } = geo, G = S.G, k = R * (W / vis) > 560 ? .5 : LITE ? .62 : .8;   // a big globe is already past the texture's detail: fewer pixels, same picture
-      LAY.on = Date.now(); document.body.classList.add("globeOn");
+      if (!o.pip) { LAY.on = Date.now(); document.body.classList.add("globeOn"); }
       if (G.key !== [k, R, cx, cy, W, H, tilt].join()) build(G, k, R, cx, cy, W, H, tilt);
       if (!S.bg || S.bgKey !== [W, H, cx, cy, R].join()) { S.bg = bgFor(W, H, cx, cy, R); S.bgKey = [W, H, cx, cy, R].join(); }
       // the tour: what the globe turns to (or, on a fixed view, points at), one event at a time; something just registered goes first
@@ -265,7 +266,7 @@
       g.drawImage(S.bg, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.k, G.cv.height / G.k);
       const dot = (p, rad, fill) => { g.beginPath(); g.arc(p.x, p.y, rad, 0, 2 * Math.PI); g.fillStyle = fill; g.fill(); };
       const pulse = LITE ? .5 : (ms % 1600) / 1600, onScreen = p => p.z > .05 && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
-      if (P.layers === "iss") issLayer(g, now, proj, cx, cy, R, W, H, portrait, own);
+      if (P.layers === "iss") issLayer(g, now, proj, cx, cy, R, W, H, portrait || !!o.pip, own);
       if (P.layers === "world") {
         for (const a of D.aurora) { const p = proj(a[0], a[1], cx, cy, R); if (p.z > .05) { g.fillStyle = `rgba(61,255,154,${Math.min(.5, a[2] / 120) * p.z})`; g.fillRect(p.x - 3, p.y - 3, 6, 6); } }
         for (const f of D.fires) { const p = proj(f.lat, f.lon, cx, cy, R); if (p.z > .05) dot(p, Math.min(6, 1.6 + Math.sqrt(f.n) * .6), "rgba(255,154,46,.8)"); }
@@ -380,11 +381,19 @@
       const c = document.createElement("canvas"); c.width = 1920; c.height = 1080; c.className = "elGlobe";
       c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s ease;pointer-events:none;z-index:2";
       parent.appendChild(c); const g = c.getContext("2d"); let last = 0, raf = 0; const fps = LITE ? 4 : 15, t0 = performance.now();
-      const loop = now => { raf = requestAnimationFrame(loop); if (now - last < 1000 / fps) return; last = now; draw(g, 1920, 1080, true);
-        if (now - t0 > secs * 1000) { cancelAnimationFrame(raf); c.style.opacity = 0; setTimeout(() => { c.remove(); res(); if (done) done(); }, 1600); } };
+      const tick = f => LITE ? setTimeout(() => f(performance.now()), 1000 / fps) : requestAnimationFrame(f), untick = id => LITE ? clearTimeout(id) : cancelAnimationFrame(id);   // ?stream: a timer, so the page makes no 60 Hz frames
+      const loop = now => { raf = tick(loop); if (now - last < 1000 / fps - 5) return; last = now; draw(g, 1920, 1080, true);
+        if (now - t0 > secs * 1000) { untick(raf); c.style.opacity = 0; setTimeout(() => { c.remove(); res(); if (done) done(); }, 1600); } };
       if (draw(g, 1920, 1080, true) === false) { c.remove(); res(); if (done) done(); return; }
-      requestAnimationFrame(() => { c.style.opacity = 1; }); raf = requestAnimationFrame(loop); })); }
+      requestAnimationFrame(() => { c.style.opacity = 1; }); raf = tick(loop); })); }
 
-  window.EL_GLOBE = { view, overlay, data: D, start: startData, load: loadTex, ready: () => !!T.day };
+  function pip(parent, o){ // a small live globe in a corner while footage plays (ISS trial): 2 fps on streams, 12 on the website; it waits while a full-screen view is up
+    o = Object.assign({ preset:"iss" }, o, { pip:true }); startData(o.preset === "iss" ? "iss" : "world"); const c = document.createElement("canvas"); c.width = c.height = 400; c.id = "globePip";
+    parent.appendChild(c); const g = c.getContext("2d"), draw = makeView(o), fps = LITE ? 2 : 12; let raf = 0;
+    const loop = () => { raf = setTimeout(loop, 1000 / fps);   // a timer, not requestAnimationFrame: no 60 Hz page frames on the GPU-less servers
+      const hide = document.body.classList.contains("globeOn") || document.body.classList.contains("portrait") || (o.hidden && o.hidden());
+      c.classList.toggle("on", !hide && !!T.day); if (!hide) draw(g, 400, 400, false); };
+    loadTex().catch(() => {}); loop(); return { el: c, stop(){ clearTimeout(raf); c.remove(); } }; }
+  window.EL_GLOBE = { view, overlay, pip, data: D, start: startData, load: loadTex, ready: () => !!T.day };
   const pv = Q.get("globe"); if (pv === "now" || PRESETS[pv]) addEventListener("load", () => setTimeout(() => overlay(document.body, 3600, null, { preset: PRESETS[pv] ? pv : "world" }), 1500));
 })();

@@ -309,7 +309,7 @@ body.portrait #credit{margin-bottom:96px}
 body.portrait .logo{font-size:27px;letter-spacing:.24em}
 body.portrait .logo b{letter-spacing:.24em}
 </style>
-<style>body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}</style>
+<style>body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}#globePip{position:fixed;left:3.75vw;top:31.5vh;width:14vw;height:14vw;border-radius:50%;border:2px solid rgba(255,255,255,.25);box-sizing:border-box;opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:6}#globePip.on{opacity:1}#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}</style>
 </head>
 <body>
 <div id="wrap"><div id="stage">
@@ -391,7 +391,8 @@ body.portrait .logo b{letter-spacing:.24em}
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
 <script src="../../engine/ticker.js?v=64"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
-<script src="../../engine/globe-preview.js?v=2"></script>
+<script src="../../engine/globe-preview.js?v=3"></script>
+<script>addEventListener("load", () => { if (window.EL_GLOBE && !new URLSearchParams(location.search).has("nopip")) EL_GLOBE.pip(document.body, { hidden: () => (typeof SAT !== "undefined" && SAT.on) || (typeof LIVE !== "undefined" && LIVE.on) }); });   // PiP trial: the station's live position on a small globe during footage</script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script>
