@@ -207,12 +207,9 @@ async function nasaSkyVideos(){
 /* Event night: a reviewed list only (checked by hand 12/14: licence, author, frames), no searches. Commons search is rate limited,
    and when it fails the old searches fell back to NASA eclipse and launch videos. [file path on Commons, author, licence, label, seconds to skip] */
 const CM = "https://upload.wikimedia.org/wikipedia/commons/";
+/* 12/14 05:37 UTC YouTube interrupted the stream for a copyright match while these played; the five third-party CC clips were pulled,
+   only U.S. National Park Service footage (public domain) is left, and the live maps carry the rest. */
 const EVENT_CLIPS = [
-  ["e/e4/Geminids_2021.webm", "Paul Balfe", "CC BY 2.0", "Geminids 2021, time-lapse of 480 images over two hours", 0],
-  ["0/0a/A_timelapse_of_the_Milky_Way%27s_movement_against_the_backdrop_of_the_Assy-Turgen_Observatory_at_an_altitude_of_2%2C750_m._Kazakhstan.webm", "Astrobond", "CC BY-SA 4.0", "Milky Way time-lapse over the Assy-Turgen Observatory, Kazakhstan", 0],
-  ["a/a1/Star_trails.webm", "Igor da Bari", "CC BY 4.0", "Star trails from Earth's rotation", 0],
-  ["1/11/Time-lapse_Over_La_Silla.webm", "R. Wesson/ESO", "CC BY 4.0", "Star trails over La Silla Observatory, Chile", 0],
-  ["5/50/Dark_Skies_%28Timelapse_HD%29.webm", "Daduxio", "CC BY 3.0", "Dark Skies, night-sky time-lapse", 100],
   ["e/e6/Night_Sky_Timelapse_%2830549248476%29.webm", "NPS/Brad Sutton, Joshua Tree National Park", "Public domain", "Night sky time-lapse, Joshua Tree National Park", 0],
   ["1/12/Stars_and_Clouds_Over_Headstone_Rock_%2830230087163%29.webm", "Joshua Tree National Park", "Public domain", "Stars and clouds over Headstone Rock, Joshua Tree National Park", 0]
 ].map(([p, by, lic, label, skip]) => { const n = p.split("/").pop(), tc = x => `${CM}transcoded/${p}/${n}${x}`;
