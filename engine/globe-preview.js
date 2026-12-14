@@ -48,6 +48,28 @@
   function radarFrame(ms){ // website: step through the frames, 0.7 s each, holding the newest for 2.5 s
     const f = RD.frames; if (LITE || !f || f.length < 2) return; const t = ms % (f.length * 700 + 1800); let i = Math.min(f.length - 1, Math.floor(t / 700));
     const v = RD.load * 100 + i; if (v !== RD.ver) { RD.ver = v; RD.px = f[i].px; RD.at = f[i].at; } }
+  /* ---------- air temperature: NOAA GFS 2 m, mirrored hourly to the data branch (tools/gfs_temp.py), coloured once per update ---------- */
+  const TT = { ver:0 }, TMIR = "https://raw.githubusercontent.com/pcachey-ops/earthlight-radio/data/gfs/";
+  const TSTOPS = [[-40,[110,40,160]],[-30,[90,70,200]],[-20,[50,110,230]],[-10,[40,170,235]],[0,[60,210,200]],[10,[110,215,90]],[20,[240,220,60]],[30,[250,140,40]],[40,[220,40,40]],[50,[150,10,40]]];
+  function tColor(c){ if (c <= TSTOPS[0][0]) return TSTOPS[0][1]; for (let i = 1; i < TSTOPS.length; i++) if (c <= TSTOPS[i][0]) { const [a, ca] = TSTOPS[i - 1], [b, cb] = TSTOPS[i], f = (c - a) / (b - a);
+      return ca.map((v, j) => v + (cb[j] - v) * f); } return TSTOPS[TSTOPS.length - 1][1]; }
+  async function temps(){
+    const meta = await getJSON(TMIR + "t2m.json", 1500); if (TT.valid === meta.valid && TT.px) return;
+    const [tb, lb] = await Promise.all(["t2m.bin", "land.bin"].map(f => fetch(TMIR + f + "?v=" + encodeURIComponent(meta.valid)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Uint8Array(b))));
+    if (tb.length !== 360 * 181) throw new Error("grid");
+    if (!T.day) await loadTex();
+    const W = T.w, H = T.h, px = new Uint8ClampedArray(W * H * 4), lut = []; for (let i = 0; i < 255; i++) lut[i] = tColor(i / 2 - 70);
+    const at = (r, c) => tb[r * 360 + ((c % 360) + 360) % 360], lf = (r, c) => lb.length === tb.length ? lb[r * 360 + ((c % 360) + 360) % 360] / 250 : 1;
+    for (let y = 0; y < H; y++) { const gy = Math.min(179.999, (y + .5) / H * 180), r0 = Math.floor(gy), fy = gy - r0;
+      for (let x = 0; x < W; x++) { const gx = ((x + .5) / W * 360 + 180) % 360, c0 = Math.floor(gx), fx = gx - c0;   // texture column 0 is 180 W, grid column 0 is 0 E
+        const v00 = at(r0, c0), v01 = at(r0, c0 + 1), v10 = at(r0 + 1, c0), v11 = at(r0 + 1, c0 + 1); if (v00 === 255 || v01 === 255 || v10 === 255 || v11 === 255) continue;
+        const v = (v00 * (1 - fx) + v01 * fx) * (1 - fy) + (v10 * (1 - fx) + v11 * fx) * fy, land = (lf(r0, c0) * (1 - fx) + lf(r0, c0 + 1) * fx) * (1 - fy) + (lf(r0 + 1, c0) * (1 - fx) + lf(r0 + 1, c0 + 1) * fx) * fy;
+        const col = lut[Math.max(0, Math.min(254, Math.round(v)))], o = (y * W + x) * 4; px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = Math.round(40 + 175 * Math.min(1, land * 1.4)); } }
+    let lo = null, hi = null;   // the coldest and hottest land points on the model grid (more than half land)
+    for (let r = 0; r < 181; r++) for (let c = 0; c < 360; c++) { const v = tb[r * 360 + c]; if (v === 255 || lf(r, c) < .5) continue;
+      const pt = { c: v / 2 - 70, lat: 90 - r, lon: c > 180 ? c - 360 : c }; if (!lo || pt.c < lo.c) lo = pt; if (!hi || pt.c > hi.c) hi = pt; }
+    Object.assign(TT, { px, valid: meta.valid, at: new Date(meta.valid.replace("Z", ":00Z")), lo, hi, ver: TT.ver + 1 }); D.at.temps = TT.at;
+  }
   function radarMaps(){ // texture row/column → radar pixel row/column (−1 outside), worked out once
     if (RD.rowOf && RD.rowOf.length === T.h) return; RD.rowOf = new Int16Array(T.h); RD.colOf = new Int16Array(T.w);
     for (let r = 0; r < T.h; r++) { const lat = 90 - (r + .5) / T.h * 180, y = (1 - Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / Math.PI) / 2 * (1 << RD.z) * 256 - RD.y0 * 256;
@@ -76,13 +98,13 @@
     const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / RAD;
     const gmst = (280.46061837 + 360.98564736629 * n) % 360; return { lon: ((ra - gmst) % 360 + 540) % 360 - 180, dec };
   }
-  function paint(G, lonC, now, withRadar){ // fill the sphere picture for a view centred on longitude lonC
-    const W = T.w, off = (((lonC + 180) / 360 * W) % W + W) % W | 0, key = off + "|" + Math.floor(now / 15000) + "|" + (withRadar ? RD.ver : 0);
+  function paint(G, lonC, now, withRadar, withTemp){ // fill the sphere picture for a view centred on longitude lonC
+    const W = T.w, off = (((lonC + 180) / 360 * W) % W + W) % W | 0, key = off + "|" + Math.floor(now / 15000) + "|" + (withRadar ? RD.ver : 0) + "|" + (withTemp ? TT.ver : 0);
     if (G.painted === key) return; G.painted = key;
     const { n, idx, col0, row, sl, cl, limb, cosT } = G, day = T.day, night = T.night, out = G.img.data, s = subSolar(now);
     for (let c = 0; c < W; c++) cosT[c] = Math.cos(((c + .5) / W * 360 - 180 - s.lon) * RAD);
     const sd = Math.sin(s.dec), cd = Math.cos(s.dec), rp = withRadar && RD.px; if (rp) radarMaps();
-    const rRow = RD.rowOf, rCol = RD.colOf;
+    const rRow = RD.rowOf, rCol = RD.colOf, tp = withTemp && TT.px;
     for (let k = 0; k < n; k++) {
       let c = col0[k] + off; if (c >= W) c -= W;
       const t = (row[k] * W + c) * 4, h = sl[k] * sd + cl[k] * cd * cosT[c];      // h = sine of the Sun's height there
@@ -91,6 +113,8 @@
       let r = day[t] * lit + night[t] * dk, gg = day[t + 1] * lit + night[t + 1] * dk, b = day[t + 2] * lit + night[t + 2] * dk;
       if (rp) { const ry = rRow[row[k]], rx = rCol[c]; if (ry >= 0 && rx >= 0) { const q = (ry * RD.w + rx) * 4, a = rp[q + 3] / 255 * .9;
         if (a > 0) { r = r * (1 - a) + rp[q] * a; gg = gg * (1 - a) + rp[q + 1] * a; b = b * (1 - a) + rp[q + 2] * a; } } }
+      if (tp) { const q = t, a = tp[q + 3] / 255 * .78; if (a > 0) { const lum = (.62 + .38 * m) * limb[k];   // the colours stay readable on the night side, a little darker
+          r = r * (1 - a) + tp[q] * lum * a; gg = gg * (1 - a) + tp[q + 1] * lum * a; b = b * (1 - a) + tp[q + 2] * lum * a; } }
       out[o] = r; out[o + 1] = gg; out[o + 2] = b; out[o + 3] = 255; }
     G.g.putImageData(G.img, 0, 0);
   }
@@ -181,6 +205,7 @@
   const STARTED = {};
   function startData(set){
     const every = (name, fn, s) => { if (STARTED[name]) return; STARTED[name] = 1; safe(name, fn); setInterval(() => safe(name, fn), s * 1000); };
+    if (set === "temp") { every("temps", temps, 1800); return; }
     if (set === "night") { every("aurora", aurora, 600); return; }
     if (set === "iss") { every("iss", issInit, 6 * 3600); return; }   // the close-up needs only the orbit
     if (set === "weather") { every("warnings", warnings, 100); every("radar", radar, 300); every("storms", storms, 600); return; }
@@ -202,6 +227,10 @@
     if (x.kind === "launch") return Object.assign({}, x, { title: `${x.rocket} launch`, sub: `${x.mission ? x.mission + " · " : ""}${x.place} · Launch Library 2` });
     return x; }
   function freshStop(kinds){ for (const f of D.fresh.slice().reverse()) if (!f.toured && kinds.includes(f.it.kind)) { f.toured = true; return [Object.assign(describe(f.it), { isNew: true })]; } return null; }
+  function tempStops(){ const out = [], f = c => `${Math.round(c)} °C · ${Math.round(c * 9 / 5 + 32)} °F`, ll = p => `${Math.abs(p.lat)}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon)}° ${p.lon >= 0 ? "E" : "W"}`;
+    if (TT.lo) out.push({ kind:"temp", lat: TT.lo.lat, lon: TT.lo.lon, title: `Coldest on land: ${f(TT.lo.c)}`, sub: `${ll(TT.lo)} · NOAA GFS model, ${hm(TT.at)}` });
+    if (TT.hi) out.push({ kind:"temp", lat: TT.hi.lat, lon: TT.hi.lon, title: `Hottest on land: ${f(TT.hi.c)}`, sub: `${ll(TT.hi)} · NOAA GFS model, ${hm(TT.at)}` });
+    return out; }
   function worldStops(now){
     const out = [], iss = issNow(now);
     if (iss) out.push(Object.assign(iss, { title:"International Space Station", sub: `${Math.round(iss.alt)} km up · position computed from the CelesTrak orbit` }));
@@ -227,6 +256,7 @@
                geo: (W, H, portrait, vis) => portrait ? { R: vis * 1.05, cx: W / 2, cy: H * .58 } : { R: 1250, cx: 880, cy: 610 } },
     iss:     { tilt: 20, kinds:[], stops: () => [], layers:"iss", title:"International Space Station", turn:false, follow:"iss",
                geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .6, cx: W / 2, cy: H * .52 } : { R: 640, cx: 760, cy: own ? 560 : 600 } },
+    temp:    { tilt: 14, kinds:[], stops: tempStops, layers:"temp", title:"Air temperature now", turn:true },
     night:   { tilt: 30, kinds:[], stops: () => [], layers:"night", title:"The night side of Earth", turn:false, follow:"midnight",   // calm: no events, no tour
                geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .44, cx: W / 2, cy: H * .5 } : { R: 470, cx: 760, cy: own ? 545 : 580 } }
   };
@@ -269,10 +299,12 @@
       const kk = P.turn ? Math.min(1, (ms - S.t0) / MOVE) : 1, e = kk < .5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2; if (P.turn) S.lon = S.from + (S.to - S.from) * e;
       if (P.turn && kk >= 1 && !LITE) S.lon = S.to + (ms - S.t0 - MOVE) / 1000 * .6;   // website: keeps turning slowly while it rests on an event
       if (P.radar) radarFrame(ms);
-      paint(G, S.lon, now, P.radar);
+      paint(G, S.lon, now, P.radar, P.layers === "temp");
       g.drawImage(S.bg, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.k, G.cv.height / G.k);
       const dot = (p, rad, fill) => { g.beginPath(); g.arc(p.x, p.y, rad, 0, 2 * Math.PI); g.fillStyle = fill; g.fill(); };
       const pulse = LITE ? .5 : (ms % 1600) / 1600, onScreen = p => p.z > .05 && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
+      if (P.layers === "temp") for (const [p0, col] of [[TT.lo, "rgb(160,120,255)"], [TT.hi, "rgb(255,80,60)"]]) { if (!p0) continue; const p = proj(p0.lat, p0.lon, cx, cy, R); if (p.z <= .05) continue;
+        g.beginPath(); g.arc(p.x, p.y, 7, 0, 2 * Math.PI); g.fillStyle = col; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); if (!LITE) { const ph = (ms % 2000) / 2000; g.beginPath(); g.arc(p.x, p.y, 10 + ph * 24, 0, 2 * Math.PI); g.strokeStyle = `rgba(255,255,255,${.7 * (1 - ph)})`; g.stroke(); } }
       if (P.layers === "night") nightLayer(g, now, proj, cx, cy, R, W, H, portrait, own, ms);
       if (P.layers === "iss") issLayer(g, now, proj, cx, cy, R, W, H, portrait || !!o.pip, own);
       if (P.layers === "world") {
@@ -311,7 +343,8 @@
           g.textAlign = portrait ? "center" : left ? "right" : "left"; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = 10;
           g.fillStyle = s.isNew ? "#ffe27a" : "#fff"; g.fillText(fit(title, f1), tx, ly - 4);
           g.fillStyle = "rgba(225,235,255,.9)"; g.fillText(fit(sub, f2), tx, ly + 32); g.shadowBlur = 0; } }
-      if (!portrait && P.layers !== "iss" && P.layers !== "night") (P.layers === "world" ? sideWorld : sideWeather)(g, W, H, now, own, P);
+      if (!portrait && P.layers === "temp") sideTemp(g, W, H, now, own, P);
+      else if (!portrait && P.layers !== "iss" && P.layers !== "night") (P.layers === "world" ? sideWorld : sideWeather)(g, W, H, now, own, P);
       return true;
     };
   }
@@ -369,6 +402,17 @@
     y += 4; g.font = `700 22px ${FONT}`; g.fillStyle = "#ffe27a"; g.fillText("JUST REGISTERED", x, y);
     for (const f of fr) { const d = describe(f.it); y += 34; g.font = `600 24px ${FONT}`; g.fillStyle = "#eef3ff";
       g.fillText(`${d.title} · ${Math.max(0, Math.round((Date.now() - f.t) / 60000))} min ago`.slice(0, max || 48), x, y); } return y + 30; }
+  function sideTemp(g, W, H, now, own, P){ // colour key: °C and °F, coldest and hottest, the model time
+    const x = 1300, y0 = own ? 170 : 290; head(g, x, y0, now, P.title); let y = y0 + 100; const bw = 480, bh = 26;
+    const gr = g.createLinearGradient(x, 0, x + bw, 0); for (const [c, col] of TSTOPS) gr.addColorStop((c + 40) / 90, `rgb(${col.join(",")})`);
+    g.fillStyle = gr; g.fillRect(x, y, bw, bh); g.font = `600 18px ${FONT}`; g.fillStyle = "rgba(225,235,255,.9)"; g.textAlign = "center";
+    for (const c of [-40, -20, 0, 20, 40]) { const xx = x + (c + 40) / 90 * bw; g.fillText(`${c}°C`, xx, y + bh + 24); g.fillStyle = "rgba(190,205,235,.7)"; g.fillText(`${Math.round(c * 9 / 5 + 32)}°F`, xx, y + bh + 46); g.fillStyle = "rgba(225,235,255,.9)"; }
+    g.textAlign = "left"; y += bh + 100;
+    const row = (k, p, col) => { if (!p) return; g.fillStyle = col; g.beginPath(); g.arc(x + 12, y - 9, 10, 0, 2 * Math.PI); g.fill(); g.font = `600 20px ${FONT}`; g.fillStyle = "rgba(190,205,235,.85)"; g.fillText(k.toUpperCase(), x + 34, y - 2);
+      g.font = `700 34px ${FONT}`; g.fillStyle = "#fff"; g.fillText(`${Math.round(p.c)} °C · ${Math.round(p.c * 9 / 5 + 32)} °F`, x + 34, y + 38); y += 90; };
+    row("Coldest on land now", TT.lo, "rgb(110,40,160)"); row("Hottest on land now", TT.hi, "rgb(220,40,40)");
+    g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(190,205,235,.7)";
+    g.fillText(TT.at ? `Air temperature 2 m above ground · NOAA GFS model for ${hm(TT.at)}` : "Loading NOAA GFS model temperatures", x, y); g.fillText("Coldest and hottest: model grid points, 1° apart", x, y + 26); g.shadowBlur = 0; }
   function sideWorld(g, W, H, now, own, P){ // the key on the right: what each mark is, how many there are, and where it comes from
     const x = 1260, y0 = own ? 170 : 290; head(g, x, y0, now, P.title);
     let y = rows(g, x, y0 + 110, [
@@ -400,7 +444,7 @@
 
   function view(o){ o = o || {}; const P = PRESETS[o.preset || "world"]; startData(P.layers); loadTex().catch(() => {}); const draw = makeView(o);
     return { secs: o.secs || 75, label: P.title + (P.layers === "iss" ? " · ground track" : ""),
-      credit: P.layers === "night" ? "Globe: NASA Blue Marble and Earth at Night · aurora: NOAA SWPC OVATION forecast" : P.layers === "weather" ? "Globe: NASA Blue Marble and Earth at Night · radar: NWS NEXRAD via Iowa Environmental Mesonet · warnings: National Weather Service · NOAA NHC"
+      credit: P.layers === "temp" ? "Globe: NASA Blue Marble and Earth at Night · air temperature: NOAA NCEP GFS model" : P.layers === "night" ? "Globe: NASA Blue Marble and Earth at Night · aurora: NOAA SWPC OVATION forecast" : P.layers === "weather" ? "Globe: NASA Blue Marble and Earth at Night · radar: NWS NEXRAD via Iowa Environmental Mesonet · warnings: National Weather Service · NOAA NHC"
         : "Globe: NASA Blue Marble and Earth at Night · live events: USGS, NWS, NOAA NHC, NASA FIRMS, Launch Library 2, NOAA SWPC, CelesTrak",
       draw(g, W, H){ return draw(g, W, H); } }; }
   function overlay(parent, secs, done, o){ // for pages that run their own loop: a full-screen canvas for secs seconds
