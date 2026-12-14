@@ -293,7 +293,7 @@ body.takeoverOn .card:not(#feature){opacity:.15;transition:opacity 1.2s}
 body:not(.takeoverOn) .card{transition:opacity 1.2s}
 /* the quarter-hour map block: the live map alone, full screen (the bottom roll and the clock stay) */
 body.mapBlock .card:not(#feature){opacity:0 !important;pointer-events:none}
-body.globeOn:not(.portrait) .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}   /* engine/globe.js: the live globe has the screen */
+body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}   /* engine/globe.js: the live globe has the screen */
 /* mirrored stations: chat on the left, clear of the pop-up cards on the right */
 body.flip:not(.portrait) #chat{left:72px;right:auto}
 body.flip:not(.portrait) .msg{align-self:flex-start}

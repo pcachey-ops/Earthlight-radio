@@ -175,7 +175,7 @@
     if (!T.day) { loadTex().catch(() => {}); return false; }
     const now = new Date(), ms = performance.now(), portrait = document.body.classList.contains("portrait");
     const cw = g.canvas.clientWidth || W, ch = g.canvas.clientHeight || H, vis = Math.min(W, H * cw / ch);
-    const R = portrait ? vis * .44 : own ? 450 : 385, cx = portrait ? W / 2 : 720, cy = portrait ? H * .5 : own ? 545 : 575;
+    const R = portrait ? vis * .37 : own ? 450 : 385, cx = portrait ? W / 2 : 720, cy = portrait ? H * .5 : own ? 545 : 575;
     LAY.on = Date.now(); document.body.classList.add("globeOn");
     const r = Math.round(R * (LITE ? .62 : .8)); if (G.r !== r) build(r);
     if (!V.bg || V.bg.width !== W || V.bgKey !== cx + "," + R) { V.bg = bgFor(W, H, cx, cy, R); V.bgKey = cx + "," + R; }
@@ -208,13 +208,15 @@
       if (p.z > 0) { g.beginPath(); g.arc(p.x, p.y, 26, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2.5; g.stroke();
         const title = (s.isNew ? "NEW · " : "") + (s.kind === "launch" ? `${s.rocket} launch ${tminus(s.net)}` : s.title), sub = s.sub;
         const f1 = `700 ${portrait ? 40 : 34}px ${FONT}`, f2 = `500 ${portrait ? 26 : 22}px ${FONT}`; g.font = f1; let w = g.measureText(title).width; g.font = f2; w = Math.max(w, g.measureText(sub).width);
-        const maxX = portrait ? W - 30 : 1230, left = p.x + 40 + w > maxX && p.x - 40 - 30 > maxX - p.x - 40, tx = left ? p.x - 40 : p.x + 40, room = left ? p.x - 70 : maxX - tx;
+        const maxX = 1230, left = p.x + 40 + w > maxX && p.x - 40 - 30 > maxX - p.x - 40;
+        let tx = left ? p.x - 40 : p.x + 40, room = left ? p.x - 70 : maxX - tx, ly = p.y;
+        if (portrait) { tx = W / 2; room = vis - 60; ly = cy - R - 52; }   // phones: the label sits above the globe, centred
         const fit = (t, f) => { g.font = f; if (g.measureText(t).width <= room) return t; while (t.length > 4 && g.measureText(t + "…").width > room) t = t.slice(0, -1); return t + "…"; };
-        g.textAlign = left ? "right" : "left"; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = 10;
-        g.fillStyle = s.isNew ? "#ffe27a" : "#fff"; g.fillText(fit(title, f1), tx, p.y - 4);
-        g.fillStyle = "rgba(225,235,255,.9)"; g.fillText(fit(sub, f2), tx, p.y + 28); g.shadowBlur = 0; } }
+        g.textAlign = portrait ? "center" : left ? "right" : "left"; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = 10;
+        g.fillStyle = s.isNew ? "#ffe27a" : "#fff"; g.fillText(fit(title, f1), tx, ly - 4);
+        g.fillStyle = "rgba(225,235,255,.9)"; g.fillText(fit(sub, f2), tx, ly + 32); g.shadowBlur = 0; } }
     if (!portrait) side(g, W, H, now, own);
-    else { g.textAlign = "center"; g.font = `700 40px ${FONT}`; g.fillStyle = "#fff"; g.fillText("Live events on Earth", W / 2, 150); }
+
     return true;
   }
   function side(g, W, H, now, own){ // the key on the right: what each mark is, how many there are, and where it comes from
@@ -239,7 +241,7 @@
     const l = D.launches[0]; if (l) { y += 10; g.font = `600 22px ${FONT}`; g.fillStyle = "rgba(190,205,235,.85)"; g.fillText("NEXT LAUNCH", x, y);
       g.font = `800 44px ${FONT}`; g.fillStyle = COL.launch; g.fillText(tminus(l.net), x, y + 50);
       g.font = `500 24px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(`${l.rocket}${l.mission ? " · " + l.mission : ""}`.slice(0, 44), x, y + 84); }
-    if (own) { g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(180,195,225,.6)"; g.fillText("Globe: NASA Blue Marble and Earth at Night (public domain) · day and night computed in this page", x - 1240 + 60, H - 34); }
+    if (own) { g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(180,195,225,.6)"; g.fillText("Globe: NASA Blue Marble and Earth at Night (public domain) · day and night computed in this page", x - 1240 + 60, H - 70); }
     g.shadowBlur = 0;
   }
 
