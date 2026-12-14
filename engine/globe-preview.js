@@ -205,7 +205,7 @@
   const STARTED = {};
   function startData(set){
     const every = (name, fn, s) => { if (STARTED[name]) return; STARTED[name] = 1; safe(name, fn); setInterval(() => safe(name, fn), s * 1000); };
-    if (set === "temp") { every("temps", temps, 1800); return; }
+    if (set === "temp") { every("temps", temps, 1800); set = "world"; }   // the temperature view keeps every live event on top
     if (set === "night") { every("aurora", aurora, 600); return; }
     if (set === "iss") { every("iss", issInit, 6 * 3600); return; }   // the close-up needs only the orbit
     if (set === "weather") { every("warnings", warnings, 100); every("radar", radar, 300); every("storms", storms, 600); return; }
@@ -256,7 +256,7 @@
                geo: (W, H, portrait, vis) => portrait ? { R: vis * 1.05, cx: W / 2, cy: H * .58 } : { R: 1250, cx: 880, cy: 610 } },
     iss:     { tilt: 20, kinds:[], stops: () => [], layers:"iss", title:"International Space Station", turn:false, follow:"iss",
                geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .6, cx: W / 2, cy: H * .52 } : { R: 640, cx: 760, cy: own ? 560 : 600 } },
-    temp:    { tilt: 14, kinds:[], stops: tempStops, layers:"temp", title:"Air temperature", turn:true },
+    temp:    { tilt: 14, kinds:["quake", "alert", "storm", "launch", "volcano"], stops: tempStops, layers:"temp", title:"Air temperature", turn:true },
     night:   { tilt: 30, kinds:[], stops: () => [], layers:"night", title:"The night side of Earth", turn:false, follow:"midnight",   // calm: no events, no tour
                geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .44, cx: W / 2, cy: H * .5 } : { R: 470, cx: 760, cy: own ? 545 : 580 } }
   };
@@ -307,7 +307,7 @@
         g.beginPath(); g.arc(p.x, p.y, 7, 0, 2 * Math.PI); g.fillStyle = col; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); if (!LITE) { const ph = (ms % 2000) / 2000; g.beginPath(); g.arc(p.x, p.y, 10 + ph * 24, 0, 2 * Math.PI); g.strokeStyle = `rgba(255,255,255,${.7 * (1 - ph)})`; g.stroke(); } }
       if (P.layers === "night") nightLayer(g, now, proj, cx, cy, R, W, H, portrait, own, ms);
       if (P.layers === "iss") issLayer(g, now, proj, cx, cy, R, W, H, portrait || !!o.pip, own);
-      if (P.layers === "world") {
+      if (P.layers === "world" || P.layers === "temp") {
         for (const a of D.aurora) { const p = proj(a[0], a[1], cx, cy, R); if (p.z > .05) { g.fillStyle = `rgba(61,255,154,${Math.min(.5, a[2] / 120) * p.z})`; g.fillRect(p.x - 3, p.y - 3, 6, 6); } }
         for (const f of D.fires) { const p = proj(f.lat, f.lon, cx, cy, R); if (p.z > .05) dot(p, Math.min(6, 1.6 + Math.sqrt(f.n) * .6), "rgba(255,154,46,.8)"); }
         for (const a of D.alerts) { const p = proj(a.lat, a.lon, cx, cy, R); if (p.z > .05) { g.save(); g.translate(p.x, p.y); g.rotate(Math.PI / 4); g.fillStyle = a.sev === "Extreme" ? "#ff4fd8" : COL.alert; g.fillRect(-3.5, -3.5, 7, 7); g.restore(); } }
@@ -328,7 +328,7 @@
       for (const f of D.fresh) { const age = (Date.now() - f.t) / 1000; if (age > 600 || !P.kinds.includes(f.it.kind)) continue; const p = proj(f.it.lat, f.it.lon, cx, cy, R); if (!onScreen(p)) continue;   // just registered: rings for 10 minutes
         for (let i = 0; i < 2; i++) { const ph = ((ms / 2000) + i / 2) % 1; g.beginPath(); g.arc(p.x, p.y, 8 + ph * 46, 0, 2 * Math.PI); g.strokeStyle = `rgba(255,255,255,${.85 * (1 - ph)})`; g.lineWidth = 3; g.stroke(); }
         g.font = `800 18px ${FONT}`; g.textAlign = "center"; g.fillStyle = "#fff"; g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 6; g.fillText("NEW", p.x, p.y - 30); g.shadowBlur = 0; }
-      const iss = P.layers === "world" ? issNow(now) : null;
+      const iss = P.layers === "world" || P.layers === "temp" ? issNow(now) : null;
       if (iss) { const p = proj(iss.lat, iss.lon, cx, cy, R); if (p.z > .05) { dot(p, 6, "#fff"); g.beginPath(); g.arc(p.x, p.y, 12, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.stroke(); } }
       // the event in focus: a ring and a label next to it
       const s = S.list[S.stop];
@@ -336,7 +336,7 @@
         if (onScreen(p)) { g.beginPath(); g.arc(p.x, p.y, 26, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2.5; g.stroke();
           const title = (s.isNew ? "NEW · " : "") + (s.kind === "launch" ? `${s.rocket} launch ${tminus(s.net)}` : s.title), sub = s.sub;
           const f1 = `700 ${portrait ? 40 : 34}px ${FONT}`, f2 = `500 ${portrait ? 26 : 22}px ${FONT}`; g.font = f1; let w = g.measureText(title).width; g.font = f2; w = Math.max(w, g.measureText(sub).width);
-          const maxX = P.layers === "world" ? 1230 : 1440, left = p.x + 40 + w > maxX && p.x - 40 - 30 > maxX - p.x - 40;
+          const maxX = P.layers === "world" || P.layers === "temp" ? 1230 : 1440, left = p.x + 40 + w > maxX && p.x - 40 - 30 > maxX - p.x - 40;
           let tx = left ? p.x - 40 : p.x + 40, room = left ? p.x - 70 : maxX - tx, ly = p.y;
           if (portrait) { tx = W / 2; room = vis - 60; ly = P.layers === "world" ? cy - R - 52 : H * .3; }   // phones: the label sits above, centred
           const fit = (t, f) => { g.font = f; if (g.measureText(t).width <= room) return t; while (t.length > 4 && g.measureText(t + "…").width > room) t = t.slice(0, -1); return t + "…"; };
