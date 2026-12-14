@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Earthlight · Channel analytics (private)</title>
+<link rel="icon" href="/favicon.svg">
+<!--
+  Private dashboard for the @EarthlightRadio channel owner.
+  Nothing on this page is secret: it shows nothing until the channel owner signs in with Google in their own browser.
+  The OAuth Client ID is typed in once by the owner and kept in this browser's localStorage only (el.an.client).
+  Data comes straight from Google to the browser (YouTube Data API v3 + YouTube Analytics API, read-only scopes). No server, no keys in the repo.
+  Not linked from the site, not in the sitemap, disallowed in robots.txt, no visitor counter.
+-->
+<style>
+:root{--ink:#e8eefc;--dim:#8a97b4;--line:#1c2438;--card:#0b1020;--acc:#6fb2ff;--good:#4fd18b;--bad:#ff7a6b}
+*{box-sizing:border-box}
+html,body{margin:0;background:#05070d;color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:20px;margin:0;letter-spacing:.04em}
+h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:26px 0 10px;font-weight:600}
+button,input,select{font:inherit;color:var(--ink);background:#121a2e;border:1px solid #26314d;border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button.pri{background:var(--acc);color:#04101f;border-color:var(--acc);font-weight:600}
+input{min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--dim);font-size:13px}
+.err{color:var(--bad);font-size:13px;white-space:pre-wrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile span{font-size:12px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.bar{height:6px;background:#1a2238;border-radius:3px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:600}
+tr:last-child td{border-bottom:0}
+td a{color:var(--ink);text-decoration:none}td a:hover{text-decoration:underline}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3b3b;margin-right:6px;vertical-align:middle}
+.wrap{overflow-x:auto}
+svg{display:block;width:100%;height:140px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#setup{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;line-height:1.5}
+#setup ol{padding-left:20px;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Earthlight analytics</h1>
+  <div class="row">
+    <span class="muted" id="who"></span>
+    <button id="refresh" hidden>Refresh</button>
+    <button id="signout" hidden>Sign out</button>
+    <button id="signin" class="pri" hidden>Sign in with Google</button>
+  </div>
+</header>
+
+<section id="setup" hidden>
+  <b>One-time setup</b> (only you see this, in this browser)
+  <ol>
+    <li>In Google Cloud Console, open the project you use for Earthlight and enable <b>YouTube Analytics API</b> (YouTube Data API v3 should already be on).</li>
+    <li>Credentials → Create credentials → OAuth client ID → type <b>Web application</b>. Under Authorized JavaScript origins add <code>https://earthlightradio.com</code>. No redirect URI is needed.</li>
+    <li>Copy the Client ID (ends in <code>.apps.googleusercontent.com</code>) and paste it here. It stays in this browser only.</li>
+  </ol>
+  <div class="row"><input id="cid" placeholder="xxxx.apps.googleusercontent.com" size="48"><button class="pri" id="savecid">Save</button></div>
+  <p class="muted">When Google asks which account to use, pick the <b>Earthlight Radio</b> channel (brand account), not your personal channel.</p>
+</section>
+
+<div id="err" class="err"></div>
+<div id="dash" hidden>
+  <h2>Channel</h2>
+  <div class="tiles" id="chan"></div>
+
+  <h2>Live right now <span class="muted" id="liveAt"></span></h2>
+  <div class="wrap"><table id="liveT"><thead><tr><th>Stream</th><th>Watching now</th><th>Peak today*</th><th>Views</th><th>Likes</th><th>Live since</th></tr></thead><tbody></tbody></table></div>
+  <p class="muted">Watching now updates every minute. *Peak is the highest number this page has seen today in this browser.</p>
+
+  <h2>Per stream <select id="range"><option value="7">last 7 days</option><option value="28" selected>last 28 days</option><option value="90">last 90 days</option></select></h2>
+  <div class="wrap"><table id="vidT"><thead><tr><th>Video</th><th>Views</th><th>Watch hours</th><th>Avg view</th><th>Subs gained</th></tr></thead><tbody></tbody></table></div>
+  <p class="muted">YouTube Analytics numbers run about 2 to 3 days behind.</p>
+
+  <h2>Daily watch hours</h2>
+  <svg id="chart" viewBox="0 0 1000 140" preserveAspectRatio="none"></svg>
+  <div class="muted" id="chartNote"></div>
+
+  <h2>Where viewers come from</h2>
+  <div class="wrap"><table id="srcT"><thead><tr><th>Source</th><th>Views</th><th>Watch hours</th><th>Share</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>Countries</h2>
+  <div class="wrap"><table id="geoT"><thead><tr><th>Country</th><th>Views</th><th>Watch hours</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>Competitor</h2>
+  <div class="row"><input id="rival" placeholder="@handle of the channel to watch" size="34"><button id="saverival">Track</button></div>
+  <div class="tiles" id="rivalTiles" style="margin-top:10px"></div>
+  <div class="wrap" style="margin-top:10px"><table id="rivalT" hidden><thead><tr><th>Their live streams</th><th>Watching now</th><th>Views</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>Website</h2>
+  <p><a href="https://earthlightradio.goatcounter.com/" target="_blank" rel="noopener" style="color:var(--acc)">Open site visits on GoatCounter →</a></p>
+</div>
+</main>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function(){
+"use strict";
+const LS = { cid:"el.an.client", rival:"el.an.rival", peak:"el.an.peak" };
+const SCOPES = "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly";
+const START = "2026-12-10"; // channel created
+const $ = id => document.getElementById(id);
+const fmt = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("en-US");
+const hrs = m => (m/60).toLocaleString("en-US",{maximumFractionDigits: m < 600 ? 1 : 0});
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const day = d => d.toISOString().slice(0,10);
+let token = null, tokenExp = 0, tc = null, liveTimer = null, titles = {};
+
+function err(m){ $("err").textContent = m || ""; }
+
+async function api(url){
+  if (!token || Date.now() > tokenExp - 60000) await getToken("");
+  const r = await fetch(url, { headers:{ Authorization:"Bearer " + token } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
+  return j;
+}
+const yt = (path, q) => api("https://www.googleapis.com/youtube/v3/" + path + "?" + new URLSearchParams(q));
+const ya = q => api("https://youtubeanalytics.googleapis.com/v2/reports?" + new URLSearchParams(Object.assign({ ids:"channel==MINE" }, q)));
+
+function getToken(prompt){
+  return new Promise((res, rej) => {
+    tc.callback = r => {
+      if (r.error) { rej(new Error(r.error)); return; }
+      token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; res();
+    };
+    tc.error_callback = e => rej(new Error(e && e.message || "Sign-in was closed"));
+    tc.requestAccessToken({ prompt });
+  });
+}
+
+function init(){
+  const cid = localStorage.getItem(LS.cid);
+  if (!cid) { $("setup").hidden = false; return; }
+  if (!window.google || !google.accounts) { setTimeout(init, 300); return; }
+  tc = google.accounts.oauth2.initTokenClient({ client_id: cid, scope: SCOPES, callback: () => {} });
+  $("signin").hidden = false;
+}
+
+$("savecid").onclick = () => {
+  const v = $("cid").value.trim();
+  if (!/\.apps\.googleusercontent\.com$/.test(v)) { err("That doesn't look like a Client ID. It should end in .apps.googleusercontent.com"); return; }
+  localStorage.setItem(LS.cid, v); err(""); $("setup").hidden = true; init();
+};
+$("signin").onclick = async () => {
+  err("");
+  try { await getToken("select_account consent"); $("signin").hidden = true; $("signout").hidden = false; $("refresh").hidden = false; $("dash").hidden = false; loadAll(); }
+  catch(e){ err("Sign-in failed: " + e.message); }
+};
+$("signout").onclick = () => {
+  if (token) google.accounts.oauth2.revoke(token, () => {});
+  token = null; clearInterval(liveTimer); $("dash").hidden = true; $("signout").hidden = true; $("refresh").hidden = true; $("signin").hidden = false; $("who").textContent = "";
+};
+$("refresh").onclick = () => loadAll();
+$("range").onchange = () => loadRange().catch(e => err(e.message));
+$("rival").value = localStorage.getItem(LS.rival) || "";
+$("saverival").onclick = () => { localStorage.setItem(LS.rival, $("rival").value.trim()); loadRival().catch(e => err("Competitor: " + e.message)); };
+
+async function loadAll(){
+  err("");
+  const jobs = [loadChannel(), loadLive(), loadRange(), loadRival()];
+  const out = await Promise.allSettled(jobs);
+  const bad = out.filter(o => o.status === "rejected").map(o => o.reason.message);
+  if (bad.length) err(bad.join("\n"));
+  clearInterval(liveTimer); liveTimer = setInterval(() => loadLive().catch(e => err(e.message)), 60000);
+}
+
+async function loadChannel(){
+  const c = await yt("channels", { part:"snippet,statistics", mine:"true" });
+  const ch = c.items && c.items[0];
+  if (!ch) throw new Error("This Google account has no YouTube channel. Sign out and pick the Earthlight Radio account.");
+  $("who").textContent = ch.snippet.title;
+  if (!/earthlight/i.test(ch.snippet.title)) err("Signed in as \"" + ch.snippet.title + "\". Sign out and pick the Earthlight Radio channel.");
+  const life = await ya({ startDate: START, endDate: day(new Date()), metrics:"views,estimatedMinutesWatched,subscribersGained,subscribersLost" });
+  const r = (life.rows && life.rows[0]) || [0,0,0,0];
+  const subs = Number(ch.statistics.subscriberCount || 0), wh = r[1]/60;
+  $("chan").innerHTML =
+    tile("Subscribers", fmt(subs), Math.min(100, subs/10), fmt(subs) + " of 1,000 for YPP") +
+    tile("Watch hours since launch", fmt(Math.round(wh)), Math.min(100, wh/40), "of 4,000 for YPP") +
+    tile("Total views", fmt(ch.statistics.viewCount)) +
+    tile("Subs gained / lost", "+" + fmt(r[2]) + " / −" + fmt(r[3]));
+}
+function tile(label, val, pct, note){
+  return '<div class="tile"><span>' + esc(label) + '</span><b>' + val + '</b>' +
+    (pct != null ? '<div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' : '') +
+    (note ? '<div class="muted" style="margin-top:6px">' + esc(note) + '</div>' : '') + '</div>';
+}
+
+async function loadLive(){
+  const b = await yt("liveBroadcasts", { part:"snippet", broadcastStatus:"active", broadcastType:"all", maxResults:"50" });
+  const ids = (b.items || []).map(x => x.id);
+  const tb = $("liveT").querySelector("tbody");
+  if (!ids.length) { tb.innerHTML = '<tr><td colspan="6" class="muted">No live broadcasts right now.</td></tr>'; return; }
+  const v = await yt("videos", { part:"snippet,statistics,liveStreamingDetails", id: ids.join(",") });
+  const today = day(new Date()); let peak = {};
+  try { peak = JSON.parse(localStorage.getItem(LS.peak) || "{}"); } catch(e){}
+  if (peak.d !== today) peak = { d: today, v: {} };
+  let total = 0;
+  const rows = (v.items || []).map(x => {
+    const now = Number((x.liveStreamingDetails || {}).concurrentViewers || 0); total += now;
+    peak.v[x.id] = Math.max(peak.v[x.id] || 0, now);
+    titles[x.id] = x.snippet.title;
+    return { x, now };
+  }).sort((a,b) => b.now - a.now);
+  localStorage.setItem(LS.peak, JSON.stringify(peak));
+  tb.innerHTML = rows.map(({x, now}) => {
+    const since = (x.liveStreamingDetails || {}).actualStartTime;
+    return '<tr><td><span class="live"></span><a href="https://www.youtube.com/watch?v=' + x.id + '" target="_blank" rel="noopener">' + esc(x.snippet.title) + '</a></td><td>' + fmt(now) + '</td><td>' + fmt(peak.v[x.id]) + '</td><td>' + fmt(x.statistics.viewCount) + '</td><td>' + fmt(x.statistics.likeCount) + '</td><td>' + (since ? new Date(since).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : "–") + '</td></tr>';
+  }).join("") + '<tr><td><b>All streams</b></td><td><b>' + fmt(total) + '</b></td><td colspan="4"></td></tr>';
+  $("liveAt").textContent = "· " + new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+}
+
+async function loadRange(){
+  const n = Number($("range").value), end = new Date(), start = new Date(Date.now() - n*864e5);
+  const s = day(start) < START ? START : day(start), e = day(end);
+  const [vids, daily, src, geo] = await Promise.all([
+    ya({ startDate:s, endDate:e, dimensions:"video", metrics:"views,estimatedMinutesWatched,averageViewDuration,subscribersGained", sort:"-estimatedMinutesWatched", maxResults:"50" }),
+    ya({ startDate:s, endDate:e, dimensions:"day", metrics:"views,estimatedMinutesWatched,subscribersGained", sort:"day" }),
+    ya({ startDate:s, endDate:e, dimensions:"insightTrafficSourceType", metrics:"views,estimatedMinutesWatched", sort:"-views" }),
+    ya({ startDate:s, endDate:e, dimensions:"country", metrics:"views,estimatedMinutesWatched", sort:"-estimatedMinutesWatched", maxResults:"15" })
+  ]);
+  const vr = vids.rows || [];
+  const missing = vr.map(r => r[0]).filter(id => !titles[id]);
+  if (missing.length) {
+    const t = await yt("videos", { part:"snippet", id: missing.slice(0,50).join(",") });
+    (t.items || []).forEach(x => titles[x.id] = x.snippet.title);
+  }
+  const none = c => '<tr><td colspan="' + c + '" class="muted">No data yet for this range (Analytics runs 2 to 3 days behind).</td></tr>';
+  $("vidT").querySelector("tbody").innerHTML = vr.length ? vr.map(r =>
+    '<tr><td><a href="https://www.youtube.com/watch?v=' + r[0] + '" target="_blank" rel="noopener">' + esc(titles[r[0]] || r[0]) + '</a></td><td>' + fmt(r[1]) + '</td><td>' + hrs(r[2]) + '</td><td>' + mmss(r[3]) + '</td><td>' + fmt(r[4]) + '</td></tr>').join("") : none(5);
+
+  const sr = src.rows || [], tv = sr.reduce((a,r) => a + r[1], 0) || 1;
+  $("srcT").querySelector("tbody").innerHTML = sr.length ? sr.map(r =>
+    '<tr><td>' + esc(SRC[r[0]] || r[0]) + '</td><td>' + fmt(r[1]) + '</td><td>' + hrs(r[2]) + '</td><td>' + Math.round(r[1]/tv*100) + '%</td></tr>').join("") : none(4);
+
+  const gr = geo.rows || [];
+  $("geoT").querySelector("tbody").innerHTML = gr.length ? gr.map(r =>
+    '<tr><td>' + esc(country(r[0])) + '</td><td>' + fmt(r[1]) + '</td><td>' + hrs(r[2]) + '</td></tr>').join("") : none(3);
+
+  chart(daily.rows || []);
+}
+function mmss(s){ s = Math.round(s || 0); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(x).padStart(2,"0"); }
+function country(c){ try { return new Intl.DisplayNames(["en"], {type:"region"}).of(c); } catch(e){ return c; } }
+const SRC = { ADVERTISING:"Ads", ANNOTATION:"Annotations", CAMPAIGN_CARD:"Campaign cards", END_SCREEN:"End screens", EXT_URL:"Other websites", HASHTAGS:"Hashtags", LIVE_REDIRECT:"Live redirect", NO_LINK_EMBEDDED:"Embedded players", NO_LINK_OTHER:"Direct or unknown", NOTIFICATION:"Notifications", PLAYLIST:"Playlists", PRODUCT_PAGE:"Product pages", PROMOTED:"Promoted", RELATED_VIDEO:"Suggested videos", SHORTS:"Shorts feed", SOUND_PAGE:"Sound pages", SUBSCRIBER:"Subscriber feeds (Home)", YT_CHANNEL:"Channel page", YT_OTHER_PAGE:"Other YouTube pages", YT_PLAYLIST_PAGE:"Playlist pages", YT_SEARCH:"YouTube search", VIDEO_REMIXES:"Remixes", IMMERSIVE_LIVE:"Live feed", SHORTS_CONTENT_LINKS:"Shorts links" };
+
+function chart(rows){
+  const svg = $("chart");
+  if (!rows.length) { svg.innerHTML = ""; $("chartNote").textContent = "No daily data yet."; return; }
+  const max = Math.max(1, ...rows.map(r => r[2])), w = 1000 / rows.length;
+  svg.innerHTML = rows.map((r,i) => {
+    const h = r[2]/max * 120;
+    return '<rect x="' + (i*w + w*0.15).toFixed(1) + '" y="' + (130 - h).toFixed(1) + '" width="' + (w*0.7).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#6fb2ff" rx="2"><title>' + r[0] + ': ' + hrs(r[2]) + ' h, ' + fmt(r[1]) + ' views, +' + fmt(r[3]) + ' subs</title></rect>';
+  }).join("");
+  const tot = rows.reduce((a,r) => a + r[2], 0);
+  $("chartNote").textContent = rows[0][0] + " to " + rows[rows.length-1][0] + " · " + hrs(tot) + " watch hours · best day " + hrs(max) + " h. Hover a bar for that day.";
+}
+
+async function loadRival(){
+  const h = (localStorage.getItem(LS.rival) || "").trim();
+  const tiles = $("rivalTiles"), t = $("rivalT");
+  if (!h) { tiles.innerHTML = '<div class="muted">Type a channel handle to compare (public numbers only).</div>'; t.hidden = true; return; }
+  const c = await yt("channels", { part:"snippet,statistics", forHandle: h.replace(/^@?/, "@") });
+  const ch = c.items && c.items[0];
+  if (!ch) { tiles.innerHTML = '<div class="muted">No channel found for ' + esc(h) + '.</div>'; t.hidden = true; return; }
+  tiles.innerHTML = tile(ch.snippet.title, fmt(ch.statistics.hiddenSubscriberCount ? null : ch.statistics.subscriberCount), null, "subscribers") +
+    tile("Their total views", fmt(ch.statistics.viewCount)) + tile("Their videos", fmt(ch.statistics.videoCount));
+  // search costs 100 quota units, so only on load/refresh, never on the 1-minute timer
+  const s = await yt("search", { part:"id", channelId: ch.id, eventType:"live", type:"video", maxResults:"25" });
+  const ids = (s.items || []).map(x => x.id.videoId);
+  if (!ids.length) { t.hidden = false; t.querySelector("tbody").innerHTML = '<tr><td colspan="3" class="muted">Not live right now.</td></tr>'; return; }
+  const v = await yt("videos", { part:"snippet,statistics,liveStreamingDetails", id: ids.join(",") });
+  t.hidden = false;
+  t.querySelector("tbody").innerHTML = (v.items || []).map(x =>
+    '<tr><td><a href="https://www.youtube.com/watch?v=' + x.id + '" target="_blank" rel="noopener">' + esc(x.snippet.title) + '</a></td><td>' + fmt((x.liveStreamingDetails || {}).concurrentViewers) + '</td><td>' + fmt(x.statistics.viewCount) + '</td></tr>').join("");
+}
+
+init();
+})();
+</script>
+</body>
+</html>
