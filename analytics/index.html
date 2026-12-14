@@ -96,8 +96,23 @@ svg{display:block;width:100%;height:140px;background:var(--card);border:1px soli
   <div class="tiles" id="rivalTiles" style="margin-top:10px"></div>
   <div class="wrap" style="margin-top:10px"><table id="rivalT" hidden><thead><tr><th>Their live streams</th><th>Watching now</th><th>Views</th></tr></thead><tbody></tbody></table></div>
 
-  <h2>Website</h2>
-  <p><a href="https://earthlightradio.goatcounter.com/" target="_blank" rel="noopener" style="color:var(--acc)">Open site visits on GoatCounter →</a></p>
+  <h2>Website visitors <span class="muted">(earthlightradio.com, same range as above)</span></h2>
+  <div id="gcSetup" class="muted" hidden>
+    <p>To show website traffic here, create a read-only GoatCounter API key once: open <a href="https://earthlightradio.goatcounter.com/user/api" target="_blank" rel="noopener" style="color:var(--acc)">GoatCounter → API</a>, click <b>New API key</b>, tick only <b>Read statistics</b>, save, and paste the key below. It stays in this browser only.</p>
+    <div class="row"><input id="gcKey" placeholder="GoatCounter API key" size="48" autocomplete="off"><button class="pri" id="gcSave">Save</button></div>
+  </div>
+  <div id="gcDash" hidden>
+    <div class="tiles" id="gcTiles"></div>
+    <h2>Daily website visitors</h2>
+    <svg id="gcChart" viewBox="0 0 1000 140" preserveAspectRatio="none"></svg>
+    <div class="muted" id="gcNote"></div>
+    <div class="tiles" style="margin-top:12px;align-items:start">
+      <div class="wrap"><table id="gcPages"><thead><tr><th>Top pages</th><th>Visitors</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap"><table id="gcRefs"><thead><tr><th>Came from</th><th>Visitors</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap"><table id="gcGeo"><thead><tr><th>Country</th><th>Visitors</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <p class="muted"><button id="gcForget" style="padding:4px 8px;font-size:12px">Remove key</button> · <a href="https://earthlightradio.goatcounter.com/" target="_blank" rel="noopener" style="color:var(--acc)">Full GoatCounter dashboard →</a></p>
+  </div>
 </div>
 </main>
 
@@ -105,7 +120,7 @@ svg{display:block;width:100%;height:140px;background:var(--card);border:1px soli
 <script>
 (function(){
 "use strict";
-const LS = { cid:"el.an.client", rival:"el.an.rival", peak:"el.an.peak" };
+const LS = { cid:"el.an.client", rival:"el.an.rival", peak:"el.an.peak", gc:"el.an.gc" };
 const SCOPES = "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly";
 const START = "2026-12-10"; // channel created
 const $ = id => document.getElementById(id);
@@ -161,13 +176,13 @@ $("signout").onclick = () => {
   token = null; clearInterval(liveTimer); $("dash").hidden = true; $("signout").hidden = true; $("refresh").hidden = true; $("signin").hidden = false; $("who").textContent = "";
 };
 $("refresh").onclick = () => loadAll();
-$("range").onchange = () => loadRange().catch(e => err(e.message));
+$("range").onchange = () => { loadRange().catch(e => err(e.message)); loadSite().catch(e => err("Website: " + e.message)); };
 $("rival").value = localStorage.getItem(LS.rival) || "";
 $("saverival").onclick = () => { localStorage.setItem(LS.rival, $("rival").value.trim()); loadRival().catch(e => err("Competitor: " + e.message)); };
 
 async function loadAll(){
   err("");
-  const jobs = [loadChannel(), loadLive(), loadRange(), loadRival()];
+  const jobs = [loadChannel(), loadLive(), loadRange(), loadRival(), loadSite().catch(e => { throw new Error("Website: " + e.message); })];
   const out = await Promise.allSettled(jobs);
   const bad = out.filter(o => o.status === "rejected").map(o => o.reason.message);
   if (bad.length) err(bad.join("\n"));
@@ -281,6 +296,40 @@ async function loadRival(){
   t.hidden = false;
   t.querySelector("tbody").innerHTML = (v.items || []).map(x =>
     '<tr><td><a href="https://www.youtube.com/watch?v=' + x.id + '" target="_blank" rel="noopener">' + esc(x.snippet.title) + '</a></td><td>' + fmt((x.liveStreamingDetails || {}).concurrentViewers) + '</td><td>' + fmt(x.statistics.viewCount) + '</td></tr>').join("");
+}
+
+// ---- Website visitors (GoatCounter API; key typed in by the owner, kept in this browser only) ----
+const GC = "https://earthlightradio.goatcounter.com/api/v0/";
+async function gc(path, q){
+  const r = await fetch(GC + path + "?" + new URLSearchParams(q), { headers:{ Authorization:"Bearer " + localStorage.getItem(LS.gc) } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 || r.status === 403) throw new Error("GoatCounter refused the key. Remove it and paste a new one with Read statistics.");
+  if (!r.ok) throw new Error(j.error || (j.errors && JSON.stringify(j.errors)) || ("GoatCounter HTTP " + r.status));
+  return j;
+}
+$("gcSave").onclick = () => { const k = $("gcKey").value.trim(); if (!k) return; localStorage.setItem(LS.gc, k); $("gcKey").value = ""; loadSite().catch(e => err("Website: " + e.message)); };
+$("gcForget").onclick = () => { localStorage.removeItem(LS.gc); loadSite(); };
+async function loadSite(){
+  const has = !!localStorage.getItem(LS.gc);
+  $("gcSetup").hidden = has; $("gcDash").hidden = !has;
+  if (!has) return;
+  const n = Number($("range").value), now = new Date();
+  const q = { start: new Date(Date.now() - n*864e5).toISOString().slice(0,10) + "T00:00:00Z", end: now.toISOString().slice(0,19) + "Z" };
+  const [tot, hits, refs, geo] = await Promise.all([
+    gc("stats/total", q), gc("stats/hits", Object.assign({ limit:"10", daily:"true" }, q)),
+    gc("stats/toprefs", Object.assign({ limit:"10" }, q)), gc("stats/locations", Object.assign({ limit:"10" }, q))
+  ]);
+  const days = tot.stats || [], today = days.length ? days[days.length-1].daily : 0;
+  $("gcTiles").innerHTML = tile("Visitors, last " + n + " days", fmt(tot.total)) + tile("Visitors today (UTC)", fmt(today)) +
+    tile("Best day", fmt(Math.max(0, ...days.map(d => d.daily))));
+  const max = Math.max(1, ...days.map(d => d.daily)), w = 1000 / Math.max(1, days.length);
+  $("gcChart").innerHTML = days.map((d,i) => { const h = d.daily/max*120;
+    return '<rect x="' + (i*w + w*0.15).toFixed(1) + '" y="' + (130-h).toFixed(1) + '" width="' + (w*0.7).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#4fd18b" rx="2"><title>' + esc(d.day) + ': ' + fmt(d.daily) + ' visitors</title></rect>'; }).join("");
+  $("gcNote").textContent = days.length ? days[0].day + " to " + days[days.length-1].day + ". Hover a bar for that day." : "No visits yet.";
+  const rows = (list, name) => list.length ? list.map(x => '<tr><td>' + esc(name(x)) + '</td><td>' + fmt(x.count) + '</td></tr>').join("") : '<tr><td colspan="2" class="muted">None yet.</td></tr>';
+  $("gcPages").querySelector("tbody").innerHTML = rows((hits.hits || []).filter(h => !h.event), h => h.path);
+  $("gcRefs").querySelector("tbody").innerHTML = rows(refs.stats || [], x => x.name || "Direct or unknown");
+  $("gcGeo").querySelector("tbody").innerHTML = rows(geo.stats || [], x => x.name || x.id || "Unknown");
 }
 
 init();
