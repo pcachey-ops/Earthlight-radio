@@ -1,0 +1,381 @@
+/* Earthlight live globe: a turning Earth with live events placed where they are happening.
+   Stand-alone (no other engine file needed). Drawn in a 2D canvas, no WebGL: the cloud stream computers have no GPU.
+   How it stays light: the sphere's pixel-to-map lookup is worked out once per view; the sphere picture is painted again
+   only when the view turns, the radar changes or 15 s pass (the day/night line); between those only the marks are drawn.
+   Pictures (public domain): NASA Blue Marble 2002 (day) and NASA Earth at Night 2012 (night), via Wikimedia Commons, in engine/globe/.
+   Live layers, all fetched by this page from free public sources:
+     earthquakes M2.5+ last 24 h (USGS) · severe and extreme U.S. weather alerts (NWS) · tropical cyclones (NOAA NHC)
+     satellite fire detections last 24 h (NASA FIRMS, MODIS) · U.S. volcanoes above normal (USGS) · launches in the next 7 days
+     (Launch Library 2) · the ISS (CelesTrak orbit + satellite.js) · aurora forecast (NOAA SWPC OVATION)
+     Weather view: NWS NEXRAD radar mosaic (Iowa Environmental Mesonet tiles) and every active NWS warning outline.
+   Use:  EL_GLOBE.view({ secs })                 → the world globe, a full-screen view for EL.start stations (CFG.views / mapViews)
+         EL_GLOBE.view({ preset:"weather" })     → the U.S. close up with live radar and warning outlines (Weather)
+         EL_GLOBE.overlay(parent, secs, done, o) → for pages with their own loop (Space Station)
+   ?globe=now (or ?globe=weather) on any page that loads this file shows it at once (preview). */
+(function(){
+  "use strict";
+  const Q = new URLSearchParams(location.search), STREAM = Q.has("stream"), LITE = (STREAM || Q.has("lite")) && !Q.has("full");
+  const BASE = (document.currentScript && document.currentScript.src || "").replace(/globe[^/]*\.js.*$/, "globe/");
+  const RAD = Math.PI / 180;
+  const FONT = '-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  const T = { day:null, night:null, w:0, h:0, loading:null };
+  const D = { quakes:[], alerts:[], storms:[], fires:[], fireN:0, launches:[], aurora:[], volcanoes:[], warnings:[], iss:null, at:{}, fresh:[] };
+  const SEEN = {};   // kind → Set of ids already on the globe; anything not in it after the first load is new
+  const COL = { volcano:"#ff3b3b", quake:"#ff6a3d", alert:"#ffd23f", storm:"#e8f2ff", fire:"#ff9a2e", launch:"#7fd0ff", iss:"#ffffff", aurora:"#3dff9a", radar:"#3fd36b" };
+
+  /* ---------- pictures ---------- */
+  function loadTex(){
+    return T.loading || (T.loading = Promise.all(["globe-day.jpg", "globe-night.jpg"].map(f => new Promise((res, rej) => {
+      const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = rej; im.src = BASE + f + "?v=1"; })))
+      .then(([a, b]) => { const px = im => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+          const g = c.getContext("2d"); g.drawImage(im, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+        T.w = a.width; T.h = a.height; T.day = px(a); T.night = px(b); })
+      .catch(e => { T.loading = null; throw e; }));
+  }
+
+  /* ---------- radar: NWS NEXRAD composite, web-mercator tiles at zoom 5 (x 4..10, y 10..13 = the lower 48), refreshed every 5 min ---------- */
+  const RD = { z:5, x0:4, x1:10, y0:10, y1:13, px:null, w:7 * 256, h:4 * 256, ver:0, at:null, rowOf:null, colOf:null };
+  async function radar(){
+    const stamp = Math.floor(Date.now() / 300000), c = document.createElement("canvas"); c.width = RD.w; c.height = RD.h; const g = c.getContext("2d");
+    const jobs = []; for (let x = RD.x0; x <= RD.x1; x++) for (let y = RD.y0; y <= RD.y1; y++) jobs.push(new Promise(res => { const im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = () => { g.drawImage(im, (x - RD.x0) * 256, (y - RD.y0) * 256); res(1); }; im.onerror = () => res(0);
+      im.src = `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${RD.z}/${x}/${y}.png?_=${stamp}`; }));
+    if (!(await Promise.all(jobs)).some(Boolean)) throw 0;
+    RD.px = g.getImageData(0, 0, RD.w, RD.h).data; RD.ver++; RD.at = new Date(stamp * 300000);
+  }
+  function radarMaps(){ // texture row/column → radar pixel row/column (−1 outside), worked out once
+    if (RD.rowOf && RD.rowOf.length === T.h) return; RD.rowOf = new Int16Array(T.h); RD.colOf = new Int16Array(T.w);
+    for (let r = 0; r < T.h; r++) { const lat = 90 - (r + .5) / T.h * 180, y = (1 - Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / Math.PI) / 2 * (1 << RD.z) * 256 - RD.y0 * 256;
+      RD.rowOf[r] = lat > -85 && lat < 85 && y >= 0 && y < RD.h ? y | 0 : -1; }
+    for (let c = 0; c < T.w; c++) { const lon = (c + .5) / T.w * 360 - 180, x = (lon + 180) / 360 * (1 << RD.z) * 256 - RD.x0 * 256; RD.colOf[c] = x >= 0 && x < RD.w ? x | 0 : -1; }
+  }
+
+  /* ---------- the sphere: per-pixel lookup for one view (centre latitude, radius, where it sits on the canvas) ---------- */
+  function build(G, k, R, cx, cy, W, H, tilt){
+    // only the canvas pixels that show the sphere, at k times the canvas size
+    const x0 = Math.max(0, Math.floor((cx - R) * k)), y0 = Math.max(0, Math.floor((cy - R) * k)), x1 = Math.min(Math.ceil(W * k), Math.ceil((cx + R) * k)), y1 = Math.min(Math.ceil(H * k), Math.ceil((cy + R) * k));
+    const w = x1 - x0, h = y1 - y0, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const g = cv.getContext("2d"), img = g.createImageData(w, h), r = R * k, ccx = cx * k, ccy = cy * k, n = Math.min(w * h, Math.ceil(Math.PI * r * r) + 4 * (w + h));
+    const idx = new Uint32Array(n), col0 = new Uint16Array(n), row = new Uint16Array(n), sl = new Float32Array(n), cl = new Float32Array(n), limb = new Float32Array(n);
+    const ct = Math.cos(tilt), st = Math.sin(tilt); let m = 0;
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const x = (x0 + px + .5 - ccx) / r, y = (ccy - y0 - py - .5) / r, q = x * x + y * y; if (q >= 1 || m >= n) continue;
+      const z = Math.sqrt(1 - q), sy = y * ct + z * st, lat = Math.asin(sy), lon = Math.atan2(x, z * ct - y * st);
+      idx[m] = (py * w + px) * 4; col0[m] = ((lon / (2 * Math.PI)) * T.w + T.w) % T.w | 0; row[m] = Math.min(T.h - 1, ((.5 - lat / Math.PI) * T.h) | 0);
+      sl[m] = sy; cl[m] = Math.cos(lat); limb[m] = .55 + .45 * Math.pow(z, .6); m++; }
+    Object.assign(G, { key: [k, R, cx, cy, W, H, tilt].join(), cv, g, img, n: m, idx, col0, row, sl, cl, limb, x0: x0 / k, y0: y0 / k, k, cosT: new Float32Array(T.w), painted: "" });
+  }
+  function subSolar(d){ // where the Sun is overhead (low precision, about 0.1°)
+    const n = d.getTime() / 864e5 - 10957.5, L = 280.46 + .9856474 * n, gg = 357.528 + .9856003 * n;
+    const lam = (L + 1.915 * Math.sin(gg * RAD) + .02 * Math.sin(2 * gg * RAD)) * RAD, eps = 23.439 * RAD;
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / RAD;
+    const gmst = (280.46061837 + 360.98564736629 * n) % 360; return { lon: ((ra - gmst) % 360 + 540) % 360 - 180, dec };
+  }
+  function paint(G, lonC, now, withRadar){ // fill the sphere picture for a view centred on longitude lonC
+    const W = T.w, off = (((lonC + 180) / 360 * W) % W + W) % W | 0, key = off + "|" + Math.floor(now / 15000) + "|" + (withRadar ? RD.ver : 0);
+    if (G.painted === key) return; G.painted = key;
+    const { n, idx, col0, row, sl, cl, limb, cosT } = G, day = T.day, night = T.night, out = G.img.data, s = subSolar(now);
+    for (let c = 0; c < W; c++) cosT[c] = Math.cos(((c + .5) / W * 360 - 180 - s.lon) * RAD);
+    const sd = Math.sin(s.dec), cd = Math.cos(s.dec), rp = withRadar && RD.px; if (rp) radarMaps();
+    const rRow = RD.rowOf, rCol = RD.colOf;
+    for (let k = 0; k < n; k++) {
+      let c = col0[k] + off; if (c >= W) c -= W;
+      const t = (row[k] * W + c) * 4, h = sl[k] * sd + cl[k] * cd * cosT[c];      // h = sine of the Sun's height there
+      let m = (h + .1) * 5; m = m < 0 ? 0 : m > 1 ? 1 : m;                          // twilight band about 11° wide
+      const lit = m * (.32 + .68 * (h > 0 ? Math.sqrt(h) : 0)) * limb[k], dk = (1 - m) * 1.15 * limb[k], o = idx[k];
+      let r = day[t] * lit + night[t] * dk, gg = day[t + 1] * lit + night[t + 1] * dk, b = day[t + 2] * lit + night[t + 2] * dk;
+      if (rp) { const ry = rRow[row[k]], rx = rCol[c]; if (ry >= 0 && rx >= 0) { const q = (ry * RD.w + rx) * 4, a = rp[q + 3] / 255 * .9;
+        if (a > 0) { r = r * (1 - a) + rp[q] * a; gg = gg * (1 - a) + rp[q + 1] * a; b = b * (1 - a) + rp[q + 2] * a; } } }
+      out[o] = r; out[o + 1] = gg; out[o + 2] = b; out[o + 3] = 255; }
+    G.g.putImageData(G.img, 0, 0);
+  }
+
+  /* ---------- live data ---------- */
+  const cache = {};
+  async function getJSON(url, ttl, hdr){ const c = cache[url]; if (c && Date.now() - c.t < ttl * 1000) return c.v;
+    const r = await fetch(url, hdr ? { headers: hdr } : {}); if (!r.ok) throw new Error(r.status); const v = await r.json(); cache[url] = { t: Date.now(), v }; return v; }
+  const ring0 = geo => !geo || !geo.coordinates ? null : geo.type === "MultiPolygon" ? geo.coordinates.map(p => p[0]) : [geo.coordinates[0]];
+  const centre = rings => { let la = 0, lo = 0, n = 0; for (const r of rings) for (const c of r) { lo += c[0]; la += c[1]; n++; } return [la / n, lo / n]; };
+  async function quakes(){ const j = await getJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson", 50);
+    D.quakes = j.features.filter(f => f.geometry).map(f => ({ kind:"quake", id: f.id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], mag: f.properties.mag,
+      place: f.properties.place || "", at: new Date(f.properties.time) })).filter(q => isFinite(q.mag)).sort((a, b) => b.mag - a.mag); }
+  async function alerts(){ const j = await getJSON("https://api.weather.gov/alerts/active?status=actual&message_type=alert&severity=Extreme,Severe", 100, { Accept:"application/geo+json" });
+    D.alerts = j.features.map(f => { const p = f.properties, rings = ring0(f.geometry); if (!rings) return null; const [la, lo] = centre(rings);
+      return { kind:"alert", id: p.id, lat: la, lon: lo, event: p.event || "", area: String(p.areaDesc || "").split(";")[0].trim(), sev: p.severity, at: new Date(p.sent) }; }).filter(Boolean); }
+  // every active NWS warning with an outline (Weather view), coloured as on the NWS warning map
+  const WCOL = [[/^tornado warning/i, "#ff2020", 9], [/^hurricane warning/i, "#dc143c", 9], [/^severe thunderstorm warning/i, "#ffa500", 8], [/^flash flood warning/i, "#00d000", 7],
+    [/^blizzard warning/i, "#ff4500", 7], [/^ice storm warning/i, "#c71585", 7], [/^tropical storm warning/i, "#b22222", 6], [/^winter storm warning/i, "#ff69b4", 5],
+    [/^lake effect snow warning/i, "#008b8b", 5], [/^flood warning/i, "#00ff00", 4], [/^high wind warning/i, "#daa520", 4], [/^extreme cold warning|^wind chill warning/i, "#4a90ff", 4],
+    [/^red flag warning/i, "#ff1493", 4], [/warning/i, "#c8c8c8", 1]];
+  // most winter, flood and wind warnings are issued for forecast zones and carry no outline of their own: fetch each zone's outline once
+  // (at most 40 new zones per refresh) and keep it in localStorage, since zone outlines don't change
+  const ZONES = {};
+  async function zoneRings(urls){ const out = []; let fetched = 0;
+    for (const u of urls) { let z = ZONES[u];
+      if (z === undefined) { try { const c = localStorage.getItem("el_zone_" + u); if (c) z = ZONES[u] = JSON.parse(c); } catch(e) {} }
+      if (z === undefined && fetched < 40) { fetched++; try { const j = await getJSON(u, 86400, { Accept:"application/geo+json" }), r = ring0(j.geometry);
+          z = ZONES[u] = r ? r.map(ring => ring.filter((c, i) => i % Math.max(1, Math.floor(ring.length / 60)) === 0).map(c => [+c[0].toFixed(3), +c[1].toFixed(3)])) : null;   // thinned to about 60 points
+          try { localStorage.setItem("el_zone_" + u, JSON.stringify(z)); } catch(e) {} } catch(e) { z = undefined; } }
+      if (z) out.push(...z); }
+    return out.length ? out : null; }
+  const MARINE = /gale|^storm warning|freezing spray|marine|hurricane force wind|small craft|hazardous seas/i;   // sea-only warnings are left off the land view
+  async function warnings(){ const j = await getJSON("https://api.weather.gov/alerts/active?status=actual", 100, { Accept:"application/geo+json" });
+    for (const f of j.features) if (!f.geometry && /warning/i.test(f.properties.event || "") && !MARINE.test(f.properties.event || "") && (f.properties.affectedZones || []).length)
+      f.geometry = { type:"MultiPolygon", coordinates: ((await zoneRings(f.properties.affectedZones)) || []).map(r => [r]) };
+    D.warnings = j.features.map(f => { const p = f.properties, rings = f.geometry && f.geometry.coordinates && f.geometry.coordinates.length ? ring0(f.geometry) : null, w = WCOL.find(x => x[0].test(p.event || ""));
+      if (!rings || !w || !/warning/i.test(p.event || "") || MARINE.test(p.event || "")) return null; const [la, lo] = centre(rings);
+      return { kind:"warning", id: p.id, rings, lat: la, lon: lo, event: p.event, color: w[1], rank: w[2], area: String(p.areaDesc || "").split(";")[0].trim(), at: new Date(p.sent), ends: p.ends ? new Date(p.ends) : null }; })
+      .filter(Boolean).sort((a, b) => b.rank - a.rank || b.at - a.at); }
+  async function storms(){ let l;
+    if (window.FEEDS && FEEDS.cyclones) l = await FEEDS.cyclones();
+    else { const j = await getJSON("https://raw.githubusercontent.com/pcachey-ops/earthlight-radio/data/nhc/CurrentStorms.json", 600);
+      l = (j.activeStorms || []).map(x => ({ name: x.name, kind: x.classification, mph: Math.round(+x.intensity * 1.15078 / 5) * 5, lat: +x.latitudeNumeric, lon: +x.longitudeNumeric })); }
+    D.storms = l.filter(s => isFinite(s.lat) && isFinite(s.lon)).map(s => ({ kind:"storm", id: s.name, lat: s.lat, lon: s.lon, name: (window.FEEDS && FEEDS.cycloneTitle ? FEEDS.cycloneTitle(s) : `${s.kind} ${s.name}`), mph: s.mph })); }
+  async function fires(){ // NASA FIRMS MODIS worldwide, last 24 h, confidence 50%+, merged into 1° cells so the globe draws a few hundred dots
+    const r = await fetch("https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv"); if (!r.ok) throw 0;
+    const lines = (await r.text()).trim().split(/\r?\n/), h = lines.shift().split(","), ia = h.indexOf("latitude"), io = h.indexOf("longitude"), ic = h.indexOf("confidence");
+    const cells = {}; let n = 0;
+    for (const ln of lines) { const v = ln.split(","), la = +v[ia], lo = +v[io]; if (!isFinite(la) || +v[ic] < 50) continue; n++;
+      const key = Math.floor(la) + "," + Math.floor(lo); (cells[key] = cells[key] || { kind:"fire", lat: Math.floor(la) + .5, lon: Math.floor(lo) + .5, n: 0 }).n++; }
+    D.fires = Object.values(cells); D.fireN = n; }
+  async function launches(){ // shares the Launch station's cache, so the free Launch Library limit is not used twice
+    const path = "upcoming/?limit=20&mode=normal&hide_recent_previous=true", k = "el_ll_" + path; let v = null;
+    try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Date.now() - c.t < 20 * 60e3) v = c.v; } catch(e) {}
+    if (!v) { try { v = await getJSON("https://ll.thespacedevs.com/2.2.0/launch/" + path, 1200); try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch(e) {} }
+      catch(e) { try { v = (JSON.parse(localStorage.getItem(k) || "null") || {}).v; } catch(e2) {} if (!v) throw e; } }
+    const now = Date.now();
+    D.launches = (v.results || []).map(l => { const p = l.pad || {}, c = (l.rocket && l.rocket.configuration) || {};
+      return { kind:"launch", id: l.id, lat: +p.latitude, lon: +p.longitude, rocket: c.name || (l.name || "").split("|")[0].trim(), mission: ((l.mission || {}).name) || (l.name || "").split("|")[1] || "",
+        place: ((p.location || {}).name) || p.name || "", net: new Date(l.net), status: (l.status || {}).abbrev || "" }; })
+      .filter(l => isFinite(l.lat) && isFinite(l.lon) && l.net > now - 3600e3 && l.net < now + 7 * 864e5).sort((a, b) => a.net - b.net); }
+  async function aurora(){ const j = await getJSON("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json", 1800);
+    D.aurora = j.coordinates.filter(c => c[2] >= 10 && c[0] % 2 === 0 && c[1] % 2 === 0).map(c => [c[1], c[0] > 180 ? c[0] - 360 : c[0], c[2]]); D.auroraAt = new Date(j["Forecast Time"]); }
+  async function volcanoes(){ // USGS: U.S. volcanoes above normal alert level (fields are read defensively; ones without a position are left off)
+    const j = await getJSON("https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes", 600), n = (...v) => { for (const x of v) { const f = parseFloat(x); if (isFinite(f)) return f; } return NaN; };
+    D.volcanoes = (Array.isArray(j) ? j : []).filter(v => v.volcano_name && v.alert_level).map(v => ({ kind:"volcano", id: v.volcano_name + "|" + v.alert_level + "|" + v.color_code,
+      lat: n(v.latitude, v.lat, v.vlat), lon: n(v.longitude, v.lon, v.long, v.vlon), name: v.volcano_name, level: v.alert_level, color: v.color_code || "" })).filter(v => isFinite(v.lat) && isFinite(v.lon)); }
+  function markFresh(kind, list){ // the first load fills SEEN; later loads flag what has just been registered
+    const s = SEEN[kind], ids = new Set(list.map(x => x.id)); if (!s) { SEEN[kind] = ids;
+      if (kind === "quake") for (const q of list) if (Date.now() - q.at < 20 * 60e3) D.fresh.push({ it: q, t: Date.now() });   // reported in the last 20 min: new at start-up too
+      return; }
+    for (const x of list) if (x.id && !s.has(x.id)) { s.add(x.id); D.fresh.push({ it: x, t: Date.now() }); }
+    D.fresh = D.fresh.filter(f => Date.now() - f.t < 30 * 60e3).slice(-16); }
+  const ISS = { rec:null };
+  async function issInit(){
+    if (!window.satellite) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    let t = "";   // CelesTrak sends no CORS header: read the copy the data mirror makes every 15 minutes, then CelesTrak itself
+    for (const u of ["https://raw.githubusercontent.com/pcachey-ops/earthlight-radio/data/celestrak/iss.tle", "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"]) { try { const r = await fetch(u); if (r.ok) { t = await r.text(); if (t.includes("1 25544")) break; } } catch(e) {} }
+    const l = t.trim().split(/\r?\n/).map(s => s.trim()), i = l.findIndex(s => s.startsWith("1 25544"));
+    if (i < 0) throw 0; ISS.rec = satellite.twoline2satrec(l[i], l[i + 1]); }
+  function issNow(d){ if (!ISS.rec) return null; try { const pv = satellite.propagate(ISS.rec, d), gd = satellite.eciToGeodetic(pv.position, satellite.gstime(d));
+    return { kind:"iss", lat: satellite.degreesLat(gd.latitude), lon: satellite.degreesLong(gd.longitude), alt: gd.height }; } catch(e) { return null; } }
+
+  const LISTS = { quakes:"quake", alerts:"alert", storms:"storm", launches:"launch", volcanoes:"volcano", warnings:"warning" };
+  const safe = (name, fn) => fn().then(() => { D.at[name] = new Date(); if (LISTS[name]) markFresh(LISTS[name], D[name]); }).catch(() => {});
+  const STARTED = {};
+  function startData(set){
+    const every = (name, fn, s) => { if (STARTED[name]) return; STARTED[name] = 1; safe(name, fn); setInterval(() => safe(name, fn), s * 1000); };
+    if (set === "weather") { every("warnings", warnings, 100); every("radar", radar, 300); every("storms", storms, 600); return; }
+    every("storms", storms, 600); every("launches", launches, 600); every("aurora", aurora, 600); every("volcanoes", volcanoes, 600);
+    every("quakes", quakes, 60);      // USGS updates the feed every minute
+    every("alerts", alerts, 120); every("fires", fires, 3600); every("iss", issInit, 6 * 3600); }
+
+  /* ---------- words ---------- */
+  const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
+  const tminus = d => { let s = Math.round((d - Date.now()) / 1000); const sign = s < 0 ? "T+" : "T−"; s = Math.abs(s);
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return `${sign}${h >= 24 ? Math.floor(h / 24) + "d " + (h % 24) + "h" : String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(x).padStart(2, "0")}`; };
+  const hm = d => d.toISOString().slice(11, 16) + " UTC";
+  function describe(x){
+    if (x.kind === "quake") return Object.assign({}, x, { title: `M${x.mag.toFixed(1)} earthquake`, sub: `${x.place} · ${ago(x.at)} · USGS` });
+    if (x.kind === "alert") return Object.assign({}, x, { title: x.event, sub: `${x.area} · National Weather Service` });
+    if (x.kind === "warning") return Object.assign({}, x, { title: x.event, sub: `${x.area} · issued ${hm(x.at)}${x.ends ? " · until " + hm(x.ends) : ""} · NWS` });
+    if (x.kind === "storm") return Object.assign({}, x, { title: x.name, sub: `${isFinite(x.mph) ? x.mph + " mph winds · " : ""}NOAA National Hurricane Center` });
+    if (x.kind === "volcano") return Object.assign({}, x, { title: `${x.name}: ${x.level}`, sub: `${x.color ? "Aviation code " + x.color + " · " : ""}USGS Volcano Hazards Program` });
+    if (x.kind === "launch") return Object.assign({}, x, { title: `${x.rocket} launch`, sub: `${x.mission ? x.mission + " · " : ""}${x.place} · Launch Library 2` });
+    return x; }
+  function freshStop(kinds){ for (const f of D.fresh.slice().reverse()) if (!f.toured && kinds.includes(f.it.kind)) { f.toured = true; return [Object.assign(describe(f.it), { isNew: true })]; } return null; }
+  function worldStops(now){
+    const out = [], iss = issNow(now);
+    if (iss) out.push(Object.assign(iss, { title:"International Space Station", sub: `${Math.round(iss.alt)} km up · position computed from the CelesTrak orbit` }));
+    for (const s of D.storms.slice(0, 3)) out.push(describe(s));
+    for (const q of D.quakes.filter(q => q.mag >= 4.5).slice(0, 4)) out.push(describe(q));
+    for (const v of D.volcanoes.slice(0, 2)) out.push(describe(v));
+    const seen = new Set(); for (const a of D.alerts) { if (seen.has(a.event) || seen.size >= 3) continue; seen.add(a.event);
+      const n = D.alerts.filter(x => x.event === a.event).length; out.push(Object.assign(describe(a), { sub: `${a.area}${n > 1 ? ` and ${n - 1} more` : ""} · National Weather Service` })); }
+    const l = D.launches[0]; if (l) out.push(describe(l));
+    return out;
+  }
+  function weatherStops(){ // the newest warning of each kind, strongest kinds first
+    const out = [], seen = new Set();
+    for (const w of D.warnings) { if (seen.has(w.event) || out.length >= 6) continue; seen.add(w.event); out.push(describe(w)); }
+    for (const s of D.storms) out.push(describe(s));
+    return out;
+  }
+
+  /* ---------- presets ---------- */
+  const PRESETS = {
+    world:   { tilt: 14, kinds:["quake", "alert", "storm", "launch", "volcano"], stops: worldStops, layers:"world", title:"Live events on Earth", turn:true },
+    weather: { tilt: 38, lon: -96, kinds:["warning", "storm"], stops: weatherStops, layers:"weather", title:"U.S. weather right now", turn:false, radar:true,
+               geo: (W, H, portrait, vis) => portrait ? { R: vis * 1.05, cx: W / 2, cy: H * .58 } : { R: 1250, cx: 880, cy: 610 } },
+    iss:     { tilt: 20, kinds:[], stops: () => [], layers:"iss", title:"International Space Station", turn:false, follow:"iss",
+               geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .6, cx: W / 2, cy: H * .52 } : { R: 640, cx: 760, cy: own ? 560 : 600 } }
+  };
+
+  /* ---------- drawing one frame ---------- */
+  function bgFor(W, H, cx, cy, R){ const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    g.fillStyle = "#02040a"; g.fillRect(0, 0, W, H);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // fixed star field
+    for (let i = 0; i < 420; i++) { const x = rnd() * W, y = rnd() * H, a = rnd() * .5 + .1; g.fillStyle = `rgba(220,230,255,${a})`; g.fillRect(x, y, rnd() < .1 ? 2 : 1, rnd() < .1 ? 2 : 1); }
+    const glow = g.createRadialGradient(cx, cy, R * .96, cx, cy, R * 1.12); glow.addColorStop(0, "rgba(110,170,255,.45)"); glow.addColorStop(1, "rgba(110,170,255,0)");
+    g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, R * 1.13, 0, 2 * Math.PI); g.fill(); return c; }
+  /* while the globe is on screen the station's side cards step aside (body.globeOn, earthlight.css): the globe is the picture */
+  const LAY = { on:0 };
+  setInterval(() => { if (LAY.on && Date.now() - LAY.on > 1500) { LAY.on = 0; document.body.classList.remove("globeOn"); } }, 500);
+  const DWELL = 9000, MOVE = 1800;
+
+  function makeView(o){
+    const P = PRESETS[o.preset || "world"], S = { G:{}, lon: P.lon != null ? P.lon : -40, from:0, to:0, t0:0, stop:-1, stopAt:0, list:[], bg:null, bgKey:"" };
+    S.from = S.to = S.lon; let tilt = P.tilt * RAD, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const proj = (lat, lon, cx, cy, R) => { const rel = (lon - S.lon) * RAD, la = lat * RAD, x = Math.cos(la) * Math.sin(rel), yv = Math.sin(la), zv = Math.cos(la) * Math.cos(rel);
+      return { x: cx + x * R, y: cy - (yv * ct - zv * st) * R, z: yv * st + zv * ct }; };
+    return function draw(g, W, H, own){   // own: the globe has the screen to itself (overlay); otherwise the station header, footer and ticker stay
+      if (!T.day) { loadTex().catch(() => {}); return false; }
+      const now = new Date(), ms = performance.now(), portrait = document.body.classList.contains("portrait");
+      const cw = g.canvas.clientWidth || W, ch = g.canvas.clientHeight || H, vis = Math.min(W, H * cw / ch);
+      if (P.follow === "iss") { if (!STARTED.iss) startData("world"); const p = issNow(now);   // the view rides along under the station
+        if (p) { S.lon = p.lon; const want = Math.max(-40, Math.min(40, Math.round(p.lat / 5) * 5)) * RAD; if (Math.abs(want - tilt) > 1e-6) { tilt = want; ct = Math.cos(tilt); st = Math.sin(tilt); } } }
+      const geo = P.geo ? P.geo(W, H, portrait, vis, own) : portrait ? { R: vis * .37, cx: W / 2, cy: H * .5 } : own ? { R: 450, cx: 720, cy: 545 } : { R: 385, cx: 720, cy: 575 };
+      const { R, cx, cy } = geo, G = S.G, k = LITE ? .62 : .8;
+      LAY.on = Date.now(); document.body.classList.add("globeOn");
+      if (G.key !== [k, R, cx, cy, W, H, tilt].join()) build(G, k, R, cx, cy, W, H, tilt);
+      if (!S.bg || S.bgKey !== [W, H, cx, cy, R].join()) { S.bg = bgFor(W, H, cx, cy, R); S.bgKey = [W, H, cx, cy, R].join(); }
+      // the tour: what the globe turns to (or, on a fixed view, points at), one event at a time; something just registered goes first
+      if (S.stop < 0 || ms - S.stopAt > DWELL) { const was = S.list[S.stop], fr = freshStop(P.kinds);
+        if (fr) { S.list = fr; S.stop = 0; } else { S.list = P.stops(now); S.stop = S.list.length ? ((was && was.isNew ? -1 : S.stop) + 1) % S.list.length : -1; }
+        S.stopAt = ms; const s = S.list[S.stop]; if (P.turn) { S.from = S.lon; const tgt = s ? s.lon : S.lon + 40, d = ((tgt - S.lon) % 360 + 540) % 360 - 180; S.to = S.lon + d; S.t0 = ms; } }
+      const kk = P.turn ? Math.min(1, (ms - S.t0) / MOVE) : 1, e = kk < .5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2; if (P.turn) S.lon = S.from + (S.to - S.from) * e;
+      paint(G, S.lon, now, P.radar);
+      g.drawImage(S.bg, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.k, G.cv.height / G.k);
+      const dot = (p, rad, fill) => { g.beginPath(); g.arc(p.x, p.y, rad, 0, 2 * Math.PI); g.fillStyle = fill; g.fill(); };
+      const pulse = LITE ? .5 : (ms % 1600) / 1600, onScreen = p => p.z > .05 && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
+      if (P.layers === "iss") issLayer(g, now, proj, cx, cy, R, W, H, portrait, own);
+      if (P.layers === "world") {
+        for (const a of D.aurora) { const p = proj(a[0], a[1], cx, cy, R); if (p.z > .05) { g.fillStyle = `rgba(61,255,154,${Math.min(.5, a[2] / 120) * p.z})`; g.fillRect(p.x - 3, p.y - 3, 6, 6); } }
+        for (const f of D.fires) { const p = proj(f.lat, f.lon, cx, cy, R); if (p.z > .05) dot(p, Math.min(6, 1.6 + Math.sqrt(f.n) * .6), "rgba(255,154,46,.8)"); }
+        for (const a of D.alerts) { const p = proj(a.lat, a.lon, cx, cy, R); if (p.z > .05) { g.save(); g.translate(p.x, p.y); g.rotate(Math.PI / 4); g.fillStyle = a.sev === "Extreme" ? "#ff4fd8" : COL.alert; g.fillRect(-3.5, -3.5, 7, 7); g.restore(); } }
+        for (const q of D.quakes) { const p = proj(q.lat, q.lon, cx, cy, R); if (p.z <= .05) continue; const rad = Math.max(2.5, (q.mag - 2) * 3.2);
+          dot(p, rad, "rgba(255,106,61,.85)"); if (q.mag >= 4.5) { g.beginPath(); g.arc(p.x, p.y, rad + 4 + pulse * 10, 0, 2 * Math.PI); g.strokeStyle = `rgba(255,106,61,${.7 - pulse * .5})`; g.lineWidth = 2; g.stroke(); } }
+        for (const v of D.volcanoes) { const p = proj(v.lat, v.lon, cx, cy, R); if (p.z <= .05) continue; g.beginPath(); g.moveTo(p.x, p.y - 9); g.lineTo(p.x + 8, p.y + 6); g.lineTo(p.x - 8, p.y + 6); g.closePath();
+          g.fillStyle = /warning/i.test(v.level) ? "#ff3b3b" : /watch/i.test(v.level) ? "#ff8c1a" : "#ffd23f"; g.fill(); g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 1.5; g.stroke(); }
+        for (const l of D.launches) { const p = proj(l.lat, l.lon, cx, cy, R); if (p.z <= .05) continue; g.beginPath(); g.moveTo(p.x, p.y - 10); g.lineTo(p.x + 6, p.y + 6); g.lineTo(p.x - 6, p.y + 6); g.closePath(); g.fillStyle = COL.launch; g.fill(); }
+      } else {   // weather: every warning outline, the strongest drawn last (on top)
+        for (let i = D.warnings.length - 1; i >= 0; i--) { const w = D.warnings[i]; g.beginPath(); let any = false;
+          for (const r of w.rings) { let first = true; for (const c of r) { const p = proj(c[1], c[0], cx, cy, R); if (p.z <= 0) { first = true; continue; } any = true;
+            if (first) { g.moveTo(p.x, p.y); first = false; } else g.lineTo(p.x, p.y); } g.closePath(); }
+          if (!any) continue; g.fillStyle = w.color + "2a"; g.fill(); g.strokeStyle = w.color; g.lineWidth = w.rank >= 7 ? 2.5 : 1.5; g.stroke(); }
+      }
+      for (const s of D.storms) { const p = proj(s.lat, s.lon, cx, cy, R); if (!onScreen(p)) continue; g.save(); g.translate(p.x, p.y); g.rotate(-ms / 900);
+        g.strokeStyle = COL.storm; g.lineWidth = 3; for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(0, 0, 11, i * Math.PI, i * Math.PI + 2.2); g.stroke(); } g.restore(); dot(p, 4, COL.storm); }
+      for (const f of D.fresh) { const age = (Date.now() - f.t) / 1000; if (age > 600 || !P.kinds.includes(f.it.kind)) continue; const p = proj(f.it.lat, f.it.lon, cx, cy, R); if (!onScreen(p)) continue;   // just registered: rings for 10 minutes
+        for (let i = 0; i < 2; i++) { const ph = ((ms / 2000) + i / 2) % 1; g.beginPath(); g.arc(p.x, p.y, 8 + ph * 46, 0, 2 * Math.PI); g.strokeStyle = `rgba(255,255,255,${.85 * (1 - ph)})`; g.lineWidth = 3; g.stroke(); }
+        g.font = `800 18px ${FONT}`; g.textAlign = "center"; g.fillStyle = "#fff"; g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 6; g.fillText("NEW", p.x, p.y - 30); g.shadowBlur = 0; }
+      const iss = P.layers === "world" ? issNow(now) : null;
+      if (iss) { const p = proj(iss.lat, iss.lon, cx, cy, R); if (p.z > .05) { dot(p, 6, "#fff"); g.beginPath(); g.arc(p.x, p.y, 12, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.stroke(); } }
+      // the event in focus: a ring and a label next to it
+      const s = S.list[S.stop];
+      if (s && kk >= 1) { const live = s.kind === "iss" ? iss || s : s, p = proj(live.lat, live.lon, cx, cy, R);
+        if (onScreen(p)) { g.beginPath(); g.arc(p.x, p.y, 26, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2.5; g.stroke();
+          const title = (s.isNew ? "NEW · " : "") + (s.kind === "launch" ? `${s.rocket} launch ${tminus(s.net)}` : s.title), sub = s.sub;
+          const f1 = `700 ${portrait ? 40 : 34}px ${FONT}`, f2 = `500 ${portrait ? 26 : 22}px ${FONT}`; g.font = f1; let w = g.measureText(title).width; g.font = f2; w = Math.max(w, g.measureText(sub).width);
+          const maxX = P.layers === "world" ? 1230 : 1440, left = p.x + 40 + w > maxX && p.x - 40 - 30 > maxX - p.x - 40;
+          let tx = left ? p.x - 40 : p.x + 40, room = left ? p.x - 70 : maxX - tx, ly = p.y;
+          if (portrait) { tx = W / 2; room = vis - 60; ly = P.layers === "world" ? cy - R - 52 : H * .3; }   // phones: the label sits above, centred
+          const fit = (t, f) => { g.font = f; if (g.measureText(t).width <= room) return t; while (t.length > 4 && g.measureText(t + "…").width > room) t = t.slice(0, -1); return t + "…"; };
+          g.textAlign = portrait ? "center" : left ? "right" : "left"; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = 10;
+          g.fillStyle = s.isNew ? "#ffe27a" : "#fff"; g.fillText(fit(title, f1), tx, ly - 4);
+          g.fillStyle = "rgba(225,235,255,.9)"; g.fillText(fit(sub, f2), tx, ly + 32); g.shadowBlur = 0; } }
+      if (!portrait && P.layers !== "iss") (P.layers === "world" ? sideWorld : sideWeather)(g, W, H, now, own, P);
+      return true;
+    };
+  }
+  /* ISS close-up: the ground track 45 minutes back (solid) and ahead (dotted), the station, and its numbers, all computed from the orbit */
+  const TR = { at:0, back:[], ahead:[] };
+  function issLayer(g, now, proj, cx, cy, R, W, H, portrait, own){
+    const p = issNow(now); if (!p) return;
+    if (Date.now() - TR.at > 20000) { TR.at = Date.now(); TR.back = []; TR.ahead = [];
+      for (let m = -45; m <= 45; m++) { const q = issNow(new Date(now.getTime() + m * 60000)); if (q) (m <= 0 ? TR.back : TR.ahead).push(q); } }
+    const line = (pts, dash, color) => { g.beginPath(); let first = true; for (const q of pts) { const s = proj(q.lat, q.lon, cx, cy, R); if (s.z <= 0) { first = true; continue; }
+        if (first) { g.moveTo(s.x, s.y); first = false; } else g.lineTo(s.x, s.y); } g.setLineDash(dash); g.strokeStyle = color; g.lineWidth = 3; g.stroke(); g.setLineDash([]); };
+    line(TR.back, [], "rgba(255,214,120,.9)"); line(TR.ahead, [8, 10], "rgba(255,255,255,.75)");
+    const s = proj(p.lat, p.lon, cx, cy, R); g.beginPath(); g.arc(s.x, s.y, 9, 0, 2 * Math.PI); g.fillStyle = "#fff"; g.fill();
+    g.beginPath(); g.arc(s.x, s.y, 22, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2.5; g.stroke();
+    const q = issNow(new Date(now.getTime() + 60000)), kmh = q ? Math.round(gc(p.lat, p.lon, q.lat, q.lon) * (6371 + p.alt) / 6371 * 60) : NaN;
+    const sun = subSolar(now), h = Math.sin(p.lat * RAD) * Math.sin(sun.dec) + Math.cos(p.lat * RAD) * Math.cos(sun.dec) * Math.cos((p.lon - sun.lon) * RAD);
+    const lit = h > -Math.sqrt(1 - Math.pow(6371 / (6371 + p.alt), 2));   // the station sees the Sun until Earth's shadow covers it, a little after sunset below
+    const over = (window.ISS && ISS.over) || (window.ISSMOD && ISSMOD.S && ISSMOD.S.over && ISSMOD.S.over.long) || "";
+    if (portrait) return;
+    const x = 1440, y0 = own ? 170 : 290; head(g, x, y0, now, "Space Station now");
+    let y = y0 + 110; const row = (k, v) => { g.font = `600 20px ${FONT}`; g.fillStyle = "rgba(190,205,235,.8)"; g.fillText(k.toUpperCase(), x, y); g.font = `700 36px ${FONT}`; g.fillStyle = "#fff"; g.fillText(v, x, y + 40); y += 84; };
+    if (over) row("Over", over.replace(/^over /i, "").slice(0, 26));
+    row("Position", `${Math.abs(p.lat).toFixed(1)}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon).toFixed(1)}° ${p.lon >= 0 ? "E" : "W"}`);
+    row("Altitude", `${Math.round(p.alt)} km`); if (isFinite(kmh)) row("Speed", `${kmh.toLocaleString("en-US")} km/h`);
+    row("Station", lit ? "In sunlight" : "In Earth's shadow");
+    g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(180,195,225,.7)"; g.fillText("Solid: last 45 min · dotted: next 45 min", x, y + 4); g.fillText("Computed from the CelesTrak orbit", x, y + 28); g.shadowBlur = 0; }
+  const gc = (a, b, c, d) => { const x = Math.sin((c - a) * RAD / 2) ** 2 + Math.cos(a * RAD) * Math.cos(c * RAD) * Math.sin((d - b) * RAD / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(x)); };
+  function head(g, x, y0, now, title){ g.textAlign = "left"; g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 8;
+    g.font = `800 50px ${FONT}`; g.fillStyle = "#fff"; g.fillText(title, x, y0);
+    g.font = `500 26px ${FONT}`; g.fillStyle = "rgba(210,222,245,.85)"; g.fillText(`${now.toISOString().slice(11, 16)} UTC · ${now.toUTCString().slice(0, 11)}`, x, y0 + 44); }
+  function rows(g, x, y, list, big){ for (const [color, text, src] of list) { g.fillStyle = color; g.beginPath(); g.arc(x + 12, y - 9, 10, 0, 2 * Math.PI); g.fill();
+      g.font = `600 ${big ? 28 : 25}px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(text, x + 38, y); g.font = `400 ${big ? 20 : 18}px ${FONT}`; g.fillStyle = "rgba(190,205,235,.75)"; g.fillText(src, x + 38, y + 25); y += big ? 72 : 64; } return y; }
+  function justIn(g, x, y, kinds, max){ const fr = D.fresh.filter(f => kinds.includes(f.it.kind)).slice(-3).reverse(); if (!fr.length) return y;
+    y += 4; g.font = `700 22px ${FONT}`; g.fillStyle = "#ffe27a"; g.fillText("JUST REGISTERED", x, y);
+    for (const f of fr) { const d = describe(f.it); y += 34; g.font = `600 24px ${FONT}`; g.fillStyle = "#eef3ff";
+      g.fillText(`${d.title} · ${Math.max(0, Math.round((Date.now() - f.t) / 60000))} min ago`.slice(0, max || 48), x, y); } return y + 30; }
+  function sideWorld(g, W, H, now, own, P){ // the key on the right: what each mark is, how many there are, and where it comes from
+    const x = 1260, y0 = own ? 170 : 290; head(g, x, y0, now, P.title);
+    let y = rows(g, x, y0 + 110, [
+      [COL.quake, `${D.quakes.length} earthquakes M2.5+, last 24 h`, "USGS", D.at.quakes],
+      [COL.alert, `${D.alerts.length} severe or extreme U.S. weather alerts`, "NWS", D.at.alerts],
+      [COL.storm, D.storms.length ? `${D.storms.length} active tropical cyclone${D.storms.length > 1 ? "s" : ""}` : "No active tropical cyclones", "NOAA NHC · Atlantic, East and Central Pacific", D.at.storms],
+      [COL.volcano, `${D.volcanoes.length} U.S. volcanoes above normal`, "USGS Volcano Hazards Program", D.at.volcanoes && D.volcanoes.length ? D.at.volcanoes : null],
+      [COL.fire, `${D.fireN.toLocaleString("en-US")} satellite fire detections, last 24 h`, "NASA FIRMS", D.at.fires],
+      [COL.launch, `${D.launches.length} rocket launches in the next 7 days`, "Launch Library 2", D.at.launches],
+      [COL.aurora, "Aurora forecast, next 30–90 min", "NOAA SWPC", D.at.aurora],
+      [COL.iss, "International Space Station", "CelesTrak", D.at.iss]].filter(r => r[3]), true);
+    y = justIn(g, x, y, P.kinds);
+    const l = D.launches[0]; if (l) { y += 10; g.font = `600 22px ${FONT}`; g.fillStyle = "rgba(190,205,235,.85)"; g.fillText("NEXT LAUNCH", x, y);
+      g.font = `800 44px ${FONT}`; g.fillStyle = COL.launch; g.fillText(tminus(l.net), x, y + 50);
+      g.font = `500 24px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(`${l.rocket}${l.mission ? " · " + l.mission : ""}`.slice(0, 44), x, y + 84); }
+    if (own) { g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(180,195,225,.6)"; g.fillText("Globe: NASA Blue Marble and Earth at Night (public domain) · day and night computed in this page", 80, H - 70); }
+    g.shadowBlur = 0;
+  }
+  function sideWeather(g, W, H, now, own, P){ // counts of each kind of warning now in effect, strongest kinds first
+    const x = 1470, y0 = own ? 170 : 290; head(g, x, y0, now, "U.S. weather now");
+    const by = {}; for (const w of D.warnings) (by[w.event] = by[w.event] || { n: 0, color: w.color, rank: w.rank }).n++;
+    const cut = t => t.length > 30 ? t.slice(0, 29) + "…" : t;
+    const list = Object.entries(by).sort((a, b) => b[1].rank - a[1].rank || b[1].n - a[1].n).slice(0, 7).map(([ev, v]) => [v.color, cut(`${v.n} ${ev.replace(/ Warning$/, "")}`), `warning${v.n > 1 ? "s" : ""} · National Weather Service`]);
+    if (!list.length && D.at.warnings) list.push(["#c8c8c8", "No active NWS warnings", "National Weather Service"]);
+    if (D.at.radar) list.push([COL.radar, "Radar", `NEXRAD mosaic ${hm(RD.at)} · IEM`]);
+    if (D.storms.length) list.push([COL.storm, `${D.storms.length} tropical cyclone${D.storms.length > 1 ? "s" : ""}`, "NOAA NHC"]);
+    justIn(g, x, rows(g, x, y0 + 110, list), P.kinds, 30); g.shadowBlur = 0;
+  }
+
+  function view(o){ o = o || {}; const P = PRESETS[o.preset || "world"]; startData(P.layers); loadTex().catch(() => {}); const draw = makeView(o);
+    return { secs: o.secs || 75, label: P.title + (P.layers === "iss" ? " · ground track" : ""),
+      credit: P.layers === "weather" ? "Globe: NASA Blue Marble and Earth at Night · radar: NWS NEXRAD via Iowa Environmental Mesonet · warnings: National Weather Service · NOAA NHC"
+        : "Globe: NASA Blue Marble and Earth at Night · live events: USGS, NWS, NOAA NHC, NASA FIRMS, Launch Library 2, NOAA SWPC, CelesTrak",
+      draw(g, W, H){ return draw(g, W, H); } }; }
+  function overlay(parent, secs, done, o){ // for pages that run their own loop: a full-screen canvas for secs seconds
+    o = o || {}; startData(PRESETS[o.preset || "world"].layers); const draw = makeView(o);
+    return loadTex().then(() => new Promise(res => {
+      const c = document.createElement("canvas"); c.width = 1920; c.height = 1080; c.className = "elGlobe";
+      c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s ease;pointer-events:none;z-index:2";
+      parent.appendChild(c); const g = c.getContext("2d"); let last = 0, raf = 0; const fps = LITE ? 4 : 15, t0 = performance.now();
+      const loop = now => { raf = requestAnimationFrame(loop); if (now - last < 1000 / fps) return; last = now; draw(g, 1920, 1080, true);
+        if (now - t0 > secs * 1000) { cancelAnimationFrame(raf); c.style.opacity = 0; setTimeout(() => { c.remove(); res(); if (done) done(); }, 1600); } };
+      if (draw(g, 1920, 1080, true) === false) { c.remove(); res(); if (done) done(); return; }
+      requestAnimationFrame(() => { c.style.opacity = 1; }); raf = requestAnimationFrame(loop); })); }
+
+  window.EL_GLOBE = { view, overlay, data: D, start: startData, load: loadTex, ready: () => !!T.day };
+  const pv = Q.get("globe"); if (pv === "now" || PRESETS[pv]) addEventListener("load", () => setTimeout(() => overlay(document.body, 3600, null, { preset: PRESETS[pv] ? pv : "world" }), 1500));
+})();
