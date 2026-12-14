@@ -494,6 +494,8 @@ function nextView(){
     if (!el.videoWidth && !item.audioOnly) { fail(); return; }
     const minW = item.minWidth || CFG.minVideoWidth || 0; // skip clips below the station's minimum resolution
     if (minW && el.videoWidth && el.videoWidth < minW) { done = true; item.dead = true; el.removeAttribute("src"); el.load(); V.timer = setTimeout(nextView, 500); return; }
+    // portrait (phone) clips look wrong on a 16:9 stream: skip any clip taller than it is wide, on every station
+    if (el.videoWidth && el.videoHeight > el.videoWidth) { done = true; item.dead = true; el.removeAttribute("src"); el.load(); V.timer = setTimeout(nextView, 500); return; }
     // light mode decodes at most 1080p: a 4K original costs about four times as much to decode, so use the next copy if there is one
     if (LITE && el.videoWidth > 1920 && k < srcs.length - 1) { el.src = srcs[++k]; el.load(); return; }
     const d = el.duration || 0; item.dur = d;

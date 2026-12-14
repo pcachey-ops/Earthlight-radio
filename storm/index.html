@@ -32,7 +32,7 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=65"></script>
+<script src="../engine/earthlight.js?v=68"></script>
 <script src="../engine/feeds.js?v=64"></script>
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
@@ -50,8 +50,8 @@ const NPS = id => ({ src:`https://www.nps.gov/nps-audiovideo/audiovideo/${id}108
   alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] });
 const PARK = { GC:"Grand Canyon National Park", JT:"Joshua Tree National Park" };
 const NPS_CLIPS = [
-  ["ee60de2e-739a-4e54-89cf-5d8a93b63de8","JT","Lightning Over the Joshua Tree National Park Entrance Sign"],
-  ["36c63a4f-c143-439b-b8c4-b1c927241c9b","JT","Snow at the West Entrance"]
+  ["ee60de2e-739a-4e54-89cf-5d8a93b63de8","JT","Lightning Over the Joshua Tree National Park Entrance Sign"]
+  // removed 12/14: "Snow at the West Entrance" (36c63a4f…) is a phone video, pillarboxed in a 16:9 file
 ];
 // Only clips with rain, snow or lightning in them, and none from Grand Canyon, which Wild shows.
 const CW = "https://upload.wikimedia.org/wikipedia/commons/";
