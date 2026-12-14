@@ -27,7 +27,7 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../engine/earthlight.css?v=64">
+<link rel="stylesheet" href="../engine/earthlight.css?v=65">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -37,6 +37,7 @@
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
+<script src="../engine/globe-preview.js?v=7"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -466,10 +467,13 @@ COMBO.init([
   { key:"rivers", page:"../rivers/", panels:["bigCard", "fallsCard"], footage:true }]);
 const HOT = () => HY.warn.some(w => w.t.k === "tor" || w.t.k === "tro") || HY.storms.length > 0;
 const hotHybrid = Object.create(hybridView); Object.defineProperty(hotHybrid, "off", { get: () => !HOT() });
+/* Peter 12/14 ("do it"): the air temperature globe (NOAA GFS, with live events on top) comes up every few map views. ?noglobe turns it off. */
+const TGLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ preset:"temp", secs: 90 }) : null;
 const SHOW = [hybridView, radarLoopView];
 COMBO.ready.then(() => { const sat = (COMBO.seg("satellite").cfg || {}).loops || [], snow = COMBO.seg("snow").views, riv = COMBO.seg("rivers").views;
   SHOW.length = 0;   // the engine reads this same list each time
-  SHOW.push(hybridView, radarLoopView, ...sat.slice(0, 1), hotHybrid, ...snow.slice(0, 2), hybridView, radarLoopView, ...sat.slice(1, 2), hotHybrid, ...riv.slice(0, 1), ...snow.slice(2), ...riv.slice(1)); });
+  SHOW.push(hybridView, radarLoopView, ...sat.slice(0, 1), hotHybrid, ...snow.slice(0, 2), hybridView, radarLoopView, ...sat.slice(1, 2), hotHybrid, ...riv.slice(0, 1), ...snow.slice(2), ...riv.slice(1));
+  if (TGLOBE) { for (let i = SHOW.length - 1; i > 2; i -= 5) SHOW.splice(i, 0, TGLOBE); SHOW.splice(2, 0, TGLOBE); } });
 const PANELS_ALL = [alertCard, countCard, skyCard, thunderCard, tornadoCard, floodCard, cycloneCard, () => PANELS.extreme()];
 COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 

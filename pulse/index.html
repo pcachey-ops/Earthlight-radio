@@ -37,7 +37,7 @@
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
-<script src="../engine/globe.js?v=67"></script>
+<script src="../engine/globe-preview.js?v=7"></script>
 <script>
 "use strict";
 /* Earthlight Earth Watch (URL /pulse/).
@@ -238,12 +238,14 @@ COMBO.ready.then(() => { for (const k of ["volcano", "wildfire", "ice"]) PANELS_
    new ones appear as the feeds register them) is the main picture: it comes back after every other view, and one
    footage clip runs after every four data views. No volcano webcams here (grey, the same as /volcano/). */
 const GLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ secs: 240 }) : null;   // ?noglobe: without it (for comparing)
+const TGLOBE = GLOBE ? EL_GLOBE.view({ preset:"temp", secs: 90 }) : null;   // Peter 12/14 ("do it"): air temperature in colour (NOAA GFS) with every live event on top, every third globe turn
 let pickN = 0, showI = 0;
 let waitG = 0;
 function pickNext(){
   if (GLOBE && !EL_GLOBE.ready() && waitG++ < 40) return GLOBE;   // the globe pictures are still loading: the globe opens the station
   const k = pickN++;
   if (k % 5 === 4) return null;                                  // a footage clip now and then
+  if (TGLOBE && k % 6 === 2) return TGLOBE;
   if (GLOBE && !GLOBE.off && k % 2 === 0) return GLOBE;
   const v = SHOW.filter(x => !x.off); return v.length ? v[showI++ % v.length] : GLOBE; }
 
