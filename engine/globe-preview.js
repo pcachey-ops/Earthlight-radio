@@ -216,7 +216,9 @@
   const PRESETS = {
     world:   { tilt: 14, kinds:["quake", "alert", "storm", "launch", "volcano"], stops: worldStops, layers:"world", title:"Live events on Earth", turn:true },
     weather: { tilt: 38, lon: -96, kinds:["warning", "storm"], stops: weatherStops, layers:"weather", title:"U.S. weather right now", turn:false, radar:true,
-               geo: (W, H, portrait, vis) => portrait ? { R: vis * 1.05, cx: W / 2, cy: H * .58 } : { R: 1250, cx: 880, cy: 610 } }
+               geo: (W, H, portrait, vis) => portrait ? { R: vis * 1.05, cx: W / 2, cy: H * .58 } : { R: 1250, cx: 880, cy: 610 } },
+    iss:     { tilt: 20, kinds:[], stops: () => [], layers:"iss", title:"International Space Station", turn:false, follow:"iss",
+               geo: (W, H, portrait, vis, own) => portrait ? { R: vis * .6, cx: W / 2, cy: H * .52 } : { R: 640, cx: 760, cy: own ? 560 : 600 } }
   };
 
   /* ---------- drawing one frame ---------- */
@@ -233,14 +235,16 @@
 
   function makeView(o){
     const P = PRESETS[o.preset || "world"], S = { G:{}, lon: P.lon != null ? P.lon : -40, from:0, to:0, t0:0, stop:-1, stopAt:0, list:[], bg:null, bgKey:"" };
-    S.from = S.to = S.lon; const tilt = P.tilt * RAD, ct = Math.cos(tilt), st = Math.sin(tilt);
+    S.from = S.to = S.lon; let tilt = P.tilt * RAD, ct = Math.cos(tilt), st = Math.sin(tilt);
     const proj = (lat, lon, cx, cy, R) => { const rel = (lon - S.lon) * RAD, la = lat * RAD, x = Math.cos(la) * Math.sin(rel), yv = Math.sin(la), zv = Math.cos(la) * Math.cos(rel);
       return { x: cx + x * R, y: cy - (yv * ct - zv * st) * R, z: yv * st + zv * ct }; };
     return function draw(g, W, H, own){   // own: the globe has the screen to itself (overlay); otherwise the station header, footer and ticker stay
       if (!T.day) { loadTex().catch(() => {}); return false; }
       const now = new Date(), ms = performance.now(), portrait = document.body.classList.contains("portrait");
       const cw = g.canvas.clientWidth || W, ch = g.canvas.clientHeight || H, vis = Math.min(W, H * cw / ch);
-      const geo = P.geo ? P.geo(W, H, portrait, vis) : portrait ? { R: vis * .37, cx: W / 2, cy: H * .5 } : own ? { R: 450, cx: 720, cy: 545 } : { R: 385, cx: 720, cy: 575 };
+      if (P.follow === "iss") { if (!STARTED.iss) startData("world"); const p = issNow(now);   // the view rides along under the station
+        if (p) { S.lon = p.lon; const want = Math.max(-40, Math.min(40, Math.round(p.lat / 5) * 5)) * RAD; if (Math.abs(want - tilt) > 1e-6) { tilt = want; ct = Math.cos(tilt); st = Math.sin(tilt); } } }
+      const geo = P.geo ? P.geo(W, H, portrait, vis, own) : portrait ? { R: vis * .37, cx: W / 2, cy: H * .5 } : own ? { R: 450, cx: 720, cy: 545 } : { R: 385, cx: 720, cy: 575 };
       const { R, cx, cy } = geo, G = S.G, k = LITE ? .62 : .8;
       LAY.on = Date.now(); document.body.classList.add("globeOn");
       if (G.key !== [k, R, cx, cy, W, H, tilt].join()) build(G, k, R, cx, cy, W, H, tilt);
@@ -254,6 +258,7 @@
       g.drawImage(S.bg, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.k, G.cv.height / G.k);
       const dot = (p, rad, fill) => { g.beginPath(); g.arc(p.x, p.y, rad, 0, 2 * Math.PI); g.fillStyle = fill; g.fill(); };
       const pulse = LITE ? .5 : (ms % 1600) / 1600, onScreen = p => p.z > .05 && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
+      if (P.layers === "iss") issLayer(g, now, proj, cx, cy, R, W, H, portrait, own);
       if (P.layers === "world") {
         for (const a of D.aurora) { const p = proj(a[0], a[1], cx, cy, R); if (p.z > .05) { g.fillStyle = `rgba(61,255,154,${Math.min(.5, a[2] / 120) * p.z})`; g.fillRect(p.x - 3, p.y - 3, 6, 6); } }
         for (const f of D.fires) { const p = proj(f.lat, f.lon, cx, cy, R); if (p.z > .05) dot(p, Math.min(6, 1.6 + Math.sqrt(f.n) * .6), "rgba(255,154,46,.8)"); }
@@ -289,10 +294,34 @@
           g.textAlign = portrait ? "center" : left ? "right" : "left"; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = 10;
           g.fillStyle = s.isNew ? "#ffe27a" : "#fff"; g.fillText(fit(title, f1), tx, ly - 4);
           g.fillStyle = "rgba(225,235,255,.9)"; g.fillText(fit(sub, f2), tx, ly + 32); g.shadowBlur = 0; } }
-      if (!portrait) (P.layers === "world" ? sideWorld : sideWeather)(g, W, H, now, own, P);
+      if (!portrait && P.layers !== "iss") (P.layers === "world" ? sideWorld : sideWeather)(g, W, H, now, own, P);
       return true;
     };
   }
+  /* ISS close-up: the ground track 45 minutes back (solid) and ahead (dotted), the station, and its numbers, all computed from the orbit */
+  const TR = { at:0, back:[], ahead:[] };
+  function issLayer(g, now, proj, cx, cy, R, W, H, portrait, own){
+    const p = issNow(now); if (!p) return;
+    if (Date.now() - TR.at > 20000) { TR.at = Date.now(); TR.back = []; TR.ahead = [];
+      for (let m = -45; m <= 45; m++) { const q = issNow(new Date(now.getTime() + m * 60000)); if (q) (m <= 0 ? TR.back : TR.ahead).push(q); } }
+    const line = (pts, dash, color) => { g.beginPath(); let first = true; for (const q of pts) { const s = proj(q.lat, q.lon, cx, cy, R); if (s.z <= 0) { first = true; continue; }
+        if (first) { g.moveTo(s.x, s.y); first = false; } else g.lineTo(s.x, s.y); } g.setLineDash(dash); g.strokeStyle = color; g.lineWidth = 3; g.stroke(); g.setLineDash([]); };
+    line(TR.back, [], "rgba(255,214,120,.9)"); line(TR.ahead, [8, 10], "rgba(255,255,255,.75)");
+    const s = proj(p.lat, p.lon, cx, cy, R); g.beginPath(); g.arc(s.x, s.y, 9, 0, 2 * Math.PI); g.fillStyle = "#fff"; g.fill();
+    g.beginPath(); g.arc(s.x, s.y, 22, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2.5; g.stroke();
+    const q = issNow(new Date(now.getTime() + 60000)), kmh = q ? Math.round(gc(p.lat, p.lon, q.lat, q.lon) * (6371 + p.alt) / 6371 * 60) : NaN;
+    const sun = subSolar(now), h = Math.sin(p.lat * RAD) * Math.sin(sun.dec) + Math.cos(p.lat * RAD) * Math.cos(sun.dec) * Math.cos((p.lon - sun.lon) * RAD);
+    const lit = h > -Math.sqrt(1 - Math.pow(6371 / (6371 + p.alt), 2));   // the station sees the Sun until Earth's shadow covers it, a little after sunset below
+    const over = (window.ISS && ISS.over) || (window.ISSMOD && ISSMOD.S && ISSMOD.S.over && ISSMOD.S.over.long) || "";
+    if (portrait) return;
+    const x = 1440, y0 = own ? 170 : 290; head(g, x, y0, now, "Space Station now");
+    let y = y0 + 110; const row = (k, v) => { g.font = `600 20px ${FONT}`; g.fillStyle = "rgba(190,205,235,.8)"; g.fillText(k.toUpperCase(), x, y); g.font = `700 36px ${FONT}`; g.fillStyle = "#fff"; g.fillText(v, x, y + 40); y += 84; };
+    if (over) row("Over", over.replace(/^over /i, "").slice(0, 26));
+    row("Position", `${Math.abs(p.lat).toFixed(1)}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon).toFixed(1)}° ${p.lon >= 0 ? "E" : "W"}`);
+    row("Altitude", `${Math.round(p.alt)} km`); if (isFinite(kmh)) row("Speed", `${kmh.toLocaleString("en-US")} km/h`);
+    row("Station", lit ? "In sunlight" : "In Earth's shadow");
+    g.font = `400 18px ${FONT}`; g.fillStyle = "rgba(180,195,225,.7)"; g.fillText("Solid: last 45 min · dotted: next 45 min", x, y + 4); g.fillText("Computed from the CelesTrak orbit", x, y + 28); g.shadowBlur = 0; }
+  const gc = (a, b, c, d) => { const x = Math.sin((c - a) * RAD / 2) ** 2 + Math.cos(a * RAD) * Math.cos(c * RAD) * Math.sin((d - b) * RAD / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(x)); };
   function head(g, x, y0, now, title){ g.textAlign = "left"; g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 8;
     g.font = `800 50px ${FONT}`; g.fillStyle = "#fff"; g.fillText(title, x, y0);
     g.font = `500 26px ${FONT}`; g.fillStyle = "rgba(210,222,245,.85)"; g.fillText(`${now.toISOString().slice(11, 16)} UTC · ${now.toUTCString().slice(0, 11)}`, x, y0 + 44); }
@@ -332,7 +361,7 @@
   }
 
   function view(o){ o = o || {}; const P = PRESETS[o.preset || "world"]; startData(P.layers); loadTex().catch(() => {}); const draw = makeView(o);
-    return { secs: o.secs || 75, label: P.title,
+    return { secs: o.secs || 75, label: P.title + (P.layers === "iss" ? " · ground track" : ""),
       credit: P.layers === "weather" ? "Globe: NASA Blue Marble and Earth at Night · radar: NWS NEXRAD via Iowa Environmental Mesonet · warnings: National Weather Service · NOAA NHC"
         : "Globe: NASA Blue Marble and Earth at Night · live events: USGS, NWS, NOAA NHC, NASA FIRMS, Launch Library 2, NOAA SWPC, CelesTrak",
       draw(g, W, H){ return draw(g, W, H); } }; }
@@ -348,5 +377,5 @@
       requestAnimationFrame(() => { c.style.opacity = 1; }); raf = requestAnimationFrame(loop); })); }
 
   window.EL_GLOBE = { view, overlay, data: D, start: startData, load: loadTex, ready: () => !!T.day };
-  const pv = Q.get("globe"); if (pv === "now" || pv === "weather") addEventListener("load", () => setTimeout(() => overlay(document.body, 3600, null, { preset: pv === "weather" ? "weather" : "world" }), 1500));
+  const pv = Q.get("globe"); if (pv === "now" || PRESETS[pv]) addEventListener("load", () => setTimeout(() => overlay(document.body, 3600, null, { preset: PRESETS[pv] ? pv : "world" }), 1500));
 })();

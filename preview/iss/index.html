@@ -757,7 +757,7 @@ async function satItems(){
 function globeShow(){   // engine/globe.js: the turning Earth with live events where they happen, 90 s, the ISS among them
   const v = V.els[V.cur]; SAT.on = true; setTimeout(() => { if (SAT.on) v.pause(); }, 2500);
   $("footage").textContent = "Globe: NASA Blue Marble and Earth at Night · live events: USGS, NWS, NOAA, NASA, Launch Library 2";
-  EL_GLOBE.overlay($("satView").parentNode, 90, () => { SAT.on = false; if (v.src) v.play().catch(()=>{}); nextView(true); });
+  EL_GLOBE.overlay($("satView").parentNode, 90, () => { SAT.on = false; if (v.src) v.play().catch(()=>{}); nextView(true); }, { preset: (SAT.g = (SAT.g || 0) + 1) % 2 ? "iss" : "world" });   // the station's own track, then the world's events
 }
 async function satShow(){   // true if a satellite image went up; it calls nextView itself when done
   const list = await satItems(), it = list[SAT.i++ % list.length], box = $("satView"), img = box.querySelector("img");
