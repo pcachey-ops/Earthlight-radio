@@ -2,6 +2,7 @@
 # to the "data" branch, where pages read them through raw.githubusercontent.com (which allows any website):
 #   - NOAA National Hurricane Center CurrentStorms.json            -> /hurricanes/, engine/feeds.js
 #   - NSIDC Sea Ice Index v4 daily extent and climatology CSVs      -> /ice/
+#   - NOAA GFS 2 m air temperature + land mask (GRIB2 decoded by tools/gfs_temp.py, hourly) -> the globe's temperature colours
 # The data branch holds a single commit that is replaced each time something changed, so it never grows.
 # The page falls back to the original sources if the mirror is missing.
 name: Data mirror
@@ -19,6 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          sparse-checkout: tools
       - name: Fetch and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +50,11 @@ jobs:
             fetch "nsidc/$d/daily/data/${k}_seaice_extent_daily_v4.0.csv" "$N/$d/daily/data/${k}_seaice_extent_daily_v4.0.csv"
             fetch "nsidc/$d/daily/data/${k}_seaice_extent_climatology_1981-2010_v4.0.csv" "$N/$d/daily/data/${k}_seaice_extent_climatology_1981-2010_v4.0.csv"
           done
-          printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135). Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
+          # GFS temperature: once an hour (the model has 3-hourly steps), else keep the last copy
+          if [ "$(date -u +%M)" -lt 15 ] || [ ! -f old/gfs/t2m.json ]; then
+            if pip install -q eccodes && python3 src/tools/gfs_temp.py new; then :; else echo "::warning::GFS temperature not updated"; [ -d old/gfs ] && { rm -rf new/gfs; cp -r old/gfs new/gfs; } || true; fi
+          elif [ -d old/gfs ]; then cp -r old/gfs new/gfs; fi
+          printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NOAA NCEP GFS via NOMADS (nomads.ncep.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135). Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
           if [ -d old/.git ] && diff -rq --exclude=.git old new >/dev/null; then echo "No change"; exit 0; fi
           cd new
           git init -q -b data

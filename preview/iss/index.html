@@ -392,7 +392,7 @@ body.portrait .logo b{letter-spacing:.24em}
 <script>window.EL_TICKER_LABEL = "Space Station now";</script>
 <script src="../../engine/ticker.js?v=64"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
-<script src="../../engine/globe-preview.js?v=4"></script>
+<script src="../../engine/globe-preview.js?v=6"></script>
 <script>addEventListener("load", () => { if (window.EL_GLOBE && !new URLSearchParams(location.search).has("nopip")) { const pp = EL_GLOBE.pip(document.body, { hidden: () => (typeof SAT !== "undefined" && SAT.on) || (typeof LIVE !== "undefined" && LIVE.on) }); const card = document.getElementById("iss"); card.insertBefore(pp.el, document.getElementById("issOver")); card.classList.add("hasPip"); /* Peter 12/14: the globe takes the flat map's place in the position card (same information, shown once) */ } });   // PiP trial: the station's live position on a small globe during footage</script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>

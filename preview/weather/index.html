@@ -39,7 +39,7 @@
 <script src="../../engine/commons.js?v=64"></script>
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
-<script src="../../engine/globe-preview.js?v=4"></script>
+<script src="../../engine/globe-preview.js?v=6"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -472,11 +472,13 @@ const hotHybrid = Object.create(hybridView); Object.defineProperty(hotHybrid, "o
 /* Peter 12/14: live visuals first. The U.S. on the live globe (engine/globe.js preset "weather": NEXRAD radar and every NWS warning
    outline, the newest of each kind pointed out, new warnings flagged as they are issued) opens the station and comes back every other map view. */
 const WGLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ preset:"weather", secs: 150 }) : null;
+const TGLOBE = WGLOBE ? EL_GLOBE.view({ preset:"temp", secs: 90 }) : null;   // Peter 12/14: air temperature in colour (NOAA GFS)
 const SHOW = WGLOBE ? [WGLOBE, hybridView, radarLoopView] : [hybridView, radarLoopView];
 COMBO.ready.then(() => { const sat = (COMBO.seg("satellite").cfg || {}).loops || [], snow = COMBO.seg("snow").views, riv = COMBO.seg("rivers").views;
   SHOW.length = 0;   // the engine reads this same list each time
   SHOW.push(hybridView, radarLoopView, ...sat.slice(0, 1), hotHybrid, ...snow.slice(0, 2), hybridView, radarLoopView, ...sat.slice(1, 2), hotHybrid, ...riv.slice(0, 1), ...snow.slice(2), ...riv.slice(1));
-  if (WGLOBE) for (let i = SHOW.length; i >= 0; i -= 2) SHOW.splice(i, 0, WGLOBE); });   // the globe between every two map views, and first
+  if (WGLOBE) for (let i = SHOW.length; i >= 0; i -= 2) SHOW.splice(i, 0, WGLOBE);
+  if (TGLOBE) for (let i = SHOW.length - 1; i > 0; i -= 6) SHOW.splice(i, 0, TGLOBE); SHOW.splice(1, 0, TGLOBE); });   // the globe between every two map views, and first
 const PANELS_ALL = [alertCard, countCard, skyCard, thunderCard, tornadoCard, floodCard, cycloneCard, () => PANELS.extreme()];
 COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 
