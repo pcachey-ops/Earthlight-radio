@@ -70,7 +70,7 @@ async function playlist(){
   // aurora filmed from the ground, freely licensed on Wikimedia Commons, mixed in between the station clips
   let ground = [];
   try { ground = await COMMONS.videos(["filetype:video aurora borealis", "filetype:video northern lights timelapse", "filetype:video aurora australis", "filetype:video aurora time-lapse"],
-    { must: /aurora|northern lights|nordlicht|revontul|norðurljós|nordlys|norrsken|zorza/i, skip: /\bISS\d|space station|expedition|simulation|animation|model/i }); } catch(e) {}
+    { must: /aurora|northern lights|nordlicht|revontul|norðurljós|nordlys|norrsken|zorza/i, skip: /\bISS\d|space station|expedition|simulation|animation|model|we asked|expert|interview|how can i|witchcraft|taxi|airport|aircraft|perseid/i }); } catch(e) {}   // 12/14 review: no explainers, no aircraft at Aurora airports, no other sky events
   if (ground.length) { const mixed = []; for (let i = 0; i < Math.max(list.length, ground.length); i++) { if (ground[i]) mixed.push(ground[i]); if (list[i]) mixed.push(list[i]); } list = mixed; }
   if (list.length < 6) list = list.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
   for (const hemi of ["north", "south"]) list.push({ img:true, secs:60, credit:"NOAA Space Weather Prediction Center",
