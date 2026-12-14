@@ -27,14 +27,14 @@
 <link rel="icon" href="/brand/icons/png/christmas-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#0b1d14">
-<link rel="stylesheet" href="../engine/earthlight.css?v=66">
+<link rel="stylesheet" href="../engine/earthlight.css?v=67">
 </head>
 <body>
-<script src="../engine/earthlight.js?v=66"></script>
-<script src="../engine/feeds.js?v=66"></script>
-<script src="../engine/commons.js?v=66"></script>
-<script src="../engine/cities.js?v=66"></script>
-<script src="../engine/livecams.js?v=66"></script>
+<script src="../engine/earthlight.js?v=67"></script>
+<script src="../engine/feeds.js?v=67"></script>
+<script src="../engine/commons.js?v=67"></script>
+<script src="../engine/cities.js?v=67"></script>
+<script src="../engine/livecams.js?v=67"></script>
 <script>
 "use strict";
 /* Earthlight Christmas: a 24/7 Christmas station for the holidays. Christmas Eve and Christmas Day as they reach each time zone,
@@ -295,19 +295,20 @@ async function oldRecords(){
 
 /* ---- picture ---- */
 const ONTOPIC = /christmas|xmas|advent|nativity|santa|weihnacht|navidad|no[eë]l|julmarknad|christkindl|snow|winter|frost|tree lights|festive|holiday lights|ornament|illuminat/i;
+const OPENER = /christmas (market|lights|tree|illuminat)|weihnachtsmarkt|julmarknad|snow(fall| falling|ing)|falling snow/i;   // the page opens on one of these (live map first)
 const NPS_CLIP = id => ({ src:`https://www.nps.gov/nps-audiovideo/audiovideo/${id}1080p.mp4`, alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] });
 const NPS_SNOW = [ // National Park Service winter clips (public domain), the same ones /snow/ uses
   ["1087279e-d7f9-4e5b-ac38-96dfb56bade5", "Grand Canyon National Park", "Winter Storm Time-lapse from Yaki (Yaqui) Point"],
   ["456bc1b9-c5b7-4913-8b0b-4df89ecd4d43", "Grand Canyon National Park", "Winter Storm Rolls In"],
   ["3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a", "Grand Canyon National Park", "Mt. Hayden in Snowstorm"],
   ["36c63a4f-c143-439b-b8c4-b1c927241c9b", "Joshua Tree National Park", "Snow at the West Entrance"]];
-const SKIP = /protest|riot|fire|crash|accident|attack|police|war|interview|news|advert|commercial|trailer|game|toy|lego|logo|brand|norad|google|briefing|lecture|simulat|avalanche|satellite|from space|sea ice|hockey|olympic/i;
+const SKIP = /protest|riot|fire|crash|accident|attack|police|war|interview|news|advert|commercial|trailer|game|toy|lego|logo|brand|norad|google|briefing|lecture|simulat|avalanche|satellite|from space|sea ice|hockey|olympic|amendment|post office|audit|tutorial|how to|brush|stock video|b-roll|cira|model|embedded|daffodil|carving|meltdown|triggered|1st|explore china/i;
 async function playlist(){
   const l = await COMMONS.videos(["filetype:video Christmas lights", "filetype:video Christmas market", "filetype:video Christmas tree", "filetype:video Christmas decorations",
-    "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow", "filetype:video snowflakes",
+    "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow",
     "filetype:video snow timelapse", "filetype:video snowy village", "filetype:video Weihnachtsmarkt", "filetype:video Christmas illuminations", "filetype:video nativity scene"],
-    { minWidth:1280, minDur:10, skip: SKIP, maxView: 3 }).catch(() => []);
-  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => ONTOPIC.test(c.label))];
+    { minWidth:1280, minDur:10, maxDur:600, skip: SKIP, maxView: 3 }).catch(() => []);
+  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => ONTOPIC.test(c.label)).map(c => Object.assign(c, { open: OPENER.test(c.label) }))];
 }
 
 EL.start({
@@ -321,7 +322,7 @@ EL.start({
     day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
   },
   maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
-  views:[xmasView, snowView, depthView], viewEvery:3,
+  views:[xmasView, snowView, depthView], viewEvery:3, firstView:true,
   records, playlist,
   factLabel:"Christmas fact",
   facts: FACTS,

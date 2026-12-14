@@ -372,6 +372,7 @@ function plLoad(){ try { const c = JSON.parse(localStorage.getItem(PL_KEY()) || 
 const OFF_AIR = /Lakes_Glacier|m12449_IceBridge\b|rough[ _-]?cut|b[ _-]?roll|\d+[ _-]shot[ _-]sequence|\bslate\b|\bTRT\b|kinemaster|watermark|3d[ _-]model|this week @ ?nasa|this week at nasa|inside ksc|administrator|press conference|news conference|interview|Madeira_New_Year%27s_Fireworks_2017|Madeira_New_Year's_Fireworks_2017|Beach_cleanup_Schiermonnikoog|launch[ _-]coverage|live[ _-]coverage|sonifi|spectrogram|waveform|oscillo|audio[ _-]?visuali[sz]|audio[ _-]?only|radio[ _-]?echo|meteor[ _-]?scatter|\bgraves\b|\.(ogg|oga|mp3|flac|wav)\b/i;   // Peter 12/12: no clips that are only a picture of sound
 const onAir = list => (list || []).filter(i => !i || i.draw || !OFF_AIR.test(String(i.label || "") + " " + String(i.src || "")));
 function nextFromBag(){
+  if (!V.opened) { V.opened = true; const o = V.list.filter(c => c && c.open && !c.dead); if (o.length) return o[Math.floor(Math.random() * o.length)]; }   // a station's chosen opening clips (item.open) go first
   if (!V.bag.length) { const now = Date.now(), recent = i => now - (V.list[i].shownAt || 0) < 3600e3;   // anything shown in the past hour goes last
     V.bag = V.list.map((_,i)=>i).filter(i => !V.list[i].dead).sort(()=>Math.random()-.5).sort((a, b) => recent(b) - recent(a)); }
   if (!V.bag.length) return null;
