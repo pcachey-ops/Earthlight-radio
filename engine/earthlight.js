@@ -1142,6 +1142,7 @@ async function start(cfg){
   if (MB.on) setInterval(mapBlockTick, 5000);
   if ((STREAM || Q.has("voice")) && !Q.has("novoice")) { const vo = document.createElement("script"); vo.src = ENGINE_DIR + "voice.js" + ENGINE_Q; document.head.appendChild(vo); }   // the spoken update at the top of each hour
   layout(); fit(); controls(); buildMeter(); stars();
+  if (Q.has("review")) { const rv = document.createElement("script"); rv.src = ENGINE_DIR + "review.js" + ENGINE_Q; document.head.appendChild(rv); }   // preview only (website, ?review): source chip and labeled fallback frame
   if ((STREAM && !Q.has("novsafe")) || Q.has("vsafe")) vsafe();
   tickClock(); setInterval(tickClock, 1000);
   P.key = currentProgramKey(); const pr = CFG.programs[P.key];
