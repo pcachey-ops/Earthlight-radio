@@ -56,16 +56,14 @@ function describe(name){
 function item(url, name){ const d = describe(name); return { src:url, credit:"NASA Crew Earth Observations", label:d.label, kind:d.kind, when:d.when }; }
 
 const NASA_IMG = "https://images-api.nasa.gov/search?media_type=image&q=";
-async function blackMarble(){ // NASA pictures of Earth at night (Black Marble, Suomi NPP VIIRS city lights), shown as slow stills
-  const out = [], seen = new Set();
-  for (const q of ["Black Marble", "Earth at night", "city lights at night VIIRS", "night lights from space"]) { try {
-    const j = await EL.getJSON(NASA_IMG + encodeURIComponent(q));
-    for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0], href = ((it.links || [])[0] || {}).href; if (!d || !href || seen.has(d.nasa_id)) continue;
-      const t = d.title || ""; if (!/night|black marble|city lights|lights/i.test(t + " " + (d.description || "").slice(0, 300)) || /launch|rocket|crew|astronaut|portrait|meeting|press|conference|blue marble|daytime|sunlit|day side|dayside/i.test(t)) continue;
-      seen.add(d.nasa_id); out.push({ img:true, secs:75, src: href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~large.$2"), alt:[href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~orig.$2")],
-        credit: (d.secondary_creator || d.photographer || "NASA").slice(0, 80), label: t.slice(0, 110), maxView: 2 }); if (out.length >= 14) return out; }
-  } catch(e) {} }
-  return out;
+/* NASA pictures of Earth at night (Black Marble, Suomi NPP VIIRS city lights), shown as slow stills. A reviewed list (12/14), not a search:
+   the search also returned fires, hurricanes and a picture taken on Mars. [NASA id, title] */
+const MARBLE = [["e001587","Black Marble - Americas"],["e001591","Black Marble - Africa, Europe, and the Middle East"],["e001592","Black Marble - Asia and Australia"],
+  ["e001593","Black Marble - City Lights 2012"],["e001590","City Lights of the United States 2012"],["e001616","City Lights Illuminate the Nile"],
+  ["e001637","City Lights of South America’s Atlantic Coast"],["e001626","Korea and the Yellow Sea"]];
+async function blackMarble(){
+  return MARBLE.map(([e, t]) => { const id = "GSFC_20171208_Archive_" + e, b = `https://images-assets.nasa.gov/image/${id}/${id}`;
+    return { img:true, secs:75, src: b + "~large.jpg", alt:[b + "~orig.jpg"], credit:"NASA", label: t, maxView: 2 }; });
 }
 const SKY_ON = /milky way|night sky|starry|star trail|stars|nightscape|aurora|noctilucent|night time-?lapse|night timelapse/i;
 const SKY_SKIP = /sunrise|sunset|traffic|concert|fireworks|protest|news|interview|advert|drone show|game/i;
