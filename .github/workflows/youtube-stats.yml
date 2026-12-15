@@ -1,0 +1,36 @@
+# Every 10 minutes: records public YouTube counts for @EarthlightRadio (views per video, viewers watching each live stream)
+# to the "stats" branch (stats/history.json, 7 days), which /analytics/ reads through raw.githubusercontent.com.
+# Needs the repo secret YT_API_KEY (a YouTube Data API key; ~3 quota units per run). Single replaced commit: the branch never grows.
+name: YouTube stats
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: youtube-stats
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          sparse-checkout: tools
+      - name: Record and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${YT_API_KEY}" ]; then echo "::warning::YT_API_KEY secret not set"; exit 0; fi
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          mkdir old
+          if git ls-remote --exit-code "$REMOTE" refs/heads/stats >/dev/null 2>&1; then git clone -q --depth 1 --branch stats "$REMOTE" old; fi
+          python3 src/tools/yt_stats.py old new
+          cd new && git init -q -b stats && git add -A
+          git -c user.name="earthlight-bot" -c user.email="actions@users.noreply.github.com" commit -qm "YouTube stats $(date -u +%FT%TZ)"
+          git push -qf "$REMOTE" stats
