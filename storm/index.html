@@ -32,7 +32,7 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=68"></script>
+<script src="../engine/earthlight.js?v=69"></script>
 <script src="../engine/feeds.js?v=64"></script>
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
@@ -478,12 +478,13 @@ const PANELS_ALL = [alertCard, countCard, skyCard, thunderCard, tornadoCard, flo
 COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 
 EL.start({
-  id:"storm", name:"WEATHER", tagline:"Live · U.S. radar, satellite, warnings and rivers · rain sounds from live observations",
+  id:"storm", name:"WEATHER", tagline:"Live · U.S. radar, satellite, warnings and rivers",
   gateLines:["The live U.S. weather radar, with rain and thunder that follow real weather reports."],
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
-  footer:"Music and rain sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
+  footer:"Music and sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
   orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
   liveTextures:["rain"],
+  streamNoTextures: true,   // Peter 12/14: rain/static too loud on the Weather stream; the website keeps it
   programs:{
     night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.66, bellVol:.012 }),
     morning: PROG("Morning", 6, 12, 41, "dorian"),

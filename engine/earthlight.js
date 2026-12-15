@@ -148,6 +148,7 @@ function initAudio(){
   setInterval(dropTick, 90);
 }
 function texture(name, level, secs){
+  if (STREAM && CFG && CFG.streamNoTextures) level = 0;   // a station can keep noise beds (rain, wind, water, hum) off its YouTube stream: music only
   M.texLevel = M.texLevel || {}; M.texLevel[name] = level;
   if (!M.ctx || !M.tex[name]) return;
   M.tex[name].gain.setTargetAtTime(level, M.ctx.currentTime, secs || 4);
