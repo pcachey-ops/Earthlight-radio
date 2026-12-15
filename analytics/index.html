@@ -128,12 +128,13 @@ const fmt = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("en-US
 const hrs = m => (m/60).toLocaleString("en-US",{maximumFractionDigits: m < 600 ? 1 : 0});
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const day = d => d.toISOString().slice(0,10);
+const EXPIRED = "Your Google sign-in expired (Google ends it after 1 hour). Click Sign in with Google to continue.";
 let token = null, tokenExp = 0, tc = null, liveTimer = null, titles = {};
 
 function err(m){ $("err").textContent = m || ""; }
 
 async function api(url){
-  if (!token || Date.now() > tokenExp - 60000) await getToken("");
+  if (!token || Date.now() > tokenExp - 30000) throw new Error(EXPIRED);
   const r = await fetch(url, { headers:{ Authorization:"Bearer " + token } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
@@ -168,14 +169,28 @@ $("savecid").onclick = () => {
 };
 $("signin").onclick = async () => {
   err("");
-  try { await getToken("select_account consent"); $("signin").hidden = true; $("signout").hidden = false; $("refresh").hidden = false; $("dash").hidden = false; loadAll(); }
+  try { await getToken(token === null && $("dash").hidden ? "select_account consent" : ""); $("signin").hidden = true; $("signout").hidden = false; $("refresh").hidden = false; $("dash").hidden = false; loadAll(); }
   catch(e){ err("Sign-in failed: " + e.message); }
 };
 $("signout").onclick = () => {
   if (token) google.accounts.oauth2.revoke(token, () => {});
   token = null; clearInterval(liveTimer); $("dash").hidden = true; $("signout").hidden = true; $("refresh").hidden = true; $("signin").hidden = false; $("who").textContent = "";
 };
-$("refresh").onclick = () => loadAll();
+$("refresh").onclick = async () => {
+  if (!token || Date.now() > tokenExp - 30000) { try { await getToken(""); } catch(e){ err("Sign-in failed: " + e.message); return; } }
+  loadAll();
+};
+function expired(){
+  clearInterval(liveTimer); liveTimer = null; token = null;
+  $("signin").hidden = false; $("refresh").hidden = true;
+  err(EXPIRED);
+  $("liveAt").textContent = "· paused, sign in again";
+}
+function liveTick(){
+  if (document.hidden) return;
+  loadLive().catch(e => { if (e.message === EXPIRED) expired(); else err(e.message); });
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && liveTimer) liveTick(); });
 $("range").onchange = () => { loadRange().catch(e => err(e.message)); loadSite().catch(e => err("Website: " + e.message)); };
 $("rival").value = localStorage.getItem(LS.rival) || "";
 $("saverival").onclick = () => { localStorage.setItem(LS.rival, $("rival").value.trim()); loadRival().catch(e => err("Competitor: " + e.message)); };
@@ -185,8 +200,9 @@ async function loadAll(){
   const jobs = [loadChannel(), loadLive(), loadRange(), loadRival(), loadSite().catch(e => { throw new Error("Website: " + e.message); })];
   const out = await Promise.allSettled(jobs);
   const bad = out.filter(o => o.status === "rejected").map(o => o.reason.message);
+  if (bad.some(m => m.indexOf(EXPIRED) >= 0)) { expired(); return; }
   if (bad.length) err(bad.join("\n"));
-  clearInterval(liveTimer); liveTimer = setInterval(() => loadLive().catch(e => err(e.message)), 60000);
+  clearInterval(liveTimer); liveTimer = setInterval(liveTick, 60000);
 }
 
 async function loadChannel(){
@@ -200,9 +216,9 @@ async function loadChannel(){
   const subs = Number(ch.statistics.subscriberCount || 0), wh = r[1]/60;
   $("chan").innerHTML =
     tile("Subscribers", fmt(subs), Math.min(100, subs/10), fmt(subs) + " of 1,000 for YPP") +
-    tile("Watch hours since launch", fmt(Math.round(wh)), Math.min(100, wh/40), "of 4,000 for YPP") +
+    tile("Watch hours since launch", fmt(Math.round(wh)), Math.min(100, wh/40), "of 4,000 for YPP · 2 to 3 days late") +
     tile("Total views", fmt(ch.statistics.viewCount)) +
-    tile("Subs gained / lost", "+" + fmt(r[2]) + " / −" + fmt(r[3]));
+    tile("Subs gained / lost", "+" + fmt(r[2]) + " / −" + fmt(r[3]), null, "YouTube reports this 2 to 3 days late");
 }
 function tile(label, val, pct, note){
   return '<div class="tile"><span>' + esc(label) + '</span><b>' + val + '</b>' +
