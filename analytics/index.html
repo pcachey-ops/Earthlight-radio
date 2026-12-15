@@ -92,8 +92,10 @@ svg{display:block;width:100%;height:140px;background:var(--card);border:1px soli
   <svg id="chart" viewBox="0 0 1000 140" preserveAspectRatio="none"></svg>
   <div class="muted" id="chartNote"></div>
 
-  <h2>Where viewers come from</h2>
-  <div class="wrap"><table id="srcT"><thead><tr><th>Source</th><th>Views</th><th>Watch hours</th><th>Share</th></tr></thead><tbody></tbody></table></div>
+  <h2>Where viewers come from <span class="muted" id="srcThrough"></span></h2>
+  <p class="muted" style="margin-top:-4px">YouTube only reports sources 2 to 3 days late, so this covers up to the date shown. Shorts views mostly come from the Shorts feed: people swiping past, a view each, a few seconds long. Live stream views come from search, suggestions and the home page, and those viewers stay much longer. That's why views can climb while "Watching now" sits at 0.</p>
+  <div class="tiles" id="mixTiles" style="margin-bottom:10px"></div>
+  <div class="wrap"><table id="srcT"><thead><tr><th>Source</th><th>Shorts</th><th>Live streams</th><th>Other videos</th><th>All views</th><th>Share</th></tr></thead><tbody></tbody></table></div>
 
   <h2>Countries</h2>
   <div class="wrap"><table id="geoT"><thead><tr><th>Country</th><th>Views</th><th>Watch hours</th></tr></thead><tbody></tbody></table></div>
@@ -270,6 +272,8 @@ async function loadRange(){
     ya({ startDate:s, endDate:e, dimensions:"insightTrafficSourceType", metrics:"views,estimatedMinutesWatched", sort:"-views" }),
     ya({ startDate:s, endDate:e, dimensions:"country", metrics:"views,estimatedMinutesWatched", sort:"-estimatedMinutesWatched", maxResults:"15" })
   ]);
+  const byType = await Promise.all(["shorts","liveStream","videoOnDemand"].map(t =>
+    ya({ startDate:s, endDate:e, dimensions:"insightTrafficSourceType", metrics:"views,estimatedMinutesWatched", filters:"creatorContentType==" + t, sort:"-views" }).then(r => r.rows || []).catch(() => null)));
   const vr = vids.rows || [];
   const missing = vr.map(r => r[0]).filter(id => !titles[id]);
   if (missing.length) {
@@ -281,8 +285,14 @@ async function loadRange(){
     '<tr><td><a href="https://www.youtube.com/watch?v=' + r[0] + '" target="_blank" rel="noopener">' + esc(titles[r[0]] || r[0]) + '</a></td><td>' + fmt(r[1]) + '</td><td>' + hrs(r[2]) + '</td><td>' + mmss(r[3]) + '</td><td>' + fmt(r[4]) + '</td></tr>').join("") : none(5);
 
   const sr = src.rows || [], tv = sr.reduce((a,r) => a + r[1], 0) || 1;
+  const look = (rows, k) => { if (!rows) return null; const r = rows.find(x => x[0] === k); return r ? r[1] : 0; };
+  const sumT = rows => rows ? rows.reduce((a,r) => a + r[1], 0) : null, minT = rows => rows ? rows.reduce((a,r) => a + r[2], 0) : null;
   $("srcT").querySelector("tbody").innerHTML = sr.length ? sr.map(r =>
-    '<tr><td>' + esc(SRC[r[0]] || r[0]) + '</td><td>' + fmt(r[1]) + '</td><td>' + hrs(r[2]) + '</td><td>' + Math.round(r[1]/tv*100) + '%</td></tr>').join("") : none(4);
+    '<tr><td>' + esc(SRC[r[0]] || r[0]) + '</td><td>' + fmt(look(byType[0], r[0])) + '</td><td>' + fmt(look(byType[1], r[0])) + '</td><td>' + fmt(look(byType[2], r[0])) + '</td><td>' + fmt(r[1]) + '</td><td>' + Math.round(r[1]/tv*100) + '%</td></tr>').join("") : none(6);
+  const mix = (label, rows) => { const v = sumT(rows), m = minT(rows); return tile(label, fmt(v), v ? v/tv*100 : 0, v ? Math.round(v/tv*100) + "% of views · avg " + mmss(m*60/Math.max(1,v)) + " watched" : ""); };
+  $("mixTiles").innerHTML = mix("Shorts views", byType[0]) + mix("Live stream views", byType[1]) + mix("Other video views", byType[2]);
+  const dr = daily.rows || [];
+  $("srcThrough").textContent = dr.length ? "· data through " + new Date(dr[dr.length-1][0] + "T12:00").toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"}) : "";
 
   const gr = geo.rows || [];
   $("geoT").querySelector("tbody").innerHTML = gr.length ? gr.map(r =>
