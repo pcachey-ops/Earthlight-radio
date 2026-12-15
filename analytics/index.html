@@ -74,15 +74,15 @@ svg{display:block;width:100%;height:140px;background:var(--card);border:1px soli
   <div class="tiles" id="chan"></div>
 
   <h2>Live right now <span class="muted" id="liveAt"></span></h2>
-  <div class="wrap"><table id="liveT"><thead><tr><th>Stream</th><th>Watching now</th><th>Peak today*</th><th>Views</th><th>Likes</th><th>Live since</th></tr></thead><tbody></tbody></table></div>
-  <p class="muted">Watching now updates every minute. *Peak is the highest number this page has seen today in this browser.</p>
+  <div class="wrap"><table id="liveT"><thead><tr><th>Stream</th><th>Watching now</th><th>Peak today</th><th>Views</th><th>Likes</th><th>Live since</th></tr></thead><tbody></tbody></table></div>
+  <p class="muted">Watching now updates every minute. Peak today is the highest count since midnight, recorded every 10 minutes even when this page is closed.</p>
 
   <h2>Views right now <span class="muted" id="pulseAt"></span></h2>
   <div class="tiles" id="pulseTiles"></div>
   <svg id="pulseChart" viewBox="0 0 1000 140" preserveAspectRatio="none" style="margin-top:10px"></svg>
   <div class="muted" id="pulseNote"></div>
   <div class="wrap" style="margin-top:10px"><table id="allT"><thead><tr><th>Every video, Short and stream</th><th>Type</th><th>Views</th><th>Last hour</th><th>Last 24 h</th><th>Likes</th><th>Comments</th></tr></thead><tbody></tbody></table></div>
-  <p class="muted">These are YouTube's public counts, checked every minute while this page is open (they lag a few minutes behind Studio's Realtime card). Last hour / 24 h compare with what this browser saw earlier; this browser keeps 26 hours of history.</p>
+  <p class="muted">These are YouTube's public counts, checked every minute while this page is open and recorded every 10 minutes around the clock (they lag a few minutes behind Studio's Realtime card).</p>
 
   <h2>Per stream <select id="range"><option value="7">last 7 days</option><option value="28" selected>last 28 days</option><option value="90">last 90 days</option></select></h2>
   <div class="wrap"><table id="vidT"><thead><tr><th>Video</th><th>Views</th><th>Watch hours</th><th>Avg view</th><th>Subs gained</th></tr></thead><tbody></tbody></table></div>
@@ -243,6 +243,9 @@ async function loadLive(){
   const today = day(new Date()); let peak = {};
   try { peak = JSON.parse(localStorage.getItem(LS.peak) || "{}"); } catch(e){}
   if (peak.d !== today) peak = { d: today, v: {} };
+  await serverHist();
+  const midnight = new Date(); midnight.setHours(0,0,0,0);
+  (server && server.points || []).forEach(p => { if (p.t*1000 >= midnight.getTime()) for (const k in p.v) if (p.v[k][1] != null) peak.v[k] = Math.max(peak.v[k] || 0, p.v[k][1]); });
   let total = 0;
   const rows = (v.items || []).map(x => {
     const now = Number((x.liveStreamingDetails || {}).concurrentViewers || 0); total += now;
@@ -361,6 +364,18 @@ let uploadsId = null, vidIds = [], vidIdsAt = 0;
 const SNAP = "el.an.snap";
 function isoSecs(d){ const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || ""); return m ? (+m[1]||0)*3600 + (+m[2]||0)*60 + (+m[3]||0) : 0; }
 function snaps(){ try { return JSON.parse(localStorage.getItem(SNAP) || "[]"); } catch(e){ return []; } }
+// History recorded every 10 minutes by .github/workflows/youtube-stats.yml, also while no page is open.
+const HIST = "https://raw.githubusercontent.com/pcachey-ops/Earthlight-radio/stats/history.json";
+let server = null, serverAt = 0;
+async function serverHist(){
+  if (server && Date.now() - serverAt < 5*60e3) return server;
+  try { const r = await fetch(HIST + "?t=" + Math.floor(Date.now()/300e3), { cache:"no-store" }); if (r.ok) { server = await r.json(); serverAt = Date.now(); } } catch(e){}
+  return server;
+}
+function merged(local){
+  const pts = (server && server.points || []).map(p => { const v = {}; let tot = 0; for (const k in p.v) { v[k] = p.v[k][0]; tot += p.v[k][0]; } return { t: p.t*1000, tot, v, srv: true }; });
+  return pts.concat(local).sort((a,b) => a.t - b.t);
+}
 function baseline(list, ms){ const cut = Date.now() - ms; return list.find(x => x.t >= cut - 90e3) || null; }
 async function loadPulse(){
   if (!uploadsId) {
@@ -376,8 +391,11 @@ async function loadPulse(){
   const v = await yt("videos", { part:"snippet,statistics,contentDetails,liveStreamingDetails", id: vidIds.join(",") });
   const items = v.items || [], now = Date.now(), cur = {};
   let tot = 0; items.forEach(x => { cur[x.id] = Number(x.statistics.viewCount || 0); tot += cur[x.id]; titles[x.id] = x.snippet.title; });
-  let list = snaps().filter(x => x.t > now - 26*3600e3);
-  if (!list.length || now - list[list.length-1].t >= 5*60e3) { list.push({ t: now, tot, v: cur }); localStorage.setItem(SNAP, JSON.stringify(list)); }
+  await serverHist();
+  let own = snaps().filter(x => x.t > now - 26*3600e3);
+  if (!own.length || now - own[own.length-1].t >= 5*60e3) { own.push({ t: now, tot, v: cur }); localStorage.setItem(SNAP, JSON.stringify(own)); }
+  // totals must compare the same set of videos, so recompute each point's total over today's videos
+  let list = merged(own).filter(x => x.t > now - 26*3600e3).map(x => ({ t: x.t, v: x.v, tot: Object.keys(cur).reduce((a,k) => a + (x.v[k] != null ? x.v[k] : cur[k]), 0) }));
   const b1 = baseline(list, 3600e3), b24 = baseline(list, 24*3600e3);
   const d = (b, id) => b && b.t < now - 60e3 && b.v[id] != null ? cur[id] - b.v[id] : null;
   const dt = b => b && b.t < now - 60e3 ? tot - b.tot : null;
@@ -400,7 +418,7 @@ async function loadPulse(){
   if (steps.length) {
     const max = Math.max(1, ...steps.map(s => s.g)), w = 1000 / steps.length;
     svg.innerHTML = steps.map((s,i) => { const hh = s.g/max*120; return '<rect x="' + (i*w + w*0.1).toFixed(1) + '" y="' + (130-hh).toFixed(1) + '" width="' + Math.max(1, w*0.8).toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="#ffb84d" rx="1"><title>' + new Date(s.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) + ': +' + fmt(s.g) + ' views in ' + Math.round(s.m) + ' min</title></rect>'; }).join("");
-    $("pulseNote").textContent = "New views about every 5 minutes, " + new Date(pts[0].t).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}) + " to now. Gaps are times this page was closed. Hover a bar for details.";
+    $("pulseNote").textContent = (server ? "Recorded every 10 minutes around the clock (last record " + new Date(server.updated*1000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) + ") plus this page's own checks. " : "") + "New views per check, " + new Date(pts[0].t).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}) + " to now. Hover a bar for details.";
   } else { svg.innerHTML = ""; $("pulseNote").textContent = "The chart fills in as this page stays open (a bar every 5 minutes)."; }
   $("pulseAt").textContent = "· " + new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 }
