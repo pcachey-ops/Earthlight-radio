@@ -77,6 +77,13 @@ svg{display:block;width:100%;height:140px;background:var(--card);border:1px soli
   <div class="wrap"><table id="liveT"><thead><tr><th>Stream</th><th>Watching now</th><th>Peak today*</th><th>Views</th><th>Likes</th><th>Live since</th></tr></thead><tbody></tbody></table></div>
   <p class="muted">Watching now updates every minute. *Peak is the highest number this page has seen today in this browser.</p>
 
+  <h2>Views right now <span class="muted" id="pulseAt"></span></h2>
+  <div class="tiles" id="pulseTiles"></div>
+  <svg id="pulseChart" viewBox="0 0 1000 140" preserveAspectRatio="none" style="margin-top:10px"></svg>
+  <div class="muted" id="pulseNote"></div>
+  <div class="wrap" style="margin-top:10px"><table id="allT"><thead><tr><th>Every video, Short and stream</th><th>Type</th><th>Views</th><th>Last hour</th><th>Last 24 h</th><th>Likes</th><th>Comments</th></tr></thead><tbody></tbody></table></div>
+  <p class="muted">These are YouTube's public counts, checked every minute while this page is open (they lag a few minutes behind Studio's Realtime card). Last hour / 24 h compare with what this browser saw earlier; this browser keeps 26 hours of history.</p>
+
   <h2>Per stream <select id="range"><option value="7">last 7 days</option><option value="28" selected>last 28 days</option><option value="90">last 90 days</option></select></h2>
   <div class="wrap"><table id="vidT"><thead><tr><th>Video</th><th>Views</th><th>Watch hours</th><th>Avg view</th><th>Subs gained</th></tr></thead><tbody></tbody></table></div>
   <p class="muted">YouTube Analytics numbers run about 2 to 3 days behind.</p>
@@ -128,12 +135,13 @@ const fmt = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("en-US
 const hrs = m => (m/60).toLocaleString("en-US",{maximumFractionDigits: m < 600 ? 1 : 0});
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const day = d => d.toISOString().slice(0,10);
+const EXPIRED = "Your Google sign-in expired (Google ends it after 1 hour). Click Sign in with Google to continue.";
 let token = null, tokenExp = 0, tc = null, liveTimer = null, titles = {};
 
 function err(m){ $("err").textContent = m || ""; }
 
 async function api(url){
-  if (!token || Date.now() > tokenExp - 60000) await getToken("");
+  if (!token || Date.now() > tokenExp - 30000) throw new Error(EXPIRED);
   const r = await fetch(url, { headers:{ Authorization:"Bearer " + token } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
@@ -168,25 +176,41 @@ $("savecid").onclick = () => {
 };
 $("signin").onclick = async () => {
   err("");
-  try { await getToken("select_account consent"); $("signin").hidden = true; $("signout").hidden = false; $("refresh").hidden = false; $("dash").hidden = false; loadAll(); }
+  try { await getToken(token === null && $("dash").hidden ? "select_account consent" : ""); $("signin").hidden = true; $("signout").hidden = false; $("refresh").hidden = false; $("dash").hidden = false; loadAll(); }
   catch(e){ err("Sign-in failed: " + e.message); }
 };
 $("signout").onclick = () => {
   if (token) google.accounts.oauth2.revoke(token, () => {});
   token = null; clearInterval(liveTimer); $("dash").hidden = true; $("signout").hidden = true; $("refresh").hidden = true; $("signin").hidden = false; $("who").textContent = "";
 };
-$("refresh").onclick = () => loadAll();
+$("refresh").onclick = async () => {
+  if (!token || Date.now() > tokenExp - 30000) { try { await getToken(""); } catch(e){ err("Sign-in failed: " + e.message); return; } }
+  loadAll();
+};
+function expired(){
+  clearInterval(liveTimer); liveTimer = null; token = null;
+  $("signin").hidden = false; $("refresh").hidden = true;
+  err(EXPIRED);
+  $("liveAt").textContent = "· paused, sign in again";
+}
+function liveTick(){
+  if (document.hidden) return;
+  const h = e => { if (e.message === EXPIRED) expired(); else err(e.message); };
+  loadLive().catch(h); loadPulse().catch(h);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && liveTimer) liveTick(); });
 $("range").onchange = () => { loadRange().catch(e => err(e.message)); loadSite().catch(e => err("Website: " + e.message)); };
 $("rival").value = localStorage.getItem(LS.rival) || "";
 $("saverival").onclick = () => { localStorage.setItem(LS.rival, $("rival").value.trim()); loadRival().catch(e => err("Competitor: " + e.message)); };
 
 async function loadAll(){
   err("");
-  const jobs = [loadChannel(), loadLive(), loadRange(), loadRival(), loadSite().catch(e => { throw new Error("Website: " + e.message); })];
+  const jobs = [loadChannel(), loadLive(), loadPulse(), loadRange(), loadRival(), loadSite().catch(e => { throw new Error("Website: " + e.message); })];
   const out = await Promise.allSettled(jobs);
   const bad = out.filter(o => o.status === "rejected").map(o => o.reason.message);
+  if (bad.some(m => m.indexOf(EXPIRED) >= 0)) { expired(); return; }
   if (bad.length) err(bad.join("\n"));
-  clearInterval(liveTimer); liveTimer = setInterval(() => loadLive().catch(e => err(e.message)), 60000);
+  clearInterval(liveTimer); liveTimer = setInterval(liveTick, 60000);
 }
 
 async function loadChannel(){
@@ -200,9 +224,9 @@ async function loadChannel(){
   const subs = Number(ch.statistics.subscriberCount || 0), wh = r[1]/60;
   $("chan").innerHTML =
     tile("Subscribers", fmt(subs), Math.min(100, subs/10), fmt(subs) + " of 1,000 for YPP") +
-    tile("Watch hours since launch", fmt(Math.round(wh)), Math.min(100, wh/40), "of 4,000 for YPP") +
+    tile("Watch hours since launch", fmt(Math.round(wh)), Math.min(100, wh/40), "of 4,000 for YPP · 2 to 3 days late") +
     tile("Total views", fmt(ch.statistics.viewCount)) +
-    tile("Subs gained / lost", "+" + fmt(r[2]) + " / −" + fmt(r[3]));
+    tile("Subs gained / lost", "+" + fmt(r[2]) + " / −" + fmt(r[3]), null, "YouTube reports this 2 to 3 days late");
 }
 function tile(label, val, pct, note){
   return '<div class="tile"><span>' + esc(label) + '</span><b>' + val + '</b>' +
@@ -330,6 +354,55 @@ async function loadSite(){
   $("gcPages").querySelector("tbody").innerHTML = rows((hits.hits || []).filter(h => !h.event), h => h.path);
   $("gcRefs").querySelector("tbody").innerHTML = rows(refs.stats || [], x => x.name || "Direct or unknown");
   $("gcGeo").querySelector("tbody").innerHTML = rows(geo.stats || [], x => x.name || x.id || "Unknown");
+}
+
+// ---- Views right now: every upload's public counts each minute, with history kept in this browser ----
+let uploadsId = null, vidIds = [], vidIdsAt = 0;
+const SNAP = "el.an.snap";
+function isoSecs(d){ const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || ""); return m ? (+m[1]||0)*3600 + (+m[2]||0)*60 + (+m[3]||0) : 0; }
+function snaps(){ try { return JSON.parse(localStorage.getItem(SNAP) || "[]"); } catch(e){ return []; } }
+function baseline(list, ms){ const cut = Date.now() - ms; return list.find(x => x.t >= cut - 90e3) || null; }
+async function loadPulse(){
+  if (!uploadsId) {
+    const c = await yt("channels", { part:"contentDetails", mine:"true" });
+    uploadsId = c.items && c.items[0] && c.items[0].contentDetails.relatedPlaylists.uploads;
+    if (!uploadsId) return;
+  }
+  if (!vidIds.length || Date.now() - vidIdsAt > 10*60e3) {
+    const pl = await yt("playlistItems", { part:"contentDetails", playlistId: uploadsId, maxResults:"50" });
+    vidIds = (pl.items || []).map(x => x.contentDetails.videoId); vidIdsAt = Date.now();
+  }
+  if (!vidIds.length) { $("allT").querySelector("tbody").innerHTML = '<tr><td colspan="7" class="muted">No videos yet.</td></tr>'; return; }
+  const v = await yt("videos", { part:"snippet,statistics,contentDetails,liveStreamingDetails", id: vidIds.join(",") });
+  const items = v.items || [], now = Date.now(), cur = {};
+  let tot = 0; items.forEach(x => { cur[x.id] = Number(x.statistics.viewCount || 0); tot += cur[x.id]; titles[x.id] = x.snippet.title; });
+  let list = snaps().filter(x => x.t > now - 26*3600e3);
+  if (!list.length || now - list[list.length-1].t >= 5*60e3) { list.push({ t: now, tot, v: cur }); localStorage.setItem(SNAP, JSON.stringify(list)); }
+  const b1 = baseline(list, 3600e3), b24 = baseline(list, 24*3600e3);
+  const d = (b, id) => b && b.t < now - 60e3 && b.v[id] != null ? cur[id] - b.v[id] : null;
+  const dt = b => b && b.t < now - 60e3 ? tot - b.tot : null;
+  const since = b => b ? new Date(b.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) : "";
+  const typeOf = x => x.liveStreamingDetails ? (x.snippet.liveBroadcastContent === "live" ? "Live now" : "Past stream") : (isoSecs(x.contentDetails.duration) <= 180 ? "Short" : "Video");
+  let shorts24 = 0, shortsKnown = false;
+  items.forEach(x => { if (typeOf(x) === "Short") { const q = d(b24, x.id); if (q != null) { shorts24 += q; shortsKnown = true; } } });
+  const sign = n => n == null ? "–" : (n > 0 ? "+" : "") + fmt(n);
+  $("pulseTiles").innerHTML =
+    tile("Views on all videos", fmt(tot), null, "Shorts, streams and uploads") +
+    tile("Last hour", sign(dt(b1)), null, b1 && b1.t > now - 3300e3 ? "since " + since(b1) : "") +
+    tile("Last 24 hours", sign(dt(b24)), null, b24 && b24.t > now - 23*3600e3 ? "since " + since(b24) + " (this browser's history)" : "") +
+    tile("Shorts, last 24 h", shortsKnown ? sign(shorts24) : "–");
+  const rows = items.map(x => ({ x, h: d(b1, x.id), dd: d(b24, x.id) })).sort((a,b) => (b.dd||0) - (a.dd||0) || cur[b.x.id] - cur[a.x.id]);
+  $("allT").querySelector("tbody").innerHTML = rows.map(({x, h, dd}) => '<tr><td><a href="https://www.youtube.com/watch?v=' + x.id + '" target="_blank" rel="noopener">' + esc(x.snippet.title) + '</a></td><td>' + typeOf(x) + '</td><td>' + fmt(cur[x.id]) + '</td><td>' + sign(h) + '</td><td>' + sign(dd) + '</td><td>' + fmt(x.statistics.likeCount) + '</td><td>' + fmt(x.statistics.commentCount) + '</td></tr>').join("");
+  // chart: views gained per snapshot step
+  const pts = list.concat(list[list.length-1].t === now ? [] : [{ t: now, tot }]);
+  const steps = []; for (let i = 1; i < pts.length; i++) steps.push({ t: pts[i].t, g: Math.max(0, pts[i].tot - pts[i-1].tot), m: (pts[i].t - pts[i-1].t)/60e3 });
+  const svg = $("pulseChart");
+  if (steps.length) {
+    const max = Math.max(1, ...steps.map(s => s.g)), w = 1000 / steps.length;
+    svg.innerHTML = steps.map((s,i) => { const hh = s.g/max*120; return '<rect x="' + (i*w + w*0.1).toFixed(1) + '" y="' + (130-hh).toFixed(1) + '" width="' + Math.max(1, w*0.8).toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="#ffb84d" rx="1"><title>' + new Date(s.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) + ': +' + fmt(s.g) + ' views in ' + Math.round(s.m) + ' min</title></rect>'; }).join("");
+    $("pulseNote").textContent = "New views about every 5 minutes, " + new Date(pts[0].t).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}) + " to now. Gaps are times this page was closed. Hover a bar for details.";
+  } else { svg.innerHTML = ""; $("pulseNote").textContent = "The chart fills in as this page stays open (a bar every 5 minutes)."; }
+  $("pulseAt").textContent = "· " + new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 }
 
 init();
