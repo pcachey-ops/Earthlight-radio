@@ -132,6 +132,9 @@ body.stream #ctrl{display:none}
 #ctrl button,#ctrl select{font:500 16px/1 inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--edge);
   border-radius:999px;padding:10px 14px;cursor:pointer;white-space:nowrap}
 #ctrl input[type=range]{width:110px;accent-color:var(--glow)}
+#gate .ytgo{margin:4px 0 0}
+#gate .ytgo a{color:var(--ink);font-size:clamp(15px,3.6vw,18px)}
+#ctrl a#bYT{font:500 16px/1 inherit;font-family:inherit;color:#101522;background:var(--glow);border:1px solid var(--edge);border-radius:999px;padding:9px 13px;text-decoration:none;white-space:nowrap}
 #hint{position:fixed;left:50%;bottom:clamp(24px,8vh,140px);transform:translateX(-50%);font-size:clamp(17px,4vw,22px);max-width:90vw;text-align:center;color:var(--dim);background:rgba(0,0,0,.6);padding:12px 22px;border-radius:999px;display:none;z-index:15;cursor:pointer}
 body.night .card{background:rgba(4,7,15,.42)}
 
@@ -372,6 +375,7 @@ body.portrait .logo b{letter-spacing:.24em}
     </select>
     <button id="bClean" title="Hide overlays (I)">Hide info</button>
     <button id="bFull" title="Full screen (F)">Full screen</button>
+    <a id="bYT" href="https://www.youtube.com/@EarthlightRadio/streams" target="_blank" rel="noopener" title="Watch Earthlight Radio's live streams on YouTube">Watch live on YouTube</a>
   </div>
 
 </div></div>
@@ -379,6 +383,7 @@ body.portrait .logo b{letter-spacing:.24em}
     <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>RADIO</b></div>
     <p>NASA footage of Earth from the International Space Station, tracked live as it orbits.</p>
     <button id="tune">Start</button>
+    <p class="ytgo"><a href="https://www.youtube.com/@EarthlightRadio/streams" target="_blank" rel="noopener">or watch Earthlight Radio live on YouTube</a></p>
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>
 
