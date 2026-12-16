@@ -531,10 +531,15 @@ const DV = { raf:null, item:null };
 function dvOff(){ const c = $("dv"); if (c) c.classList.remove("on"); cancelAnimationFrame(DV.raf); DV.raf = null; DV.item = null; }
 function showDraw(item){
   const c = $("dv"), g = c.getContext("2d"), t0 = performance.now(), fps = LITE ? 4 : 15; let last = 0;
-  try { if (item.draw(g, c.width, c.height, 0) === false) { V.timer = setTimeout(nextView, 500); return; } } catch(e) { item.off = true; V.timer = setTimeout(nextView, 500); return; }
+  // A view that throws between save() and restore() used to leave the shared canvas zoomed for every later view
+  // (12/16: the Weather radar loop left it at 2x, so the temperature globe showed blank with a giant label).
+  // So each view starts on a clean context, and every frame starts with no transform and default drawing state.
+  if (g.reset) g.reset(); else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
+  const clean = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.setLineDash([]); g.shadowBlur = 0; g.filter = "none"; };
+  try { clean(); if (item.draw(g, c.width, c.height, 0) === false) { V.timer = setTimeout(nextView, 500); return; } } catch(e) { item.off = true; V.timer = setTimeout(nextView, 500); return; }
   DV.item = item; cancelAnimationFrame(DV.raf);
   const loop = now => { if (DV.item !== item) return; DV.raf = requestAnimationFrame(loop);
-    if (now - last < 1000 / fps) return; last = now; try { item.draw(g, c.width, c.height, (now - t0) / 1000); } catch(e) {} };
+    if (now - last < 1000 / fps) return; last = now; try { clean(); item.draw(g, c.width, c.height, (now - t0) / 1000); } catch(e) {} };
   DV.raf = requestAnimationFrame(loop);
   c.classList.add("on"); $("stars").classList.remove("on");
   V.els.forEach(e => e.classList.remove("on")); $("bgImg").classList.remove("on"); $("bgImg2").classList.remove("on");
