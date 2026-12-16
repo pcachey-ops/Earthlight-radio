@@ -32,7 +32,7 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script src="../engine/earthlight.js?v=69"></script>
+<script src="../engine/earthlight.js?v=70"></script>
 <script src="../engine/feeds.js?v=64"></script>
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
@@ -366,7 +366,7 @@ function hybridDraw(g, W, H, t){
   const top = 170, bot = 190, k = Math.min((W - 80) / (b[0] - a[0]), (H - top - bot) / (b[1] - a[1])), ox = (W - (b[0] - a[0]) * k) / 2, oy = top + (H - top - bot - (b[1] - a[1]) * k) / 2;
   const S = ([x, y]) => [ox + (x - a[0]) * k, oy + (y - a[1]) * k], at = (lon, lat) => S(P([lon, lat]));
   g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H);
-  g.save(); g.translate(ox, oy); g.scale(k, k); g.translate(-a[0], -a[1]);
+  g.save(); try { g.translate(ox, oy); g.scale(k, k); g.translate(-a[0], -a[1]);
   const path = d3.geoPath(P, g);
   if (R.nation) { g.beginPath(); path(R.nation); g.fillStyle = "#0e1d33"; g.fill(); }
   g.globalAlpha = .9; for (const tl of R.tiles) if (tl.im.complete && tl.im.naturalWidth && !tl.im.bad) g.drawImage(tl.im, (tl.x - 2) * 256, (tl.y - 5) * 256); g.globalAlpha = 1;
@@ -379,7 +379,7 @@ function hybridDraw(g, W, H, t){
   for (const st of HY.storms) { for (const f of HY.cone[st.id] || []) if (f.geometry) { g.beginPath(); path(ring(f.geometry)); g.fillStyle = "rgba(255,255,255,.1)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5 / k; g.stroke(); }
     for (const f of HY.track[st.id] || []) if (f.geometry) { g.beginPath(); path(f.geometry); g.setLineDash([6 / k, 6 / k]); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2 / k; g.stroke(); g.setLineDash([]); } }
   if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(190,210,240,.55)"; g.lineWidth = 1.4 / k; g.stroke(); }
-  g.restore();
+  } finally { g.restore(); g.setLineDash([]); g.globalAlpha = 1; }
   // river gauges and storm centers, drawn at screen size
   const gon = {};
   for (const r of HY.gauges) { const [x, y] = at(r.lon, r.lat); if (x < 0 || x > W || y < top - 20 || y > H - bot + 20) continue; gon[r.cat] = (gon[r.cat] || 0) + 1;
@@ -449,12 +449,12 @@ const radarLoopView = { secs:45, credit:"NWS NEXRAD mosaic via Iowa Environmenta
     const k = Math.floor(t * 2.5) % (ready.length + 3), f = ready[Math.min(k, ready.length - 1)];   // a short hold on the newest frame
     const P = proj(), [a, b] = [[-125, 50], [-66, 24]].map(q => P(q)), top = 150, bot = 170;
     const sc = Math.min((W - 40) / (b[0] - a[0]), (H - top - bot) / (b[1] - a[1])), ox = (W - (b[0] - a[0]) * sc) / 2, oy = top + (H - top - bot - (b[1] - a[1]) * sc) / 2;
-    g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H); g.save(); g.translate(ox, oy); g.scale(sc, sc); g.translate(-a[0], -a[1]);
+    g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H); g.save(); try { g.translate(ox, oy); g.scale(sc, sc); g.translate(-a[0], -a[1]);
     const path = d3.geoPath(P, g); if (R.nation) { g.beginPath(); path(R.nation); g.fillStyle = "#0e1d33"; g.fill(); }
     for (const tl of f.tiles) if (tl.im.naturalWidth && !tl.im.bad) g.drawImage(tl.im, (tl.x - 2) * 256, (tl.y - 5) * 256);
     if (R.states) { g.beginPath(); path(R.states); g.strokeStyle = "rgba(190,210,240,.3)"; g.lineWidth = 1 / sc; g.stroke(); }
     if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(190,210,240,.55)"; g.lineWidth = 1.4 / sc; g.stroke(); }
-    g.restore();
+    } finally { g.restore(); }
     const when = new Date(LOOP.at - f.m * 60000);
     EL.mapTitle(g, W, H, "Radar, the past 50 minutes", `This frame: about ${EL.fmtTime(when)} ${zone(when)}${f.m ? `, ${f.m} minutes before the newest` : ", the newest"} · NWS NEXRAD base reflectivity mosaic`); } };
 
