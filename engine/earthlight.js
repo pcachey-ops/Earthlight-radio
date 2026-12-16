@@ -965,12 +965,14 @@ function layout(){
     <select id="selProg" title="Program"><option value="auto">Auto schedule</option>${progOpts}</select>
     <button id="bClean" title="Hide overlays (I)">Hide info</button>
     <button id="bFull" title="Full screen (F)">Full screen</button>
+    <a id="bYT" href="https://www.youtube.com/@EarthlightRadio/streams" target="_blank" rel="noopener" title="Watch Earthlight Radio's live streams on YouTube">Watch live on YouTube</a>
   </div>
 </div></div>
   <div id="gate">
     <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>${esc(CFG.name)}</b></div>
     ${(CFG.gateLines || [CFG.gateText]).map(t => `<p>${esc(t)}</p>`).join("")}
     <button id="tune">Start</button>
+    <p class="ytgo"><a href="https://www.youtube.com/@EarthlightRadio/streams" target="_blank" rel="noopener">or watch Earthlight Radio live on YouTube</a></p>
     <nav>${nav}</nav>
   </div>
   <div id="hint">Click anywhere to turn the sound on</div>`);
