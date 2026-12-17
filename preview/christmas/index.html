@@ -39,7 +39,11 @@
 #xlights{position:fixed;left:0;right:0;top:0;height:16px;z-index:5;pointer-events:none;display:flex;justify-content:space-around}
 #xlights i{width:10px;height:14px;border-radius:50%;animation:xtw 1.6s infinite alternate}
 @keyframes xtw{from{opacity:.35}to{opacity:1}}
-body.xshow .card:not(#side){opacity:0 !important;pointer-events:none;transition:opacity .6s}</style>
+#xtriv{right:72px;top:220px;width:560px;padding:22px 24px 20px;opacity:0;transform:translateY(-12px);transition:opacity .7s,transform .7s;pointer-events:none;z-index:6}
+#xtriv.on{opacity:1;transform:none}
+#xtriv h3{font-size:26px;line-height:1.25;margin:6px 0 12px}
+.xopts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:20px;margin-bottom:10px}.xopts b{color:var(--glow);margin-right:6px}
+body.xshow .card:not(#side):not(#xtriv){opacity:0 !important;pointer-events:none;transition:opacity .6s}</style>
 <script>
 "use strict";
 /* Earthlight Christmas: a 24/7 Christmas station for the holidays. Christmas Eve and Christmas Day as they reach each time zone,
@@ -308,16 +312,21 @@ const NPS_SNOW = [ // National Park Service winter clips (public domain), the sa
   ["3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a", "Grand Canyon National Park", "Mt. Hayden in Snowstorm"],
   ["36c63a4f-c143-439b-b8c4-b1c927241c9b", "Joshua Tree National Park", "Snow at the West Entrance"]];
 const SKIP = /protest|riot|fire|crash|accident|attack|police|war|interview|news|advert|commercial|trailer|game|toy|lego|logo|brand|norad|google|briefing|lecture|simulat|avalanche|satellite|from space|sea ice|hockey|olympic|amendment|post office|audit|tutorial|how to|brush|stock video|b-roll|cira|model|embedded|daffodil|carving|meltdown|triggered|1st|explore china/i;
+/* Peter 12/17: be strict with videos: public domain Christmas content only (a NASA research-flight clip slipped through "winter") */
+/* Peter 12/17: start with forest snowfall footage, soothing vibes: the first clip is a public domain / CC0 snowfall-in-the-woods clip */
+const XFOREST = /(snow|snowfall|snowing).*(forest|woods|trees|pine|spruce|fir)|(forest|woods|trees|pine|spruce|fir).*(snow|snowfall|snowing)/i;
+const XSTRICT = /christmas|xmas|nativity|advent|weihnacht|christkindl|julmarknad|snowfall|snow falling|falling snow|snowflakes|snowy (forest|village|town|street|trees|landscape)/i;
+const XNOT = /nasa|scientific visualization|aircraft|airplane|plane|flight|campaign|research|scientist|instrument|impacts|mission|laborator|lecture|meeting|conference|interview|people|crowd|traffic|car |road|storm chas|radar|forecast/i;
 async function playlist(){
   const l = await COMMONS.videos(["filetype:video Christmas lights", "filetype:video Christmas market", "filetype:video Christmas tree", "filetype:video Christmas decorations",
-    "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow",
+    "filetype:video snowfall forest", "filetype:video snow falling in forest", "filetype:video snowfall trees", "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow",
     "filetype:video snow timelapse", "filetype:video snowy village", "filetype:video Weihnachtsmarkt", "filetype:video Christmas illuminations", "filetype:video nativity scene"],
     { minWidth:1280, minDur:10, maxDur:600, skip: SKIP, maxView: 3 }).catch(() => []);
-  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => ONTOPIC.test(c.label)).map(c => Object.assign(c, { open: OPENER.test(c.label) }))];
+  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => (XSTRICT.test(c.label) || XFOREST.test(c.label)) && /^(cc0|public domain|pd)/i.test(c.license || "") && !XNOT.test(c.label + " " + c.credit)).map(c => Object.assign(c, { open: XFOREST.test(c.label) }))];
 }
 
 </script>
-<script src="show.js?v=2"></script>
+<script src="show.js?v=4"></script>
 <script>
 "use strict";
 { const d = document.createElement("div"); d.id = "xlights"; const C = ["#ff4d4d", "#ffd23f", "#3fd16b", "#4da6ff", "#ff8a3d", "#ff6ec7"];
@@ -333,12 +342,12 @@ EL.start({
     day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
   },
   maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
-  views:[countdownView, triviaView, xmasView, triviaView, snowView, countdownView, triviaView, depthView], viewEvery:2, firstView:true,
+  views:[countdownView, xmasView, snowView, countdownView, depthView], viewEvery:2, firstView:false,
   records, playlist,
   factLabel:"Christmas fact",
   facts: FACTS,
   cards: [],
-  panels: [triviaCard, countdownCard, nextCard, triviaCard, snowCard, arrivedCard, triviaCard, clocksCard], panelEvery: 24,
+  panels: XPANELS = [countdownCard, nextCard, snowCard, arrivedCard, clocksCard], panelEvery: 24, ticker: xTicker, tickerLabel: "Christmas now",
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k" id="sideK">Countdown</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
   async countdowns(){ const t = Date.now(), out = [];
