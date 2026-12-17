@@ -320,14 +320,25 @@ const SKIP = /protest|riot|fire|crash|accident|attack|police|war|interview|news|
 const XFOREST = /(snow|snowfall|snowing).*(forest|woods|trees|pine|spruce|fir)|(forest|woods|trees|pine|spruce|fir).*(snow|snowfall|snowing)/i;
 const XSTRICT = /christmas|xmas|nativity|advent|weihnacht|christkindl|julmarknad|snowfall|snow falling|falling snow|snowflakes|snowy (forest|village|town|street|trees|landscape)/i;
 const XNOT = /trump|melania|biden|obama|white house|president|first lady|vice president|governor|senator|congress|capitol|politic|election|official|ceremony|speech|press|nasa|scientific visualization|aircraft|airplane|plane|flight|campaign|research|scientist|instrument|impacts|mission|laborator|lecture|meeting|conference|interview|people|crowd|traffic|car |road|storm chas|radar|forecast/i;
-/* Peter 12/17 11 PM: winter scenes with snow only (no festivals, markets or people) */
-const XSNOW = /snow|snowy|snowfall|snowing|blizzard|frost|hoarfrost|rime/i;
-async function playlist(){
-  const l = await COMMONS.videos(["filetype:video snowfall forest", "filetype:video snow falling in forest", "filetype:video snowfall trees", "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow",
-    "filetype:video snow timelapse", "filetype:video snowy village", "filetype:video snow covered trees", "filetype:video winter snow scene"],
-    { minWidth:1280, minDur:10, maxDur:600, skip: SKIP, maxView: 3 }).catch(() => []);
-  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => XSNOW.test(c.label) && /^(cc0|public domain|pd)/i.test(c.license || "") && !XNOT.test(c.label + " " + c.credit)).map(c => Object.assign(c, { open: XFOREST.test(c.label) }))];
-}
+/* Peter 12/17 11 PM: "Are you even checking these videos?" A planned-burn clip came in through the live Wikimedia Commons keyword search.
+   The search is gone. Footage is now ONLY this fixed list of National Park Service clips (U.S. government works, public domain),
+   each one checked frame by frame on 12/17 (start, middle, end) and showing snow. Nothing is added at run time. */
+const NPSV = (path, park, label, extra) => Object.assign({ src:`https://www.nps.gov/nps-audiovideo/${path}`, credit:`NPS · ${park}`, label, skip:1, maxView: 3 }, extra || {});
+const LEG = (dir, file, park, label, extra) => NPSV(`legacy/yell/${dir}/${file}_1280x720.mp4`, park, label, Object.assign({ alt:[`https://www.nps.gov/nps-audiovideo/legacy/yell/${dir}/${file}_480x270.mp4`] }, extra || {}));
+const AV = (id, park, label, extra) => NPSV(`audiovideo/${id}1080p.mp4`, park, label, Object.assign({ alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] }, extra || {}));
+const REVIEWED_SNOW = [
+  LEG("47CBB38B-155D-451F-671F7E8EB4CBBAAF", "yell-Snow00472MTS", "Yellowstone National Park", "Snow falling on a pine forest", { open:true }),
+  LEG("477EFE90-155D-451F-679E808CF560D0D1", "yell-Snow00370MTS", "Yellowstone National Park", "Snow falling on pines", { open:true }),
+  LEG("48125E0C-155D-451F-67CA58721CBA73C6", "yell-Snow00476MTS", "Yellowstone National Park", "Snow falling on a branch"),
+  AV("10541d08-cce0-42f6-9b6e-57c45f466285", "Valles Caldera National Preserve", "Light snowfall in the ponderosa pines"),
+  AV("1dc3f4e4-c65f-4431-a52c-a7ddadc7dc10", "Grand Canyon National Park", "Winter forest scene"),
+  AV("625ded59-5f0a-43f7-b4b3-8318cea84911", "Joshua Tree National Park", "Snow in Joshua Tree"),
+  LEG("14E3D80F-155D-451F-676BF3AD738C2247", "yell-Bison00267MTS1", "Yellowstone National Park", "Bison in falling snow"),
+  LEG("15B086E7-155D-451F-67B4E1A5887873A4", "yell-Bison00252MTS", "Yellowstone National Park", "Bison in snow, close up"),
+  LEG("133BECA7-155D-451F-67202E8948C60B4E", "yell-Bison00132MTS", "Yellowstone National Park", "Bison feeding in deep snow"),
+  LEG("48A14C8B-155D-451F-67B2FBA768C5226F", "yell-Winter00284MTS", "Yellowstone National Park", "Snow blowing off a ridge"),
+  Object.assign(NPS_CLIP("3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a"), { credit:"NPS · Grand Canyon National Park", label:"Mt. Hayden in a snowstorm", skip:3, maxView: 3 })];
+async function playlist(){ return REVIEWED_SNOW.map(c => Object.assign({}, c)); }
 
 </script>
 <script src="show.js?v=5"></script>
@@ -345,7 +356,7 @@ EL.start({
     night:   { name:"Night", from:22, to:6, root:38, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.8, dim:true, drone:0, pad:0 },
     day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
   },
-  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
+  maxView: 3, minView: 30, liveEvery: 1e9,   /* no park webcams: snow scenes from the reviewed list only */ minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
   views:[countdownView, snowView, countdownView, depthView], viewEvery:2, firstView:false,
   records, playlist,
   factLabel:"Christmas fact",
