@@ -1,9 +1,9 @@
 "use strict";
 /* Earthlight Christmas preview (12/17): more flash and fun. Peter: "Needs more content. Needs more flash and fun. Add Xmas trivia."
    Adds two full-screen views and a trivia card to /christmas/ (classic script: reads the page's Z(), offsetMin, midnight, fmtOff, place).
-   - countdownView: a big live countdown to midnight on December 25 in New York, a drawn tree with twinkling lights, string lights, snow.
-   - triviaView: a Christmas trivia question with four answers and a timer, then the answer with its source.
-   - triviaCard: the same questions as a side card; the answer appears after 12 seconds.
+   - countdownView: a big live countdown to the first midnight on December 25 (the same clock as the banner and cards), then when it
+     reaches Sydney, Tokyo, London, New York, Chicago and Los Angeles; string lights and snow.
+   - Trivia overlay card every 100 s (question and four answers); the answer runs on the banner about a minute later, with its source.
    Every answer is a documented fact with its source on screen (Peter's rule: only factually verifiable words). */
 const XQ = [ // question, [answers], index of the right one, fact shown with the answer, source
   ["Which country sends London a Christmas tree for Trafalgar Square every year?", ["Sweden", "Norway", "Denmark", "Finland"], 1, "Oslo has given the tree every year since 1947, a thank-you for Britain's help in the Second World War.", "Westminster City Council"],
@@ -61,45 +61,51 @@ function xWrap(g, s, x, y, maxW, lh, size, color, weight){ g.font = `${weight ||
 const NY = "America/New_York";
 let XON = 0; const xOn = () => { XON = Date.now(); document.body.classList.add("xshow"); };
 setInterval(() => { if (Date.now() - XON > 1500) document.body.classList.remove("xshow"); }, 500);
-const countdownView = { secs: 40, credit: "Countdown computed in this page from time zones · tree drawn in this page", label: "Countdown to Christmas",
-  draw(g, W, H, t){ const now = Date.now(), m = offsetMin(NY, now), at = midnight(m, 25), first = Z()[0];
-    if (now > midnight(m, 26)) return false;
+const XCITIES = [["Sydney", "Australia/Sydney"], ["Tokyo", "Asia/Tokyo"], ["London", "Europe/London"], ["New York", "America/New_York"], ["Chicago", "America/Chicago"], ["Los Angeles", "America/Los_Angeles"]];
+const xLeft = d => d <= 0 ? "now" : `${Math.floor(d / 864e5)}d ${Math.floor(d / 36e5) % 24}h ${Math.floor(d / 6e4) % 60}m`;
+const countdownView = { secs: 40, credit: "Countdown computed in this page from time zones", label: "Countdown to Christmas Day",
+  draw(g, W, H, t){ const now = Date.now(), first = Z()[0], last = Z()[Z().length - 1];
+    if (now > last.xmas + 864e5) return false;
     xOn(); xBack(g, W, H, "#123a26", "#04100a"); xSnow(g, W, H, t);
     xLights(g, -20, W * .66, 215, 46, 22, t);
-    xTree(g, W * .53, 300, 600, t);
     const L = 90;
-    if (now < at) { const d = at - now, D = Math.floor(d / 864e5), Hh = Math.floor(d / 36e5) % 24, Mm = Math.floor(d / 6e4) % 60, S = Math.floor(d / 1e3) % 60;
-      xText(g, "CHRISTMAS DAY IN NEW YORK IN", L, 330, 30, "#ffe6a8", 700);
+    if (now < first.xmas) { const d = first.xmas - now, D = Math.floor(d / 864e5), Hh = Math.floor(d / 36e5) % 24, Mm = Math.floor(d / 6e4) % 60, S = Math.floor(d / 1e3) % 60;
+      xText(g, "CHRISTMAS DAY BEGINS IN", L, 330, 30, "#ffe6a8", 700);
       [[D, "DAYS"], [Hh, "HOURS"], [Mm, "MINUTES"], [S, "SECONDS"]].forEach(([v, k], i) => { const x = L + i * 200;
         g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.roundRect(x, 360, 180, 190, 18); g.fill(); g.strokeStyle = BULB[i] + "aa"; g.lineWidth = 3; g.stroke();
         xText(g, String(v).padStart(2, "0"), x + 90, 495, 120, "#ffffff", 800, "center"); xText(g, k, x + 90, 535, 20, "#ffe6a8", 700, "center"); });
-      xText(g, `Midnight, December 25 · ${new Date(at - 1).toLocaleDateString("en-US", { weekday: "long", timeZone: NY })} night into ${new Date(at + 1).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: NY })}`, L, 610, 26, "rgba(238,243,255,.9)", 500);
-      if (now < first.xmas) xText(g, `First to reach Christmas Day: ${place(first.cities[0])} (${fmtOff(first.m)}) ${EL.untilText(first.xmas - now)}`, L, 660, 26, "rgba(238,243,255,.9)", 500);
-      else { const s = status(now); xText(g, `It is already Christmas Day in ${s.done.length} of ${Z().length} time zones`, L, 660, 28, "#ffd23f", 700); }
+      xText(g, `First at midnight in ${place(first.cities[0])} (${fmtOff(first.m)})`, L, 605, 28, "rgba(238,243,255,.92)", 600);
     } else { const s = status(now);
       xText(g, "MERRY CHRISTMAS", L, 430, 110, "#ffd23f", 800);
-      xText(g, `It is Christmas Day in ${s.done.length} of ${Z().length} time zones`, L, 500, 34, "#ffffff", 600);
-      if (s.next[0]) xText(g, `Next: ${fmtOff(s.next[0].m)} ${EL.untilText(s.next[0].xmas - now)}, including ${place(s.next[0].cities[0])}`, L, 550, 26, "rgba(238,243,255,.9)", 500); }
-    EL.mapTitle(g, W, H, "Countdown to Christmas", "Computed in this page from the time zone database · the tree and lights are drawn for fun"); } };
-const TQ = 15;   // seconds before the answer shows
-const triviaView = { secs: 26, credit: "Trivia: each answer's source is on screen", label: "Christmas trivia",
-  draw(g, W, H, t){ if (this._t == null || t < this._t) XQS.i = (XQS.i + 1) % XQ.length; this._t = t;
-    const [q, opts, ok, fact, src] = XQ[XQS.i], rev = t >= TQ, L = 90, MW = 1100;
-    xOn(); xBack(g, W, H, "#4a0f14", "#12060a"); xSnow(g, W, H, t); xLights(g, -20, W * .66, 215, 40, 20, t);
-    xText(g, "CHRISTMAS TRIVIA", L, 310, 30, "#ffd23f", 800);
-    let y = xWrap(g, q, L, 375, MW, 54, 46, "#ffffff", 700) + 40;
-    opts.forEach((o, i) => { const x = L + (i % 2) * 560, yy = y + Math.floor(i / 2) * 104, good = rev && i === ok, bad = rev && i !== ok;
-      g.fillStyle = good ? "rgba(63,209,107,.9)" : bad ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.12)"; g.beginPath(); g.roundRect(x, yy, 530, 84, 16); g.fill();
-      g.strokeStyle = good ? "#b9ffcf" : "rgba(255,230,168,.35)"; g.lineWidth = 2; g.stroke();
-      xText(g, "ABCD"[i], x + 26, yy + 55, 32, good ? "#05300f" : "#ffd23f", 800);
-      g.save(); g.beginPath(); g.rect(x + 66, yy, 450, 84); g.clip(); xText(g, o, x + 66, yy + 54, o.length > 26 ? 24 : 30, good ? "#05300f" : bad ? "rgba(255,255,255,.45)" : "#ffffff", 600); g.restore(); });
-    y += 230;
-    if (!rev) { const left = Math.ceil(TQ - t), cx = L + 40, cy = y + 30;
-      g.strokeStyle = "rgba(255,255,255,.15)"; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, 34, 0, 7); g.stroke();
-      g.strokeStyle = "#ffd23f"; g.beginPath(); g.arc(cx, cy, 34, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - t / TQ)); g.stroke();
-      xText(g, String(left), cx, cy + 13, 36, "#ffffff", 800, "center"); xText(g, "Answer in a few seconds", cx + 60, cy + 10, 26, "rgba(238,243,255,.8)", 500); }
-    else { xText(g, `Answer: ${opts[ok]}`, L, y + 20, 34, "#7dffa6", 800); xWrap(g, fact, L, y + 66, MW, 38, 28, "rgba(238,243,255,.92)", 400); }
-    EL.mapTitle(g, W, H, "Christmas trivia", rev ? `Source: ${src}` : "Play along · the answer appears with its source"); } };
-async function triviaCard(){ XQS.card = (XQS.card + 7) % XQ.length; const [q, opts, ok, fact, src] = XQ[XQS.card];
-  return `<small class="k">Christmas trivia</small><h3>${EL.esc(q)}</h3><table>${opts.map((o, i) => `<tr><td><b>${"ABCD"[i]}</b> ${EL.esc(o)}</td></tr>`).join("")}</table>` +
-    `<p class="xans"><b>Answer: ${"ABCD"[ok]}, ${EL.esc(opts[ok])}.</b> ${EL.esc(fact)}</p><div class="src">Source: ${EL.esc(src)}</div>`; }
+      xText(g, `It is Christmas Day in ${s.done.length} of ${Z().length} time zones`, L, 500, 34, "#ffffff", 600); }
+    // when it reaches other cities (same clock as the banner and the cards)
+    xText(g, "MIDNIGHT, DECEMBER 25", L, 680, 22, "#ffe6a8", 700);
+    XCITIES.forEach(([n, tz], i) => { const at = midnight(offsetMin(tz, now), 25), x = L + (i % 3) * 360, y = 730 + Math.floor(i / 3) * 56;
+      xText(g, n, x, y, 26, "rgba(238,243,255,.75)", 500); xText(g, at <= now ? "Christmas Day now" : xLeft(at - now), x + 160, y, 26, at <= now ? "#ffd23f" : "#ffffff", 700); });
+    EL.mapTitle(g, W, H, "Countdown to Christmas Day", "Computed in this page from the time zone database"); } };
+/* Trivia overlay card (Peter 12/17: trivia on an overlay card, not its own screen; answers run on the banner a little later) */
+const XT = { cur: null, answers: [] };
+function triviaOverlay(){
+  let el = document.getElementById("xtriv");
+  if (!el) { el = document.createElement("div"); el.id = "xtriv"; el.className = "card"; document.body.appendChild(el); }
+  XQS.i = (XQS.i + 1) % XQ.length; const [q, opts] = XQ[XQS.i];
+  el.innerHTML = `<small class="k">Christmas trivia</small><h3>${EL.esc(q)}</h3><div class="xopts">${opts.map((o, i) => `<div><b>${"ABCD"[i]}</b> ${EL.esc(o)}</div>`).join("")}</div><div class="src">Watch the banner below for the answer</div>`;
+  el.classList.add("on"); const shown = XQS.i;
+  setTimeout(() => el.classList.remove("on"), 20000);
+  setTimeout(() => { XT.answers.unshift(shown); XT.answers.length = Math.min(XT.answers.length, 3); }, 50000);   // the answer joins the banner about a minute after the question
+}
+setTimeout(() => { triviaOverlay(); setInterval(triviaOverlay, 100000); }, 25000);
+/* the banner: the live cards, one line each (the same words as the cards), plus the latest trivia answers */
+async function xTicker(){
+  const out = [], seen = new Set(), clean = x => String(x || "").replace(/\s+/g, " ").trim();
+  for (const f of XPANELS) { let h = null; try { h = await f(); } catch(e) {} if (!h) continue;
+    const d = document.createElement("div"); d.innerHTML = h;
+    const k = clean((d.querySelector("small.k") || {}).textContent), head = clean((d.querySelector("h3") || {}).textContent);
+    if (!head || seen.has(head)) continue; seen.add(head);
+    const rows = [...d.querySelectorAll(".rows > div, tr")].slice(0, 2).map(r => clean([...r.children].map(c => c.textContent).join(" "))).filter(Boolean);
+    let t = [head, ...rows].join(" · "); if (t.length > 160) t = t.slice(0, 157).replace(/\s\S*$/, "") + "…"; out.push({ k, t }); }
+  XT.answers.forEach((i, n) => { const [q, opts, ok, , src] = XQ[i];
+    out.splice(Math.min(out.length, 1 + n * 2), 0, { k: "Trivia answer", t: `${q} ${"ABCD"[ok]}: ${opts[ok]} (source: ${src})` }); });
+  return out;
+}
+let XPANELS = [];
