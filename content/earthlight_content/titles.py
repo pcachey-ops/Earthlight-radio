@@ -133,11 +133,31 @@ def short_event(ev):
     if k == "volcano": return f"{f['volcano']} {f['level']}"
     return event_phrase(ev)
 
-def description(cat, st, site, lead=None, credits=None, extra=None):
+CHAT_MAP = ("iss", "night", "pulse", "moon", "atlas")   # pages that draw chat check-ins as pins on their map
+
+def chat_minutes(every_s):
+    return max(1, round(int(every_s) / 60))
+
+def interact_text(st, site, chat_every=None):
+    """What viewers can do (Peter 12/16): say where they are in the chat, chat commands, and what the web page offers.
+    The chat lines only when on-screen chat is switched on for this stream (chat_every = seconds between chat reads)."""
+    out = []
+    if chat_every:
+        pin = " and a pin on the map" if st.get("id") in CHAT_MAP or st.get("path", "").strip("/") in CHAT_MAP else ""
+        out.append("Say where you're watching from: type \"hi from\" and your city in the live chat (for example \"hi from Denver\", "
+                   "or \"!city Denver\"). Your city shows on screen with its local time" + pin +
+                   f". The station reads the chat about every {chat_minutes(chat_every)} minutes, so give it a moment.")
+        out.append("Ask the station in the chat: !quake (latest earthquake, USGS), !moon (Moon phase), !kp (geomagnetic activity, NOAA), !time.")
+    out.append(f"On the website ({site}{st['path']}) you can turn the sound on or off, skip to the next clip or music piece, "
+               "hear a clip's own sound, hide the on-screen text, go full screen and switch stations.")
+    return "Things you can do:\n" + "\n".join("• " + x for x in out)
+
+def description(cat, st, site, lead=None, credits=None, extra=None, chat_every=None, live=False):
     parts = []
     if lead: parts.append(lead)
     parts.append(st["about"].replace("{year_pd}", str(pd_year())))
     parts.append(f"Watch it in your browser: {site}{st['path']}")
+    if live: parts.append(interact_text(st, site, chat_every))
     if credits:
         parts.append("Footage in this video (in order of first appearance):\n" + "\n".join("• " + c for c in credits[:40]))
     parts.append("Sources: " + ", ".join(st["sources"]) + ".")
