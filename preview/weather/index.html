@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="robots" content="noindex">
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Earthlight Weather · Live U.S. radar, satellite loops, warnings and hurricanes, 24/7</title>
 <meta name="description" content="Earthlight Weather: a live U.S. weather map with a key (NEXRAD radar, National Weather Service warnings, National Hurricane Center cones, river gauges), animated radar and GOES color satellite loops, snow and river maps, and storm footage with rain sounds.">
@@ -28,8 +28,7 @@
 <link rel="icon" href="/brand/icons/png/storm-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <meta name="theme-color" content="#04070c">
-<link rel="stylesheet" href="../../engine/earthlight.css?v=66">
-<style>body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}</style>
+<link rel="stylesheet" href="../../engine/earthlight.css?v=65">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -40,6 +39,7 @@
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
 <script src="../../engine/globe-preview.js?v=7"></script>
+<script src="desk.js?v=1"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -52,8 +52,8 @@ const NPS = id => ({ src:`https://www.nps.gov/nps-audiovideo/audiovideo/${id}108
   alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] });
 const PARK = { GC:"Grand Canyon National Park", JT:"Joshua Tree National Park" };
 const NPS_CLIPS = [
-  ["ee60de2e-739a-4e54-89cf-5d8a93b63de8","JT","Lightning Over the Joshua Tree National Park Entrance Sign"],
-  ["36c63a4f-c143-439b-b8c4-b1c927241c9b","JT","Snow at the West Entrance"]
+  ["ee60de2e-739a-4e54-89cf-5d8a93b63de8","JT","Lightning Over the Joshua Tree National Park Entrance Sign"]
+  // removed 12/14: "Snow at the West Entrance" (36c63a4f…) is a phone video, pillarboxed in a 16:9 file
 ];
 // Only clips with rain, snow or lightning in them, and none from Grand Canyon, which Wild shows.
 const CW = "https://upload.wikimedia.org/wikipedia/commons/";
@@ -109,7 +109,13 @@ async function latestGoes(sector){
     label: `Latest GeoColor image · ${sector === "FD" ? "full disk" : "continental United States"}${when ? " · captured " + EL.fmtTime(when, "UTC") + " UTC" : ""}` };
 }
 let pending = null;
+/* Preview 12/17: the news desk is the show. Desk, radar loop, desk, a satellite loop, desk, footage, and around again. */
+const DESKV = DESK.view({ secs: 480 }); let deskN = 0;
 function pickNext(){
+  const q = deskN++ % 6;
+  if (q === 0 || q === 2 || q === 4) return DESKV;
+  if (q === 1) return radarLoopView;
+  if (q === 3) { const v = SHOW.filter(x => !x.off && x !== hybridView && x !== hotHybrid && x !== radarLoopView && x !== TGLOBE); if (v.length) return v[(deskN / 6 | 0) % v.length]; return radarLoopView; }
   viewN++;
   if (viewN % 5 === 0 && pending) { const it = pending; pending = null; return it; }   // GOES still every 5th item; the color loops run as map views
   if (viewN % 5 === 4) latestGoes(viewN % 10 === 4 ? "CONUS" : "FD").then(it => pending = it);
@@ -368,7 +374,7 @@ function hybridDraw(g, W, H, t){
   const top = 170, bot = 190, k = Math.min((W - 80) / (b[0] - a[0]), (H - top - bot) / (b[1] - a[1])), ox = (W - (b[0] - a[0]) * k) / 2, oy = top + (H - top - bot - (b[1] - a[1]) * k) / 2;
   const S = ([x, y]) => [ox + (x - a[0]) * k, oy + (y - a[1]) * k], at = (lon, lat) => S(P([lon, lat]));
   g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H);
-  g.save(); g.translate(ox, oy); g.scale(k, k); g.translate(-a[0], -a[1]);
+  g.save(); try { g.translate(ox, oy); g.scale(k, k); g.translate(-a[0], -a[1]);
   const path = d3.geoPath(P, g);
   if (R.nation) { g.beginPath(); path(R.nation); g.fillStyle = "#0e1d33"; g.fill(); }
   g.globalAlpha = .9; for (const tl of R.tiles) if (tl.im.complete && tl.im.naturalWidth && !tl.im.bad) g.drawImage(tl.im, (tl.x - 2) * 256, (tl.y - 5) * 256); g.globalAlpha = 1;
@@ -381,7 +387,7 @@ function hybridDraw(g, W, H, t){
   for (const st of HY.storms) { for (const f of HY.cone[st.id] || []) if (f.geometry) { g.beginPath(); path(ring(f.geometry)); g.fillStyle = "rgba(255,255,255,.1)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5 / k; g.stroke(); }
     for (const f of HY.track[st.id] || []) if (f.geometry) { g.beginPath(); path(f.geometry); g.setLineDash([6 / k, 6 / k]); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2 / k; g.stroke(); g.setLineDash([]); } }
   if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(190,210,240,.55)"; g.lineWidth = 1.4 / k; g.stroke(); }
-  g.restore();
+  } finally { g.restore(); g.setLineDash([]); g.globalAlpha = 1; }
   // river gauges and storm centers, drawn at screen size
   const gon = {};
   for (const r of HY.gauges) { const [x, y] = at(r.lon, r.lat); if (x < 0 || x > W || y < top - 20 || y > H - bot + 20) continue; gon[r.cat] = (gon[r.cat] || 0) + 1;
@@ -451,12 +457,12 @@ const radarLoopView = { secs:45, credit:"NWS NEXRAD mosaic via Iowa Environmenta
     const k = Math.floor(t * 2.5) % (ready.length + 3), f = ready[Math.min(k, ready.length - 1)];   // a short hold on the newest frame
     const P = proj(), [a, b] = [[-125, 50], [-66, 24]].map(q => P(q)), top = 150, bot = 170;
     const sc = Math.min((W - 40) / (b[0] - a[0]), (H - top - bot) / (b[1] - a[1])), ox = (W - (b[0] - a[0]) * sc) / 2, oy = top + (H - top - bot - (b[1] - a[1]) * sc) / 2;
-    g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H); g.save(); g.translate(ox, oy); g.scale(sc, sc); g.translate(-a[0], -a[1]);
+    g.fillStyle = "#05080f"; g.fillRect(0, 0, W, H); g.save(); try { g.translate(ox, oy); g.scale(sc, sc); g.translate(-a[0], -a[1]);
     const path = d3.geoPath(P, g); if (R.nation) { g.beginPath(); path(R.nation); g.fillStyle = "#0e1d33"; g.fill(); }
     for (const tl of f.tiles) if (tl.im.naturalWidth && !tl.im.bad) g.drawImage(tl.im, (tl.x - 2) * 256, (tl.y - 5) * 256);
     if (R.states) { g.beginPath(); path(R.states); g.strokeStyle = "rgba(190,210,240,.3)"; g.lineWidth = 1 / sc; g.stroke(); }
     if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(190,210,240,.55)"; g.lineWidth = 1.4 / sc; g.stroke(); }
-    g.restore();
+    } finally { g.restore(); }
     const when = new Date(LOOP.at - f.m * 60000);
     EL.mapTitle(g, W, H, "Radar, the past 50 minutes", `This frame: about ${EL.fmtTime(when)} ${zone(when)}${f.m ? `, ${f.m} minutes before the newest` : ", the newest"} · NWS NEXRAD base reflectivity mosaic`); } };
 
@@ -469,26 +475,24 @@ COMBO.init([
   { key:"rivers", page:"../../rivers/", panels:["bigCard", "fallsCard"], footage:true }]);
 const HOT = () => HY.warn.some(w => w.t.k === "tor" || w.t.k === "tro") || HY.storms.length > 0;
 const hotHybrid = Object.create(hybridView); Object.defineProperty(hotHybrid, "off", { get: () => !HOT() });
-/* Peter 12/14: live visuals first. The U.S. on the live globe (engine/globe.js preset "weather": NEXRAD radar and every NWS warning
-   outline, the newest of each kind pointed out, new warnings flagged as they are issued) opens the station and comes back every other map view. */
-const WGLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ preset:"weather", secs: 150 }) : null;
-const TGLOBE = WGLOBE ? EL_GLOBE.view({ preset:"temp", secs: 90 }) : null;   // Peter 12/14: air temperature in colour (NOAA GFS)
-const SHOW = WGLOBE ? [WGLOBE, hybridView, radarLoopView] : [hybridView, radarLoopView];
+/* Peter 12/14 ("do it"): the air temperature globe (NOAA GFS, with live events on top) comes up every few map views. ?noglobe turns it off. */
+const TGLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ preset:"temp", secs: 90 }) : null;
+const SHOW = [hybridView, radarLoopView];
 COMBO.ready.then(() => { const sat = (COMBO.seg("satellite").cfg || {}).loops || [], snow = COMBO.seg("snow").views, riv = COMBO.seg("rivers").views;
   SHOW.length = 0;   // the engine reads this same list each time
   SHOW.push(hybridView, radarLoopView, ...sat.slice(0, 1), hotHybrid, ...snow.slice(0, 2), hybridView, radarLoopView, ...sat.slice(1, 2), hotHybrid, ...riv.slice(0, 1), ...snow.slice(2), ...riv.slice(1));
-  if (WGLOBE) for (let i = SHOW.length; i >= 0; i -= 2) SHOW.splice(i, 0, WGLOBE);
-  if (TGLOBE) for (let i = SHOW.length - 1; i > 0; i -= 6) SHOW.splice(i, 0, TGLOBE); SHOW.splice(1, 0, TGLOBE); });   // the globe between every two map views, and first
+  if (TGLOBE) { for (let i = SHOW.length - 1; i > 2; i -= 5) SHOW.splice(i, 0, TGLOBE); SHOW.splice(2, 0, TGLOBE); } });
 const PANELS_ALL = [alertCard, countCard, skyCard, thunderCard, tornadoCard, floodCard, cycloneCard, () => PANELS.extreme()];
 COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 
 EL.start({
-  id:"storm", name:"WEATHER", tagline:"Live · U.S. radar, satellite, warnings and rivers · rain sounds from live observations",
+  id:"storm", name:"WEATHER", tagline:"Live U.S. weather news · radar · tornado, storm, flood and winter warnings",
   gateLines:["The live U.S. weather radar, with rain and thunder that follow real weather reports."],
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
-  footer:"Music and rain sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
+  footer:"Music and sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
   orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
   liveTextures:["rain"],
+  streamNoTextures: true,   // Peter 12/14: rain/static too loud on the Weather stream; the website keeps it
   programs:{
     night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.66, bellVol:.012 }),
     morning: PROG("Morning", 6, 12, 41, "dorian"),
@@ -504,7 +508,7 @@ EL.start({
   cards: [],
   panels: PANELS_ALL, panelEvery: 12,
   ticker, tickerLabel:"Weather now",
-  views: SHOW, viewEvery:2, firstView:true,   // open on the full U.S. map, then footage
+  views: SHOW, viewEvery:9999, mapViews: [DESKV],   // open on the full U.S. map, then footage
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k" id="sideK">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
@@ -537,6 +541,6 @@ EL.start({
   }
 });
 </script>
-<script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.id="pvBar";b.textContent="PREVIEW · not on the live streams";document.body.appendChild(b);}</script>
+<script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.style.cssText="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px sans-serif;padding:4px 10px;border-radius:6px";b.textContent="PREVIEW · not on the live streams";document.body.appendChild(b);}</script>
 </body>
 </html>
