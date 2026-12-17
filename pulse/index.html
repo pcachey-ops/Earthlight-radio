@@ -53,6 +53,8 @@ const REAL = [ // real Landsat footage (not explainers); the IceBridge flight fo
   ["GSFC_20180912_Yellowstone_m11029_timelapse", "Yellowstone burn recovery since the 1988 fires, Landsat time-lapse"]
 ];
 // Peter (12/12): no talking heads, interviews or explainers on Earth Watch
+/* Peter 12/17: no drawn NASA visualizations either (the "48 Years of Alaska's Glaciers" animation got through via Commons). */
+const DRAWN = /goddard|\bsvs\b|scientific visuali[sz]ation|visuali[sz]ation|animation|animated|\b\d+ years of/i;
 const TALK = /interview|talk|speak|speech|explain|lecture|scientist|researcher|professor|\bdr\b\.?|presentation|press|briefing|podcast|q&a|shares|says|discuss|webinar|panel|wrap-?up|story of|how to|tutorial|lakes on a glacier/i;
 const EARTH = /geyser|old faithful|hot spring|landslide|rockslide|mudslide|glacier|calving|iceberg|sinkhole|fumarole|mud pot/i;
 const ONTOPIC = /earthquake|quake|seism|fault|rupture|tectonic|insar|surface deformation|aftershock/i;
@@ -264,7 +266,7 @@ EL.start({
   },
   maxView: 6, minView: 60, minVideoWidth: 1280, // HD only
   // Peter (12/11): real footage, live webcams, maps and data only; no NASA science/explainer videos on this stream
-  playlist: async () => { const all = (await COMBO.playlist(playlist)()).filter(x => !TALK.test(x.label || "")), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
+  playlist: async () => { const all = (await COMBO.playlist(playlist)()).filter(x => !TALK.test(x.label || "") && (x.real || !DRAWN.test([x.label, x.credit, x.src].join(" ")))), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
     return real.length ? real : all; }, pickNext, views: SHOW, viewEvery:9999, mapViews: [GLOBE],
   factLabel:"Earth fact", facts: FACTS,
   cards: [], cardEvery: 200, firstCard: 50000, flip: true,
