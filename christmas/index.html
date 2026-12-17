@@ -35,6 +35,30 @@
 <script src="../engine/commons.js?v=67"></script>
 <script src="../engine/cities.js?v=67"></script>
 <script src="../engine/livecams.js?v=67"></script>
+<style>.xans{opacity:0;animation:xrv .8s 12s forwards;margin-top:10px}@keyframes xrv{to{opacity:1}}
+#xlights{position:fixed;left:0;right:0;top:0;height:16px;z-index:5;pointer-events:none;display:flex;justify-content:space-around}
+#xlights i{width:10px;height:14px;border-radius:50%;animation:xtw 1.6s infinite alternate}
+@keyframes xtw{from{opacity:.35}to{opacity:1}}
+#xtriv{right:72px;top:220px;width:560px;padding:22px 24px 20px;opacity:0;transform:translateY(-12px);transition:opacity .7s,transform .7s;pointer-events:none;z-index:6}
+#xtriv.on{opacity:1;transform:none}
+#xtriv h3{font-size:26px;line-height:1.25;margin:6px 0 12px}
+#xtriv p{font-size:19px;line-height:1.4;margin:0 0 12px;color:rgba(238,243,255,.88)}
+.xopts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:20px;margin-bottom:10px}.xopts b{color:var(--glow);margin-right:6px}
+#xcount{position:absolute;left:72px;top:212px;width:600px;padding:20px 26px 18px;border-radius:22px;background:linear-gradient(180deg,rgba(4,10,20,.55),rgba(4,10,20,.35));text-shadow:0 2px 10px rgba(0,0,0,.6);z-index:4;pointer-events:none;transition:opacity .7s}
+#now{width:600px !important;max-width:600px !important}
+body.land #xcount{top:250px;transform:scale(.8);transform-origin:top left}
+body.land #now{opacity:0 !important;pointer-events:none}
+#xcount .xk{font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffe6a8}
+#xcount .xk2{font-size:17px;margin-top:16px}
+#xcount .xbox{display:flex;gap:14px;margin:12px 0 10px}
+#xcount .xbox div{flex:1;border:3px solid;border-radius:16px;background:rgba(0,0,0,.35);text-align:center;padding:6px 0 8px}
+#xcount .xbox b{display:block;font-size:70px;line-height:1.05;font-weight:800;color:#fff}
+#xcount .xbox i{font-style:normal;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffe6a8}
+#xcount .xfirst{font-size:21px;font-weight:600;color:rgba(238,243,255,.95)}
+#xcount .xmerry{font-size:72px;font-weight:800;color:#ffd23f}
+#xcount .xcities{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 14px;margin-top:8px;font-size:19px}
+#xcount .xcities span{color:rgba(238,243,255,.78)}#xcount .xcities b{color:#fff}#xcount .xcities b.on{color:#ffd23f}
+body.xshow .card:not(#side):not(#xtriv){opacity:0 !important;pointer-events:none;transition:opacity .6s}</style>
 <script>
 "use strict";
 /* Earthlight Christmas: a 24/7 Christmas station for the holidays. Christmas Eve and Christmas Day as they reach each time zone,
@@ -256,7 +280,9 @@ const PD_SONGS = [ // compositions published before 1930: [match, title shown]
   [/once in royal david/i, "Once in Royal David's City"], [/angels from the realms/i, "Angels from the Realms of Glory"], [/jauchzet,? frohlocket/i, "Jauchzet, frohlocket (Bach)"],
   [/hallelujah chorus|messiah/i, "Hallelujah (Handel, Messiah)"], [/patapan/i, "Patapan"], [/bring a torch|jeanette,? isabella/i, "Bring a Torch, Jeannette, Isabella"]];
 const NOT_PD = /medley|celebration of|overture|prelude|fantasy on|sleigh ride|christmas song|white christmas|rudolph|frosty|let it snow|winter wonderland|santa claus is|little drummer|carol of the bells|holly jolly|rockin|have yourself|silver bells|home for|back home|blue christmas|feliz|grown-up|march of the toys/i;
-const BAND_QUERIES = ["filetype:audio Christmas United States Air Force Band", "filetype:audio Christmas Air Force Band Rockies", "filetype:audio carol United States Air Force Band",
+const JAZZ = /jazz|airmen of note|army blues|commodores|jazz ambassadors|big band|swing|falconaires|rhythm in blue|high flight|nightwatch|four star|blues/i;
+const BAND_QUERIES = ["filetype:audio Christmas Airmen of Note", "filetype:audio Christmas jazz Air Force Band", "filetype:audio Christmas Army Blues", "filetype:audio Christmas Navy Band Commodores",
+  "filetype:audio Christmas Jazz Ambassadors", "filetype:audio Christmas jazz band", "filetype:audio jingle bells jazz","filetype:audio Christmas United States Air Force Band", "filetype:audio Christmas Air Force Band Rockies", "filetype:audio carol United States Air Force Band",
   "filetype:audio Christmas United States Marine Band", "filetype:audio Christmas United States Army Band", "filetype:audio Christmas United States Navy Band",
   "filetype:audio Silent Night band"];
 async function bandRecords(){ const seen = new Set(), list = [];
@@ -269,15 +295,16 @@ async function bandRecords(){ const seen = new Set(), list = [];
       if (ii.duration && (ii.duration < 60 || ii.duration > 600)) continue;
       const parts = clean(title).split(/\s+-\s+/), band = (parts.slice(1).join(", ") || artist).replace(/\s+/g, " ").slice(0, 90);
       seen.add(url);
-      list.push({ src: /\.mp3$/i.test(url) ? url : mp3(url), alt:[url], title: song[1], sub: [band, "U.S. government work, public domain"].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", band:true }); }
+      list.push({ raw: title + " " + artist, src: /\.mp3$/i.test(url) ? url : mp3(url), alt:[url], title: song[1], sub: [band, "U.S. government work, public domain"].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", band:true }); }
   } catch(e) {} }
   return list;
 }
 async function records(){
   const [bands, old] = await Promise.all([bandRecords(), oldRecords()]);
   // mostly the band recordings (clean modern sound), with the old records mixed in: at most one old record for every two band recordings
-  const keep = bands.length ? old.sort(() => Math.random() - .5).slice(0, Math.max(4, Math.ceil(bands.length / 2))) : old;
-  return bands.concat(keep);
+  // Peter 12/17: "Stick with the Christmas jazz only": the military jazz ensembles only; the full bands only if no jazz recording loads; no old records
+  const jazz = bands.filter(b => JAZZ.test(b.sub + " " + (b.raw || "")));
+  return jazz.length ? jazz : bands;
 }
 async function oldRecords(){
   const seen = new Set(), list = [];
@@ -302,18 +329,36 @@ const NPS_SNOW = [ // National Park Service winter clips (public domain), the sa
   ["456bc1b9-c5b7-4913-8b0b-4df89ecd4d43", "Grand Canyon National Park", "Winter Storm Rolls In"],
   ["3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a", "Grand Canyon National Park", "Mt. Hayden in Snowstorm"],
   ["36c63a4f-c143-439b-b8c4-b1c927241c9b", "Joshua Tree National Park", "Snow at the West Entrance"]];
-const SKIP = /trump|melania|biden|obama|white house|president|first lady|vice president|governor|senator|congress|capitol|politic|election|official|ceremony|speech|press|protest|riot|fire|crash|accident|attack|police|war|interview|news|advert|commercial|trailer|game|toy|lego|logo|brand|norad|google|briefing|lecture|simulat|avalanche|satellite|from space|sea ice|hockey|olympic|amendment|post office|audit|tutorial|how to|brush|stock video|b-roll|cira|model|embedded|daffodil|carving|meltdown|triggered|1st|explore china/i;
-async function playlist(){
-  const l = await COMMONS.videos(["filetype:video Christmas lights", "filetype:video Christmas market", "filetype:video Christmas tree", "filetype:video Christmas decorations",
-    "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow",
-    "filetype:video snow timelapse", "filetype:video snowy village", "filetype:video Weihnachtsmarkt", "filetype:video Christmas illuminations", "filetype:video nativity scene"],
-    { minWidth:1280, minDur:10, maxDur:600, skip: SKIP, maxView: 3 }).catch(() => []);
-  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => ONTOPIC.test(c.label)).map(c => Object.assign(c, { open: OPENER.test(c.label) }))];
-}
+const SKIP = /protest|riot|fire|crash|accident|attack|police|war|interview|news|advert|commercial|trailer|game|toy|lego|logo|brand|norad|google|briefing|lecture|simulat|avalanche|satellite|from space|sea ice|hockey|olympic|amendment|post office|audit|tutorial|how to|brush|stock video|b-roll|cira|model|embedded|daffodil|carving|meltdown|triggered|1st|explore china/i;
+/* Peter 12/17: be strict with videos: public domain Christmas content only (a NASA research-flight clip slipped through "winter") */
+/* Peter 12/17: start with forest snowfall footage, soothing vibes: the first clip is a public domain / CC0 snowfall-in-the-woods clip */
+const XFOREST = /(snow|snowfall|snowing).*(forest|woods|trees|pine|spruce|fir)|(forest|woods|trees|pine|spruce|fir).*(snow|snowfall|snowing)/i;
+const XSTRICT = /christmas|xmas|nativity|advent|weihnacht|christkindl|julmarknad|snowfall|snow falling|falling snow|snowflakes|snowy (forest|village|town|street|trees|landscape)/i;
+const XNOT = /trump|melania|biden|obama|white house|president|first lady|vice president|governor|senator|congress|capitol|politic|election|official|ceremony|speech|press|nasa|scientific visualization|aircraft|airplane|plane|flight|campaign|research|scientist|instrument|impacts|mission|laborator|lecture|meeting|conference|interview|people|crowd|traffic|car |road|storm chas|radar|forecast/i;
+/* Peter 12/17 11 PM: "Are you even checking these videos?" A planned-burn clip came in through the live Wikimedia Commons keyword search.
+   The search is gone. Footage is now ONLY this fixed list of National Park Service clips (U.S. government works, public domain),
+   each one checked frame by frame on 12/17 (start, middle, end) and showing snow. Nothing is added at run time. */
+const NPSV = (path, park, label, extra) => Object.assign({ src:`https://www.nps.gov/nps-audiovideo/${path}`, credit:`NPS · ${park}`, label, skip:1, maxView: 3 }, extra || {});
+const LEG = (dir, file, park, label, extra) => NPSV(`legacy/yell/${dir}/${file}_1280x720.mp4`, park, label, Object.assign({ alt:[`https://www.nps.gov/nps-audiovideo/legacy/yell/${dir}/${file}_480x270.mp4`] }, extra || {}));
+const AV = (id, park, label, extra) => NPSV(`audiovideo/${id}1080p.mp4`, park, label, Object.assign({ alt:[`https://www.nps.gov/nps-audiovideo/audiovideo/${id}720p.mp4`] }, extra || {}));
+const REVIEWED_SNOW = [
+  LEG("47CBB38B-155D-451F-671F7E8EB4CBBAAF", "yell-Snow00472MTS", "Yellowstone National Park", "Snow falling on a pine forest", { open:true }),
+  LEG("477EFE90-155D-451F-679E808CF560D0D1", "yell-Snow00370MTS", "Yellowstone National Park", "Snow falling on pines", { open:true }),
+  LEG("48125E0C-155D-451F-67CA58721CBA73C6", "yell-Snow00476MTS", "Yellowstone National Park", "Snow falling on a branch"),
+  AV("10541d08-cce0-42f6-9b6e-57c45f466285", "Valles Caldera National Preserve", "Light snowfall in the ponderosa pines"),
+  AV("1dc3f4e4-c65f-4431-a52c-a7ddadc7dc10", "Grand Canyon National Park", "Winter forest scene")];
+/* Peter 12/17 11:20 PM: "refine to only cozy snow videos": kept the 5 snowy-forest clips; dropped bison, blowing ridge, Joshua Tree desert, Mt. Hayden storm. */
+async function playlist(){ return REVIEWED_SNOW.map(c => Object.assign({}, c)); }
 
+</script>
+<script src="show.js?v=8"></script>
+<script>
+"use strict";
+{ const d = document.createElement("div"); d.id = "xlights"; const C = ["#ff4d4d", "#ffd23f", "#3fd16b", "#4da6ff", "#ff8a3d", "#ff6ec7"];
+  d.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="background:${C[i % 6]};box-shadow:0 0 12px ${C[i % 6]};animation-delay:${(i * .37) % 1.6}s"></i>`).join(""); document.body.appendChild(d); }
 EL.start({
   id:"christmas", name:"CHRISTMAS", tagline:"Live · Christmas around the world · snow falling now · public domain Christmas music",
-  gateLines:["Countdowns to Christmas Day in every time zone, snow where it is falling now, and public domain Christmas music.", "The sleigh on the map is an animation."],
+  gateLines:["Countdowns to Christmas Day in every time zone, snow where it is falling now, and public domain Christmas music.", "Snowy winter scenes and public domain Christmas jazz from U.S. military jazz bands."],
   footageSummary:"National Park Service and Wikimedia Commons contributors, credited per clip",
   footer:"Christmas music: U.S. military band recordings (U.S. government works) and recordings made in " + REC_MAX_YEAR + " or earlier, public domain, from Wikimedia Commons · snow data NWS and NOAA NOHRSC · footage NPS (public domain) and Wikimedia Commons, creator and license shown with each clip · cities: GeoNames (CC BY 4.0) · the map's sleigh is an animation for fun · not affiliated with or endorsed by NOAA, NWS, NPS or the U.S. armed forces",
   orb:["#e2b04a","#0b1d14"], accent:"#ffe6a8",
@@ -321,13 +366,13 @@ EL.start({
     night:   { name:"Night", from:22, to:6, root:38, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.8, dim:true, drone:0, pad:0 },
     day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
   },
-  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
-  views:[xmasView, snowView, depthView], viewEvery:3, firstView:true,
+  maxView: 3, minView: 30, liveEvery: 1e9,   /* no park webcams: snow scenes from the reviewed list only */ minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views:[], firstView:false,   /* Peter 12/17: no full-screen drawn screens; the countdown is an overlay on the snow video */
   records, playlist,
   factLabel:"Christmas fact",
   facts: FACTS,
   cards: [],
-  panels: [countdownCard, nextCard, snowCard, arrivedCard, clocksCard], panelEvery: 22,
+  panels: XPANELS = [countdownCard, nextCard, snowCard, arrivedCard, clocksCard], panelEvery: 24, ticker: xTicker, tickerLabel: "Christmas countdown",
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k" id="sideK">Countdown</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
   async countdowns(){ const t = Date.now(), out = [];
