@@ -104,7 +104,10 @@ window.KIL = (() => {
   const COLOR = c => ({ RED: "#ff5a4a", ORANGE: "#ff9a3a", YELLOW: "#ffd84a", GREEN: "#6fd08a" })[String(c || "").toUpperCase()] || "#cfd6e6";
   const CAMS = [["V1cam", "West Halemaʻumaʻu"], ["F1cam", "Thermal, west rim"], ["V2cam", "East Halemaʻumaʻu"], ["K2cam", "Caldera from Uēkahuna"]];
   const camSrc = id => `https://volcanoes.usgs.gov/observatories/hvo/cams/${id}/images/M.jpg?t=${Math.floor(Date.now() / 60000)}`;
-  let camI = 0; setInterval(() => camI++, 20000);
+  /* only cameras whose latest image actually loads are shown (Peter 12/17: one camera showed, the next was blank) */
+  const OKCAM = new Set(); let camI = 0;
+  const probe = () => CAMS.forEach(([id]) => { const im = new Image(); im.onload = () => { if (im.naturalWidth > 50) OKCAM.add(id); else OKCAM.delete(id); }; im.onerror = () => OKCAM.delete(id); im.src = camSrc(id); });
+  probe(); setInterval(probe, 5 * 60e3); setInterval(() => camI++, 20000);
   TERM.start({
     strip: () => { const L = K.last(), p = K.pauses(), a = K.S.alert, q = K.S.quakes;
       return [["#ff5a1f", K.S.newer || L.n, "Lava fountain episodes"],
@@ -121,7 +124,7 @@ window.KIL = (() => {
       { id: "kpause", x: 72, y: 736, w: 380, h: 208, html: () => { const p = K.pauses().slice(-4), now = (Date.now() - K.last().end) / 864e5, mx = Math.max(now, ...p.map(x => x.days));
         return head("Pause before each episode", "days") + p.map(x => row(`#${x.n}`, `<div class="bar" style="background:#ffb030;width:${Math.max(4, x.days / mx * 100)}%;margin:0"></div>`, x.days.toFixed(1), 44)).join("") +
           row("now", `<div class="bar" style="background:#7fd0ff;width:${Math.max(4, now / mx * 100)}%;margin:0"></div>`, now.toFixed(1), 44); } },
-      { id: "kcam", x: 1484, y: 300, w: 364, h: 300, html: () => { const c = CAMS[camI % CAMS.length];
+      { id: "kcam", x: 1484, y: 300, w: 364, h: 300, html: () => { const ok = CAMS.filter(([id]) => OKCAM.has(id)); if (!ok.length) return head("Summit webcams", "USGS") + none("Waiting for a USGS webcam image"); const c = ok[camI % ok.length];
         return head(`${c[0]} · ${c[1]}`, "USGS webcam") + `<img class="pic" src="${camSrc(c[0])}" alt="" onerror="this.style.display='none'" style="height:228px;object-fit:cover">`; } },
       { id: "knote", x: 1484, y: 616, w: 364, h: 196, html: () => { const x = K.S.notice;
         return head("Latest from USGS", x ? `${esc(x.type)} · ${ago(x.sent)} ago` : "HVO") + (x ? `<div style="font-size:15px;line-height:1.38;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden">${esc(x.text)}</div>` : none("Loading USGS notices")); } },
