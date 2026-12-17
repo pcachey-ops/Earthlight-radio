@@ -265,7 +265,9 @@ const PD_SONGS = [ // compositions published before 1930: [match, title shown]
   [/once in royal david/i, "Once in Royal David's City"], [/angels from the realms/i, "Angels from the Realms of Glory"], [/jauchzet,? frohlocket/i, "Jauchzet, frohlocket (Bach)"],
   [/hallelujah chorus|messiah/i, "Hallelujah (Handel, Messiah)"], [/patapan/i, "Patapan"], [/bring a torch|jeanette,? isabella/i, "Bring a Torch, Jeannette, Isabella"]];
 const NOT_PD = /medley|celebration of|overture|prelude|fantasy on|sleigh ride|christmas song|white christmas|rudolph|frosty|let it snow|winter wonderland|santa claus is|little drummer|carol of the bells|holly jolly|rockin|have yourself|silver bells|home for|back home|blue christmas|feliz|grown-up|march of the toys/i;
-const BAND_QUERIES = ["filetype:audio Christmas United States Air Force Band", "filetype:audio Christmas Air Force Band Rockies", "filetype:audio carol United States Air Force Band",
+const JAZZ = /jazz|airmen of note|army blues|commodores|jazz ambassadors|big band|swing|falconaires|rhythm in blue|high flight|nightwatch|four star|blues/i;
+const BAND_QUERIES = ["filetype:audio Christmas Airmen of Note", "filetype:audio Christmas jazz Air Force Band", "filetype:audio Christmas Army Blues", "filetype:audio Christmas Navy Band Commodores",
+  "filetype:audio Christmas Jazz Ambassadors", "filetype:audio Christmas jazz band", "filetype:audio jingle bells jazz","filetype:audio Christmas United States Air Force Band", "filetype:audio Christmas Air Force Band Rockies", "filetype:audio carol United States Air Force Band",
   "filetype:audio Christmas United States Marine Band", "filetype:audio Christmas United States Army Band", "filetype:audio Christmas United States Navy Band",
   "filetype:audio Silent Night band"];
 async function bandRecords(){ const seen = new Set(), list = [];
@@ -278,15 +280,16 @@ async function bandRecords(){ const seen = new Set(), list = [];
       if (ii.duration && (ii.duration < 60 || ii.duration > 600)) continue;
       const parts = clean(title).split(/\s+-\s+/), band = (parts.slice(1).join(", ") || artist).replace(/\s+/g, " ").slice(0, 90);
       seen.add(url);
-      list.push({ src: /\.mp3$/i.test(url) ? url : mp3(url), alt:[url], title: song[1], sub: [band, "U.S. government work, public domain"].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", band:true }); }
+      list.push({ raw: title + " " + artist, src: /\.mp3$/i.test(url) ? url : mp3(url), alt:[url], title: song[1], sub: [band, "U.S. government work, public domain"].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", band:true }); }
   } catch(e) {} }
   return list;
 }
 async function records(){
   const [bands, old] = await Promise.all([bandRecords(), oldRecords()]);
   // mostly the band recordings (clean modern sound), with the old records mixed in: at most one old record for every two band recordings
-  const keep = bands.length ? old.sort(() => Math.random() - .5).slice(0, Math.max(4, Math.ceil(bands.length / 2))) : old;
-  return bands.concat(keep);
+  // Peter 12/17: "Stick with the Christmas jazz only": the military jazz ensembles only; the full bands only if no jazz recording loads; no old records
+  const jazz = bands.filter(b => JAZZ.test(b.sub + " " + (b.raw || "")));
+  return jazz.length ? jazz : bands;
 }
 async function oldRecords(){
   const seen = new Set(), list = [];
@@ -317,23 +320,24 @@ const SKIP = /protest|riot|fire|crash|accident|attack|police|war|interview|news|
 const XFOREST = /(snow|snowfall|snowing).*(forest|woods|trees|pine|spruce|fir)|(forest|woods|trees|pine|spruce|fir).*(snow|snowfall|snowing)/i;
 const XSTRICT = /christmas|xmas|nativity|advent|weihnacht|christkindl|julmarknad|snowfall|snow falling|falling snow|snowflakes|snowy (forest|village|town|street|trees|landscape)/i;
 const XNOT = /trump|melania|biden|obama|white house|president|first lady|vice president|governor|senator|congress|capitol|politic|election|official|ceremony|speech|press|nasa|scientific visualization|aircraft|airplane|plane|flight|campaign|research|scientist|instrument|impacts|mission|laborator|lecture|meeting|conference|interview|people|crowd|traffic|car |road|storm chas|radar|forecast/i;
+/* Peter 12/17 11 PM: winter scenes with snow only (no festivals, markets or people) */
+const XSNOW = /snow|snowy|snowfall|snowing|blizzard|frost|hoarfrost|rime/i;
 async function playlist(){
-  const l = await COMMONS.videos(["filetype:video Christmas lights", "filetype:video Christmas market", "filetype:video Christmas tree", "filetype:video Christmas decorations",
-    "filetype:video snowfall forest", "filetype:video snow falling in forest", "filetype:video snowfall trees", "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow",
-    "filetype:video snow timelapse", "filetype:video snowy village", "filetype:video Weihnachtsmarkt", "filetype:video Christmas illuminations", "filetype:video nativity scene"],
+  const l = await COMMONS.videos(["filetype:video snowfall forest", "filetype:video snow falling in forest", "filetype:video snowfall trees", "filetype:video snowfall", "filetype:video snow falling", "filetype:video snowy forest", "filetype:video winter landscape snow",
+    "filetype:video snow timelapse", "filetype:video snowy village", "filetype:video snow covered trees", "filetype:video winter snow scene"],
     { minWidth:1280, minDur:10, maxDur:600, skip: SKIP, maxView: 3 }).catch(() => []);
-  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => (XSTRICT.test(c.label) || XFOREST.test(c.label)) && /^(cc0|public domain|pd)/i.test(c.license || "") && !XNOT.test(c.label + " " + c.credit)).map(c => Object.assign(c, { open: XFOREST.test(c.label) }))];
+  return [...NPS_SNOW.map(([id, park, label]) => Object.assign(NPS_CLIP(id), { credit:`NPS · ${park}`, label, skip:3, maxView: 3 })), ...l.filter(c => XSNOW.test(c.label) && /^(cc0|public domain|pd)/i.test(c.license || "") && !XNOT.test(c.label + " " + c.credit)).map(c => Object.assign(c, { open: XFOREST.test(c.label) }))];
 }
 
 </script>
-<script src="show.js?v=4"></script>
+<script src="show.js?v=5"></script>
 <script>
 "use strict";
 { const d = document.createElement("div"); d.id = "xlights"; const C = ["#ff4d4d", "#ffd23f", "#3fd16b", "#4da6ff", "#ff8a3d", "#ff6ec7"];
   d.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="background:${C[i % 6]};box-shadow:0 0 12px ${C[i % 6]};animation-delay:${(i * .37) % 1.6}s"></i>`).join(""); document.body.appendChild(d); }
 EL.start({
   id:"christmas", name:"CHRISTMAS", tagline:"Live · Christmas around the world · snow falling now · public domain Christmas music",
-  gateLines:["Countdowns to Christmas Day in every time zone, snow where it is falling now, and public domain Christmas music.", "The sleigh on the map is an animation."],
+  gateLines:["Countdowns to Christmas Day in every time zone, snow where it is falling now, and public domain Christmas music.", "Snowy winter scenes and public domain Christmas jazz from U.S. military jazz bands."],
   footageSummary:"National Park Service and Wikimedia Commons contributors, credited per clip",
   footer:"Christmas music: U.S. military band recordings (U.S. government works) and recordings made in " + REC_MAX_YEAR + " or earlier, public domain, from Wikimedia Commons · snow data NWS and NOAA NOHRSC · footage NPS (public domain) and Wikimedia Commons, creator and license shown with each clip · cities: GeoNames (CC BY 4.0) · the map's sleigh is an animation for fun · not affiliated with or endorsed by NOAA, NWS, NPS or the U.S. armed forces",
   orb:["#e2b04a","#0b1d14"], accent:"#ffe6a8",
@@ -342,7 +346,7 @@ EL.start({
     day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
   },
   maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
-  views:[countdownView, xmasView, snowView, countdownView, depthView], viewEvery:2, firstView:false,
+  views:[countdownView, snowView, countdownView, depthView], viewEvery:2, firstView:false,
   records, playlist,
   factLabel:"Christmas fact",
   facts: FACTS,
