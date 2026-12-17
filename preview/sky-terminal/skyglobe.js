@@ -24,7 +24,7 @@
 (function(){
   "use strict";
   const Q = new URLSearchParams(location.search), STREAM = Q.has("stream"), LITE = (STREAM || Q.has("lite")) && !Q.has("full");
-  const BASE = (document.currentScript && document.currentScript.src || "").replace(/preview\/sky\/[^/]*\.js.*$/, "engine/globe/");
+  const BASE = (document.currentScript && document.currentScript.src || "").replace(/preview\/[^/]+\/[^/]*\.js.*$/, "engine/globe/");
   const RAD = Math.PI / 180;
   const FONT = '-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   const T = { day:null, night:null, w:0, h:0, loading:null };
