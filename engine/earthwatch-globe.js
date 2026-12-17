@@ -537,7 +537,7 @@
   function ewInset(g, st, a){ const s = satFor(st); if (!s || !s.ok || a <= 0) return; const x = 70, y = 600, w = 400, h = 300; g.save(); g.globalAlpha = a;
     g.fillStyle = "rgba(6,10,18,.85)"; g.fillRect(x - 8, y - 40, w + 16, h + 76); g.drawImage(s.im, x, y, w, h);
     g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2; g.beginPath(); g.arc(x + w / 2, y + h / 2, 16, 0, 7); g.moveTo(x + w / 2 - 30, y + h / 2); g.lineTo(x + w / 2 - 18, y + h / 2); g.moveTo(x + w / 2 + 18, y + h / 2); g.lineTo(x + w / 2 + 30, y + h / 2); g.stroke();
-    g.font = `700 16px ${FONT}`; g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText("SATELLITE VIEW OF THIS PLACE", x, y - 14);
+    g.font = `700 16px ${FONT}`; g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText("SATELLITE VIEW", x, y - 14);
     g.font = `500 14px ${FONT}`; g.fillStyle = "rgba(200,212,235,.85)"; g.fillText(`NASA VIIRS (NOAA-20) true colour · ${s.date} · about ${s.km} km tall`, x, y + h + 24); g.restore(); }
 
   function ewView(o){ o = o || {}; startData("ew"); loadTex().catch(() => {});
