@@ -463,7 +463,7 @@
 
   /* ================= Earth Watch: the 24-hour news desk view ================= */
   const EWC = { quake:"#ff6a3d", flood:"#2fd06a", volcano:"#ff3b3b", fire:"#ff9a2e", storm:"#e8f2ff", alert:"#ffd23f", hot:"#ff4a3a", cold:"#a07aff", world:"#7fd0ff" };
-  const KIND = { quake:"EARTHQUAKE", flood:"FLOOD", volcano:"VOLCANO", fire:"FIRES SEEN FROM SPACE", storm:"TROPICAL CYCLONE", alert:"SEVERE WEATHER", hot:"HOTTEST PLACE ON EARTH", cold:"COLDEST PLACE ON EARTH", world:"EARTH RIGHT NOW" };
+  const KIND = { quake:"EARTHQUAKE", flood:"FLOOD", volcano:"VOLCANO", fire:"FIRES SEEN FROM SPACE", storm:"TROPICAL CYCLONE", alert:"SEVERE WEATHER", hot:"HOTTEST ON LAND RIGHT NOW", cold:"COLDEST ON LAND RIGHT NOW", world:"EARTH RIGHT NOW" };
   const fmtC = c => `${Math.round(c)} °C · ${Math.round(c * 9 / 5 + 32)} °F`;
   const llTxt = (la, lo) => `${Math.abs(la).toFixed(1)}° ${la >= 0 ? "N" : "S"}, ${Math.abs(lo).toFixed(1)}° ${lo >= 0 ? "E" : "W"}`;
   const local = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: (window.EL && EL.TZ) || "America/New_York", timeZoneName:"short" }).format(d);
