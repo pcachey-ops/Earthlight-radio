@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Planet Scoreboard LIVE · the whole planet as a live scoreboard · Earthlight (preview)</title>
+<meta name="theme-color" content="#05070d">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#03050b;overflow:hidden;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eef3ff}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(1200px 700px at 50% 45%,#0e1a36 0%,#060a16 60%,#03050b 100%)}
+#stage:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(120,160,255,.035) 0 1px,transparent 1px 96px),repeating-linear-gradient(0deg,rgba(120,160,255,.035) 0 1px,transparent 1px 96px)}
+#top{position:absolute;left:64px;right:64px;top:34px;height:96px;display:flex;align-items:center;gap:28px}
+#logo{font-weight:900;font-size:44px;letter-spacing:.06em;line-height:1}#logo b{color:#ffcc33}
+#live{background:#ff2e4d;color:#fff;font-weight:800;font-size:20px;letter-spacing:.12em;padding:6px 14px;border-radius:8px}
+#clock{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}#clock b{display:block;font-size:40px;font-weight:800}#clock span{font-size:18px;color:rgba(238,243,255,.7)}
+#seg{position:absolute;left:64px;right:64px;top:146px;height:64px;display:flex;align-items:center;gap:18px}
+#segName{font-size:30px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#7fd0ff;white-space:nowrap}
+#prog{flex:1;height:10px;border-radius:5px;background:rgba(160,190,255,.15);overflow:hidden}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcc33,#ff7a30)}
+#next{font-size:20px;color:rgba(238,243,255,.75);white-space:nowrap}#next b{color:#fff}
+#main{position:absolute;left:64px;right:64px;top:228px;height:700px}
+.screen{position:absolute;inset:0;opacity:0;transform:translateX(80px)}
+.screen.on{opacity:1;transform:none;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.2,1.15)}
+.title{font-size:64px;font-weight:900;line-height:1.05;margin:0 0 6px}.sub{font-size:22px;color:rgba(238,243,255,.68);margin-bottom:22px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:12px 40px}
+.r{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;height:88px;padding:0 22px;border-radius:14px;background:rgba(10,18,38,.85);border:1px solid rgba(160,190,255,.18);position:relative;overflow:hidden;
+  opacity:0;transform:translateY(16px)}
+.on .r{opacity:1;transform:none;transition:opacity .3s,transform .4s}
+.r .n{font-size:40px;font-weight:900;color:#ffcc33;font-variant-numeric:tabular-nums}.r .nm{font-size:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r .nm small{display:block;font-size:17px;font-weight:500;color:rgba(238,243,255,.6)}
+.r .v{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.r .bar{position:absolute;left:0;bottom:0;height:5px}
+.big{font-size:170px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#hoc{display:grid;grid-template-columns:1fr 280px 1fr;align-items:center;height:520px;gap:20px}
+.hc{height:440px;border-radius:24px;background:rgba(10,18,38,.88);border:3px solid rgba(160,190,255,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;transition:border-color .3s,background .3s,transform .3s}
+.hc .city{font-size:58px;font-weight:900;line-height:1.05}.hc .ctry{font-size:26px;color:rgba(238,243,255,.65);margin-top:8px}.hc .lt{font-size:24px;color:rgba(238,243,255,.6);margin-top:18px}
+.hc .tmp{font-size:120px;font-weight:900;margin-top:16px;min-height:130px;font-variant-numeric:tabular-nums}
+.hc.win{border-color:#ffcc33;background:rgba(60,44,8,.9);transform:scale(1.04)}.hc.lose{opacity:.55}
+#vs{text-align:center;font-size:52px;font-weight:900;color:#ffcc33}#cd{font-size:96px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+#ticker{position:absolute;left:0;right:0;bottom:0;height:76px;background:#0a1124;border-top:2px solid #ffcc33;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+#ticker .tl{background:#ffcc33;color:#000;font-weight:900;letter-spacing:.1em;font-size:20px;height:100%;display:flex;align-items:center;padding:0 22px;z-index:2}
+#tick{display:inline-block;font-size:26px;padding-left:40px;will-change:transform}#tick b{color:#ffcc33;margin:0 6px}#tick i{font-style:normal;color:rgba(238,243,255,.4);margin:0 22px}
+#src{position:absolute;left:64px;right:64px;bottom:88px;font-size:16px;color:rgba(238,243,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#tap{position:fixed;right:16px;bottom:16px;z-index:9;background:#ffcc33;color:#000;border:0;border-radius:10px;font:700 16px sans-serif;padding:10px 14px;cursor:pointer}
+#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px sans-serif;padding:4px 10px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="top"><div id="logo">PLANET <b>SCOREBOARD</b></div><div id="live">● LIVE</div><div style="font-size:22px;color:rgba(238,243,255,.75)">The whole planet, scored live</div>
+    <div id="clock"><b id="ck1">--:--</b><span id="ck2"></span></div></div>
+  <div id="seg"><div id="segName"></div><div id="prog"><i></i></div><div id="next"></div></div>
+  <div id="main"></div>
+  <div id="src"></div>
+  <div id="ticker"><div class="tl">RIGHT NOW</div><div id="tick"></div></div>
+  <div id="flash"></div>
+</div>
+<script src="../../engine/cities.js?v=64"></script>
+<script src="scoreboard.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Northern Lights Tonight LIVE · Aurora forecast, the night side of Earth and the space station · Earthlight (preview)</title>
+<meta name="description" content="Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station's live position, aurora data from NOAA, and quiet music generated live for sleep.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/night/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/brand/icons/png/night-180.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/night/">
+<meta property="og:title" content="Earthlight Night · The night side of Earth live, night skies and sleep music, 24/7">
+<meta property="og:description" content="Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station&#x27;s live position, aurora data from NOAA, and quiet music generated live for sleep.">
+<meta property="og:image" content="https://earthlightradio.com/og/night.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Night station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Night · The night side of Earth live, night skies and sleep music, 24/7">
+<meta name="twitter:description" content="Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station&#x27;s live position, aurora data from NOAA, and quiet music generated live for sleep.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/night.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/night/#page","url":"https://earthlightradio.com/night/","name":"Earthlight Night · The night side of Earth live, night skies and sleep music, 24/7","description":"Earthlight Night: NASA time-lapses of Earth at night from the International Space Station, the station's live position, aurora data from NOAA, and quiet music generated live for sleep.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/night.jpg","isBasedOn":[{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"NASA Crew Earth Observations","url":"https://eol.jsc.nasa.gov/"},{"@type":"Organization","name":"NOAA Space Weather Prediction Center","url":"https://www.swpc.noaa.gov/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Night","item":"https://earthlightradio.com/night/"}]}}]}</script>
+<link rel="icon" href="/brand/icons/png/night-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#03050b">
+<link rel="stylesheet" href="../../engine/earthlight.css?v=64">
+<style>body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}</style>
+</head>
+<body>
+<script src="../../engine/earthlight.js?v=70"></script>
+<script src="../../engine/feeds.js?v=64"></script>
+<script src="../../engine/commons.js?v=64"></script>
+<script src="../../engine/cities.js?v=64"></script>
+<script src="../../engine/combo.js?v=64"></script>
+<script src="../../engine/globe-preview.js?v=7"></script>
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
+<script>
+"use strict";
+/* Earthlight Night: sleep stream.
+   Footage: NASA Crew Earth Observations night time-lapses from the ISS (public domain),
+   listed live from Wikimedia Commons, with a fixed fallback list. */
+const C = "https://upload.wikimedia.org/wikipedia/commons/";
+const FALLBACK = [["4/4b/ISS074-E-873824-877321-20260723-Night_-_2026-07-23_ISS074_3498_Night.webm",140],["a/af/ISS074-E-888643-891942-20260719-Night_-_2026-07-19_ISS074_3300_Night.webm",132],["2/2a/ISS074-E-835537-838250-20260715-Night_-_2026-07-15_ISS074_2714_Night.webm",109],["d/dc/ISS074-E-850088-853387-20260717-Night_-_2026-07-17_ISS074_3300_Night.webm",132],["8/87/ISS074-E-763858-766857-20260620-Night_-_2026-06-20_ISS074_3000_Night.webm",120],["f/fe/ISS074-E-772670-774669-20260614-Night_-_2026-06-14_ISS074_2000_Night.webm",80],["8/81/ISS074-E-732189-735475-20260606-Night_-_2026-06-06_ISS074_3287_Night.webm",131],["6/68/ISS074-E-748919-750815-20260611-Night_-_2026-06-11_ISS074_1897_Night.webm",76],["2/2f/ISS074-E-774677-776341-20260614-Night_-_2026-06-14_ISS074_1665_Night.webm",67],["5/57/ISS074-E-729823-732068-20260606-Night_-_2026-06-06_ISS074_2246_Night.webm",90],["3/31/ISS074-E-699457-700991-20260605-Night_-_2026-06-05_ISS074_1535_Night.webm",61],["3/3a/ISS074-E-696799-699456-20260605-Night_-_2026-06-05_ISS074_2658_Night.webm",106],["3/32/ISS074-E-707385-710071-20260605-Night_-_2026-06-05_ISS074_2687_Night.webm",107],["9/99/ISS074-E-693499-695971-20260605-Night_-_2026-06-05_ISS074_2473_Night.webm",99],["9/92/ISS074-E-724073-727572-20260605-Night_-_2026-06-05_ISS074_3500_Night.webm",140],["7/78/ISS074-E-737403-739678-20260605-Night_-_2026-06-05_ISS074_2276_Night.webm",91]];
+
+// "ISS074-E-729823-732068-20260606-Night - 2026-06-06 ISS074 2246 Night.webm" -> factual label
+function describe(name){
+  const m = name.match(/ISS0*(\d+)-E-.*?(\d{4})-?(\d{2})-?(\d{2})-(Night|Day|Both).*?(\d{3,5})\s*(?:Night|Day)/i);
+  if (!m) return { label: name.replace(/\.(webm|ogv)$/,""), when: null };
+  const when = new Date(Date.UTC(+m[2], +m[3]-1, +m[4]));
+  const kind = /both/i.test(m[5]) ? "Day and night time-lapse" : "Night time-lapse";
+  return { label: `${kind} · ISS Expedition ${m[1]} · photographed ${when.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"})} · ${(+m[6]).toLocaleString()} photos`, when, kind };
+}
+function item(url, name){ const d = describe(name); return { src:url, credit:"NASA Crew Earth Observations", label:d.label, kind:d.kind, when:d.when }; }
+
+const NASA_IMG = "https://images-api.nasa.gov/search?media_type=image&q=";
+async function blackMarble(){ // NASA pictures of Earth at night (Black Marble, Suomi NPP VIIRS city lights), shown as slow stills
+  const out = [], seen = new Set();
+  for (const q of ["Black Marble", "Earth at night", "city lights at night VIIRS", "night lights from space"]) { try {
+    const j = await EL.getJSON(NASA_IMG + encodeURIComponent(q));
+    for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0], href = ((it.links || [])[0] || {}).href; if (!d || !href || seen.has(d.nasa_id)) continue;
+      const t = d.title || ""; if (!/night|black marble|city lights|lights/i.test(t + " " + (d.description || "").slice(0, 300)) || /launch|rocket|crew|astronaut|portrait|meeting|press|conference|blue marble|daytime|sunlit|day side|dayside/i.test(t)) continue;
+      seen.add(d.nasa_id); out.push({ img:true, secs:75, src: href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~large.$2"), alt:[href.replace(/~(thumb|small|medium)\.(jpg|png)$/i, "~orig.$2")],
+        credit: (d.secondary_creator || d.photographer || "NASA").slice(0, 80), label: t.slice(0, 110), maxView: 2 }); if (out.length >= 14) return out; }
+  } catch(e) {} }
+  return out;
+}
+const SKY_ON = /milky way|night sky|starry|star trail|stars|nightscape|aurora|noctilucent|night time-?lapse|night timelapse/i;
+const SKY_SKIP = /sunrise|sunset|traffic|concert|fireworks|protest|news|interview|advert|drone show|game/i;
+async function playlist(){
+  let iss = [];
+  try {
+    const files = [...await EL.commonsCategory("Time-lapse videos of 2026 from ISS", 3), ...await EL.commonsCategory("Time-lapse videos of 2025 from ISS", 3)];
+    iss = files.filter(f => f.type === "VIDEO" && /Night/.test(f.title) && !/Day/.test(f.title) && f.dur >= 40 && f.w >= 1280).map(f => item(f.url, f.title));
+  } catch(e) {}
+  if (iss.length < 10) iss = iss.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
+  iss = iss.sort(() => Math.random() - .5).slice(0, 6);   // a few from the space station; the rest is the night sky seen from the ground and Earth's lights from orbit
+  const [sky, marble] = await Promise.all([
+    COMMONS.videos(["filetype:video Milky Way time-lapse", "filetype:video night sky time-lapse", "filetype:video star trails", "filetype:video starry sky timelapse", "filetype:video nightscape timelapse"],
+      { minWidth:1280, minDur:15, skip: SKY_SKIP, maxView: 2 }).then(l => l.filter(c => SKY_ON.test(c.label) && /public domain|^pd|cc0/i.test(c.license || ""))).catch(() => []),   // streams: public domain only
+    blackMarble()]);
+  return [...sky, ...marble, ...iss];
+}
+
+/* ---- live cards (all text is data with its source) ---- */
+async function auroraCard(){
+  const kp = FEEDS.rows(await FEEDS.get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json", 600));
+  const last = kp[kp.length-1]; if (!last) return null;
+  const k = FEEDS.num(last.Kp, last.kp, last.estimated_kp), t = FEEDS.utc(last.time_tag); if (!isFinite(k)) return null;
+  let ov = null;
+  try { const o = await EL.getJSON("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json");
+    let n = 0, s = 0; for (const [lon, lat, a] of o.coordinates) { if (lat > 0) n = Math.max(n, a); else s = Math.max(s, a); }
+    ov = { n, s, at: new Date(o["Forecast Time"]) }; } catch(e) {}
+  const storm = k >= 9 ? "G5" : k >= 8 ? "G4" : k >= 7 ? "G3" : k >= 6 ? "G2" : k >= 5 ? "G1" : null;
+  return `<small class="k">Aurora data · NOAA</small><h3>Planetary K-index ${k.toFixed(2)}${storm ? " · geomagnetic storm " + storm : ""}</h3>` +
+    `<p>3-hour value for ${EL.fmtTime(t,"UTC")} UTC. ${ov ? `Highest aurora probability in the OVATION forecast for ${EL.fmtTime(ov.at,"UTC")} UTC: ${ov.n}% in the northern hemisphere, ${ov.s}% in the southern.` : ""}</p>` +
+    `<div class="src">Source: NOAA Space Weather Prediction Center</div>`;
+}
+function moonCard(){
+  const m = EL.moonPhase(new Date());
+  return `<small class="k">The Moon now</small><h3>${m.name} · ${Math.round(m.illum*100)}% illuminated</h3><p>Day ${(m.f*29.53).toFixed(1)} of the 29.53-day lunar cycle.</p><div class="src">Computed in this page from the mean synodic month</div>`;
+}
+/* where it is night right now: sun altitude computed for each city (below -6 degrees = civil darkness) */
+const CITIES = [["Tokyo",35.68,139.69,"Asia/Tokyo"],["Sydney",-33.87,151.21,"Australia/Sydney"],["Mumbai",19.08,72.88,"Asia/Kolkata"],["Cairo",30.04,31.24,"Africa/Cairo"],
+  ["London",51.51,-0.13,"Europe/London"],["São Paulo",-23.55,-46.63,"America/Sao_Paulo"],["New York",40.71,-74.01,"America/New_York"],["Los Angeles",34.05,-118.24,"America/Los_Angeles"],["Honolulu",21.31,-157.86,"Pacific/Honolulu"]];
+function sunAlt(lat, lon, d){
+  const R = Math.PI/180, n = d.getTime()/864e5 + 2440587.5 - 2451545, L = (280.46 + .9856474*n) % 360, g = (357.528 + .9856003*n) * R;
+  const lam = (L + 1.915*Math.sin(g) + .02*Math.sin(2*g)) * R, eps = 23.439 * R;
+  const ra = Math.atan2(Math.cos(eps)*Math.sin(lam), Math.cos(lam)), dec = Math.asin(Math.sin(eps)*Math.sin(lam));
+  const ha = ((280.46061837 + 360.98564736629*n) * R + lon*R) - ra;
+  return Math.asin(Math.sin(lat*R)*Math.sin(dec) + Math.cos(lat*R)*Math.cos(dec)*Math.cos(ha)) / R;
+}
+function darkCard(){
+  const now = new Date(), rows = CITIES.map(([n, la, lo, tz]) => { const a = sunAlt(la, lo, now);
+    return [n, a < -6 ? "night" : a < 0 ? "twilight" : "day", new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz}).format(now)]; });
+  const dark = rows.filter(r => r[1] !== "day").length;
+  return `<small class="k">Night around the world now</small><h3>${dark} of ${rows.length} cities are in darkness or twilight</h3>` +
+    `<table>${rows.filter(r => r[1] !== "day").concat(rows.filter(r => r[1] === "day")).slice(0, 6).map(r => `<tr><td>${r[0]} · ${r[2]}</td><td>${r[1]}</td></tr>`).join("")}</table>` +
+    `<div class="src">Sun position computed in this page (twilight: Sun 0–6° below the horizon)</div>`;
+}
+
+/* ---- the night side of Earth, drawn in this page: darkness shading, and city lights where the Sun is down ---- */
+const BOX = [-180, -58, 180, 78];
+const LIGHTS = (() => { const C = window.EL_CITIES; if (!C) return [];
+  return C.rows.split("\n").slice(0, 3500).map((line, i) => { const p = line.split("|"); return { name: p[0].split("~")[0], lat:+p[3], lon:+p[4], rank: i, seed: (i * 9301 + 49297) % 233280 / 233280 }; }); })();
+const NIGHT = { at: 0, shade: null, dark: [], share: 0 };
+function scanNight(){
+  const now = new Date(), w = 240, h = Math.round(w * (BOX[3] - BOX[1]) / 360 * 1.35);
+  const cv = NIGHT.shade || Object.assign(document.createElement("canvas"), { width: w, height: h }), g = cv.getContext("2d"), img = g.createImageData(w, h);
+  for (let j = 0; j < h; j++) { const lat = BOX[3] - (j + .5) / h * (BOX[3] - BOX[1]);
+    for (let i = 0; i < w; i++) { const lon = BOX[0] + (i + .5) / w * 360, e = sunAlt(lat, lon, now), k = (j * w + i) * 4;
+      if (e > 0) { img.data[k] = 110; img.data[k + 1] = 130; img.data[k + 2] = 170; img.data[k + 3] = 40; }
+      else { img.data[k] = 1; img.data[k + 1] = 2; img.data[k + 2] = 8; img.data[k + 3] = Math.round(255 * Math.min(.75, .2 + .55 * Math.min(1, -e / 18))); } } }
+  g.putImageData(img, 0, 0); NIGHT.shade = cv;
+  NIGHT.lights = LIGHTS.map(c => ({ c, e: sunAlt(c.lat, c.lon, now) }));
+  NIGHT.share = NIGHT.lights.filter(x => x.e < -6).length / Math.max(1, NIGHT.lights.length);
+  NIGHT.at = Date.now();
+}
+function drawNight(g, W, H, t, big){
+  if (Date.now() - NIGHT.at > 30000) scanNight();
+  const proj = EL.mapProj(W, H, BOX); EL.drawLand(g, W, H, proj, "#0f1626", big ? "rgba(170,190,255,.18)" : null);
+  const [x0, y0] = proj(BOX[0], BOX[3]), [x1, y1] = proj(BOX[2], BOX[1]); g.imageSmoothingEnabled = true; g.drawImage(NIGHT.shade, x0, y0, x1 - x0, y1 - y0);
+  for (const { c, e } of NIGHT.lights || []) { if (e > -2) continue;
+    const [x, y] = proj(c.lon, c.lat), a = Math.min(1, (-e - 2) / 8) * (c.rank < 300 ? .95 : c.rank < 1500 ? .7 : .45), tw = .85 + .15 * Math.sin(t * .8 + c.seed * 40);
+    const r = (c.rank < 100 ? 3.2 : c.rank < 600 ? 2.2 : 1.4) * (big ? 1.25 : 1);
+    if (c.rank < 600) { const gl = g.createRadialGradient(x, y, 0, x, y, r * 5); gl.addColorStop(0, `rgba(255,200,120,${.28 * a * tw})`); gl.addColorStop(1, "rgba(255,180,90,0)"); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 5, 0, 7); g.fill(); }
+    g.fillStyle = `rgba(255,214,150,${a * tw})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  EL.drawPins(g, proj);
+}
+function drawSide(){ const cv = EL.$("map"); if (!cv) return; const g = cv.getContext("2d");
+  drawNight(g, cv.width, cv.height, performance.now() / 1000, document.body.classList.contains("mapOpen"));
+  const m = EL.moonPhase(new Date());
+  EL.$("sideMain").textContent = `${Math.round(NIGHT.share * 100)}% of the ${(NIGHT.lights || []).length.toLocaleString()} largest listed cities are in darkness now`;
+  EL.$("sideStats").innerHTML = `<span>Moon: <b>${m.name}, ${Math.round(m.illum * 100)}%</b></span>`;
+  EL.$("sideSrc").textContent = "Lights: cities where the Sun is more than 2° below the horizon · Sun position computed in this page · cities: GeoNames";
+}
+const nightView = { secs:50, credit:"Map drawn in this page", label:"The night side of Earth, right now",
+  draw(g, W, H, t){ drawNight(g, W, H, t, true); EL.mapTitle(g, W, H, "The night side of Earth, right now", "Lights: the largest listed cities where the Sun is down · computed in this page"); } };
+
+const FACTS = [
+  ["Black Marble", "NASA's Black Marble images of Earth at night are made from data collected by the VIIRS instrument on the Suomi NPP satellite.", "NASA Earth Observatory"],
+  ["Three twilights", "Civil twilight ends when the Sun is 6° below the horizon, nautical twilight at 12°, and astronomical twilight at 18°.", "U.S. Naval Observatory"],
+  ["Light-polluted skies", "More than 80% of the world's population lives under light-polluted skies.", "Falchi et al., Science Advances, 2016"],
+  ["The hidden Milky Way", "The Milky Way is hidden from more than one-third of humanity by artificial light.", "Falchi et al., Science Advances, 2016"],
+  ["The lunar cycle", "The Moon goes from one new moon to the next in about 29.5 days.", "NASA"],
+  ["How the space station videos are made", "The night videos from the International Space Station are sequences of still photos taken by crew members, played back as time-lapses.", "NASA Crew Earth Observations"],
+  ["Aurora colors", "In auroras, oxygen gives off green and red light, and nitrogen gives off blue and purple light.", "NOAA Space Weather Prediction Center"],
+  ["The K-index", "The planetary K-index measures geomagnetic activity on a scale from 0 to 9. A value of 5 or more is a geomagnetic storm.", "NOAA Space Weather Prediction Center"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,3,4],[0,3,5,0],[0,4,5,3]], chord:[38,54], cut:[700,1500], bell:[40,80], bellVol:.008, hum:0, video:.5, dim:true, drone:.04 }, extra||{});
+
+/* Aurora joins Night as a segment: its station and ground aurora footage and its forecast cards; /aurora/ keeps running on its own */
+COMBO.init([{ key:"aurora", page:"../../aurora/", panels:["kpCard", "citiesCard"], footage:false }]);   // aurora footage on /aurora/ includes CC clips; streams use public domain only
+const NIGHT_PANELS = [async () => darkCard(), async () => moonCard(), auroraCard];
+COMBO.ready.then(() => { const a = COMBO.seg("aurora").panels; if (a[0]) NIGHT_PANELS.splice(1, 0, a[0]); if (a[1]) NIGHT_PANELS.push(a[1]); });
+
+/* Peter 12/14: Night gets slow, calm globe segments only: the night side centred on local midnight, city lights, the aurora oval as NOAA forecasts it. No events, no voice. */
+const NGLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ preset:"night", secs: 120 }) : null;
+EL.start({
+  id:"night", name:"NIGHT SKY", tagline:"Live · northern lights forecast · the night side of Earth · the space station",
+  gateLines:["The night side of Earth right now, with slow music for sleep."],
+  footageSummary:"Wikimedia Commons contributors and NASA, credited per clip",
+  footer:"Music generated live by Earthlight · footage from Wikimedia Commons (creator and license per clip) and NASA (public domain) · aurora forecast NOAA SWPC · cities: GeoNames (CC BY 4.0) · not affiliated with or endorsed by NASA or NOAA",
+  orb:["#1b3d78","#070f22"], accent:"#c9d6ff",
+  programs:{
+    evening: PROG("Evening", 18, 0, 38, "aeolian", { video:.52 }),
+    deep:    PROG("Deep night", 0, 6, 36, "aeolian", { chord:[46,62], cut:[900,1800], bellVol:.005, video:.42 }),
+    day:     PROG("Daytime rest", 6, 18, 40, "dorian", { video:.55 })
+  },
+  maxView: 3, minView: 45, minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
+  views: NGLOBE ? [NGLOBE, nightView] : [nightView], viewEvery:4,
+  playlist: COMBO.playlist(playlist),
+  factLabel:"Fact",
+  facts: FACTS,
+  cards: [], cardEvery: 600, firstCard: 120000,
+  panels: NIGHT_PANELS, panelEvery: 30,
+  sideHTML:`<small class="k">The night side of Earth · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ return { level: .15 + .35 * (1 - NIGHT.share), label: "the share of cities in darkness" }; },
+  async stat(){ if (!NIGHT.lights || !NIGHT.lights.length) return null;   // the number on the YouTube thumbnail
+    return { big: Math.round(NIGHT.share * 100) + "%", label: `of the ${NIGHT.lights.length.toLocaleString()} largest cities in darkness now` }; },
+  async countdowns(){ const out = [], fm = EL.nextPhase(180), nm = EL.nextPhase(0);
+    if (nm) out.push({ label:"New moon", at: nm, approx:true }); if (fm) out.push({ label:"Full moon", at: fm, approx:true }); return out; },
+  onCheckin(p){ const e = sunAlt(p.lat, p.lon, new Date());
+    return e < -6 ? `It is night there: the Sun is ${Math.round(-e)}° below the horizon.` : e < 0 ? `It is twilight there: the Sun is ${Math.round(-e)}° below the horizon.` : `It is day there: the Sun is ${Math.round(e)}° above the horizon.`; },
+  async voice(){ const out = [];
+    if (NIGHT.lights && NIGHT.lights.length) out.push(`It is night in ${Math.round(NIGHT.share * 100)} percent of the ${NIGHT.lights.length.toLocaleString("en-US")} largest cities on this map.`);
+    const m = EL.moonPhase(new Date()); if (m) out.push(`The Moon is ${EL.phaseName(m.el).toLowerCase()}, ${Math.round(m.illum * 100)} percent lit.`);
+    const k = await FEEDS.kpNow().catch(() => null); if (k) out.push(`The planetary K-index for aurora activity is ${k.k.toFixed(1)}${k.k >= 5 ? ", geomagnetic storm level" : ""}.`);
+    return out; },
+  async boot(el){
+    FEEDS.watch.kp(el);
+    scanNight(); drawSide(); setInterval(drawSide, EL.LITE ? 4000 : 1000); window.EL_MAP_REDRAW = drawSide; COMBO.boot();
+  }
+});
+</script>
+<script src="../../engine/terminal.js?v=2"></script>
+<script src="aurora.js?v=1"></script>
+<script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.id="pvBar";b.textContent="PREVIEW · not on the live streams";document.body.appendChild(b);}</script>
+</body>
+</html>
