@@ -46,6 +46,10 @@
 .xopts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:20px;margin-bottom:10px}.xopts b{color:var(--glow);margin-right:6px}
 #xcount{position:absolute;left:72px;top:212px;width:600px;padding:20px 26px 18px;border-radius:22px;background:linear-gradient(180deg,rgba(4,10,20,.55),rgba(4,10,20,.35));text-shadow:0 2px 10px rgba(0,0,0,.6);z-index:4;pointer-events:none;transition:opacity .7s}
 #now{width:600px !important;max-width:600px !important}
+/* the fact card sits in the free space at the bottom centre, clear of the big countdown on the left (it overlapped it on air 12/17) */
+#feature{left:700px !important;top:auto !important;bottom:150px;width:650px !important;padding:24px 28px !important}
+#feature h3{font-size:27px}#feature p{font-size:20px}
+body.land #feature{left:640px !important;width:560px !important}
 body.land #xcount{top:250px;transform:scale(.8);transform-origin:top left}
 body.land #now{opacity:0 !important;pointer-events:none}
 #xcount .xk{font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffe6a8}
