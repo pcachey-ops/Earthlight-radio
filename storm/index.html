@@ -38,6 +38,7 @@
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
 <script src="../engine/globe-preview.js?v=7"></script>
+<script src="../engine/weatherdesk.js?v=1"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -107,7 +108,13 @@ async function latestGoes(sector){
     label: `Latest GeoColor image · ${sector === "FD" ? "full disk" : "continental United States"}${when ? " · captured " + EL.fmtTime(when, "UTC") + " UTC" : ""}` };
 }
 let pending = null;
+/* Peter approved 12/17 (preview /preview/weather/): the news desk is the show. Desk, radar loop, desk, a satellite loop, desk, footage, and around again. */
+const DESKV = DESK.view({ secs: 480 }); let deskN = 0;
 function pickNext(){
+  const q = deskN++ % 6;
+  if (q === 0 || q === 2 || q === 4) return DESKV;
+  if (q === 1) return radarLoopView;
+  if (q === 3) { const v = SHOW.filter(x => !x.off && x !== hybridView && x !== hotHybrid && x !== radarLoopView && x !== TGLOBE); if (v.length) return v[(deskN / 6 | 0) % v.length]; return radarLoopView; }
   viewN++;
   if (viewN % 5 === 0 && pending) { const it = pending; pending = null; return it; }   // GOES still every 5th item; the color loops run as map views
   if (viewN % 5 === 4) latestGoes(viewN % 10 === 4 ? "CONUS" : "FD").then(it => pending = it);
@@ -181,13 +188,26 @@ async function loadObs(){
   OBS.list = res.filter(Boolean); OBS.ok = OBS.list.length; OBS.wet = OBS.list.filter(s => s.wet).length; OBS.at = new Date();
   applySound(); drawSide(); drawRadar();
 }
+/* Preview 12/17 (Peter: "a different rain sound that doesn't sound like static", "ambient or rain, not both"):
+   while a major airport reports rain, the music fades out and a real rain recording plays (National Park Service, Rocky Mountain
+   National Park, Black Canyon Trail thunderstorm soundscape, public domain: a 2-minute stretch with no thunder, looped).
+   When no airport reports rain, the ambient music plays. Peter 12/17: on the stream too. */
+const RAIN = { el:null, on:false, n:0 };
 function applySound(){
-  const frac = OBS.ok ? OBS.wet / OBS.ok : 0;
-  // silent when no airport reports precipitation; at most a soft rain bed otherwise
-  EL.texture("rain", OBS.wet ? .03 + .07 * Math.min(1, frac * 2.5) : 0, 8);
+  RAIN.n = OBS.list.filter(s => /rain|drizzle|shower|thunder/i.test(s.d)).length;
   OBS.storm = OBS.list.some(s => s.thunder);
 }
-setInterval(() => { if (OBS.storm && Math.random() < 1/9) EL.thunder(EL.rand(.35, .8)); }, 10000);
+setInterval(() => { const M = EL.M; if (!M || !M.ctx) return;
+  const want = M.on && RAIN.n > 0;
+  if (!RAIN.el) { RAIN.el = new Audio("rain-nps-black-canyon.mp3"); RAIN.el.loop = true; RAIN.el.volume = 0; }
+  const target = want ? Math.min(1, (M.vol || .7) * (.45 + .35 * Math.min(1, RAIN.n / 5))) : 0;
+  if (want && RAIN.el.paused) RAIN.el.play().catch(() => {});
+  RAIN.el.volume = Math.max(0, Math.min(1, RAIN.el.volume + Math.sign(target - RAIN.el.volume) * Math.min(.05, Math.abs(target - RAIN.el.volume))));
+  if (!want && RAIN.el.volume < .01 && !RAIN.el.paused) RAIN.el.pause();
+  if (want !== RAIN.on && M.on) { RAIN.on = want; M.master.gain.setTargetAtTime(want ? 0 : (M.vol || .7) * .8, M.ctx.currentTime, 3); }   // the music steps aside for the rain
+  else if (!M.on) RAIN.on = false;
+}, 250);
+setInterval(() => { if (OBS.storm && !RAIN.on && Math.random() < 1/9) EL.thunder(EL.rand(.35, .8)); }, 10000);
 function drawSide(){
   const m = miniMode(), K = EL.$("sideK"), main = EL.$("sideMain"), st = EL.$("sideStats"), src = EL.$("sideSrc"); if (!main) return;
   const rows = l => l.length ? `<div class="rows">${l.map(([a, b, hot]) => `<div class="${hot ? "hot" : ""}"><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>` : "";
@@ -335,7 +355,7 @@ const HY = { warn: [], zones: {}, gauges: [], storms: [], cone: {}, track: {}, a
 async function loadWarnings(){ try {
   const j = await FEEDS.get("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=" + Object.keys(TYPE_OF).map(encodeURIComponent).join(","), 180);
   HY.warn = (j.features || []).filter(f => TYPE_OF[f.properties.event]).map(f => ({ t: TYPE_OF[f.properties.event], geo: f.geometry, ugc: (f.properties.geocode && f.properties.geocode.UGC) || [], id: f.properties.id,
-    ev: f.properties.event, area: f.properties.areaDesc || "", ends: f.properties.ends || f.properties.expires ? new Date(f.properties.ends || f.properties.expires) : null }));
+    ev: f.properties.event, sent: f.properties.sent ? new Date(f.properties.sent) : null, area: f.properties.areaDesc || "", ends: f.properties.ends || f.properties.expires ? new Date(f.properties.ends || f.properties.expires) : null }));
   HY.at.warn = new Date();
   const need = [...new Set(HY.warn.filter(w => !w.geo).flatMap(w => w.ugc))].filter(z => !(z in HY.zones)).slice(0, 80);   // warnings issued for whole zones: fetch each zone's outline once
   for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async z => { HY.zones[z] = null;
@@ -478,7 +498,7 @@ const PANELS_ALL = [alertCard, countCard, skyCard, thunderCard, tornadoCard, flo
 COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 
 EL.start({
-  id:"storm", name:"WEATHER", tagline:"Live · U.S. radar, satellite, warnings and rivers",
+  id:"storm", name:"WEATHER", tagline:"Live U.S. weather news · radar · tornado, storm, flood and winter warnings",
   gateLines:["The live U.S. weather radar, with rain and thunder that follow real weather reports."],
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
   footer:"Music and sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
@@ -500,7 +520,7 @@ EL.start({
   cards: [],
   panels: PANELS_ALL, panelEvery: 12,
   ticker, tickerLabel:"Weather now",
-  views: SHOW, viewEvery:2, firstView:true,   // open on the full U.S. map, then footage
+  views: SHOW, viewEvery:9999, mapViews: [DESKV],   // open on the full U.S. map, then footage
   below: obsCard, belowEvery: 60,
   cardEvery: 240, firstCard: 60000,
   sideHTML:`<small class="k" id="sideK">U.S. weather radar · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading observations</div><div id="sideStats"></div><div id="sideSrc">Radar: NWS NEXRAD mosaic via Iowa Environmental Mesonet</div>`,
