@@ -29,7 +29,6 @@
 <!-- seo:end -->
 <meta name="theme-color" content="#0a0504">
 <link rel="stylesheet" href="../../engine/earthlight.css?v=66">
-<style>body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}</style>
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -40,6 +39,9 @@
 <script src="../../engine/commons.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
 <script src="../../engine/globe-preview.js?v=7"></script>
+<script src="../../engine/quakedesk.js?v=1"></script>
+<style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}
+body.deskOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}</style>
 <script>
 "use strict";
 /* Earthlight Earth Watch (URL /pulse/).
@@ -236,23 +238,24 @@ COMBO.ready.then(() => { const v = COMBO.seg("volcano").views || [], w = COMBO.s
   SHOW.push(hybridView, quakeView, ...w.slice(1, 2), ...v.slice(0, 1), ...ice.slice(0, 1), hybridView, quakeView, ...w.slice(0, 1), ...ice.slice(1, 2)); });
 const PANELS_ALL = [significantCard, () => PANELS.quakeHours(), () => PANELS.quakeBands(), () => PANELS.quakeWeek(), () => PANELS.tsunami()];
 COMBO.ready.then(() => { for (const k of ["volcano", "wildfire", "ice"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
-/* Peter 12/13: Earth Watch is a full live viewer. The live globe (engine/globe.js: every event placed where it happens,
-   new ones appear as the feeds register them) is the main picture: it comes back after every other view, and one
-   footage clip runs after every four data views. No volcano webcams here (grey, the same as /volcano/). */
-const GLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ secs: 240 }) : null;   // ?noglobe: without it (for comparing)
-const TGLOBE = GLOBE ? EL_GLOBE.view({ preset:"temp", secs: 90 }) : null;   // Peter 12/14: air temperature in colour (NOAA GFS), every third globe turn
-let pickN = 0, showI = 0;
-let waitG = 0;
+/* Preview 12/17 (Peter: Earth Watch too boring; make each stream one clear, searchable topic).
+   Earth Watch = the ground only: earthquakes first, then volcanoes, fires and ice. The weather alerts, storms,
+   launches, ISS and air temperature globes stay on Weather, Launch & Sky and Space Station.
+   Main picture: the quake desk (engine/quakedesk.js): the past 24 hours replayed, then the day's largest quakes one by one.
+   It comes back after every other view; a footage clip runs after every four data views. */
+const DESK = QUAKEDESK.view({ quakes: () => Q.list, at: () => Q.at, secs: 96 });
+let pickN = 0, showI = 0, waitQ = 0;
 function pickNext(){
-  if (GLOBE && !EL_GLOBE.ready() && waitG++ < 40) return GLOBE;   // the globe pictures are still loading: the globe opens the station
+  const it = pick(); document.body.classList.toggle("deskOn", it === DESK); return it; }   // the desk draws its own panel, so the cards step aside
+function pick(){
+  if (!Q.list.length && waitQ++ < 30) return DESK;                // USGS data still loading: the desk opens the station
   const k = pickN++;
   if (k % 5 === 4) return null;                                  // a footage clip now and then
-  if (TGLOBE && k % 6 === 2) return TGLOBE;
-  if (GLOBE && !GLOBE.off && k % 2 === 0) return GLOBE;
-  const v = SHOW.filter(x => !x.off); return v.length ? v[showI++ % v.length] : GLOBE; }
+  if (k % 2 === 0 && Q.list.length) return DESK;
+  const v = SHOW.filter(x => !x.off); return v.length ? v[showI++ % v.length] : DESK; }
 
 EL.start({
-  id:"pulse", name:"EARTH WATCH", tagline:"Live globe · earthquakes, storms, weather alerts, fires, volcanoes, launches, the ISS and aurora · USGS, NOAA, NWS, NASA · ambient music",
+  id:"pulse", name:"EARTH WATCH", tagline:"Earthquakes today, live · volcanoes · wildfires · USGS, NASA · ambient music",
   gateLines:["Earthquakes, volcanoes, wildfires and sea ice as USGS, NASA, NIFC and NSIDC report them. Not an official warning source."],
   footageSummary:"NASA, USGS and Wikimedia Commons contributors, credited per clip",
   footer:"Not an official warning source: follow local officials · music generated live by Earthlight · footage NASA, USGS and Wikimedia Commons, credit and license shown with each clip · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
@@ -266,7 +269,7 @@ EL.start({
   maxView: 6, minView: 60, minVideoWidth: 1280, // HD only
   // Peter (12/11): real footage, live webcams, maps and data only; no NASA science/explainer videos on this stream
   playlist: async () => { const all = (await COMBO.playlist(playlist)()).filter(x => !TALK.test(x.label || "")), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
-    return real.length ? real : all; }, pickNext, views: SHOW, viewEvery:9999, mapViews: GLOBE ? [GLOBE] : null,
+    return real.length ? real : all; }, pickNext, views: SHOW, viewEvery:9999, mapViews: [DESK],
   factLabel:"Earth fact", facts: FACTS,
   cards: [], cardEvery: 200, firstCard: 50000, flip: true,
   panels: PANELS_ALL, panelEvery: 12,
