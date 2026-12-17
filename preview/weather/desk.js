@@ -78,6 +78,38 @@ const DESK = (() => {
     let [[x0, y0], [x1, y1]] = b, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(minW || 46, (x1 - x0) * 1.5), h = Math.max((minW || 46) * .62, (y1 - y0) * 1.5);
     return { cx, cy, w, h }; }
   const usView = () => { const P = proj(), [a, b] = US.map(p => P(p)); return { cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, w: b[0] - a[0], h: b[1] - a[1] }; };
+  /* ---- NWS local storm reports: what spotters, the public and weather stations report, as it happens (via Iowa Environmental Mesonet) ---- */
+  const LSR = { list:[], at:null };
+  const RTYPE = [ // [match on the NWS report type, how to say it, colour, weight]
+    [/^TORNADO$/, "Tornado reported", "#ff3030", 100], [/FUNNEL|WATERSPOUT/, "Funnel cloud or waterspout reported", "#ff7070", 70],
+    [/FLASH FLOOD|^FLOOD$/, "Flooding reported", "#2fd06a", 75], [/^HAIL$/, "hail", "#7fe0ff", 50], [/TSTM WND GST|NON-TSTM WND GST|MARINE TSTM WIND/, "wind gust", "#ffd23a", 40],
+    [/WND DMG/, "Wind damage reported", "#ffb03a", 55], [/BLIZZARD/, "Blizzard reported", "#cfe6ff", 60], [/SNOW SQUALL/, "Snow squall reported", "#cfe6ff", 55],
+    [/ICE STORM|FREEZING RAIN|SLEET|SNOW\/ICE DAMAGE/, "Ice reported", "#a8c8ff", 50], [/HEAVY SNOW|^SNOW$/, "snow", "#ffffff", 30], [/HEAVY RAIN/, "rain", "#5ab4ff", 30],
+    [/EXTREME COLD|WIND CHILL/, "Extreme cold reported", "#8fb8ff", 30], [/DUST STORM/, "Dust storm reported", "#d8b070", 45]];
+  function rtype(t){ for (const r of RTYPE) if (r[0].test(t)) return r; return null; }
+  function rtitle(r){ const ty = rtype(r.type), m = +r.mag, u = (r.unit || "").toLowerCase();
+    if (/^HAIL$/.test(r.type) && m) return `${m.toFixed(2).replace(/0$/, "")} inch hail`;
+    if (/GST/.test(r.type) && m) return `${Math.round(m)} ${u === "knots" || u === "kt" ? "knot" : "mph"} wind gust`;
+    if (/SNOW$/.test(r.type) && m) return `${m} inch${m === 1 ? "" : "es"} of snow`;
+    if (/HEAVY RAIN/.test(r.type) && m) return `${m} inch${m === 1 ? "" : "es"} of rain`;
+    return ty ? ty[1].replace(/^\w/, c => c.toUpperCase()) : r.type.toLowerCase(); }
+  function rweight(r){ const ty = rtype(r.type), m = +r.mag || 0; let w = ty ? ty[3] : 10;
+    if (/^HAIL$/.test(r.type)) w += m * 15; if (/GST/.test(r.type)) w += Math.max(0, m - 50); if (/SNOW$/.test(r.type)) w += m * 3;
+    const age = (Date.now() - r.t) / 60000; return w + Math.max(0, 40 - age / 3); }
+  const RMEANS = { "Tornado reported":"A tornado was seen or confirmed on the ground. The National Weather Service checks reports like this one.",
+    "Flooding reported":"Water over roads or into buildings was reported. Most flood deaths happen in vehicles.",
+    "wind gust":"A measured gust. At 58 mph or more a thunderstorm counts as severe; gusts like this can bring down trees and power lines.",
+    "hail":"Hail one inch across (quarter size) or larger counts as severe.",
+    "snow":"Snow total reported by a spotter, the public or a weather station, since the snow began.",
+    "Wind damage reported":"Trees, branches or power lines down from wind, reported to the National Weather Service." };
+  async function loadLsr(){ try { const j = await EL.getJSON("https://mesonet.agron.iastate.edu/geojson/lsr.geojson?hours=6");
+      LSR.list = (j.features || []).map(f => f.properties).filter(p => rtype(p.typetext) && isFinite(+p.lat) && isFinite(+p.lon))
+        .map(p => ({ id: p.product_id + "|" + p.lat + "|" + p.lon + "|" + p.typetext, type: p.typetext, mag: p.magnitude, unit: p.unit, city: p.city, st: p.st || p.state,
+          county: p.county, src: p.source, remark: p.remark || "", t: new Date(p.valid.endsWith("Z") ? p.valid : p.valid + "Z"), lat: +p.lat, lon: +p.lon }))
+        .filter(r => !isNaN(r.t) && Date.now() - r.t < 6 * 3600e3);
+      LSR.at = new Date(); } catch(e) {} }
+  loadLsr(); setInterval(loadLsr, 4 * 60 * 1000);
+  const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
   const SEEN = new Set();
   function stops(){
     const out = [], P = proj(), radar = R.at ? `${EL.fmtTime(R.at)} ${zone(R.at)}` : "loading";
@@ -100,9 +132,19 @@ const DESK = (() => {
       const sname = STATE[x.st] || x.st;
       out.push({ kind:"warn", col: x.l[0].t.c, label: x.ev.toUpperCase(), view: box(x.b, x.ev === "Tornado Warning" ? 14 : 30), ids: x.l.map(w => w.id), warn: x.l,
         title: x.l.length > 1 ? `${x.l.length} ${x.ev}s` : x.ev, place: (areas.length > 4 ? areas.slice(0, 4).join(", ") + ` and ${areas.length - 4} more` : areas.join(", ")) + (sname ? ` · ${sname}` : ""),
-        rows: [["In effect until", tfmt(ends)], ["Areas covered", plural(areas.length, "county or zone").replace("county or zones", "counties or zones")], ["Radar", radar]],
+        sent: x.l.map(w => w.sent).filter(Boolean).sort((a, b) => b - a)[0],
+        rows: [["Issued", (s => s ? `${ago(s)} · ${EL.fmtTime(s)} ${zone(s)}` : "n/a")(x.l.map(w => w.sent).filter(Boolean).sort((a, b) => b - a)[0])], ["In effect until", tfmt(ends)], ["Areas covered", plural(areas.length, "county or zone").replace("county or zones", "counties or zones")], ["Radar", radar]],
         means: MEANS[x.ev] || "", src:"National Weather Service · api.weather.gov", tor: x.ev === "Tornado Warning" });
+      const last = out[out.length - 1]; last.fresh = last.sent && Date.now() - last.sent < 20 * 60000; if (last.fresh) last.label = "JUST ISSUED · " + last.label;
     }
+    // 2b. storm reports: the biggest and newest, each a stop of its own, mixed in with the warnings
+    const seenCity = new Set(), reps = LSR.list.slice().sort((a, b) => rweight(b) - rweight(a)).filter(r => { const k = r.city + r.st; if (seenCity.has(k)) return false; seenCity.add(k); return true; }).slice(0, 5);
+    const rstops = reps.map(r => { const [x, y] = P([r.lon, r.lat]), ty = rtype(r.type), title = rtitle(r);
+      return { kind:"report", col: ty[2], label: (Date.now() - r.t < 20 * 60000 ? "JUST REPORTED · " : "STORM REPORT · ") + ago(r.t).toUpperCase(), view: { cx: x, cy: y, w: 40, h: 25 }, rep: r,
+        title, place: `${r.city}, ${STATE[r.st] || r.st}`, fresh: Date.now() - r.t < 20 * 60000, ids: [r.id],
+        rows: [["Reported", `${EL.fmtTime(r.t)} ${zone(r.t)} · ${ago(r.t)}`], ["Reported by", r.src || "n/a"]].concat(/[a-z]{3}/i.test(r.remark) ? [["Note", r.remark.replace(/\s+/g, " ").slice(0, 60)]] : []),
+        means: RMEANS[ty[1]] || "Reported to the National Weather Service. Reports are preliminary.", src:"NWS local storm reports via Iowa Environmental Mesonet" }; });
+    { const w = out.splice(1); let i = 0, j = 0; while (i < w.length || j < rstops.length) { if (i < w.length) out.push(w[i++]); if (j < rstops.length) out.push(rstops[j++]); } }
     // 3. the tropics
     for (const c of HY.storms) { const [x, y] = P([c.lon, c.lat]);
       out.push({ kind:"trop", col: COL.trop, label:"TROPICAL CYCLONE", view: { cx: x, cy: y, w: 150, h: 95 }, storm: c, title: `${CLS[c.cls] || c.cls} ${c.name}`,
@@ -122,6 +164,7 @@ const DESK = (() => {
     if (wet.length) out.push({ kind:"air", col: COL.air, label:"RAIN AND SNOW RIGHT NOW", view: usView(), air: wet, title: `Rain or snow at ${wet.length} of ${OBS.ok} airports`,
       place: "Latest reports from major U.S. airports", rows: wet.slice(0, 3).map(o => [o.city, o.d]), means: "", src:"National Weather Service airport observations" });
     out.push(out[0]);   // and back to the whole country
+    out[0].dots = out[0].dots.concat(LSR.at ? [["#ffd23a", `${plural(LSR.list.length, "storm report")} in the past 6 hours`]] : []);
     return out; }
 
   /* ---- the card on the right (the same design as Earth Watch) ---- */
@@ -151,10 +194,9 @@ const DESK = (() => {
   const S = { list:[], i:-1, t0:0, from:null, to:null, cur:null };
   setInterval(() => { if (S.on && Date.now() - S.on > 1500) { S.on = 0; document.body.classList.remove("globeOn"); } }, 500);
   function nextStop(){ const list = stops();
-    const fresh = list.find(s => s.tor && s.ids.some(id => !SEEN.has(id)));   // a new tornado warning goes to the front
+    const fresh = list.find(s => (s.tor || s.fresh) && s.ids && s.ids.some(id => !SEEN.has(id)));   // a new tornado warning, or anything issued or reported in the past 20 minutes, goes to the front
     let st; if (fresh) st = fresh; else { S.list = list; S.i = (S.i + 1) % list.length; st = list[S.i]; if (S.i === list.length - 1) S.i = -1; }
-    for (const s of list) if (s.tor && s === st) s.ids.forEach(id => SEEN.add(id));
-    if (!SEEN.size) HY.warn.filter(w => w.t.k === "tor").forEach(w => SEEN.add(w.id));   // the ones in effect at start are not "new"
+    if (st.ids) st.ids.forEach(id => SEEN.add(id));
     S.from = S.cur || st.view; S.to = st; S.t0 = performance.now(); S.next = fresh ? list[(S.i + 1) % list.length] : list[(S.i + 1 + list.length) % list.length]; }
   function draw(g, W, H, tt){
     if (!R.states || !HY.at.warn) return false;   // wait for the map and the warnings
@@ -175,7 +217,7 @@ const DESK = (() => {
       const z = Math.max(4, Math.min(8, Math.floor(4 + Math.log2(k) + .35)));
       // radar: the country-wide tiles the page already has, then sharper tiles once the camera rests
       if (z <= 5) { g.globalAlpha = .9; for (const tl of R.tiles) if (tl.im.complete && tl.im.naturalWidth && !tl.im.bad) g.drawImage(tl.im, (tl.x - 2) * 256, (tl.y - 5) * 256); g.globalAlpha = 1; }   // the coarse country-wide radar looks blocky up close
-      if (z > 4) tiles(g, "r", z, view, stamp, !moving, .92);
+      if (z > 4) tiles(g, "r", z, view, stamp, !moving, z >= 7 ? .7 : .88);   // up close the radar is see-through, so the ground and the roads show
       if (z >= 6) tiles(g, "c", Math.min(z, 7), view, 0, !moving, .45);
       if (R.states) { g.beginPath(); path(R.states); g.strokeStyle = "rgba(220,230,250,.45)"; g.lineWidth = 1.1 / k; g.stroke(); }
       // every warning; the one on the card drawn brighter
@@ -194,6 +236,13 @@ const DESK = (() => {
     for (const c of HY.storms) { const [x, y] = at(c.lon, c.lat); if (x < -50 || x > W + 50 || y < 0 || y > H) continue; const r = 14;
       g.save(); g.translate(x, y); g.rotate(-ms / 600); g.strokeStyle = COL.trop; g.lineWidth = 4;
       for (const an of [0, Math.PI]) { g.beginPath(); g.arc(Math.cos(an) * r * .6, Math.sin(an) * r * .6, r, an + Math.PI * .1, an + Math.PI * .85); g.stroke(); } g.restore(); }
+    // storm reports: a dot each, and rings pinging out from the ones in the past hour
+    for (const r of LSR.list) { const [x, y] = at(r.lon, r.lat); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue; const ty = rtype(r.type), age = (Date.now() - r.t) / 60000, f = st.rep === r;
+      if (age < 60) { const ph = ((ms / 1800) + (r.lat * 7 % 1)) % 1; g.beginPath(); g.arc(x, y, 6 + ph * 30, 0, 7); g.strokeStyle = ty[2]; g.globalAlpha = (1 - ph) * .8; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
+      g.beginPath(); g.arc(x, y, f ? 9 : 4.5, 0, 7); g.fillStyle = ty[2]; g.fill(); g.strokeStyle = "rgba(0,0,0,.7)"; g.lineWidth = 1.2; g.stroke(); }
+    if (st.rep && !moving) { const [x, y] = at(st.rep.lon, st.rep.lat), ph = (ms % 1600) / 1600;
+      for (const q of [0, .5]) { const p2 = (ph + q) % 1; g.beginPath(); g.arc(x, y, 14 + p2 * 70, 0, 7); g.strokeStyle = st.col; g.globalAlpha = 1 - p2; g.lineWidth = 3; g.stroke(); } g.globalAlpha = 1;
+      g.font = `800 26px ${FONT}`; g.textAlign = "left"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.8)"; const s2 = `${st.title} · ${st.rep.city}`; g.strokeText(s2, x + 26, y - 22); g.fillStyle = "#fff"; g.fillText(s2, x + 26, y - 22); }
     g.font = `700 19px ${FONT}`; g.textAlign = "left";
     if (st.air) for (const o of st.air) { const [x, y] = at(o.lon, o.lat); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = /snow|sleet|ice|freezing/i.test(o.d) ? "#ffffff" : COL.air; g.fill();
       g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 1.5; g.stroke(); const s = `${o.city}: ${o.d.toLowerCase()}`;
@@ -205,6 +254,7 @@ const DESK = (() => {
     const on = {}; for (const w of HY.warn) on[w.t.k] = (on[w.t.k] || 0) + 1;
     const rows = [["#7fe07f", "Radar: rain and snow (NWS NEXRAD)"]].concat(W_TYPES.filter(t => on[t.k]).map(t => [t.c, t.n + "s"]));
     if (HY.gauges.length) rows.push(["#c33cff", "River gauge in flood (dot)"]);
+    if (LSR.list.length) rows.push(["#ffd23a", "Storm report, past 6 h (dot; rings: past hour)"]);
     const kx = 52, kh = 28 * rows.length + 16, ky = 918 - kh;
     g.fillStyle = "rgba(5,8,15,.7)"; g.fillRect(kx, ky, 400, kh); g.font = `500 17px ${FONT}`;
     rows.forEach(([c, n], i) => { const y = ky + 26 + i * 28; g.fillStyle = c; g.fillRect(kx + 14, y - 13, 18, 14); g.fillStyle = "rgba(238,243,255,.92)"; g.fillText(n, kx + 42, y); });
