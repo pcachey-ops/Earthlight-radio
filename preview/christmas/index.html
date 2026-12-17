@@ -43,6 +43,19 @@
 #xtriv.on{opacity:1;transform:none}
 #xtriv h3{font-size:26px;line-height:1.25;margin:6px 0 12px}
 .xopts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:20px;margin-bottom:10px}.xopts b{color:var(--glow);margin-right:6px}
+#xcount{position:absolute;right:72px;top:212px;width:600px;padding:20px 26px 18px;border-radius:22px;background:linear-gradient(180deg,rgba(4,10,20,.55),rgba(4,10,20,.35));text-shadow:0 2px 10px rgba(0,0,0,.6);z-index:4;pointer-events:none;transition:opacity .7s}
+body.flip #xcount{right:auto;left:72px}
+body.xtrivOn #xcount{opacity:0}
+#xcount .xk{font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffe6a8}
+#xcount .xk2{font-size:17px;margin-top:16px}
+#xcount .xbox{display:flex;gap:14px;margin:12px 0 10px}
+#xcount .xbox div{flex:1;border:3px solid;border-radius:16px;background:rgba(0,0,0,.35);text-align:center;padding:6px 0 8px}
+#xcount .xbox b{display:block;font-size:70px;line-height:1.05;font-weight:800;color:#fff}
+#xcount .xbox i{font-style:normal;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffe6a8}
+#xcount .xfirst{font-size:21px;font-weight:600;color:rgba(238,243,255,.95)}
+#xcount .xmerry{font-size:72px;font-weight:800;color:#ffd23f}
+#xcount .xcities{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 14px;margin-top:8px;font-size:19px}
+#xcount .xcities span{color:rgba(238,243,255,.78)}#xcount .xcities b{color:#fff}#xcount .xcities b.on{color:#ffd23f}
 body.xshow .card:not(#side):not(#xtriv){opacity:0 !important;pointer-events:none;transition:opacity .6s}</style>
 <script>
 "use strict";
@@ -331,17 +344,12 @@ const REVIEWED_SNOW = [
   LEG("477EFE90-155D-451F-679E808CF560D0D1", "yell-Snow00370MTS", "Yellowstone National Park", "Snow falling on pines", { open:true }),
   LEG("48125E0C-155D-451F-67CA58721CBA73C6", "yell-Snow00476MTS", "Yellowstone National Park", "Snow falling on a branch"),
   AV("10541d08-cce0-42f6-9b6e-57c45f466285", "Valles Caldera National Preserve", "Light snowfall in the ponderosa pines"),
-  AV("1dc3f4e4-c65f-4431-a52c-a7ddadc7dc10", "Grand Canyon National Park", "Winter forest scene"),
-  AV("625ded59-5f0a-43f7-b4b3-8318cea84911", "Joshua Tree National Park", "Snow in Joshua Tree"),
-  LEG("14E3D80F-155D-451F-676BF3AD738C2247", "yell-Bison00267MTS1", "Yellowstone National Park", "Bison in falling snow"),
-  LEG("15B086E7-155D-451F-67B4E1A5887873A4", "yell-Bison00252MTS", "Yellowstone National Park", "Bison in snow, close up"),
-  LEG("133BECA7-155D-451F-67202E8948C60B4E", "yell-Bison00132MTS", "Yellowstone National Park", "Bison feeding in deep snow"),
-  LEG("48A14C8B-155D-451F-67B2FBA768C5226F", "yell-Winter00284MTS", "Yellowstone National Park", "Snow blowing off a ridge"),
-  Object.assign(NPS_CLIP("3e7d24d9-6fa4-4e5d-9ef9-d79c86d3466a"), { credit:"NPS · Grand Canyon National Park", label:"Mt. Hayden in a snowstorm", skip:3, maxView: 3 })];
+  AV("1dc3f4e4-c65f-4431-a52c-a7ddadc7dc10", "Grand Canyon National Park", "Winter forest scene")];
+/* Peter 12/17 11:20 PM: "refine to only cozy snow videos": kept the 5 snowy-forest clips; dropped bison, blowing ridge, Joshua Tree desert, Mt. Hayden storm. */
 async function playlist(){ return REVIEWED_SNOW.map(c => Object.assign({}, c)); }
 
 </script>
-<script src="show.js?v=5"></script>
+<script src="show.js?v=6"></script>
 <script>
 "use strict";
 { const d = document.createElement("div"); d.id = "xlights"; const C = ["#ff4d4d", "#ffd23f", "#3fd16b", "#4da6ff", "#ff8a3d", "#ff6ec7"];
@@ -357,7 +365,7 @@ EL.start({
     day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
   },
   maxView: 3, minView: 30, liveEvery: 1e9,   /* no park webcams: snow scenes from the reviewed list only */ minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
-  views:[countdownView, snowView, countdownView, depthView], viewEvery:2, firstView:false,
+  views:[], firstView:false,   /* Peter 12/17: no full-screen drawn screens; the countdown is an overlay on the snow video */
   records, playlist,
   factLabel:"Christmas fact",
   facts: FACTS,
