@@ -87,7 +87,7 @@ const countdownView = { secs: 40, credit: "Countdown computed in this page from 
 const XT = { cur: null, answers: [] };
 function triviaOverlay(){
   let el = document.getElementById("xtriv");
-  if (!el) { el = document.createElement("div"); el.id = "xtriv"; el.className = "card"; document.body.appendChild(el); }
+  if (!el) { el = document.createElement("div"); el.id = "xtriv"; el.className = "card"; (document.getElementById("stage") || document.body).appendChild(el); }   // inside the scaled stage, so it fits phones too
   XQS.i = (XQS.i + 1) % XQ.length; const [q, opts] = XQ[XQS.i];
   el.innerHTML = `<small class="k">Christmas trivia</small><h3>${EL.esc(q)}</h3><div class="xopts">${opts.map((o, i) => `<div><b>${"ABCD"[i]}</b> ${EL.esc(o)}</div>`).join("")}</div><div class="src">Watch the banner below for the answer</div>`;
   el.classList.add("on"); const shown = XQS.i;
