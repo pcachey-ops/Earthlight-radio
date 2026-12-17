@@ -3,7 +3,7 @@
    Adds two full-screen views and a trivia card to /christmas/ (classic script: reads the page's Z(), offsetMin, midnight, fmtOff, place).
    - countdownView: a big live countdown to the first midnight on December 25 (the same clock as the banner and cards), then when it
      reaches Sydney, Tokyo, London, New York, Chicago and Los Angeles; string lights and snow.
-   - Trivia overlay card every 100 s (question and four answers); the answer runs on the banner about a minute later, with its source.
+   - Trivia overlay card every 100 s (question and four answers); the answer follows on the next card, with its source (Peter 12/17).
    Every answer is a documented fact with its source on screen (Peter's rule: only factually verifiable words). */
 const XQ = [ // question, [answers], index of the right one, fact shown with the answer, source
   ["Which country sends London a Christmas tree for Trafalgar Square every year?", ["Sweden", "Norway", "Denmark", "Finland"], 1, "Oslo has given the tree every year since 1947, a thank-you for Britain's help in the Second World War.", "Westminster City Council"],
@@ -100,16 +100,18 @@ function xCountTick(){
     return `<span>${n}</span><b class="${at <= now ? "on" : ""}">${at <= now ? "Christmas Day now" : xLeft(at - now)}</b>`; }).join("")}</div>`;
 }
 setTimeout(() => { xCountTick(); setInterval(xCountTick, 1000); }, 300);
-/* Trivia overlay card (Peter 12/17: trivia on an overlay card, not its own screen; answers run on the banner a little later) */
+/* Trivia overlay card (Peter 12/17: trivia on an overlay card, not its own screen; the answer on the next card) */
 const XT = { cur: null, answers: [] };
 function triviaOverlay(){
   let el = document.getElementById("xtriv");
   if (!el) { el = document.createElement("div"); el.id = "xtriv"; el.className = "card"; (document.getElementById("stage") || document.body).appendChild(el); }   // inside the scaled stage, so it fits phones too
-  XQS.i = (XQS.i + 1) % XQ.length; const [q, opts] = XQ[XQS.i];
-  el.innerHTML = `<small class="k">Christmas trivia</small><h3>${EL.esc(q)}</h3><div class="xopts">${opts.map((o, i) => `<div><b>${"ABCD"[i]}</b> ${EL.esc(o)}</div>`).join("")}</div><div class="src">Watch the banner below for the answer</div>`;
-  el.classList.add("on"); document.body.classList.add("xtrivOn"); const shown = XQS.i;
-  setTimeout(() => { el.classList.remove("on"); document.body.classList.remove("xtrivOn"); }, 20000);
-  setTimeout(() => { XT.answers.unshift(shown); XT.answers.length = Math.min(XT.answers.length, 3); }, 50000);   // the answer joins the banner about a minute after the question
+  XQS.i = (XQS.i + 1) % XQ.length; const [q, opts, ok, fact, src] = XQ[XQS.i];
+  el.innerHTML = `<small class="k">Christmas trivia</small><h3>${EL.esc(q)}</h3><div class="xopts">${opts.map((o, i) => `<div><b>${"ABCD"[i]}</b> ${EL.esc(o)}</div>`).join("")}</div><div class="src">The answer is on the next card</div>`;
+  el.classList.add("on"); document.body.classList.add("xtrivOn");
+  /* Peter 12/17: the answer comes on the card right after the question (not on the banner) */
+  setTimeout(() => { el.classList.remove("on");
+    setTimeout(() => { el.innerHTML = `<small class="k">Trivia answer</small><h3>${"ABCD"[ok]}: ${EL.esc(opts[ok])}</h3>${fact ? `<p>${EL.esc(fact)}</p>` : ""}<div class="src">Question: ${EL.esc(q)}<br>Source: ${EL.esc(src)}</div>`; el.classList.add("on"); }, 800); }, 20000);
+  setTimeout(() => { el.classList.remove("on"); document.body.classList.remove("xtrivOn"); }, 34000);
 }
 setTimeout(() => { triviaOverlay(); setInterval(triviaOverlay, 100000); }, 25000);
 /* the banner: the live cards, one line each (the same words as the cards), plus the latest trivia answers */
@@ -121,8 +123,6 @@ async function xTicker(){
     if (!head || seen.has(head)) continue; seen.add(head);
     const rows = [...d.querySelectorAll(".rows > div, tr")].slice(0, 2).map(r => clean([...r.children].map(c => c.textContent).join(" "))).filter(Boolean);
     let t = [head, ...rows].join(" · "); if (t.length > 160) t = t.slice(0, 157).replace(/\s\S*$/, "") + "…"; out.push({ k, t }); }
-  XT.answers.forEach((i, n) => { const [q, opts, ok, , src] = XQ[i];
-    out.splice(Math.min(out.length, 1 + n * 2), 0, { k: "Trivia answer", t: `${q} ${"ABCD"[ok]}: ${opts[ok]} (source: ${src})` }); });
   return out;
 }
 let XPANELS = [];
