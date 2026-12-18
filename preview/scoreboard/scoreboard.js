@@ -126,7 +126,30 @@
   const flash = () => { const f = $("flash"); f.style.transition = "none"; f.style.opacity = .35; requestAnimationFrame(() => { f.style.transition = "opacity .5s"; f.style.opacity = 0; }); };
   function nextSeg(){ for (let k = 0; k < ORDER.length; k++) { idx = (idx + 1) % ORDER.length; const s = SEG[ORDER[idx]]; if (s.ok()) return ORDER[idx]; } return null; }
   function peek(){ for (let k = 1; k <= ORDER.length; k++) { const key = ORDER[(idx + k) % ORDER.length]; if (SEG[key].ok()) return SEG[key].name; } return ""; }
+  /* ---------- side views beside the quiz: a new one each round (Peter 12/17): Earth from NASA EPIC, the Sun from NASA SDO ---------- */
+  const EPIC = { at:0, v:null };
+  async function epic(){ if (Date.now() - EPIC.at < 3 * 3600e3 && EPIC.v) return; EPIC.at = Date.now();
+    try { const a = await getJSON("https://epic.gsfc.nasa.gov/api/natural"), im = a[a.length - 1]; if (!im) return;
+      const at = new Date(im.date.replace(" ", "T") + "Z");
+      EPIC.v = { head: "EARTH FROM SPACE", img: `https://epic.gsfc.nasa.gov/archive/natural/${im.date.slice(0, 10).replace(/-/g, "/")}/jpg/${im.image}.jpg`,
+        cap: `The sunlit side of Earth from 1.5 million km · NASA's newest EPIC image, taken ${at.toLocaleString("en-US", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET · NASA EPIC camera on NOAA's DSCOVR` };
+    } catch(e) {} }
+  const sdoV = (code, what) => ({ head: "THE SUN NOW", live: true, vid: `https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_1024_${code}.mp4`,
+    img: `https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_${code}.jpg`, cap: `${what} · NASA Solar Dynamics Observatory, movie of the latest 48 hours · NASA/SDO and the AIA science team` });
+  const SUNV = [sdoV("0171", "Corona in extreme ultraviolet (AIA 171 Å)"), sdoV("0304", "Chromosphere (AIA 304 Å)"), sdoV("0193", "Corona and hot flare plasma (AIA 193 Å)")];
+  let sideN = 0;
+  function sideView(){
+    const views = [EPIC.v, SUNV[0], EPIC.v, SUNV[1], EPIC.v, SUNV[2]].filter(Boolean), v = views[sideN++ % views.length]; if (!v) return;
+    $("svHead").innerHTML = (v.live ? "<b>●</b>" : "") + esc(v.head); $("svCap").textContent = v.cap;
+    const m = $("svMedia"); m.innerHTML = "";
+    if (v.vid) { const el = document.createElement("video"); el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.src = v.vid;
+      el.onloadedmetadata = () => { el.playbackRate = .6; }; el.onerror = () => { m.innerHTML = `<img src="${v.img}" alt="">`; }; m.appendChild(el); el.play().catch(() => {}); }
+    else m.innerHTML = `<img src="${v.img}" alt="">`;
+  }
+  epic(); setInterval(epic, 30 * 60e3);
+
   function show(key){ const s = SEG[key]; cur = { key, s }; t0 = Date.now();
+    document.body.classList.toggle("game", !!s.game); if (s.game) sideView(); else setTimeout(() => { if (!cur.s.game) { const v = document.querySelector("#svMedia video"); if (v) v.pause(); } }, 600);
     const div = document.createElement("div"); div.className = "screen"; div.innerHTML = s.game ? hocHTML() : s.html(); const m = $("main"); m.innerHTML = ""; m.appendChild(div);
     requestAnimationFrame(() => requestAnimationFrame(() => div.classList.add("on")));
     $("segName").textContent = s.name; $("next").innerHTML = `Up next: <b>${esc(peek())}</b>`; $("src").textContent = s.src(); sting("whoosh"); }

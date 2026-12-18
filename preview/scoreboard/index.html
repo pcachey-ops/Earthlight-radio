@@ -36,6 +36,14 @@
 .hc .tmp{font-size:120px;font-weight:900;margin-top:16px;min-height:130px;font-variant-numeric:tabular-nums}
 .hc.win{border-color:#ffcc33;background:rgba(60,44,8,.9);transform:scale(1.04)}.hc.lose{opacity:.55}
 #vs{text-align:center;font-size:52px;font-weight:900;color:#ffcc33}#cd{font-size:96px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+#side{position:absolute;right:64px;top:228px;width:470px;height:700px;opacity:0;transform:translateX(40px);transition:opacity .4s,transform .45s}
+body.game #side{opacity:1;transform:none} body.game #main{right:564px}
+body.game #hoc{grid-template-columns:1fr 220px 1fr} body.game #vs{font-size:36px} body.game #cd{font-size:80px} body.game .hc .city{font-size:48px} body.game .hc .tmp{font-size:100px}
+.sv{height:100%;border-radius:24px;background:rgba(10,18,38,.88);border:3px solid rgba(160,190,255,.25);padding:18px;box-sizing:border-box;display:flex;flex-direction:column}
+.svh{font-size:20px;font-weight:900;letter-spacing:.12em;color:#ffcc33}.svh b{color:#ff4d4d;margin-right:8px}
+.svm{flex:1;margin:12px 0;border-radius:16px;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center}
+.svm img,.svm video{width:100%;height:100%;object-fit:contain}
+.svc{font-size:18px;line-height:1.35;color:rgba(238,243,255,.7)}
 #ticker{position:absolute;left:0;right:0;bottom:0;height:76px;background:#0a1124;border-top:2px solid #ffcc33;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
 #ticker .tl{background:#ffcc33;color:#000;font-weight:900;letter-spacing:.1em;font-size:20px;height:100%;display:flex;align-items:center;padding:0 22px;z-index:2}
 #tick{display:inline-block;font-size:26px;padding-left:40px;will-change:transform}#tick b{color:#ffcc33;margin:0 6px}#tick i{font-style:normal;color:rgba(238,243,255,.4);margin:0 22px}
@@ -51,11 +59,12 @@
     <div id="clock"><b id="ck1">--:--</b><span id="ck2"></span></div></div>
   <div id="seg"><div id="segName"></div><div id="prog"><i></i></div><div id="next"></div></div>
   <div id="main"></div>
+  <div id="side"><div class="sv"><div class="svh" id="svHead"></div><div class="svm" id="svMedia"></div><div class="svc" id="svCap"></div></div></div>
   <div id="src"></div>
   <div id="ticker"><div class="tl">RIGHT NOW</div><div id="tick"></div></div>
   <div id="flash"></div>
 </div>
 <script src="../../engine/cities.js?v=64"></script>
-<script src="scoreboard.js?v=1"></script>
+<script src="scoreboard.js?v=2"></script>
 </body>
 </html>
