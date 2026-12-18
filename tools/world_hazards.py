@@ -91,10 +91,32 @@ def gdacs():
                     "src": "GDACS (UN / European Commission)"})
     return out
 
+def gdacs_recent():
+    """Floods and tropical cyclones worldwide, every alert level (green too), still going in the past 3 days."""
+    t1 = time.gmtime(); t0 = time.gmtime(time.time() - 21 * 86400)
+    d = lambda t: time.strftime("%Y-%m-%d", t)
+    u = ("https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=FL;TC&alertlevel=Green;Orange;Red"
+         f"&fromDate={d(t0)}&toDate={d(t1)}&fromdate={d(t0)}&todate={d(t1)}")
+    j = json.loads(get(u, 60))
+    out, cut = [], time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 3 * 86400))
+    for f in j.get("features", []):
+        p, g = f.get("properties") or {}, f.get("geometry") or {}
+        c = g.get("coordinates") or []
+        if p.get("eventtype") not in ("FL", "TC") or g.get("type") != "Point" or len(c) < 2:
+            continue
+        if (p.get("todate") or "") < cut:
+            continue
+        sev = p.get("severitydata") or {}
+        out.append({"id": f"{p.get('eventtype')}{p.get('eventid')}", "type": GD.get(p.get("eventtype")), "level": (p.get("alertlevel") or "").title(),
+                    "name": clean(p.get("name"), 160), "country": p.get("country") or "", "lat": float(c[1]), "lon": float(c[0]),
+                    "from": p.get("fromdate") or "", "to": p.get("todate") or "", "sev": clean(sev.get("severitytext"), 200),
+                    "src": "GDACS (UN / European Commission)"})
+    return out
+
 def main(outdir):
     res = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     ok = 0
-    for k, f in (("weekly", gvp), ("usgs", hans), ("gdacs", gdacs)):
+    for k, f in (("weekly", gvp), ("usgs", hans), ("gdacs", gdacs), ("recent", gdacs_recent)):
         try:
             res[k] = f(); ok += 1
         except Exception as e:
