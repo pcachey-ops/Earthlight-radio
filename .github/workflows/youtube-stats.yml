@@ -1,10 +1,12 @@
-# Every 10 minutes: records public YouTube counts for @EarthlightRadio (views per video, viewers watching each live stream)
-# to the "stats" branch (stats/history.json, 7 days), which /analytics/ reads through raw.githubusercontent.com.
-# Needs the repo secret YT_API_KEY (a YouTube Data API key; ~3 quota units per run). Single replaced commit: the branch never grows.
+# Records public YouTube counts for @EarthlightRadio (views per video, viewers watching each live stream, live titles)
+# every 5 minutes to the "stats" branch (stats/history.json, 7 days), which /analytics/ reads through raw.githubusercontent.com.
+# GitHub often skips frequent schedules, so each run keeps sampling for ~5 h 50 min; the next run queues behind it
+# (concurrency), so one trigger every few hours is enough for continuous coverage.
+# Needs the repo secret YT_API_KEY (YouTube Data API key; ~3 quota units per sample, ~860/day).
 name: YouTube stats
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,23 +16,30 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
           path: src
           sparse-checkout: tools
-      - name: Record and publish
+      - name: Record and publish every 5 minutes
         env:
           GH_TOKEN: ${{ github.token }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           if [ -z "${YT_API_KEY}" ]; then echo "::warning::YT_API_KEY secret not set"; exit 0; fi
           REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          mkdir old
-          if git ls-remote --exit-code "$REMOTE" refs/heads/stats >/dev/null 2>&1; then git clone -q --depth 1 --branch stats "$REMOTE" old; fi
-          python3 src/tools/yt_stats.py old new
-          cd new && git init -q -b stats && git add -A
-          git -c user.name="earthlight-bot" -c user.email="actions@users.noreply.github.com" commit -qm "YouTube stats $(date -u +%FT%TZ)"
-          git push -qf "$REMOTE" stats
+          end=$(( $(date +%s) + 345*60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            rm -rf old new; mkdir old
+            if git ls-remote --exit-code "$REMOTE" refs/heads/stats >/dev/null 2>&1; then git clone -q --depth 1 --branch stats "$REMOTE" old; fi
+            if python3 src/tools/yt_stats.py old new; then
+              ( cd new && git init -q -b stats && git add -A \
+                && git -c user.name="earthlight-bot" -c user.email="actions@users.noreply.github.com" commit -qm "YouTube stats $(date -u +%FT%TZ)" \
+                && git push -qf "$REMOTE" stats ) || echo "::warning::push failed"
+            else
+              echo "::warning::sample failed (quota or network); trying again next round"
+            fi
+            sleep $(( 300 - $(date +%s) % 300 ))
+          done
