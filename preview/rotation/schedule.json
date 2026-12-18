@@ -34,19 +34,5 @@
       "notice": "⚠️ Not an official warning service. For hazards follow official sources: USGS Hawaiian Volcano Observatory (volcanoes.usgs.gov), weather.gov/alerts and local emergency officials."
     }
   ],
-  "specials": [
-    {
-      "id": "christmas-eve-2026",
-      "name": "🎄 Christmas Eve",
-      "path": "/christmas/",
-      "start": "2026-12-24T09:00:00Z",
-      "end": "2026-12-24T20:30:00Z",
-      "title": "Christmas Eve 2026 Around the World · Countdown to Christmas Day in Every Time Zone",
-      "about": "Christmas Eve as it reaches each time zone: live countdowns to Christmas Day around the world, where it is snowing in the United States right now, National Park Service snowfall footage and public domain Christmas jazz by U.S. military bands.",
-      "card": {
-        "left": 1446,
-        "top": 222
-      }
-    }
-  ]
+  "specials": []
 }
