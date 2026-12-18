@@ -38,6 +38,8 @@ def main(old_dir, out_dir):
         hist["videos"][x["id"]] = {"title": x["snippet"]["title"], "type": typ}
         cc = live.get("concurrentViewers", 0) if (live and on) else None  # YouTube omits the field when nobody is watching
         point["v"][x["id"]] = [int(x["statistics"].get("viewCount", 0)), int(cc) if cc is not None else None]
+        if on:  # the live title at this moment, so a rotating slot's blocks can be told apart
+            point.setdefault("live", {})[x["id"]] = x["snippet"]["title"]
     hist["points"] = [p for p in hist["points"] if p["t"] > now - KEEP] + [point]
     keep = {i for p in hist["points"] for i in p["v"]}
     hist["videos"] = {k: m for k, m in hist["videos"].items() if k in keep}
