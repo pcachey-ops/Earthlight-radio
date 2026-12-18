@@ -54,7 +54,15 @@ jobs:
           if [ "$(date -u +%M)" -lt 15 ] || [ ! -f old/gfs/t2m.json ]; then
             if pip install -q eccodes && python3 src/tools/gfs_temp.py new; then :; else echo "::warning::GFS temperature not updated"; [ -d old/gfs ] && { rm -rf new/gfs; cp -r old/gfs new/gfs; } || true; fi
           elif [ -d old/gfs ]; then cp -r old/gfs new/gfs; fi
-          printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NOAA NCEP GFS via NOMADS (nomads.ncep.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135). Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
+          # Weather desk extras (preview/weather): GFS 10 m wind (hourly), GOES lightning, MRMS snow, SPC outlook, Environment Canada alerts + city temperatures
+          keep(){ for f in "$@"; do [ -f "old/$f" ] && { mkdir -p "new/$(dirname "$f")"; cp "old/$f" "new/$f"; }; done; true; }
+          pip install -q eccodes h5py numpy pillow || true
+          PARTS="glm ptype"; if [ "$(date -u +%M)" -lt 15 ] || [ ! -f old/wx/wind.json ]; then PARTS="wind $PARTS"; else keep wx/wind.bin wx/wind.json; fi
+          python3 src/tools/wx_extra.py new $PARTS || echo "::warning::weather extras failed"
+          for f in wx/glm.json wx/ptype.png wx/ptype.json wx/wind.bin wx/wind.json; do [ -f "new/$f" ] || keep "$f"; done
+          fetch wx/spc_day1.geojson https://www.spc.noaa.gov/products/outlook/day1otlk_cat.nolyr.geojson
+          python3 src/tools/wx_canada.py new || { echo "::warning::Canada not updated"; keep wx/ca_alerts.json wx/ca_cities.json; }
+          printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NOAA NCEP GFS via NOMADS (nomads.ncep.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135); NOAA GFS / GOES GLM / MRMS on AWS Open Data, NOAA SPC; Environment and Climate Change Canada (MSC GeoMet, Open Government Licence - Canada). Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
           if [ -d old/.git ] && diff -rq --exclude=.git old new >/dev/null; then echo "No change"; exit 0; fi
           cd new
           git init -q -b data
