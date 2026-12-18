@@ -223,7 +223,7 @@
         name: p.name || "", country: p.country || "", lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], from: p.fromdate, to: p.todate, sev: (p.severitydata || {}).severitytext || "", src:"GDACS (UN / European Commission)" }; }); }
     D.gdacsAll = g.length;
     D.alerts = g.filter(a => /^(red|orange)$/i.test(a.level) && !/^(earthquake|volcano)$/i.test(a.type)).map(a => ({ kind:"alert", id: a.id, lat: a.lat, lon: a.lon, event: a.type, level: a.level, sev: /red/i.test(a.level) ? "Extreme" : "Severe",
-      area: a.country || a.name, name: a.name, desc: a.sev, from: a.from ? new Date(a.from + (/Z|[+-]\d\d:?\d\d$/.test(a.from) ? "" : "Z")) : null, at: a.from ? new Date(a.from + (/Z|[+-]\d\d:?\d\d$/.test(a.from) ? "" : "Z")) : new Date(), src: a.src }))
+      area: (c => c.length > 2 ? `${c.length} countries` : c.join(", "))(String(a.country || "").split(",").map(x => x.trim()).filter(Boolean)) || a.name, name: String(a.name || "").replace(/\s*\(.*\)\s*$/, ""), desc: a.sev, from: a.from ? new Date(a.from + (/Z|[+-]\d\d:?\d\d$/.test(a.from) ? "" : "Z")) : null, at: a.from ? new Date(a.from + (/Z|[+-]\d\d:?\d\d$/.test(a.from) ? "" : "Z")) : new Date(), src: a.src }))
       .sort((a, b) => (b.sev === "Extreme") - (a.sev === "Extreme") || b.at - a.at); }
   // Earthlight's own shows for a place: the rotation channel's Volcano block is Kīlauea
   const SHOWS = [{ re: /k[iī]lauea/i, id: "volcano", name: "Volcano · Kīlauea Eruption Tracker" }];
