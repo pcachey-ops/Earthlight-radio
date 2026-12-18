@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
 <meta name="robots" content="noindex">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Earthlight Weather · Live U.S. radar, satellite loops, warnings and hurricanes, 24/7</title>
 <meta name="description" content="Earthlight Weather: a live U.S. weather map with a key (NEXRAD radar, National Weather Service warnings, National Hurricane Center cones, river gauges), animated radar and GOES color satellite loops, snow and river maps, and storm footage with rain sounds.">
@@ -39,7 +39,7 @@
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
 <script src="../../engine/globe-preview.js?v=7"></script>
-<script src="desk.js?v=3"></script>
+<script src="../../engine/weatherdesk.js?v=2"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -109,13 +109,15 @@ async function latestGoes(sector){
     label: `Latest GeoColor image · ${sector === "FD" ? "full disk" : "continental United States"}${when ? " · captured " + EL.fmtTime(when, "UTC") + " UTC" : ""}` };
 }
 let pending = null;
-/* Preview 12/17: the news desk is the show. Desk, radar loop, desk, a satellite loop, desk, footage, and around again. */
+/* Peter approved 12/17 (preview /preview/weather/): the news desk is the show. Desk, radar loop, desk, a satellite loop, desk, footage, and around again. */
 const DESKV = DESK.view({ secs: 480 }); let deskN = 0;
 function pickNext(){
-  const q = deskN++ % 6;
-  if (q === 0 || q === 2 || q === 4) return DESKV;
+  if (!deskN && new URLSearchParams(location.search).has("coming")) { deskN = 4; return comingView; }   // ?coming opens on the 3-day forecast (for checking)
+  const q = deskN++ % 8;   // preview 12/18: desk, radar loop, desk, what's coming (3-day forecast), desk, a satellite/snow/river view, desk, footage
+  if (q === 0 || q === 2 || q === 4 || q === 6) return DESKV;
   if (q === 1) return radarLoopView;
-  if (q === 3) { const v = SHOW.filter(x => !x.off && x !== hybridView && x !== hotHybrid && x !== radarLoopView && x !== TGLOBE); if (v.length) return v[(deskN / 6 | 0) % v.length]; return radarLoopView; }
+  if (q === 3) return comingView;
+  if (q === 5) { const v = SHOW.filter(x => !x.off && x !== hybridView && x !== hotHybrid && x !== radarLoopView && x !== TGLOBE); if (v.length) return v[(deskN / 6 | 0) % v.length]; return radarLoopView; }
   viewN++;
   if (viewN % 5 === 0 && pending) { const it = pending; pending = null; return it; }   // GOES still every 5th item; the color loops run as map views
   if (viewN % 5 === 4) latestGoes(viewN % 10 === 4 ? "CONUS" : "FD").then(it => pending = it);
@@ -189,26 +191,53 @@ async function loadObs(){
   OBS.list = res.filter(Boolean); OBS.ok = OBS.list.length; OBS.wet = OBS.list.filter(s => s.wet).length; OBS.at = new Date();
   applySound(); drawSide(); drawRadar();
 }
-/* Preview 12/17 (Peter: "a different rain sound that doesn't sound like static", "ambient or rain, not both"):
-   while a major airport reports rain, the music fades out and a real rain recording plays (National Park Service, Rocky Mountain
-   National Park, Black Canyon Trail thunderstorm soundscape, public domain: a 2-minute stretch with no thunder, looped).
-   When no airport reports rain, the ambient music plays. Website only for now: the stream keeps music only. */
-const RAIN = { el:null, on:false, n:0 };
-function applySound(){
-  RAIN.n = OBS.list.filter(s => /rain|drizzle|shower|thunder/i.test(s.d)).length;
-  OBS.storm = OBS.list.some(s => s.thunder);
+/* Peter 12/17: Weather plays the smooth Christmas jazz only (no rain, no thunder, no generated music): the same public domain
+   U.S. military jazz band recordings as the Christmas station (copied from preview/christmas/index.html). */
+function applySound(){ OBS.storm = OBS.list.some(s => s.thunder); }
+const API = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&generator=search&gsrnamespace=6&gsrlimit=50" +
+  "&prop=imageinfo&iiprop=url|mediatype|size|extmetadata&iiextmetadatafilter=LicenseShortName|DateTimeOriginal|Artist|ObjectName|Categories&gsrsearch=";
+const strip = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const isPD = meta => /public domain|^PD\b|PD-/i.test(strip(meta.LicenseShortName && meta.LicenseShortName.value)) || /public domain/i.test(strip(meta.Categories && meta.Categories.value).replace(/\|/g, " "));
+const clean = t => t.replace(/\.(ogg|oga|opus|flac|wav|mp3)$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+const mp3 = url => { const m = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/); return m ? `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}.mp3` : url; };
+/* U.S. military band recordings: public domain as works of the U.S. government, only when the composition is in the public domain too */
+const GOVBAND = /United States (Air Force|Army|Navy|Marine|Coast Guard)|U\.\s?S\.\s(Air Force|Army|Navy|Marine|Coast Guard)|USAF |Air Force (Band|Academy Band|Reserve Band)|Marine Band|Army Band|Navy Band|Coast Guard Band/i;
+const PD_SONGS = [ // compositions published before 1930: [match, title shown]
+  [/silent night|stille nacht/i, "Silent Night"], [/o holy night|cantique de no[eë]l/i, "O Holy Night"], [/joy to the world/i, "Joy to the World"],
+  [/hark!? the herald/i, "Hark! The Herald Angels Sing"], [/o come,? all ye faithful|adeste fideles/i, "O Come, All Ye Faithful"], [/o come,? o come,? emmanuel/i, "O Come, O Come, Emmanuel"],
+  [/it came upon the midnight clear/i, "It Came Upon the Midnight Clear"], [/good king wenceslas/i, "Good King Wenceslas"], [/deck the hall/i, "Deck the Halls"],
+  [/we wish you a merry christmas/i, "We Wish You a Merry Christmas"], [/god rest ye merry/i, "God Rest Ye Merry, Gentlemen"], [/first no[ew]l/i, "The First Noel"],
+  [/little town of bethlehem/i, "O Little Town of Bethlehem"], [/away in a manger/i, "Away in a Manger"], [/we three kings/i, "We Three Kings"],
+  [/angels we have heard/i, "Angels We Have Heard on High"], [/jingle bells/i, "Jingle Bells"], [/o christmas tree|tannenbaum/i, "O Christmas Tree"],
+  [/wassail/i, "Here We Come A-wassailing"], [/bleak midwinter/i, "In the Bleak Midwinter"], [/go tell it on the mountain/i, "Go Tell It on the Mountain"],
+  [/coventry carol/i, "Coventry Carol"], [/what child is this/i, "What Child Is This?"], [/up on the house ?top/i, "Up on the Housetop"],
+  [/jolly old st\.? nicholas/i, "Jolly Old St. Nicholas"], [/twelve days of christmas/i, "The Twelve Days of Christmas"], [/ding,? dong,? merrily/i, "Ding Dong Merrily on High"],
+  [/gesu bambino/i, "Gesù Bambino"], [/le divin enfant|il est n[ée]/i, "Il est né, le divin Enfant"], [/moon of wintertime|huron carol/i, "'Twas in the Moon of Wintertime"],
+  [/nutcracker|sugar plum|waltz of the flowers/i, "The Nutcracker (Tchaikovsky)"], [/i saw three ships/i, "I Saw Three Ships"], [/lo,? how a rose/i, "Lo, How a Rose E'er Blooming"],
+  [/o holy night/i, "O Holy Night"], [/christians,? awake/i, "Christians, Awake"], [/good christian men,? rejoice|in dulci jubilo/i, "Good Christian Men, Rejoice"],
+  [/once in royal david/i, "Once in Royal David's City"], [/angels from the realms/i, "Angels from the Realms of Glory"], [/jauchzet,? frohlocket/i, "Jauchzet, frohlocket (Bach)"],
+  [/hallelujah chorus|messiah/i, "Hallelujah (Handel, Messiah)"], [/patapan/i, "Patapan"], [/bring a torch|jeanette,? isabella/i, "Bring a Torch, Jeannette, Isabella"]];
+const NOT_PD = /medley|celebration of|overture|prelude|fantasy on|sleigh ride|christmas song|white christmas|rudolph|frosty|let it snow|winter wonderland|santa claus is|little drummer|carol of the bells|holly jolly|rockin|have yourself|silver bells|home for|back home|blue christmas|feliz|grown-up|march of the toys/i;
+const JAZZ = /jazz|airmen of note|army blues|commodores|jazz ambassadors|big band|swing|falconaires|rhythm in blue|high flight|nightwatch|four star|blues/i;
+const BAND_QUERIES = ["filetype:audio Christmas Airmen of Note", "filetype:audio Christmas jazz Air Force Band", "filetype:audio Christmas Army Blues", "filetype:audio Christmas Navy Band Commodores",
+  "filetype:audio Christmas Jazz Ambassadors", "filetype:audio Christmas jazz band", "filetype:audio jingle bells jazz","filetype:audio Christmas United States Air Force Band", "filetype:audio Christmas Air Force Band Rockies", "filetype:audio carol United States Air Force Band",
+  "filetype:audio Christmas United States Marine Band", "filetype:audio Christmas United States Army Band", "filetype:audio Christmas United States Navy Band",
+  "filetype:audio Silent Night band"];
+async function bandRecords(){ const seen = new Set(), list = [];
+  for (const q of BAND_QUERIES) { try {
+    const j = await EL.getJSON(API + encodeURIComponent(q));
+    for (const p of Object.values((j.query || {}).pages || {})) { const ii = (p.imageinfo || [])[0]; if (!ii || ii.mediatype !== "AUDIO") continue;
+      const meta = ii.extmetadata || {}, title = p.title.slice(5), url = ii.url.split("?")[0], artist = strip(meta.Artist && meta.Artist.value);
+      if (seen.has(url) || !isPD(meta) || /\.mid$/i.test(url) || !GOVBAND.test(title + " " + artist) || NOT_PD.test(title)) continue;
+      const song = PD_SONGS.find(([re]) => re.test(title)); if (!song) continue;
+      if (ii.duration && (ii.duration < 60 || ii.duration > 600)) continue;
+      const parts = clean(title).split(/\s+-\s+/), band = (parts.slice(1).join(", ") || artist).replace(/\s+/g, " ").slice(0, 90);
+      seen.add(url);
+      list.push({ raw: title + " " + artist, src: /\.mp3$/i.test(url) ? url : mp3(url), alt:[url], title: song[1], sub: [band, "U.S. government work, public domain"].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", band:true }); }
+  } catch(e) {} }
+  return list;
 }
-setInterval(() => { const M = EL.M; if (!M || !M.ctx || EL.STREAM) return;
-  const want = M.on && RAIN.n > 0;
-  if (!RAIN.el) { RAIN.el = new Audio("rain-nps-black-canyon.mp3"); RAIN.el.loop = true; RAIN.el.volume = 0; }
-  const target = want ? Math.min(1, (M.vol || .7) * (.45 + .35 * Math.min(1, RAIN.n / 5))) : 0;
-  if (want && RAIN.el.paused) RAIN.el.play().catch(() => {});
-  RAIN.el.volume = Math.max(0, Math.min(1, RAIN.el.volume + Math.sign(target - RAIN.el.volume) * Math.min(.05, Math.abs(target - RAIN.el.volume))));
-  if (!want && RAIN.el.volume < .01 && !RAIN.el.paused) RAIN.el.pause();
-  if (want !== RAIN.on && M.on) { RAIN.on = want; M.master.gain.setTargetAtTime(want ? 0 : (M.vol || .7) * .8, M.ctx.currentTime, 3); }   // the music steps aside for the rain
-  else if (!M.on) RAIN.on = false;
-}, 250);
-setInterval(() => { if (OBS.storm && !RAIN.on && Math.random() < 1/9) EL.thunder(EL.rand(.35, .8)); }, 10000);
+async function records(){ const bands = await bandRecords(); const jazz = bands.filter(b => JAZZ.test(b.sub + " " + (b.raw || ""))); return jazz.length ? jazz : bands; }
 function drawSide(){
   const m = miniMode(), K = EL.$("sideK"), main = EL.$("sideMain"), st = EL.$("sideStats"), src = EL.$("sideSrc"); if (!main) return;
   const rows = l => l.length ? `<div class="rows">${l.map(([a, b, hot]) => `<div class="${hot ? "hot" : ""}"><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>` : "";
@@ -479,6 +508,94 @@ const radarLoopView = { secs:45, credit:"NWS NEXRAD mosaic via Iowa Environmenta
     const when = new Date(LOOP.at - f.m * 60000);
     EL.mapTitle(g, W, H, "Radar, the past 50 minutes", `This frame: about ${EL.fmtTime(when)} ${zone(when)}${f.m ? `, ${f.m} minutes before the newest` : ", the newest"} · NWS NEXRAD base reflectivity mosaic`); } };
 
+
+/* ---- Preview 12/18 (Peter: "if we could get live satellite footage we should have that all the time"):
+   the live GOES satellite loop of the place the desk is on, always on screen while the desk runs.
+   NOAA NESDIS STAR publishes an animated GeoColor loop for each U.S. sector, the past ~4 hours, updated every 5 minutes (public domain).
+   GOES-19 (East) for the lower 48 and Puerto Rico, GOES-18 (West) for Alaska and Hawaii. The whole country when the desk is zoomed out. */
+const SATS = {
+  conus:["GOES19/ABI/CONUS/GEOCOLOR/GOES19-CONUS-GEOCOLOR-625x375.gif", "Continental U.S.", 625, 375],
+  pnw:["GOES19/ABI/SECTOR/pnw/GEOCOLOR/GOES19-PNW-GEOCOLOR-600x600.gif", "Pacific Northwest"], psw:["GOES19/ABI/SECTOR/psw/GEOCOLOR/GOES19-PSW-GEOCOLOR-600x600.gif", "Pacific Southwest"],
+  nr:["GOES19/ABI/SECTOR/nr/GEOCOLOR/GOES19-NR-GEOCOLOR-600x600.gif", "Northern Rockies"], sr:["GOES19/ABI/SECTOR/sr/GEOCOLOR/GOES19-SR-GEOCOLOR-600x600.gif", "Southern Rockies"],
+  sp:["GOES19/ABI/SECTOR/sp/GEOCOLOR/GOES19-SP-GEOCOLOR-600x600.gif", "Southern Plains"], umv:["GOES19/ABI/SECTOR/umv/GEOCOLOR/GOES19-UMV-GEOCOLOR-600x600.gif", "Upper Mississippi Valley"],
+  smv:["GOES19/ABI/SECTOR/smv/GEOCOLOR/GOES19-SMV-GEOCOLOR-600x600.gif", "Southern Mississippi Valley"], cgl:["GOES19/ABI/SECTOR/cgl/GEOCOLOR/GOES19-CGL-GEOCOLOR-600x600.gif", "Great Lakes"],
+  ne:["GOES19/ABI/SECTOR/ne/GEOCOLOR/GOES19-NE-GEOCOLOR-600x600.gif", "Northeast"], se:["GOES19/ABI/SECTOR/se/GEOCOLOR/GOES19-SE-GEOCOLOR-600x600.gif", "Southeast"],
+  pr:["GOES19/ABI/SECTOR/pr/GEOCOLOR/GOES19-PR-GEOCOLOR-600x600.gif", "Puerto Rico"],
+  cak:["GOES18/ABI/SECTOR/cak/GEOCOLOR/GOES18-CAK-GEOCOLOR-600x600.gif", "Central Alaska"], sea:["GOES18/ABI/SECTOR/sea/GEOCOLOR/GOES18-SEA-GEOCOLOR-600x600.gif", "Southeast Alaska"],
+  hi:["GOES18/ABI/SECTOR/hi/GEOCOLOR/GOES18-HI-GEOCOLOR-600x600.gif", "Hawaii"] };
+function satFor(h){ if (!h || h.wide) return "conus"; const { lat, lon } = h;
+  if (lat > 51 && lon < -141) return "cak"; if (lat > 51 && lon < -129) return "sea"; if (lat > 50 && lon < -165) return "cak"; if (lat < 24 && lon < -150) return "hi";
+  if (lat < 20 && lon > -70) return "pr";
+  if (lon < -111) return lat > 42 ? "pnw" : "psw"; if (lon < -103) return lat > 41 ? "nr" : "sr";
+  if (lon < -94) return lat > 40 ? "umv" : lat > 37 ? "sp" : "sp"; if (lon < -87) return lat > 40 ? "umv" : "smv";
+  if (lon < -80) return lat > 38 ? "cgl" : "se"; return lat > 38 ? "ne" : "se"; }
+const SATP = { key:null, at:0 };
+(function satPip(){
+  const css = document.createElement("style");
+  css.textContent = `#satPip{position:absolute;left:72px;top:200px;width:320px;z-index:6;opacity:0;transition:opacity .8s;pointer-events:none;background:rgba(5,8,15,.82);border:1px solid rgba(185,212,255,.35);border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#satPip.on{opacity:1}#satPip img{display:block;width:100%;background:#03060c}#satPip .cap{padding:8px 12px 10px;font:500 15px -apple-system,Segoe UI,Roboto,sans-serif;color:#dfe8fb;line-height:1.3}
+#satPip .cap b{display:block;font-weight:700;color:#b9d4ff;letter-spacing:.12em;font-size:13px;text-transform:uppercase}#satPip .cap i{font-style:normal;color:#8fa2c2;font-size:13px}
+body.land #satPip{left:auto;right:12px;top:auto;bottom:70px;width:170px}body.land #satPip .cap{display:none}body.portrait #satPip{display:none}`;
+  document.head.appendChild(css);
+  const box = document.createElement("div"); box.id = "satPip"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = `<img alt=""><div class="cap"><b>Satellite · live loop</b><span></span><br><i>NOAA GOES GeoColor · past ~4 hours, every 5 min</i></div>`;
+  const add = () => { const st = document.getElementById("stage"); if (!st) return setTimeout(add, 500); st.appendChild(box); }; add();
+  const img = box.querySelector("img"), cap = box.querySelector(".cap span");
+  img.onerror = () => { box.classList.remove("on"); SATP.key = "bad"; };
+  img.onload = () => { cap.textContent = img.dataset.name || ""; };
+  setInterval(() => { const h = DESK.here && DESK.here();
+    if (!h || h.moving && !SATP.key) { box.classList.remove("on"); return; }
+    if (h.moving) return;   // keep the last picture while the camera travels
+    const k = satFor(h), now = Date.now();
+    if (k !== SATP.key || now - SATP.at > 10 * 60000) { const [path, name, w, hh] = SATS[k]; SATP.key = k; SATP.at = now;
+      img.style.aspectRatio = `${w || 600} / ${hh || 600}`; img.dataset.name = name; img.src = "https://cdn.star.nesdis.noaa.gov/" + path + "?t=" + Math.floor(now / 300000); }
+    if (SATP.key !== "bad") box.classList.add("on"); }, 1000);
+})();
+
+/* ---- Preview 12/18 (Peter: "the 3 day what's coming is good"): NOAA's official national forecast maps for the next 3 days
+   (Weather Prediction Center, fronts, rain, snow and mixed precipitation, public domain), then the 3-day forecast for big cities (NWS api.weather.gov). */
+const WPC = "https://www.wpc.ncep.noaa.gov/NationalForecastChart/staticmaps/noaad";
+const WPCI = [1, 2, 3].map(d => { const im = new Image(); im.dataset.d = d; return im; });   // no crossOrigin: WPC sends no CORS header, and the canvas only draws it
+setTimeout(() => { wpcLoad(); loadCityForecasts(); }, 4000);
+let wpcAt = 0;
+function wpcLoad(){ if (Date.now() - wpcAt < 30 * 60000) return; wpcAt = Date.now(); WPCI.forEach((im, i) => { im.src = WPC + (i + 1) + ".png?t=" + Math.floor(Date.now() / 1800000); }); }
+const CITIES = [["New York", 40.7128, -74.006], ["Chicago", 41.8781, -87.6298], ["Atlanta", 33.749, -84.388], ["Dallas", 32.7767, -96.797],
+  ["Denver", 39.7392, -104.9903], ["Los Angeles", 34.0522, -118.2437], ["Seattle", 47.6062, -122.3321], ["Minneapolis", 44.9778, -93.265]];
+const CF = { list:[], at:0 };
+async function loadCityForecasts(){ if (Date.now() - CF.at < 60 * 60000 && CF.list.length) return; CF.at = Date.now(); const out = [];
+  for (const [name, lat, lon] of CITIES) { try {
+    const pt = await EL.getJSON(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`), f = await EL.getJSON(pt.properties.forecast);
+    const per = f.properties.periods || [], days = [];
+    for (let i = 0; i < per.length && days.length < 3; i++) { const p = per[i]; if (!p.isDaytime && i > 0) continue;
+      const night = per.find((x, j) => j > i && !x.isDaytime); days.push({ name: p.isDaytime ? p.name : "Tonight", hi: p.isDaytime ? p.temperature : null, lo: night ? night.temperature : (p.isDaytime ? null : p.temperature), sky: p.shortForecast }); }
+    out.push({ name, days }); } catch(e) {} }
+  if (out.length) CF.list = out; }
+let comingOn = 0; setInterval(() => { if (comingOn && Date.now() - comingOn > 1500) { comingOn = 0; if (!(DESK.here && DESK.here())) document.body.classList.remove("globeOn"); } }, 500);
+const comingView = { secs: 60, credit:"Forecast maps: NOAA NWS Weather Prediction Center · city forecasts: National Weather Service (api.weather.gov)", label:"What's coming: the next 3 days",
+  draw(g, W, H, t){ wpcLoad(); loadCityForecasts(); const ok = WPCI.filter(im => im.complete && im.naturalWidth); if (!ok.length) return false;
+    comingOn = Date.now(); document.body.classList.add("globeOn");   // the side cards step aside, as on the desk
+    g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H);
+    const d = Math.min(2, Math.floor(t / 15)) % 3, im = WPCI[d].complete && WPCI[d].naturalWidth ? WPCI[d] : ok[0];   // day 1, day 2, day 3, each 15 s; then the city table
+    const showCities = t >= 45 && CF.list.length;
+    if (!showCities) { const mh = 670, mw = im.naturalWidth * mh / im.naturalHeight, x = 72, y = 196;
+      g.drawImage(im, x, y, mw, mh); g.strokeStyle = "rgba(185,212,255,.4)"; g.lineWidth = 2; g.strokeRect(x, y, mw, mh);
+      g.font = "700 15px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#b9d4ff"; g.textAlign = "left";
+      [1, 2, 3].forEach((n, i) => { const bx = x + mw + 40, by = 260 + i * 64, on = WPCI[i] === im; g.fillStyle = on ? "#b9d4ff" : "rgba(185,212,255,.35)"; g.fillRect(bx, by, 10, 40);
+        g.font = `${on ? 800 : 500} 30px -apple-system,Segoe UI,Roboto,sans-serif`; g.fillStyle = on ? "#fff" : "rgba(223,232,251,.5)";
+        g.fillText(["Tonight to tomorrow morning", "Day 2", "Day 3"][i], bx + 26, by + 31); });
+      g.font = "500 22px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(223,232,251,.85)";
+      const bx = x + mw + 40; ["NOAA's official national forecast map:", "fronts, highs and lows, and where rain,", "snow and mixed precipitation are expected.", "", "The valid times are printed on the map."].forEach((l, i) => g.fillText(l, bx, 500 + i * 32)); }
+    else { g.font = "800 40px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText("The next 3 days in big U.S. cities", 72, 250);
+      const rows = CF.list.slice(0, 8), y0 = 300, rh = 68, cols = [72, 400, 900, 1400];
+      g.font = "600 18px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#b9d4ff"; (rows[0].days || []).forEach((dd, j) => g.fillText(dd.name.toUpperCase(), cols[j + 1], y0));
+      rows.forEach((r, i) => { const y = y0 + 22 + i * rh; g.fillStyle = i % 2 ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.07)"; g.fillRect(60, y, 1800, rh - 4);
+        g.font = "700 30px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#fff"; g.fillText(r.name, cols[0], y + 42);
+        r.days.forEach((dd, j) => { const x = cols[j + 1]; g.font = "800 30px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#fff";
+          const tt = [dd.hi != null ? dd.hi + "°" : null, dd.lo != null ? dd.lo + "°" : null].filter(Boolean).join(" / "); g.fillText(tt + "F", x, y + 30);
+          g.font = "500 19px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = /snow|ice|sleet|freezing|blizzard/i.test(dd.sky) ? "#ffffff" : /rain|storm|shower|drizzle/i.test(dd.sky) ? "#7fe07f" : "rgba(223,232,251,.8)";
+          let s2 = dd.sky; while (g.measureText(s2).width > 460 && s2.length > 4) s2 = s2.slice(0, -2); if (s2 !== dd.sky) s2 += "…"; g.fillText(s2, x, y + 56); }); }); }
+    EL.mapTitle(g, W, H, "What's coming: the next 3 days", "NOAA Weather Prediction Center forecast maps · city forecasts from the National Weather Service · not an official warning source"); } };
+
 /* ---- the show: footage and music, with the animated maps and the weather map in between ----
    Borrowed from the other weather pages, which keep running on their own: the GOES color loops (/satellite/), the snow maps (/snow/),
    and the river maps (/rivers/). The weather map comes around more often while a tornado or tropical storm is active. */
@@ -500,11 +617,12 @@ COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS
 
 EL.start({
   id:"storm", name:"WEATHER", tagline:"Live U.S. weather news · radar · tornado, storm, flood and winter warnings",
-  gateLines:["The live U.S. weather radar, with rain and thunder that follow real weather reports."],
+  gateLines:["The live U.S. weather radar, with smooth public domain Christmas jazz."],
+  records,
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
-  footer:"Music and sounds generated live by Earthlight · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
+  footer:"Music: public domain Christmas jazz by U.S. military jazz bands, via Wikimedia Commons · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
   orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
-  liveTextures:["rain"],
+  liveTextures:[],
   streamNoTextures: true,   // Peter 12/14: rain/static too loud on the Weather stream; the website keeps it
   programs:{
     night:   PROG("Night", 22, 6, 38, "aeolian", { dim:true, video:.66, bellVol:.012 }),
@@ -554,6 +672,7 @@ EL.start({
   }
 });
 </script>
-<script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.style.cssText="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px sans-serif;padding:4px 10px;border-radius:6px";b.textContent="PREVIEW · not on the live streams";document.body.appendChild(b);}</script>
+<style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}</style>
+<script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.id="pvBar";b.textContent="PREVIEW · not on the live streams";document.body.appendChild(b);}</script>
 </body>
 </html>
