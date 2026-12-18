@@ -33,7 +33,7 @@ iframe.on{opacity:1}
    The station runs in a full-size frame; ~10 s before the block ends the next station loads behind a short "Up next" card.
    Each block start is logged (EL_BLOCK) so the content service can retitle the broadcast and the viewer log can credit the station. */
 const STREAM = /[?&]stream\b/.test(location.search);
-if (window.ELWATCH) ELWATCH.start({ id: "Nr35PABq5S8" });   // rotation broadcast (stays the same across blocks)
+if (window.ELWATCH && !STREAM) ELWATCH.start({ id: "Nr35PABq5S8" });   // this page IS the live rotation stream: counters on the stream only after Peter approves (drop "&& !STREAM")   // rotation broadcast (stays the same across blocks)
 if (STREAM) document.getElementById("pv").remove();
 const SITE = location.pathname.replace(/preview\/rotation\/.*$/, "");   // site root ("/")
 let S = null, shift = 0;   // shift: preview-only jump ahead
