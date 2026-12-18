@@ -82,23 +82,23 @@
   function chart(n, ps, pl, tz){
     const W = 560, L = 96, R = 14, t0 = n.from.getTime(), t1 = n.to.getTime(), X = t => L + (W - L - R) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
     const rows = [], rh = 24; let y = 6;
-    if (ps) { rows.push(`<text x="0" y="${y + 16}" class="tl" fill="#8fd8ff">Station</text>`);
-      if (!ps.length) rows.push(`<text x="${L}" y="${y + 16}" class="tn">no visible pass</text>`);
+    if (ps) { rows.push(`<text x="0" y="${y + 16}" class="ts-tl" fill="#8fd8ff">Station</text>`);
+      if (!ps.length) rows.push(`<text x="${L}" y="${y + 16}" class="ts-tn">no visible pass</text>`);
       ps.slice(0, 4).forEach((p, i) => { const x = X(p.start.getTime()), w = Math.max(6, X(p.end.getTime()) - x);
         rows.push(`<rect x="${x}" y="${y + 3}" width="${w}" height="16" rx="4" fill="#5cc8ff"/>`);
         if (i === 0) { const lab = `${fmt(p.start, tz)} · up to ${Math.round(p.max)}°${ps.length > 1 ? ` · +${ps.length - 1} more` : ""}`, right = x > L + (W - L - R) * .55;
-          rows.push(`<text x="${right ? x - 6 : x + w + 6}" y="${y + 16}" class="tv" text-anchor="${right ? "end" : "start"}">${lab}</text>`); } });
+          rows.push(`<text x="${right ? x - 6 : x + w + 6}" y="${y + 16}" class="ts-tv" text-anchor="${right ? "end" : "start"}">${lab}</text>`); } });
       y += rh; }
     for (const p of pl.slice(0, 4)) { const x = X(p.first.getTime()), w = Math.max(6, X(p.last.getTime()) - x), c = COL[p.b] || "#ddd";
-      rows.push(`<text x="0" y="${y + 16}" class="tl" fill="${c}">${p.b}</text><rect x="${x}" y="${y + 4}" width="${w}" height="14" rx="7" fill="${c}" opacity=".85"/>` +
-        `<text x="${x + w / 2}" y="${y + 15}" class="ti" text-anchor="middle">${dir(p.best.az)}</text>`); y += rh; }
-    if (!pl.length) { rows.push(`<text x="0" y="${y + 16}" class="tl">Planets</text><text x="${L}" y="${y + 16}" class="tn">none high in a dark sky</text>`); y += rh; }
+      rows.push(`<text x="0" y="${y + 16}" class="ts-tl" fill="${c}">${p.b}</text><rect x="${x}" y="${y + 4}" width="${w}" height="14" rx="7" fill="${c}" opacity=".85"/>` +
+        `<text x="${x + w / 2}" y="${y + 15}" class="ts-ti" text-anchor="middle">${dir(p.best.az)}</text>`); y += rh; }
+    if (!pl.length) { rows.push(`<text x="0" y="${y + 16}" class="ts-tl">Planets</text><text x="${L}" y="${y + 16}" class="ts-tn">none high in a dark sky</text>`); y += rh; }
     const ticks = []; const h0 = new Date(t0); h0.setMinutes(0, 0, 0);
     for (let t = h0.getTime() + 3600e3; t < t1; t += 3600e3) { const x = X(t), lab = new Date(t).toLocaleTimeString("en-US", { hour:"numeric", timeZone: tz });
       ticks.push(`<line x1="${x}" y1="0" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.08)"/>`);
-      if (/^(9|12|3|6) /.test(lab)) ticks.push(`<text x="${x}" y="${y + 16}" class="tx" text-anchor="middle">${lab.replace(" ", "")}</text>`); }
+      if (/^(9|12|3|6) /.test(lab)) ticks.push(`<text x="${x}" y="${y + 16}" class="ts-tx" text-anchor="middle">${lab.replace(" ", "")}</text>`); }
     const nx = X(Date.now()), nowMark = Date.now() > t0 && Date.now() < t1 ? `<line x1="${nx}" y1="0" x2="${nx}" y2="${y}" stroke="#ff5a5a" stroke-width="2"/>` : "";
-    return `<svg class="tsChart" viewBox="0 0 ${W} ${y + 22}" width="100%"><style>.tl{font:600 15px sans-serif}.tv{font:600 14px sans-serif;fill:#e8f1ff}.tn{font:14px sans-serif;fill:#8a96b0}.ti{font:700 11px sans-serif;fill:#10131c}.tx{font:12px sans-serif;fill:#8a96b0}</style>` +
+    return `<svg class="tsChart" viewBox="0 0 ${W} ${y + 22}" width="100%"><style>.tsChart .ts-tl{font:600 15px sans-serif}.tsChart .ts-tv{font:600 14px sans-serif;fill:#e8f1ff}.tsChart .ts-tn{font:14px sans-serif;fill:#8a96b0}.tsChart .ts-ti{font:700 11px sans-serif;fill:#10131c}.tsChart .ts-tx{font:12px sans-serif;fill:#8a96b0}</style>` +
       `<rect x="${L}" y="0" width="${W - L - R}" height="${y}" rx="6" fill="rgba(40,60,120,.25)"/>${ticks.join("")}${rows.join("")}${nowMark}</svg>`; }
 
   /* the Moon drawn at tonight's phase */
