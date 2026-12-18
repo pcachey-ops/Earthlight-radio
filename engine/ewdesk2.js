@@ -500,8 +500,8 @@
   function deskMark(kind, title, id, score){ if (!MARK_ON || !title) return;
     try { console.log("EL_MARK " + JSON.stringify({ at: new Date().toISOString(), station: (window.EL && EL.cfg && EL.cfg.id) || "", kind, title: String(title).slice(0, 140), id: id || "", desk: 1, score: score || 0 })); } catch(e) {} }
   /* ================= Earth Watch: the 24-hour news desk view ================= */
-  const EWC = { quake:"#ff6a3d", flood:"#2fd06a", volcano:"#ff3b3b", fire:"#ff9a2e", storm:"#e8f2ff", alert:"#ffd23f", hot:"#ff4a3a", cold:"#a07aff", world:"#7fd0ff" };
-  const KIND = { quake:"EARTHQUAKE", flood:"FLOOD", volcano:"VOLCANO", fire:"FIRES SEEN FROM SPACE", storm:"TROPICAL CYCLONE", alert:"DISASTER ALERT", hot:"HOTTEST ON LAND RIGHT NOW", cold:"COLDEST ON LAND RIGHT NOW", world:"EARTH RIGHT NOW" };
+  const EWC = { chat:"#7ff0dc", quake:"#ff6a3d", flood:"#2fd06a", volcano:"#ff3b3b", fire:"#ff9a2e", storm:"#e8f2ff", alert:"#ffd23f", hot:"#ff4a3a", cold:"#a07aff", world:"#7fd0ff" };
+  const KIND = { chat:"CHAT CHECK-IN · !here", quake:"EARTHQUAKE", flood:"FLOOD", volcano:"VOLCANO", fire:"FIRES SEEN FROM SPACE", storm:"TROPICAL CYCLONE", alert:"DISASTER ALERT", hot:"HOTTEST ON LAND RIGHT NOW", cold:"COLDEST ON LAND RIGHT NOW", world:"EARTH RIGHT NOW" };
   const fmtC = c => `${Math.round(c)} °C · ${Math.round(c * 9 / 5 + 32)} °F`;
   const llTxt = (la, lo) => `${Math.abs(la).toFixed(1)}° ${la >= 0 ? "N" : "S"}, ${Math.abs(lo).toFixed(1)}° ${lo >= 0 ? "E" : "W"}`;
   const local = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: (window.EL && EL.TZ) || "America/New_York", timeZoneName:"short" }).format(d);
@@ -671,6 +671,7 @@
     y += 26 + 4 * 44 - 8;
     if (X.watch && X.watch.n > 0) { g.font = `800 22px ${FONT}`; g.fillStyle = "#ff6b6b"; g.fillText(String(X.watch.n), L, y + 8); const nw = g.measureText(String(X.watch.n)).width;
       g.font = `600 15px ${FONT}`; g.fillStyle = "rgba(225,234,255,.9)"; g.fillText(X.watch.n === 1 ? "person watching live on YouTube" : "people watching live on YouTube", L + nw + 8, y + 6); y += 30; }
+    g.font = `700 15px ${FONT}`; g.fillStyle = EWC.chat; g.fillText(fitT(g, "Type !here + your city in chat to appear", Wd), L, y + 4); y += 22;
     g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(L, y, Wd, 1); y += 30;
     if (!st) return; const col = EWC[st.kind] || "#fff";
     g.font = `800 15px ${FONT}`; g.fillStyle = col; g.fillText(fitT(g, (st.kind === "world" ? "ON SCREEN · " : "IN FOCUS · ") + KIND[st.kind] + (st.isNew ? " · JUST IN" : ""), Wd), L, y); y += 34;
@@ -776,7 +777,11 @@
       const fr = S.to && S.to.kind !== "world" ? freshStop(["quake", "alert", "storm", "volcano"]) : null;   // something just registered: straight there (after the whole-Earth view)
       S0.list = ewStops(); const ev = S0.list.filter(x => x.kind !== "world");
       let st;
-      if (fr) { const it = fr[0], q = it.kind === "quake" && D.quakes.find(x => x.id === it.id); st = ev.find(x => x.it && x.it.id === it.id) || (q && { kind:"quake", lat:q.lat, lon:q.lon, it:q, zoom:1700,
+      const cp = (window.EL && EL.pins || []).filter(p => p.cmd && p.t > (S.chatT || 0) && Date.now() - p.t < 5 * 60e3).slice(-1)[0];   // "!here <city>" in the live chat: go there next
+      if (cp && S.to) { S.chatT = cp.t; let lt = ""; try { lt = new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: cp.tz, timeZoneName:"short" }).format(nows); } catch(e) {}
+        st = { kind:"chat", lat: cp.lat, lon: cp.lon, zoom: 1300, title: cp.label, place: `${cp.user} said hello from here · live chat`, rows: lt ? [["Local time", lt]] : [],
+          means: "Type !here and your city in the live chat and the globe flies to you.", src: "City: GeoNames · live chat" }; }
+      else if (fr) { const it = fr[0], q = it.kind === "quake" && D.quakes.find(x => x.id === it.id); st = ev.find(x => x.it && x.it.id === it.id) || (q && { kind:"quake", lat:q.lat, lon:q.lon, it:q, zoom:1700,
           title:`M${q.mag.toFixed(1)} earthquake`, place:q.place || "location not named", rows:[["When", `${ago(q.at)} · ${local(q.at)}`], ["Depth", isFinite(q.depth) ? `${Math.round(q.depth)} km below the surface` : "not given"], ["Where", llTxt(q.lat, q.lon)]],
           means:"Each whole step on the magnitude scale releases about 32 times more energy.", src:"U.S. Geological Survey" }) || Object.assign({ kind: it.kind, lat: it.lat, lon: it.lon, it, zoom: 1700, title: it.title, place: it.sub, rows: [], src: "" }); st = Object.assign({}, st, { isNew: true }); }
       else if (!S.to || S.to.kind !== "world" && (S.zooms >= 3 || !ev.length)) {
@@ -785,7 +790,7 @@
           place: temp ? "NOAA GFS model, 2 m above the ground, in colour" : "night lights, wind, lightning and every live event on one globe" }; }
       else { st = pickNext(ev); S.zooms++; }
       if (st.kind !== "world") { DONE.add(skey(st)); st = addCtx(Object.assign({}, st, { zoom: Math.min(st.kind === "flood" || st.kind === "volcano" || st.kind === "alert" ? 1250 : 1050, st.zoom || 1050) }), nows); st.facts = cardFacts(st, nows); st.hold = readHold(st, nows); }
-      if (st.kind !== "world") try { const it = st.it || {};
+      if (st.kind !== "world" && st.kind !== "chat") try { const it = st.it || {};
         if (st.kind === "quake") deskMark("Earthquake", `M${it.mag.toFixed(1)} ${it.place || ""}`, "quake-" + it.id);
         else if (st.kind === "volcano" && it.level) deskMark("Volcano alert", `${it.name}: ${String(it.level).toUpperCase()}`, "");
         else if (st.kind === "volcano") deskMark("Volcano", `${it.name} ${/erupt/i.test(it.status || "") ? "eruption" : "volcano"}${it.country ? ", " + it.country : ""}`, "", /^new erupt/i.test(it.status || "") ? 45 : /erupt/i.test(it.status || "") ? 35 : 20);
@@ -839,6 +844,11 @@
       wind(g, proj, inv, Rq, moving && !world, ms);
       for (const w of floods()) { g.beginPath(); let any = false; for (const r of w.rings) { let first = true; for (const c of r) { const p = proj(c[1], c[0]); if (p.z <= 0) { first = true; continue; } any = true; if (first) { g.moveTo(p.x, p.y); first = false; } else g.lineTo(p.x, p.y); } }
         if (any) { g.fillStyle = /flash/i.test(w.event) ? "rgba(0,210,90,.45)" : "rgba(47,208,106,.3)"; g.fill(); g.strokeStyle = "#2fd06a"; g.lineWidth = 1.5; g.stroke(); } }
+      { const pins = ((window.EL && EL.pins) || []).filter(q => Date.now() - q.t < 12 * 3600e3), recent = pins.slice(-4);   // chat check-ins
+        for (const q of pins) { const p = proj(q.lat, q.lon); if (!on(p)) continue; const fresh = Date.now() - q.t < 120e3, r = (fresh ? 7 + 3 * Math.sin(ms / 200) : 6) * Math.min(1.6, sc);
+          g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fillStyle = EWC.chat; g.fill(); g.lineWidth = 2; g.strokeStyle = "#062a2a"; g.stroke();
+          if (fresh) { g.beginPath(); g.arc(p.x, p.y, r + 6 + (ms % 1500) / 1500 * 22, 0, 7); g.strokeStyle = `rgba(127,240,220,${1 - (ms % 1500) / 1500})`; g.lineWidth = 2; g.stroke(); }
+          if (recent.includes(q)) { g.font = `700 ${Math.round(15 * Math.min(1.4, sc))}px ${FONT}`; g.textAlign = "left"; g.lineWidth = 4; g.strokeStyle = "rgba(2,6,16,.85)"; const t = `${q.user} · ${q.name}`; g.strokeText(t, p.x + r + 6, p.y + 5); g.fillStyle = "#d9fff8"; g.fillText(t, p.x + r + 6, p.y + 5); } } }
       for (const f of D.fires) { const p = proj(f.lat, f.lon); if (on(p)) dot(p, Math.min(9, 1.8 + Math.sqrt(f.n) * .7) * Math.min(2.2, sc * .8), "rgba(255,154,46,.85)"); }
       for (const a of D.alerts) { if (/flood/i.test(a.event)) continue; const p = proj(a.lat, a.lon); if (!on(p)) continue; g.save(); g.translate(p.x, p.y); g.rotate(Math.PI / 4); g.fillStyle = a.sev === "Extreme" ? "#ff4fd8" : EWC.alert; g.fillRect(-4.5, -4.5, 9, 9); g.restore(); }
       // lightning: GOES flashes of the past 15 minutes, newest brightest, flickering
