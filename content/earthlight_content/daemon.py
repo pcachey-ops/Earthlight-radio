@@ -667,6 +667,7 @@ class Pipeline:
         self.follow_rotation(stream)
         st = self.st(stream)
         if not (self.replays_on(stream) and not self.live()): self.thumb(stream, nxt["bid"], T.subject(st), "")
+        if self.replays_on(stream) and not self.live(): self.live_now(stream, nxt["bid"], cur and cur["bid"])
         if cur: self.finish_replay(stream, cur)
         # schedule the next block now, so it shows as "Upcoming" with a Notify me button
         if self.replays_on(stream) and not self.live(): return   # replay mode: no Upcoming placeholders (they clutter the channel)
@@ -674,6 +675,18 @@ class Pipeline:
             nstart = end; nend = self.next_rotation(stream, nstart)
             self.save_block(stream, "next", self.new_block(stream, nstart, nend, sid))
         except Exception as e: review("could not schedule the next block", station=stream, error=str(e))
+
+    def live_now(self, stream, new_bid, old_bid):
+        """Keep the channel's "Live Now" playlist pointing at the broadcasts that are live: add the new one,
+        take the ended one out. Title from replays.live_now (default "Live Now"); "" turns this off."""
+        title = (self.cfg.get("replays") or {}).get("live_now", "Live Now")
+        if not title: return
+        try:
+            pl = self.playlist(title, "Every Earthlight Radio stream that is live right now.")
+            YT.add_to_playlist(pl, new_bid)
+            if old_bid: YT.remove_from_playlist(pl, old_bid)
+            review("live now playlist updated", station=stream, added=new_bid, removed=old_bid or "")
+        except Exception as e: review("live now playlist update failed", station=stream, error=str(e)[:300])
 
     def finish_replay(self, stream, blk):
         if self.replays_on(stream) and not self.live(): return self.event_replay(stream, blk)
