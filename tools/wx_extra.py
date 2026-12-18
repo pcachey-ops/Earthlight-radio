@@ -5,6 +5,7 @@
 
 Writes into <out>/wx/:
   wind.bin + wind.json   NOAA NCEP GFS 0.5 degree, 10 m wind (U then V), North America 10-75 N, 170-50 W.
+  wind_g.bin + wind_g.json   the same wind for the whole planet at 1 degree (Earth Watch globe).
                          byte = round((m/s + 40) * 3), clamped 0..240. Read from the NOAA GFS archive on AWS (noaa-gfs-bdp-pds).
   glm.json               NOAA GOES-19 (east of 105 W) and GOES-18 (west of it) Geostationary Lightning Mapper flashes,
                          the past 15 minutes: [[lat, lon, minutes ago], ...] (noaa-goes19 / noaa-goes18 on AWS).
@@ -85,6 +86,13 @@ def wind():
     json.dump({"nx": c1 - c0 + 1, "ny": r1 - r0 + 1, "lon0": 190 - 360, "lat0": 75, "d": dx, "valid": valid.strftime("%Y-%m-%dT%H:%MZ"),
                "cycle": cyc.strftime("%Y-%m-%dT%H:%MZ"), "fhour": fh, "encoding": "U grid then V grid, rows from lat0 southward; m/s = byte / 3 - 40",
                "source": "NOAA NCEP GFS 0.5 degree 10 m wind (noaa-gfs-bdp-pds)"}, open(f"{OUT}/wx/wind.json", "w"))
+    # the whole planet at 1 degree (every second 0.5 degree point), for the Earth Watch globe
+    step = max(1, round(1 / dx)); gl = lambda A: np.clip(np.round((A[::step, ::step] + 40) * 3), 0, 240).astype(np.uint8)
+    GU, GV = gl(U), gl(V)
+    open(f"{OUT}/wx/wind_g.bin", "wb").write(GU.tobytes() + GV.tobytes())
+    json.dump({"nx": GU.shape[1], "ny": GU.shape[0], "lon0": 0, "lat0": 90, "d": dx * step, "valid": valid.strftime("%Y-%m-%dT%H:%MZ"),
+               "cycle": cyc.strftime("%Y-%m-%dT%H:%MZ"), "fhour": fh, "encoding": "U grid then V grid, rows from 90 N southward, columns from 0 E eastward; m/s = byte / 3 - 40",
+               "source": "NOAA NCEP GFS 0.5 degree 10 m wind (noaa-gfs-bdp-pds), every second point"}, open(f"{OUT}/wx/wind_g.json", "w"))
     print(f"wind GFS {cyc:%Y-%m-%d %HZ} f{fh:03d}")
 
 def glm():
