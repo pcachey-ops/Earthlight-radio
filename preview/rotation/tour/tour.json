@@ -1,0 +1,33 @@
+{
+  "_about": "Rotation channel scene tour (competitor idea #4, preview 12/18). Every 15 minutes of a block (from minute 12, never in the last 10 minutes) the station fades to one full-screen NASA photograph for 50 s with a slow camera move and a caption; the Now/Next card says what is coming up. Fixed, hand-checked list: NASA photographs (public domain), each caption from NASA's own description. Scenes cycle per station; 'all' scenes join every station.",
+  "every_min": 15, "first_min": 12, "secs": 50, "quiet_end_min": 10,
+  "scenes": {
+    "all": [
+      { "img": "iss074e0521637.jpg", "cap": "The Milky Way rising above Earth's glow", "src": "Photographed from the International Space Station · April 13, 2026 · NASA" },
+      { "img": "iss061e123824.jpg", "cap": "Sunrise on Earth's edge, over the Atlantic Ocean", "src": "Photographed from the International Space Station · January 12, 2020 · NASA" }
+    ],
+    "nightsky": [
+      { "img": "iss073e0256896.jpg", "cap": "The southern lights swirling southeast of New Zealand", "src": "Aurora australis, photographed from the International Space Station · June 3, 2025 · NASA" },
+      { "img": "iss074e0814088.jpg", "cap": "The southern lights over the southern Indian Ocean", "src": "Aurora australis, photographed from the International Space Station · May 30, 2026 · NASA" },
+      { "img": "iss072e011489.jpg", "cap": "The southern lights on the night horizon, off New Zealand", "src": "Aurora australis, photographed from the International Space Station · September 27, 2024 · NASA" },
+      { "img": "iss029e012564.jpg", "cap": "Northern lights over the Midwestern United States at night", "src": "Aurora borealis and city lights, photographed from the International Space Station · September 29, 2011 · NASA" },
+      { "img": "iss073e0516005.jpg", "cap": "The Milky Way above southern Iran, just before 1 a.m.", "src": "Photographed from the International Space Station · August 23, 2025 · NASA" },
+      { "img": "iss071e418742.jpg", "cap": "The Large and Small Magellanic Clouds, two galaxies next to ours", "src": "Photographed from the International Space Station · August 6, 2024 · NASA" },
+      { "img": "GSFC_20171208_Archive_e000868.jpg", "fit": "contain", "cap": "The full Moon", "src": "Made from NASA Lunar Reconnaissance Orbiter data · NASA Goddard" }
+    ],
+    "sky": [
+      { "img": "KSC-20250115-PH-CSH01_0001.jpg", "cap": "Falcon 9 lifts off with the Blue Ghost Moon lander", "src": "Kennedy Space Center, Florida · January 15, 2025 · NASA/Cory S. Huston" },
+      { "img": "KSC-20250226-PH-FMX01_0022.jpg", "cap": "Falcon 9 launches the IM-2 lander to the Moon", "src": "Kennedy Space Center, Florida · February 26, 2025 · NASA/Frank Michaux" },
+      { "img": "201311180003HQ.jpg", "cap": "Atlas V launches NASA's MAVEN spacecraft to Mars", "src": "Cape Canaveral, Florida · November 18, 2013 · NASA/Bill Ingalls" },
+      { "img": "iss073e0256896.jpg", "cap": "The southern lights swirling southeast of New Zealand", "src": "Aurora australis, photographed from the International Space Station · June 3, 2025 · NASA" },
+      { "img": "GSFC_20171208_Archive_e000868.jpg", "fit": "contain", "cap": "The full Moon", "src": "Made from NASA Lunar Reconnaissance Orbiter data · NASA Goddard" }
+    ],
+    "scoreboard": [
+      { "img": "GSFC_20171208_Archive_e001386.jpg", "fit": "contain", "cap": "The whole Western Hemisphere: Blue Marble 2012", "src": "NASA Suomi NPP satellite image · January 2012 · NASA" },
+      { "img": "iss069e003192.jpg", "cap": "Mount Everest and the Himalayas, Nepal", "src": "Photographed from the International Space Station · April 13, 2023 · NASA" },
+      { "img": "iss070e090117.jpg", "cap": "Sand dunes of the Sahara Desert, Algeria", "src": "Photographed from the International Space Station · February 8, 2024 · NASA" },
+      { "img": "iss056e150297.jpg", "cap": "Hurricane Lane's eye, a category 4 storm southwest of Hawaii", "src": "Photographed from the International Space Station · August 21, 2018 · NASA" }
+    ],
+    "volcano": []
+  }
+}

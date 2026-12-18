@@ -22,9 +22,22 @@ iframe.on{opacity:1}
 #sched.soon{border-color:#ffc24a;box-shadow:0 0 0 2px rgba(255,194,74,.35),0 6px 24px rgba(0,0,0,.45)}
 #swap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05070d;color:#fff;z-index:6;opacity:0;transition:opacity .8s;pointer-events:none}
 #swap.on{opacity:1} #swap .a{font-size:22px;letter-spacing:.3em;color:#ffc24a} #swap .b{font-size:84px;font-weight:800;margin-top:10px} #swap .c{font-size:24px;color:#9fb0cc;margin-top:14px}
+#tour{position:absolute;inset:0;z-index:4;background:#000;opacity:0;transition:opacity 2s;pointer-events:none;overflow:hidden}
+#tour.on{opacity:1}
+#tour img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+#tour img.contain{object-fit:contain}
+#tour.on img{animation:tourcam var(--secs,50s) linear forwards}
+@keyframes tourcam{from{transform:scale(1.02) translate(var(--x0,0),var(--y0,0))}to{transform:scale(1.16) translate(var(--x1,0),var(--y1,0))}}
+#tour .cap{position:absolute;left:72px;bottom:84px;max-width:1300px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+#tour .cap .k{font-size:18px;font-weight:800;letter-spacing:.2em;color:#ffc24a}
+#tour .cap .t{font-size:52px;font-weight:800;line-height:1.1;margin-top:8px}
+#tour .cap .s{font-size:20px;color:rgba(230,238,255,.9);margin-top:10px}
+#tour::after{content:"";position:absolute;left:0;right:0;bottom:0;height:380px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+#tour .cap{z-index:1}
+#sched .up{font-size:13px;color:#cfe0ff;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sched .up b{color:#ffc24a;font-weight:700}
 #pv{position:fixed;left:8px;bottom:8px;z-index:9;font:12px system-ui;color:#fff;background:#b3261e;padding:4px 8px;border-radius:6px}
 </style></head><body>
-<div id="stage"><div id="sched"></div><div id="swap"><div class="a">UP NEXT</div><div class="b" id="swapName"></div><div class="c" id="swapSub"></div></div></div>
+<div id="stage"><div id="sched"></div><div id="tour"><img alt=""><div class="cap"><div class="k">SCENE</div><div class="t"></div><div class="s"></div></div></div><div id="swap"><div class="a">UP NEXT</div><div class="b" id="swapName"></div><div class="c" id="swapSub"></div></div></div>
 <div id="pv">Preview · rotation channel · <a style="color:#fff" href="#" id="skip">jump to next station</a></div>
 <script src="rot.js"></script>
 <script src="../../engine/watching.js?v=1"></script>
@@ -74,6 +87,29 @@ function describe(g){
     up.length ? "Specials:\n" + up.join("\n") : "",
     "Schedule, next 24 hours (Eastern time):\n" + sched.join("\n")].filter(Boolean).join("\n\n");
 }
+/* Scene tour (competitor idea #4, preview): every TOUR.every_min minutes of a block (from minute first_min, not in the last quiet_end_min),
+   one full-screen NASA photograph for TOUR.secs seconds with a slow camera move and a caption; the Now/Next card counts down to it.
+   Fixed hand-checked list: tour/tour.json. */
+let TOUR = null; const TOURS = { on: null };
+const TOUR_ON = !STREAM || /[?&]tour\b/.test(location.search);   // this page IS the live rotation stream: the tour stays off air until Peter approves (then drop the STREAM test)
+function tourScenes(g){ if (!TOUR || !TOUR_ON || g.special) return []; const sc = TOUR.scenes || {}; const own = sc[g.st.id] || [];
+  return own.length ? own.concat(sc.all || []) : []; }   // a station with no list of its own (Volcano: it has its own footage) gets no tour
+function tourSlots(g){ const out = [], L = tourScenes(g); if (!L.length) return out;
+  for (let m = TOUR.first_min; ; m += TOUR.every_min) { const a = g.start + m * 60e3; if (a + TOUR.secs * 1e3 > g.end - TOUR.quiet_end_min * 60e3) break; out.push(a); }
+  return out.map((a, i) => ({ at: a, end: a + TOUR.secs * 1e3, sc: L[(i + Math.floor(g.start / 36e5)) % L.length], i })); }
+function tourUp(t, g){ const n = tourSlots(g).find(x => x.end > t); if (!n) return "";
+  if (n.at <= t) return `<div class="up"><b>ON SCREEN</b> · ${esc(n.sc.cap)}</div>`;
+  const m = Math.max(1, Math.ceil((n.at - t) / 60e3)); return `<div class="up"><b>COMING UP IN ${m} MIN</b> · ${esc(n.sc.cap)}</div>`; }
+function tourTick(){ if (!S) return; const t = nowMs(), g = seg(t), el = document.getElementById("tour");
+  const n = tourSlots(g).find(x => x.at <= t && t < x.end), key = n ? g.id + ":" + n.i : null;
+  if (key === TOURS.on) return; TOURS.on = key;
+  if (!n) { el.classList.remove("on"); return; }
+  const img = el.querySelector("img"), r = () => (Math.random() * 4 - 2).toFixed(1) + "%";
+  el.style.setProperty("--secs", TOUR.secs + "s"); ["--x0","--y0","--x1","--y1"].forEach(v => el.style.setProperty(v, r()));
+  img.className = n.sc.fit === "contain" ? "contain" : ""; el.classList.remove("on");
+  img.onload = () => { void img.offsetWidth; el.classList.add("on"); };
+  img.src = "tour/" + n.sc.img; el.querySelector(".t").textContent = n.sc.cap; el.querySelector(".s").textContent = n.sc.src;
+  try { console.log("EL_SCENE " + JSON.stringify({ at: new Date(t).toISOString(), station: g.st.id, img: n.sc.img, cap: n.sc.cap })); } catch(e) {} }
 function card(){
   const t = nowMs(), g = seg(t), left = g.end - t, nx = seg(g.end), later = ROT.list(S, nx.end, 6).slice(0, 2);
   const soon = left < 10*60e3;
@@ -82,6 +118,7 @@ function card(){
   el.innerHTML = `<div class="r now"><span class="k">NOW</span><span class="v">${esc(g.st.name)}</span><span class="t">until ${et(g.end)} ET</span></div>`
     + `<div class="r nx"><span class="k">NEXT</span><span class="v">${esc(nx.st.name)}</span><span class="t">${soon ? "in " + Math.max(1, Math.ceil(left/60e3)) + " min" : et(g.end) + " ET"}</span></div>`
     + `<div class="later">Later: ${later.map(x => esc(x.st.name) + " " + et(x.start)).join(" · ")} ET · a new station every ${S.block_hours} hours</div>`
+    + tourUp(t, g)
     + (window.ELWATCH && ELWATCH.text() ? `<div class="w">${esc(ELWATCH.text())}</div>` : "");
   if (!swapping && g.id !== cur) {   // segment changed: short "Up next" card while the next station loads
     swapping = true;
@@ -93,7 +130,8 @@ document.getElementById("skip") && (document.getElementById("skip").onclick = e 
 (async () => {
   try { S = await (await fetch("schedule.json?t=" + Math.floor(Date.now()/600e3))).json(); } catch(e) {}
   if (!S || !S.stations || !S.stations.length) return;
-  card(); setInterval(card, 5000);
+  try { TOUR = await (await fetch("tour/tour.json?t=" + Math.floor(Date.now()/600e3))).json(); } catch(e) {}
+  card(); setInterval(card, 5000); tourTick(); setInterval(tourTick, 1000);
   setInterval(async () => { try { const j = await (await fetch("schedule.json?t=" + Date.now())).json(); if (j && j.stations && j.stations.length) S = j; } catch(e) {} }, 10*60e3);
 })();
 </script>
