@@ -36,7 +36,7 @@ def main(old_dir, out_dir):
         on = x["snippet"].get("liveBroadcastContent") == "live"
         typ = ("live" if on else "past") if live else ("short" if secs(x["contentDetails"].get("duration")) <= 180 else "video")
         hist["videos"][x["id"]] = {"title": x["snippet"]["title"], "type": typ}
-        cc = live.get("concurrentViewers") if (live and on) else None
+        cc = live.get("concurrentViewers", 0) if (live and on) else None  # YouTube omits the field when nobody is watching
         point["v"][x["id"]] = [int(x["statistics"].get("viewCount", 0)), int(cc) if cc is not None else None]
     hist["points"] = [p for p in hist["points"] if p["t"] > now - KEEP] + [point]
     keep = {i for p in hist["points"] for i in p["v"]}
