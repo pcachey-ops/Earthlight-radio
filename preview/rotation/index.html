@@ -91,7 +91,8 @@ function describe(g){
    one full-screen NASA photograph for TOUR.secs seconds with a slow camera move and a caption; the Now/Next card counts down to it.
    Fixed hand-checked list: tour/tour.json. */
 let TOUR = null; const TOURS = { on: null };
-function tourScenes(g){ if (!TOUR || g.special) return []; const sc = TOUR.scenes || {}; const own = sc[g.st.id] || [];
+const TOUR_ON = !STREAM || /[?&]tour\b/.test(location.search);   // this page IS the live rotation stream: the tour stays off air until Peter approves (then drop the STREAM test)
+function tourScenes(g){ if (!TOUR || !TOUR_ON || g.special) return []; const sc = TOUR.scenes || {}; const own = sc[g.st.id] || [];
   return own.length ? own.concat(sc.all || []) : []; }   // a station with no list of its own (Volcano: it has its own footage) gets no tour
 function tourSlots(g){ const out = [], L = tourScenes(g); if (!L.length) return out;
   for (let m = TOUR.first_min; ; m += TOUR.every_min) { const a = g.start + m * 60e3; if (a + TOUR.secs * 1e3 > g.end - TOUR.quiet_end_min * 60e3) break; out.push(a); }
