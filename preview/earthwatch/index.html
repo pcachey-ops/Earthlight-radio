@@ -38,7 +38,7 @@
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/commons.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
-<script src="../../engine/ewdesk.js?v=2"></script>
+<script src="../../engine/ewdesk2.js?v=2"></script>
 <style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}
 body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}
 @media (max-width:1400px){body.globeOn .vLine{display:none!important}}
@@ -238,8 +238,9 @@ async function ticker(){
   const big = Q.list.filter(q => q.mag >= 4.5).sort((a, b) => b.time - a.time).slice(0, 5);
   for (const q of big) out.push({ k:`M${q.mag.toFixed(1)} earthquake`, t:`${q.place} · ${ago(q.time)}`, c: q.mag >= 6 ? "#ff5a4a" : "#7cc8ff", hot: q.mag >= 6 });
   if (Q.at) out.push({ k:"Earthquakes · USGS", t:`${Q.list.length} of magnitude 2.5 or more in the past 24 hours` + (Q.list.length ? `, largest M${Math.max(...Q.list.map(q => q.mag)).toFixed(1)}` : ""), c:"#7cc8ff" });
-  try { const V = COMBO.seg("volcano").cfg.volcData(); if (V && V.VD.elevated) { const w = V.VD.elevated.filter(e => /WARNING|WATCH/i.test(e.alert_level || ""));
-    out.push({ k:"Volcanoes · USGS", t:`${V.VD.elevated.length} U.S. volcanoes at elevated alert` + (w.length ? `: ${w.slice(0, 4).map(e => `${e.volcano_name} (${String(e.alert_level).toLowerCase()})`).join(", ")}` : ""), c:"#ff8a3a", hot: V.VD.elevated.some(e => /WARNING/i.test(e.alert_level || "")) }); } } catch(e) {}
+  try { const V = EL_EW.data.volcanoes; if (V.length) { const er = V.filter(v => /erupt/i.test(v.status) || /warning|watch/i.test(v.level));
+    out.push({ k:"Volcanoes worldwide · Smithsonian / USGS", t:`${V.length} active this week` + (er.length ? `, ${er.length} erupting or on watch: ` + er.slice(0, 5).map(v => `${v.name} (${v.country === "United States" ? "U.S." : v.country})`).join(", ") : ""), c:"#ff8a3a", hot: V.some(v => /warning/i.test(v.level) || /^new erupt/i.test(v.status)) }); }
+    const A = EL_EW.data.alerts; if (A.length) out.push({ k:"Disaster alerts · GDACS", t: A.slice(0, 4).map(a => `${a.level} ${a.event.toLowerCase()} alert: ${a.area}`).join(" · "), c:"#ffd23f", hot: A.some(a => a.sev === "Extreme") }); } catch(e) {}
   try { const F = COMBO.seg("wildfire").cfg.fireData(); if (F) {
     if (F.world.length) out.push({ k:"Fires · NASA FIRMS", t:`${F.world.length.toLocaleString("en-US")} fire detections from space worldwide in 24 hours`, c:"#ffa040" });
     const l = (F.fires || []).filter(f => f.acres > 0).sort((a, b) => b.acres - a.acres).slice(0, 3);
