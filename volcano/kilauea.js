@@ -96,6 +96,9 @@ window.KIL = (() => {
 })();
 
 (() => {
+  /* only on the Volcano pages: Earth Watch borrows this page through engine/combo.js, which also loads this file, and the tracker
+     must not take over the Earth Watch screen there (12/18: it boxed the Earth Watch globe inside the Kīlauea panels) */
+  if (!/\/volcano\//.test(location.pathname)) return;
   const { esc, n, ago, tm, head, row, none } = TERM, K = KIL;
   const dhm = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d ${h}h` : `${h}h ${m % 60}m`; };
   const day = d => d.toLocaleDateString("en-US", { timeZone: "Pacific/Honolulu", month: "short", day: "numeric", year: "2-digit" });
