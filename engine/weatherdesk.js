@@ -260,6 +260,9 @@ const DESK = (() => {
     rows.forEach(([c, n], i) => { const y = ky + 26 + i * 28; g.fillStyle = c; g.fillRect(kx + 14, y - 13, 18, 14); g.fillStyle = "rgba(238,243,255,.92)"; g.fillText(n, kx + 42, y); });
     card(g, st, S.next && S.next !== st ? S.next : null, Math.max(0, t - MOVE) / HOLD);
   }
-  return { view(o){ o = o || {}; return { secs: o.secs || 480, credit:"Map: NASA Blue Marble · radar NWS NEXRAD via Iowa Environmental Mesonet · warnings NWS · rivers NWS · tropics NOAA NHC · not an official warning source",
+  // where the desk camera is now (for pages that show a satellite picture of the same place); null when the desk is not on screen
+  function here(){ if (!S.cur || !S.on || Date.now() - S.on > 1500) return null; let ll = null; try { ll = proj().invert([S.cur.cx, S.cur.cy]); } catch(e) {}
+    const us = usView(); return ll && { lon: ll[0], lat: ll[1], wide: S.cur.w > us.w * .45, kind: S.to && S.to.kind, moving: performance.now() - S.t0 < MOVE }; }
+  return { here, view(o){ o = o || {}; return { secs: o.secs || 480, credit:"Map: NASA Blue Marble · radar NWS NEXRAD via Iowa Environmental Mesonet · warnings NWS · rivers NWS · tropics NOAA NHC · not an official warning source",
     label:"U.S. weather right now", draw }; } };
 })();
