@@ -697,9 +697,9 @@ async function findCity(q){
   const country = REGION ? REGION.of(r.cc) : r.cc;
   return { ...r, label: r.cc === "US" ? `${r.name}, ${r.a1}` : `${r.name}, ${country}` };
 }
-function addPin(user, place){
+function addPin(user, place, cmd){
   CHAT.pins = CHAT.pins.filter(p => p.user !== user);
-  CHAT.pins.push({ user, ...place, t: Date.now() });
+  CHAT.pins.push({ user, ...place, t: Date.now(), cmd: !!cmd });
   if (CHAT.pins.length > 40) CHAT.pins.shift();
 }
 function drawPins(g, proj, max){ // for stations with a world map: a dot for every check-in, names for the newest
@@ -730,6 +730,12 @@ async function onCommand(user, text){
   return true;
 }
 async function onChat(user, text){
+  CHAT.lastMsg = Date.now();
+  const here = text.trim().match(/^!(?:here|hello|hi|city)\s+(.{2,60})$/i);   // "!here Paris": a pin, a check-in card, and on the world desks a zoom to the place
+  if (here) { const place = await findCity(here[1].trim());
+    if (place) { chatLine(user, text, "pin"); addPin(user, place, true); if (!CHAT.seen.has(user)) { CHAT.seen.add(user); CHAT.queue.push([await checkinCard(user, place), 20]); } }
+    else chatLine(user, text);
+    return; }
   if (/^![a-z]+/i.test(text.trim())) { chatLine(user, text); onCommand(user, text.trim()); return; }
   const q = cityFrom(text), place = q ? await findCity(q) : null;
   if (!place) { chatLine(user, text); return; }
@@ -759,7 +765,7 @@ function startChat(){
     const [html, secs] = CHAT.queue.shift(); CHAT.lastCard = Date.now(); showFeature(html, secs);
   }, 3000);
   if (CHAT.mode === "demo") {
-    const people = ["Maya","Leo","Aiko","Sam","Priya","Jonas","Ana","Kofi"], lines = ["hello from Chicago","listening from Lisbon","hi from Osaka","good night everyone","first time here","hi from Austin, TX","tuning in from Nairobi"];
+    const people = ["Maya","Leo","Aiko","Sam","Priya","Jonas","Ana","Kofi"], lines = ["!here Paris","hello from Chicago","!here Reykjavik","listening from Lisbon","!here Osaka","good night everyone","!here Nairobi","first time here","hi from Austin, TX","!here Buenos Aires"];
     const tick = () => { onChat(pick(people), pick(lines)); setTimeout(tick, rand(9000, 22000)); }; setTimeout(tick, 4000);
     return;
   }
@@ -775,7 +781,7 @@ function startChat(){
         const r = await fetch(`https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${encodeURIComponent(chatId)}&part=snippet,authorDetails&maxResults=200&key=${encodeURIComponent(key)}` + (page ? "&pageToken=" + encodeURIComponent(page) : ""));
         const j = await r.json();
         if (j.error) { chatId = null; wait = 120000; }
-        else { page = j.nextPageToken; wait = Math.max(wait, j.pollingIntervalMillis || 0);
+        else { page = j.nextPageToken; wait = Math.max(CHAT.lastMsg && Date.now() - CHAT.lastMsg < 10 * 60e3 ? 45000 : wait, j.pollingIntervalMillis || 0);   // a busy chat is read every 45 s, a quiet one every chatEvery
           let items = (j.items || []).filter(m => m.snippet && m.snippet.type === "textMessageEvent"); if (first) items = items.slice(-4); first = false;
           items.forEach((m, i) => setTimeout(() => onChat(m.authorDetails.displayName.replace(/^@/, ""), m.snippet.displayMessage || ""), i * Math.min(4000, wait / Math.max(1, items.length)))); }
       } else wait = 120000;
