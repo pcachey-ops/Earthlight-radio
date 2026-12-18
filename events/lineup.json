@@ -33,10 +33,7 @@
   ],
   "channel_url": "https://www.youtube.com/@EarthlightRadio",
   "takeovers": {
-    "_about": "On these calendar entries the slot opens the entry's page (events/calendar.json 'page') for the entry's start-end window, then returns to its own page.",
-    "sky": [
-      "christmas",
-      "newyear"
-    ]
+    "_about": "On these calendar entries the slot opens the entry's page (events/calendar.json 'page') for the entry's start-end window, then returns to its own page. The sky slot is the rotation channel (12/18): its specials are in preview/rotation/schedule.json 'specials', so it has no server takeovers (a restart onto another page would stop the rotation page, its retitles and the guide).",
+    "sky": []
   }
 }
