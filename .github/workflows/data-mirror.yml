@@ -57,7 +57,7 @@ jobs:
           # Weather desk extras (preview/weather): GFS 10 m wind (hourly), GOES lightning, MRMS snow, SPC outlook, Environment Canada alerts + city temperatures
           keep(){ for f in "$@"; do [ -f "old/$f" ] && { mkdir -p "new/$(dirname "$f")"; cp "old/$f" "new/$f"; }; done; true; }
           pip install -q eccodes h5py numpy pillow || true
-          PARTS="glm ptype"; if [ "$(date -u +%M)" -lt 15 ] || [ ! -f old/wx/wind.json ]; then PARTS="wind $PARTS"; else keep wx/wind.bin wx/wind.json; fi
+          PARTS="glm ptype"; if [ "$(date -u +%M)" -lt 15 ] || [ ! -f old/wx/wind.json ]; then PARTS="wind $PARTS"; else keep wx/wind.bin wx/wind.json; keep wx/wind_g.bin wx/wind_g.json; fi
           python3 src/tools/wx_extra.py new $PARTS || echo "::warning::weather extras failed"
           for f in wx/glm.json wx/ptype.png wx/ptype.json wx/wind.bin wx/wind.json; do [ -f "new/$f" ] || keep "$f"; done
           fetch wx/spc_day1.geojson https://www.spc.noaa.gov/products/outlook/day1otlk_cat.nolyr.geojson
