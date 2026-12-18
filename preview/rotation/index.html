@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Earthlight Rotation (preview) · a new station every 2 hours</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#05070d;overflow:hidden;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+iframe{position:absolute;inset:0;width:1920px;height:1080px;border:0;opacity:0;transition:opacity 1.2s}
+iframe.on{opacity:1}
+#sched{position:absolute;left:1262px;top:24px;width:400px;padding:9px 14px 10px;border-radius:10px;background:rgba(6,10,20,.82);
+  border:1px solid rgba(255,255,255,.14);color:#e8edf7;z-index:5;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#sched .r{display:flex;align-items:baseline;gap:10px;white-space:nowrap;overflow:hidden}
+#sched .k{font-size:12px;letter-spacing:.16em;font-weight:700;width:58px;flex:none}
+#sched .now .k{color:#ff5a4e} #sched .nx .k{color:#ffc24a}
+#sched .now .v{font-size:20px;font-weight:700} #sched .nx .v{font-size:16px;font-weight:600}
+#sched .t{font-size:13px;color:#9fb0cc;margin-left:auto;flex:none}
+#sched .later{font-size:12px;color:#9fb0cc;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sched.soon{border-color:#ffc24a;box-shadow:0 0 0 2px rgba(255,194,74,.35),0 6px 24px rgba(0,0,0,.45)}
+#swap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05070d;color:#fff;z-index:6;opacity:0;transition:opacity .8s;pointer-events:none}
+#swap.on{opacity:1} #swap .a{font-size:22px;letter-spacing:.3em;color:#ffc24a} #swap .b{font-size:84px;font-weight:800;margin-top:10px} #swap .c{font-size:24px;color:#9fb0cc;margin-top:14px}
+#pv{position:fixed;left:8px;bottom:8px;z-index:9;font:12px system-ui;color:#fff;background:#b3261e;padding:4px 8px;border-radius:6px}
+</style></head><body>
+<div id="stage"><div id="sched"></div><div id="swap"><div class="a">UP NEXT</div><div class="b" id="swapName"></div><div class="c" id="swapSub"></div></div></div>
+<div id="pv">Preview · rotation channel · <a style="color:#fff" href="#" id="skip">jump to next station</a></div>
+<script>
+/* Earthlight rotation channel: one station per 2-hour block (schedule.json), with a Now / Next up card on screen.
+   The station runs in a full-size frame; ~10 s before the block ends the next station loads behind a short "Up next" card.
+   Each block start is logged (EL_BLOCK) so the content service can retitle the broadcast and the viewer log can credit the station. */
+const STREAM = /[?&]stream\b/.test(location.search);
+if (STREAM) document.getElementById("pv").remove();
+const SITE = location.pathname.replace(/preview\/rotation\/.*$/, "");   // site root ("/")
+let S = null, shift = 0;   // shift: preview-only jump ahead
+const stage = document.getElementById("stage");
+function fit(){ const k = Math.min(innerWidth/1920, innerHeight/1080); stage.style.transform = `translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`; }
+addEventListener("resize", fit); fit();
+const H = () => S.block_hours * 3600e3;
+const nowMs = () => Date.now() + shift;
+const blockN = t => Math.floor(t / H());
+const stationOf = n => S.stations[((n + (S.offset||0)) % S.stations.length + S.stations.length) % S.stations.length];
+const et = t => new Date(t).toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit", timeZone:"America/New_York" }).replace(":00", "");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let cur = null, frames = [], fi = 0, swapping = false;
+function src(st){ return SITE.replace(/\/$/, "") + st.path + "?stream"; }   // always the stream view (no Start screen inside the frame)
+function load(st){
+  const f = document.createElement("iframe"); f.allow = "autoplay; fullscreen"; f.src = src(st);
+  stage.insertBefore(f, stage.firstChild); return f;
+}
+function show(n){
+  const st = stationOf(n), f = load(st), old = frames.slice();
+  frames = [f]; cur = n;
+  setTimeout(() => { f.classList.add("on"); document.getElementById("swap").classList.remove("on"); swapping = false;
+    setTimeout(() => old.forEach(o => o.remove()), 1500); }, old.length ? 6000 : 300);
+  try { console.log("EL_BLOCK " + JSON.stringify({ at: new Date(nowMs()).toISOString(), block: n, station: st.id, name: st.name, title: st.title,
+    start: new Date(n*H()).toISOString(), end: new Date((n+1)*H()).toISOString(), desc: describe(n) })); } catch(e) {}
+}
+/* the live description: rotation note, what is on now, the lineup and the next 24 hours (Eastern time) */
+function describe(n){
+  const st = stationOf(n), day = t => new Date(t).toLocaleDateString("en-US", { weekday:"short", timeZone:"America/New_York" });
+  const sched = []; for (let k = 0; k < 24 / S.block_hours; k++) { const t = (n+k)*H(); sched.push(`${day(t)} ${et(t)}  ${stationOf(n+k).name}`); }
+  return [`This live stream rotates every ${S.block_hours} hours, a different Earthlight station each block. The schedule is below.`,
+    `On now, until ${et((n+1)*H())} ET: ${st.name}. ${st.about || ""}`,
+    "The lineup:\n" + S.stations.map(x => `• ${x.name}: ${x.about || ""}`).join("\n"),
+    "Schedule, next 24 hours (Eastern time):\n" + sched.join("\n")].join("\n\n");
+}
+function card(){
+  const t = nowMs(), n = blockN(t), end = (n+1)*H(), left = end - t, nx = stationOf(n+1);
+  const later = [2,3].map(k => `${esc(stationOf(n+k).name)} ${et((n+k)*H())}`).join(" · ");
+  const soon = left < 10*60e3;
+  const el = document.getElementById("sched"); el.classList.toggle("soon", soon);
+  el.innerHTML = `<div class="r now"><span class="k">NOW</span><span class="v">${esc(stationOf(n).name)}</span><span class="t">until ${et(end)} ET</span></div>`
+    + `<div class="r nx"><span class="k">NEXT</span><span class="v">${esc(nx.name)}</span><span class="t">${soon ? "in " + Math.max(1, Math.ceil(left/60e3)) + " min" : et(end) + " ET"}</span></div>`
+    + `<div class="later">Later: ${later} ET · a new station every ${S.block_hours} hours</div>`;
+  if (!swapping && n !== cur) {   // block changed: short "Up next" card while the next station loads
+    swapping = true; const st = stationOf(n);
+    document.getElementById("swapName").textContent = st.name; document.getElementById("swapSub").textContent = `Now until ${et(end)} ET`;
+    document.getElementById("swap").classList.add("on"); show(n);
+  }
+}
+document.getElementById("skip") && (document.getElementById("skip").onclick = e => { e.preventDefault(); shift += (blockN(nowMs())+1)*H() - nowMs() + 1000; card(); });
+(async () => {
+  try { S = await (await fetch("schedule.json?t=" + Math.floor(Date.now()/600e3))).json(); } catch(e) {}
+  if (!S || !S.stations || !S.stations.length) return;
+  show(blockN(nowMs())); card(); setInterval(card, 5000);
+  setInterval(async () => { try { const j = await (await fetch("schedule.json?t=" + Date.now())).json(); if (j && j.stations && j.stations.length) S = j; } catch(e) {} }, 10*60e3);
+})();
+</script>
+</body></html>
