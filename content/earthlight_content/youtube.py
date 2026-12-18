@@ -202,9 +202,24 @@ def playlist(title, description, cache):
              {"snippet": {"title": title, "description": description}, "status": {"privacyStatus": "public"}})
     cache[title] = r["id"]; return r["id"]
 
-def add_to_playlist(pid, vid):
-    return call("POST", "playlistItems", {"part": "snippet"},
-                {"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}})
+def in_playlist(pid, vid):
+    r = call("GET", "playlistItems", {"part": "id", "playlistId": pid, "videoId": vid, "maxResults": 1})
+    return bool(r.get("items"))
+
+def add_to_playlist(pid, vid, tries=3):
+    """YouTube can answer 409 (alreadyExists / aborted) when the video is already there or when a just-ended
+    live broadcast is still being processed. Treat 'already there' as done, otherwise wait and try again."""
+    for n in range(tries):
+        try:
+            return call("POST", "playlistItems", {"part": "snippet"},
+                        {"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}})
+        except ApiError as e:
+            if e.status != 409: raise
+            try:
+                if in_playlist(pid, vid): return {"already": True}
+            except Exception: pass
+            if n == tries - 1: raise
+            time.sleep(15 * (n + 1))
 
 def upload(path, title, description, tags, privacy="public", category=None, recorded=None, chunk=64 << 20):
     """Resumable upload in 64 MB pieces, so a 10-hour file survives a dropped connection."""

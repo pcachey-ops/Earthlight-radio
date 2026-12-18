@@ -706,9 +706,10 @@ class Pipeline:
                                               ("Events in this replay:\n" + "\n".join(lines)) if lines else "", desc] if p)
             YT.set_video_meta(blk["bid"], title, body[:T.MAX_DESC])
             pl = self.playlist(f"{st['name']} · Live Replays", f"Earthlight Radio {st['name']}: every 12-hour live stream, titled after its biggest event.")
-            YT.add_to_playlist(pl, blk["bid"])
             review("replay saved", station=stream, title=title, chapters=len(lines), url=f"https://youtu.be/{blk['bid']}")
-        except Exception as e: review("replay update failed", station=stream, error=str(e)[:300])
+        except Exception as e: review("replay update failed", station=stream, error=str(e)[:300]); return
+        try: YT.add_to_playlist(pl, blk["bid"])      # separate step: a playlist hiccup must not read as a failed replay
+        except Exception as e: review("replay playlist add failed", station=stream, playlist=pl, error=str(e)[:300])
 
     def playlist(self, title, desc):
         cache = self.s.get("playlists", {}) or {}
