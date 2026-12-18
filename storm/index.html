@@ -38,7 +38,7 @@
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
 <script src="../engine/globe-preview.js?v=7"></script>
-<script src="../engine/wxdesk3.js?v=1"></script>
+<script src="../engine/wxdesk3.js?v=2"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -112,11 +112,11 @@ let pending = null;
 const DESKV = DESK.view({ secs: 480 }); let deskN = 0;
 function pickNext(){
   if (!deskN && new URLSearchParams(location.search).has("coming")) { deskN = 4; return comingView; }   // ?coming opens on the 3-day forecast (for checking)
-  const q = deskN++ % 8;   // preview 12/18: desk, radar loop, desk, what's coming (3-day forecast), desk, a satellite/snow/river view, desk, footage
-  if (q === 0 || q === 2 || q === 4 || q === 6) return DESKV;
-  if (q === 1) return radarLoopView;
-  if (q === 3) return comingView;
-  if (q === 5) { const v = SHOW.filter(x => !x.off && x !== hybridView && x !== hotHybrid && x !== radarLoopView && x !== TGLOBE); if (v.length) return v[(deskN / 6 | 0) % v.length]; return radarLoopView; }
+  /* Peter 12/18 11:13 PM: "there only needs to be one main map" (the plain radar map with no data or key is gone, and the
+     satellite, snow and river maps with it): the desk, the 3-day forecast, the desk, footage, and around again */
+  const q = deskN++ % 4;
+  if (q === 0 || q === 2) return DESKV;
+  if (q === 1) return comingView;
   viewN++;
   if (viewN % 5 === 0 && pending) { const it = pending; pending = null; return it; }   // GOES still every 5th item; the color loops run as map views
   if (viewN % 5 === 4) latestGoes(viewN % 10 === 4 ? "CONUS" : "FD").then(it => pending = it);

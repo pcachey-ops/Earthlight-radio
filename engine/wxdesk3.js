@@ -324,12 +324,12 @@ const DESK = (() => {
       g.fillStyle = tcol(ct[0][1]); g.fillText(fit(g, `Warmest: ${ct[0][0]} ${ct[0][1]}°F`, w), x, y + 26);
       const lo = ct[ct.length - 1]; g.fillStyle = tcol(lo[1]); g.fillText(fit(g, `Coldest: ${lo[0]} ${lo[1]}°F`, w), x, y + 50); } }
   /* ---- the view ---- */
-  const MOVE = 2400, HOLD = 8000, HOLD_US = 30000, DW = MOVE + HOLD, AREA = [400, 190, 1540, 935];   // the camera frames the map between the two slim side panels
+  const MOVE = 2400, HOLD = 15000, HOLD_US = 30000, DW = MOVE + HOLD, AREA = [400, 190, 1540, 935];   // the camera frames the map between the two slim side panels
   const ez = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
   const S = { list:[], i:-1, t0:0, from:null, to:null, cur:null };
   setInterval(() => { if (S.on && Date.now() - S.on > 1500) { S.on = 0; document.body.classList.remove("globeOn"); } }, 500);
   function nextStop(){ const list = stops();
-    // Peter 12/18: open on the full map, and come back to it after every two zoom-ins; the full map holds 30 s, a zoom 8 s
+    // Peter 12/18: open on the full map, and come back to it after every two zoom-ins; the full map holds 30 s, a zoom 15 s (Peter 12/18 11:13 PM: "hold it for 15 seconds")
     let st;
     if (!S.to || (S.to.kind !== "us" && S.zooms >= 2)) { st = list[0]; S.zooms = 0; }
     else { const fresh = list.find(s => (s.tor || s.fresh) && s.ids && s.ids.some(id => !SEEN.has(id)));   // a new tornado warning, or anything issued or reported in the past 20 minutes, goes to the front
