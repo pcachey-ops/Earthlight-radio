@@ -1,0 +1,46 @@
+/* Launch & Sky preview look (Peter 12/18: cards and the bottom banner "look too basic", cards overlap the header on his phone).
+   Page-only styles: broadcast-style cards and a lower-third news bar. Specific selectors (html body ...) so they win over the
+   engine's and the ticker's own styles, which load after this file. */
+
+/* ---- cards ---- */
+html body.panels #now, html body #side{background:linear-gradient(165deg,rgba(16,26,56,.94),rgba(5,9,20,.92) 70%);
+  border:1px solid rgba(150,190,255,.22);border-top:none;border-radius:16px;overflow:hidden;
+  box-shadow:0 22px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07)}
+html body.panels #now::before, html body #side::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;
+  background:linear-gradient(90deg,#ff5a2e,#ffb347 45%,#5cc8ff)}
+html body #panel small.k, html body #side small.k{display:inline-block;margin-bottom:10px;padding:5px 12px 4px;border-radius:6px;
+  background:linear-gradient(90deg,rgba(255,96,48,.95),rgba(255,150,70,.85));color:#fff;font-weight:800;letter-spacing:.18em;font-size:14px;opacity:1}
+html body #panel h3, html body #side #sideMain{font-size:32px;font-weight:800;letter-spacing:-.01em;line-height:1.15;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+html body #panel table{border-collapse:separate;border-spacing:0 4px;margin-top:8px}
+html body #panel td{border-top:none;padding:7px 12px;background:rgba(120,160,255,.07)}
+html body #panel td:first-child{border-radius:8px 0 0 8px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#9fb3d9;font-weight:600}
+html body #panel td:last-child{border-radius:0 8px 8px 0;color:#fff;font-weight:700}
+html body #panel p{color:#e6edff}
+html body #panel .facts{gap:8px 10px;margin-top:10px}
+html body #panel .facts span{background:rgba(120,160,255,.1);border:1px solid rgba(150,190,255,.18);border-radius:8px;padding:5px 10px;color:#c9d6f2}
+html body #panel .facts b{color:#ffd08a}
+html body #panel .bars i{background:linear-gradient(180deg,#ffb347,#ff5a2e);opacity:1;border-radius:6px 6px 0 0;box-shadow:0 0 14px rgba(255,120,60,.35)}
+html body #panel .src{font-size:13px;color:rgba(200,214,240,.5)}
+html body #panel .dots i.on{background:#ff8a4a}
+
+/* phone sideways: smaller scale and a height cap so a card never reaches the header */
+html body.land #now{transform:scale(1.15)!important;max-height:450px}
+html body.land #panel{max-height:410px;overflow:hidden}
+html body.land #panel .src, html body.land #panel .dots{display:none}
+
+/* ---- bottom news bar (lower third) ---- */
+html body #ticker{height:60px;background:linear-gradient(180deg,rgba(12,20,42,.97),rgba(3,6,14,.99));border-top:none;
+  box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+html body #ticker::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#ff5a2e,#ffb347 40%,#5cc8ff);z-index:2}
+html body #tickerLab{background:linear-gradient(90deg,#c9281a,#ff5a2e);color:#fff;padding:0 46px 0 72px;font-size:17px;font-weight:800;letter-spacing:.2em;
+  clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%);box-shadow:none}
+html body #tickerLab b{background:#fff;box-shadow:0 0 10px #fff}
+html body #ticker .ti{align-items:center;font-weight:600}
+html body #ticker .ti i{display:inline-block;padding:4px 10px 3px;border-radius:6px;background:rgba(92,200,255,.16);border:1px solid rgba(92,200,255,.35);color:#9fe0ff;margin-right:12px}
+html body #ticker .tsep{color:#ff8a4a;font-size:0;margin:0 22px}
+html body #ticker .tsep::before{content:"";display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:#ff8a4a;vertical-align:middle}
+html body.land #ticker{height:76px}
+html body.land #tickerLab{font-size:21px;padding-left:40px}
+html body.portrait #tickerLab{padding-left:24px}
+html body.tickerOn #credit{bottom:72px}
+html body.tickerOn.land #credit{bottom:86px}
