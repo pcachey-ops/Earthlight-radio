@@ -1,4 +1,4 @@
-/* PREVIEW fork (12/18) of engine/weatherdesk.js for /preview/weather/ only; the live /storm/ page keeps weatherdesk.js.
+/* Fork (12/18) of engine/weatherdesk.js. Used by /preview/weather/ and, since Peter approved it 12/18 8:26 PM ET, by /storm/ (the Weather stream).
    Peter 12/18 (competitor "America Right Now"): full-screen map with slim side panels, NASA Black Marble night lights with the live
    day/night line, GFS wind particles, city temperatures (NWS + Environment Canada), warnings listed per type with their states,
    U.S. time-zone clocks + UTC, people watching, SPC thunderstorm risk, GOES lightning, MRMS snow colour, NIFC wildfires, Canada.

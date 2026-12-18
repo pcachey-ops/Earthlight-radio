@@ -38,7 +38,7 @@
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
 <script src="../engine/globe-preview.js?v=7"></script>
-<script src="../engine/weatherdesk.js?v=1"></script>
+<script src="../engine/wxdesk2.js?v=2"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -111,10 +111,12 @@ let pending = null;
 /* Peter approved 12/17 (preview /preview/weather/): the news desk is the show. Desk, radar loop, desk, a satellite loop, desk, footage, and around again. */
 const DESKV = DESK.view({ secs: 480 }); let deskN = 0;
 function pickNext(){
-  const q = deskN++ % 6;
-  if (q === 0 || q === 2 || q === 4) return DESKV;
+  if (!deskN && new URLSearchParams(location.search).has("coming")) { deskN = 4; return comingView; }   // ?coming opens on the 3-day forecast (for checking)
+  const q = deskN++ % 8;   // preview 12/18: desk, radar loop, desk, what's coming (3-day forecast), desk, a satellite/snow/river view, desk, footage
+  if (q === 0 || q === 2 || q === 4 || q === 6) return DESKV;
   if (q === 1) return radarLoopView;
-  if (q === 3) { const v = SHOW.filter(x => !x.off && x !== hybridView && x !== hotHybrid && x !== radarLoopView && x !== TGLOBE); if (v.length) return v[(deskN / 6 | 0) % v.length]; return radarLoopView; }
+  if (q === 3) return comingView;
+  if (q === 5) { const v = SHOW.filter(x => !x.off && x !== hybridView && x !== hotHybrid && x !== radarLoopView && x !== TGLOBE); if (v.length) return v[(deskN / 6 | 0) % v.length]; return radarLoopView; }
   viewN++;
   if (viewN % 5 === 0 && pending) { const it = pending; pending = null; return it; }   // GOES still every 5th item; the color loops run as map views
   if (viewN % 5 === 4) latestGoes(viewN % 10 === 4 ? "CONUS" : "FD").then(it => pending = it);
@@ -182,7 +184,7 @@ async function loadObs(){
       const p = j.properties, t = new Date(p.timestamp);
       if (Date.now() - t > 3*3600*1000) return null;
       const d = p.textDescription || "";
-      return { id, city, lat, lon, d, t, wet: WET.test(d), thunder: /thunder/i.test(d) };
+      return { id, city, lat, lon, d, t, wet: WET.test(d), thunder: /thunder/i.test(d), temp: p.temperature && p.temperature.value != null ? p.temperature.value : null };
     } catch(e) { return null; }
   }));
   OBS.list = res.filter(Boolean); OBS.ok = OBS.list.length; OBS.wet = OBS.list.filter(s => s.wet).length; OBS.at = new Date();
@@ -504,6 +506,94 @@ const radarLoopView = { secs:45, credit:"NWS NEXRAD mosaic via Iowa Environmenta
     } finally { g.restore(); }
     const when = new Date(LOOP.at - f.m * 60000);
     EL.mapTitle(g, W, H, "Radar, the past 50 minutes", `This frame: about ${EL.fmtTime(when)} ${zone(when)}${f.m ? `, ${f.m} minutes before the newest` : ", the newest"} · NWS NEXRAD base reflectivity mosaic`); } };
+
+
+/* ---- Preview 12/18 (Peter: "if we could get live satellite footage we should have that all the time"):
+   the live GOES satellite loop of the place the desk is on, always on screen while the desk runs.
+   NOAA NESDIS STAR publishes an animated GeoColor loop for each U.S. sector, the past ~4 hours, updated every 5 minutes (public domain).
+   GOES-19 (East) for the lower 48 and Puerto Rico, GOES-18 (West) for Alaska and Hawaii. The whole country when the desk is zoomed out. */
+const SATS = {
+  conus:["GOES19/ABI/CONUS/GEOCOLOR/GOES19-CONUS-GEOCOLOR-625x375.gif", "Continental U.S.", 625, 375],
+  pnw:["GOES19/ABI/SECTOR/pnw/GEOCOLOR/GOES19-PNW-GEOCOLOR-600x600.gif", "Pacific Northwest"], psw:["GOES19/ABI/SECTOR/psw/GEOCOLOR/GOES19-PSW-GEOCOLOR-600x600.gif", "Pacific Southwest"],
+  nr:["GOES19/ABI/SECTOR/nr/GEOCOLOR/GOES19-NR-GEOCOLOR-600x600.gif", "Northern Rockies"], sr:["GOES19/ABI/SECTOR/sr/GEOCOLOR/GOES19-SR-GEOCOLOR-600x600.gif", "Southern Rockies"],
+  sp:["GOES19/ABI/SECTOR/sp/GEOCOLOR/GOES19-SP-GEOCOLOR-600x600.gif", "Southern Plains"], umv:["GOES19/ABI/SECTOR/umv/GEOCOLOR/GOES19-UMV-GEOCOLOR-600x600.gif", "Upper Mississippi Valley"],
+  smv:["GOES19/ABI/SECTOR/smv/GEOCOLOR/GOES19-SMV-GEOCOLOR-600x600.gif", "Southern Mississippi Valley"], cgl:["GOES19/ABI/SECTOR/cgl/GEOCOLOR/GOES19-CGL-GEOCOLOR-600x600.gif", "Great Lakes"],
+  ne:["GOES19/ABI/SECTOR/ne/GEOCOLOR/GOES19-NE-GEOCOLOR-600x600.gif", "Northeast"], se:["GOES19/ABI/SECTOR/se/GEOCOLOR/GOES19-SE-GEOCOLOR-600x600.gif", "Southeast"],
+  pr:["GOES19/ABI/SECTOR/pr/GEOCOLOR/GOES19-PR-GEOCOLOR-600x600.gif", "Puerto Rico"],
+  cak:["GOES18/ABI/SECTOR/cak/GEOCOLOR/GOES18-CAK-GEOCOLOR-600x600.gif", "Central Alaska"], sea:["GOES18/ABI/SECTOR/sea/GEOCOLOR/GOES18-SEA-GEOCOLOR-600x600.gif", "Southeast Alaska"],
+  hi:["GOES18/ABI/SECTOR/hi/GEOCOLOR/GOES18-HI-GEOCOLOR-600x600.gif", "Hawaii"] };
+function satFor(h){ if (!h || h.wide) return "conus"; const { lat, lon } = h;
+  if (lat > 51 && lon < -141) return "cak"; if (lat > 51 && lon < -129) return "sea"; if (lat > 50 && lon < -165) return "cak"; if (lat < 24 && lon < -150) return "hi";
+  if (lat < 20 && lon > -70) return "pr";
+  if (lon < -111) return lat > 42 ? "pnw" : "psw"; if (lon < -103) return lat > 41 ? "nr" : "sr";
+  if (lon < -94) return lat > 40 ? "umv" : lat > 37 ? "sp" : "sp"; if (lon < -87) return lat > 40 ? "umv" : "smv";
+  if (lon < -80) return lat > 38 ? "cgl" : "se"; return lat > 38 ? "ne" : "se"; }
+const SATP = { key:null, at:0 };
+(function satPip(){
+  const css = document.createElement("style");
+  css.textContent = `#satPip{position:absolute;left:1296px;top:648px;width:232px;z-index:6;opacity:0;transition:opacity .8s;pointer-events:none;background:rgba(5,8,15,.82);border:1px solid rgba(185,212,255,.35);border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#satPip.on{opacity:1}#satPip img{display:block;width:100%;background:#03060c}#satPip .cap{padding:6px 10px 8px;font:500 13px -apple-system,Segoe UI,Roboto,sans-serif;color:#dfe8fb;line-height:1.3}
+#satPip .cap b{display:block;font-weight:700;color:#b9d4ff;letter-spacing:.12em;font-size:13px;text-transform:uppercase}#satPip .cap i{font-style:normal;color:#8fa2c2;font-size:13px}
+body.land #satPip{left:1296px;top:648px;width:232px}body.land.globeOn #brand .live,body.land.globeOn #brand .logo,body.land.globeOn #clock{transform:none;margin-top:0}body.land #satPip .cap{display:none}body.portrait #satPip{display:none}`;
+  document.head.appendChild(css);
+  const box = document.createElement("div"); box.id = "satPip"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = `<img alt=""><div class="cap"><b>Satellite · live loop</b><span></span><br><i>NOAA GOES GeoColor · past ~4 hours, every 5 min</i></div>`;
+  const add = () => { const st = document.getElementById("stage"); if (!st) return setTimeout(add, 500); st.appendChild(box); }; add();
+  const img = box.querySelector("img"), cap = box.querySelector(".cap span");
+  img.onerror = () => { box.classList.remove("on"); SATP.key = "bad"; };
+  img.onload = () => { cap.textContent = img.dataset.name || ""; SATP.ready = img.dataset.key; };   // shown only once the picture of the new place has arrived
+  setInterval(() => { const h = DESK.here && DESK.here();
+    if (!h || h.moving && !SATP.key) { box.classList.remove("on"); return; }
+    if (h.moving) return;   // keep the last picture while the camera travels
+    const k = satFor(h), now = Date.now();
+    if (k !== SATP.key || now - SATP.at > 10 * 60000) { const [path, name, w, hh] = SATS[k]; if (k !== SATP.key) { box.classList.remove("on"); SATP.ready = null; } SATP.key = k; SATP.at = now; img.dataset.key = k;
+      img.style.aspectRatio = `${w || 600} / ${hh || 600}`; img.dataset.name = name; img.src = "https://cdn.star.nesdis.noaa.gov/" + path + "?t=" + Math.floor(now / 300000); }
+    if (SATP.key !== "bad" && SATP.ready === SATP.key) box.classList.add("on"); }, 1000);
+})();
+
+/* ---- Preview 12/18 (Peter: "the 3 day what's coming is good"): NOAA's official national forecast maps for the next 3 days
+   (Weather Prediction Center, fronts, rain, snow and mixed precipitation, public domain), then the 3-day forecast for big cities (NWS api.weather.gov). */
+const WPC = "https://www.wpc.ncep.noaa.gov/NationalForecastChart/staticmaps/noaad";
+const WPCI = [1, 2, 3].map(d => { const im = new Image(); im.dataset.d = d; return im; });   // no crossOrigin: WPC sends no CORS header, and the canvas only draws it
+setTimeout(() => { wpcLoad(); loadCityForecasts(); }, 4000);
+let wpcAt = 0;
+function wpcLoad(){ if (Date.now() - wpcAt < 30 * 60000) return; wpcAt = Date.now(); WPCI.forEach((im, i) => { im.src = WPC + (i + 1) + ".png?t=" + Math.floor(Date.now() / 1800000); }); }
+const CITIES = [["New York", 40.7128, -74.006], ["Chicago", 41.8781, -87.6298], ["Atlanta", 33.749, -84.388], ["Dallas", 32.7767, -96.797],
+  ["Denver", 39.7392, -104.9903], ["Los Angeles", 34.0522, -118.2437], ["Seattle", 47.6062, -122.3321], ["Minneapolis", 44.9778, -93.265]];
+const CF = { list:[], at:0 };
+async function loadCityForecasts(){ if (Date.now() - CF.at < 60 * 60000 && CF.list.length) return; CF.at = Date.now(); const out = [];
+  for (const [name, lat, lon] of CITIES) { try {
+    const pt = await EL.getJSON(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`), f = await EL.getJSON(pt.properties.forecast);
+    const per = f.properties.periods || [], days = [];
+    for (let i = 0; i < per.length && days.length < 3; i++) { const p = per[i]; if (!p.isDaytime && i > 0) continue;
+      const night = per.find((x, j) => j > i && !x.isDaytime); days.push({ name: p.isDaytime ? p.name : "Tonight", hi: p.isDaytime ? p.temperature : null, lo: night ? night.temperature : (p.isDaytime ? null : p.temperature), sky: p.shortForecast }); }
+    out.push({ name, days }); } catch(e) {} }
+  if (out.length) CF.list = out; }
+let comingOn = 0; setInterval(() => { if (comingOn && Date.now() - comingOn > 1500) { comingOn = 0; if (!(DESK.here && DESK.here())) document.body.classList.remove("globeOn"); } }, 500);
+const comingView = { secs: 60, credit:"Forecast maps: NOAA NWS Weather Prediction Center · city forecasts: National Weather Service (api.weather.gov)", label:"What's coming: the next 3 days",
+  draw(g, W, H, t){ wpcLoad(); loadCityForecasts(); const ok = WPCI.filter(im => im.complete && im.naturalWidth); if (!ok.length) return false;
+    comingOn = Date.now(); document.body.classList.add("globeOn");   // the side cards step aside, as on the desk
+    g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H);
+    const d = Math.min(2, Math.floor(t / 15)) % 3, im = WPCI[d].complete && WPCI[d].naturalWidth ? WPCI[d] : ok[0];   // day 1, day 2, day 3, each 15 s; then the city table
+    const showCities = t >= 45 && CF.list.length;
+    if (!showCities) { const mh = 670, mw = im.naturalWidth * mh / im.naturalHeight, x = 72, y = 196;
+      g.drawImage(im, x, y, mw, mh); g.strokeStyle = "rgba(185,212,255,.4)"; g.lineWidth = 2; g.strokeRect(x, y, mw, mh);
+      g.font = "700 15px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#b9d4ff"; g.textAlign = "left";
+      [1, 2, 3].forEach((n, i) => { const bx = x + mw + 40, by = 260 + i * 64, on = WPCI[i] === im; g.fillStyle = on ? "#b9d4ff" : "rgba(185,212,255,.35)"; g.fillRect(bx, by, 10, 40);
+        g.font = `${on ? 800 : 500} 30px -apple-system,Segoe UI,Roboto,sans-serif`; g.fillStyle = on ? "#fff" : "rgba(223,232,251,.5)";
+        g.fillText(["Tonight to tomorrow morning", "Day 2", "Day 3"][i], bx + 26, by + 31); });
+      g.font = "500 22px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "rgba(223,232,251,.85)";
+      const bx = x + mw + 40; ["NOAA's official national forecast map:", "fronts, highs and lows, and where rain,", "snow and mixed precipitation are expected.", "", "The valid times are printed on the map."].forEach((l, i) => g.fillText(l, bx, 500 + i * 32)); }
+    else { g.font = "800 40px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText("The next 3 days in big U.S. cities", 72, 250);
+      const rows = CF.list.slice(0, 8), y0 = 300, rh = 68, cols = [72, 400, 900, 1400];
+      g.font = "600 18px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#b9d4ff"; (rows[0].days || []).forEach((dd, j) => g.fillText(dd.name.toUpperCase(), cols[j + 1], y0));
+      rows.forEach((r, i) => { const y = y0 + 22 + i * rh; g.fillStyle = i % 2 ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.07)"; g.fillRect(60, y, 1800, rh - 4);
+        g.font = "700 30px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#fff"; g.fillText(r.name, cols[0], y + 42);
+        r.days.forEach((dd, j) => { const x = cols[j + 1]; g.font = "800 30px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = "#fff";
+          const tt = [dd.hi != null ? dd.hi + "°" : null, dd.lo != null ? dd.lo + "°" : null].filter(Boolean).join(" / "); g.fillText(tt + "F", x, y + 30);
+          g.font = "500 19px -apple-system,Segoe UI,Roboto,sans-serif"; g.fillStyle = /snow|ice|sleet|freezing|blizzard/i.test(dd.sky) ? "#ffffff" : /rain|storm|shower|drizzle/i.test(dd.sky) ? "#7fe07f" : "rgba(223,232,251,.8)";
+          let s2 = dd.sky; while (g.measureText(s2).width > 460 && s2.length > 4) s2 = s2.slice(0, -2); if (s2 !== dd.sky) s2 += "…"; g.fillText(s2, x, y + 56); }); }); }
+    EL.mapTitle(g, W, H, "What's coming: the next 3 days", "NOAA Weather Prediction Center forecast maps · city forecasts from the National Weather Service · not an official warning source"); } };
 
 /* ---- the show: footage and music, with the animated maps and the weather map in between ----
    Borrowed from the other weather pages, which keep running on their own: the GOES color loops (/satellite/), the snow maps (/snow/),
