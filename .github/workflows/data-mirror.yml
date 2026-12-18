@@ -64,6 +64,7 @@ jobs:
           python3 src/tools/wx_canada.py new || { echo "::warning::Canada not updated"; keep wx/ca_alerts.json wx/ca_cities.json; }
           # Earth Watch: volcanoes worldwide (Smithsonian/USGS weekly report + USGS HANS) and GDACS disaster alerts
           python3 src/tools/world_hazards.py new || { echo "::warning::world hazards not updated"; keep hazards/world.json; }
+          python3 src/tools/space_now.py new || { echo "::warning::space data not updated"; keep space/now.json; }
           printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NOAA NCEP GFS via NOMADS (nomads.ncep.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135); NOAA GFS / GOES GLM / MRMS on AWS Open Data, NOAA SPC; Environment and Climate Change Canada (MSC GeoMet, Open Government Licence - Canada); Smithsonian Global Volcanism Program / USGS Weekly Volcanic Activity Report, USGS HANS, GDACS. Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
           if [ -d old/.git ] && diff -rq --exclude=.git old new >/dev/null; then echo "No change"; exit 0; fi
           cd new
