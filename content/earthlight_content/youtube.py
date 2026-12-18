@@ -22,7 +22,7 @@ LEDGER = os.path.join(SECRETS, "quota.json")
 COST = {("liveBroadcasts", "GET"): 1, ("liveBroadcasts", "POST"): 1, ("liveBroadcasts", "PUT"): 1,
         ("liveBroadcasts/bind", "POST"): 1, ("liveBroadcasts/transition", "POST"): 1, ("liveStreams", "GET"): 1,
         ("videos", "GET"): 1, ("videos", "PUT"): 50, ("thumbnails/set", "POST"): 50, ("playlists", "GET"): 1,
-        ("playlists", "POST"): 50, ("playlistItems", "POST"): 50, ("playlistItems", "GET"): 1, ("channels", "GET"): 1}
+        ("playlists", "POST"): 50, ("playlistItems", "POST"): 50, ("playlistItems", "GET"): 1, ("playlistItems", "DELETE"): 50, ("channels", "GET"): 1}
 
 class ApiError(Exception):
     def __init__(self, status, body):
@@ -205,6 +205,32 @@ def playlist(title, description, cache):
 def in_playlist(pid, vid):
     r = call("GET", "playlistItems", {"part": "id", "playlistId": pid, "videoId": vid, "maxResults": 1})
     return bool(r.get("items"))
+
+def remove_from_playlist(pid, vid):
+    """Take every copy of a video out of a playlist (by its playlist item ids)."""
+    r = call("GET", "playlistItems", {"part": "id", "playlistId": pid, "videoId": vid, "maxResults": 10})
+    for it in r.get("items", []): call("DELETE", "playlistItems", {"id": it["id"]})
+    return len(r.get("items", []))
+
+def swap_in_playlist(pid, new_vid, old_vid=None):
+    """Put new_vid where old_vid was (same position), then take old_vid out. Without old_vid there, append."""
+    pos = None
+    if old_vid:
+        r = call("GET", "playlistItems", {"part": "snippet", "playlistId": pid, "videoId": old_vid, "maxResults": 10})
+        items = r.get("items", [])
+        if items: pos = items[0]["snippet"].get("position")
+    if not in_playlist(pid, new_vid):
+        sn = {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": new_vid}}
+        if pos is not None: sn["position"] = pos
+        try: call("POST", "playlistItems", {"part": "snippet"}, {"snippet": sn})
+        except ApiError as e:
+            if e.status != 409: raise
+            add_to_playlist(pid, new_vid)
+    if old_vid: remove_from_playlist(pid, old_vid)
+
+def video_tags(vid):
+    r = call("GET", "videos", {"part": "snippet", "id": vid}).get("items") or [{}]
+    return (r[0].get("snippet") or {}).get("tags", [])
 
 def add_to_playlist(pid, vid, tries=3):
     """YouTube can answer 409 (alreadyExists / aborted) when the video is already there or when a just-ended

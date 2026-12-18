@@ -58,6 +58,16 @@ def review(kind, **kw):
         f.write(json.dumps({"at": iso(now()), "what": kind, "mode": settings()["mode"], **kw}, ensure_ascii=False) + "\n")
     log(kind, json.dumps(kw, ensure_ascii=False)[:300])
 
+
+def drop_section(text, name):
+    """Remove a "━━ NAME ━━" section (up to the next ━━ heading) from a description: a replay doesn't need
+    the live stream's pointer to replays."""
+    out, skip = [], False
+    for line in text.split("\n"):
+        if line.strip().startswith("━━"): skip = name.upper() in line.upper()
+        if not skip: out.append(line)
+    return "\n".join(out).strip()
+
 class Pipeline:
     def __init__(self):
         self.s = State()
@@ -556,6 +566,10 @@ class Pipeline:
             src = YT.broadcast(copy_from, "snippet")["snippet"]
             b = YT.create_broadcast(src["title"], src.get("description", ""), iso(start))
             YT.bind(b["id"], sid)
+            try:                                                 # tags are not part of the broadcast snippet: copy them too
+                tags = YT.video_tags(copy_from)
+                if tags: YT.set_video_meta(b["id"], src["title"], tags=tags)
+            except Exception as e: review("tags copy failed", station=stream, error=str(e)[:200])
             try:
                 path = os.path.join(CONTENT, f"thumb-{stream}.jpg")
                 for q in ("maxresdefault", "hqdefault"):
@@ -667,6 +681,7 @@ class Pipeline:
         self.follow_rotation(stream)
         st = self.st(stream)
         if not (self.replays_on(stream) and not self.live()): self.thumb(stream, nxt["bid"], T.subject(st), "")
+        if self.replays_on(stream) and not self.live(): self.live_now(stream, nxt["bid"], cur and cur["bid"])
         if cur: self.finish_replay(stream, cur)
         # schedule the next block now, so it shows as "Upcoming" with a Notify me button
         if self.replays_on(stream) and not self.live(): return   # replay mode: no Upcoming placeholders (they clutter the channel)
@@ -674,6 +689,17 @@ class Pipeline:
             nstart = end; nend = self.next_rotation(stream, nstart)
             self.save_block(stream, "next", self.new_block(stream, nstart, nend, sid))
         except Exception as e: review("could not schedule the next block", station=stream, error=str(e))
+
+    def live_now(self, stream, new_bid, old_bid):
+        """Keep the playlists that list the live streams ("Live Now", "Start Here") on the broadcasts that are live:
+        the new one takes the ended one's place. Titles from replays.live_playlists; [] turns this off."""
+        titles = (self.cfg.get("replays") or {}).get("live_playlists", ["Live Now", "Start Here"])
+        for title in titles or []:
+            try:
+                pl = self.playlist(title, "Every Earthlight Radio stream that is live right now.")
+                YT.swap_in_playlist(pl, new_bid, old_bid)
+                review("live playlist updated", station=stream, playlist=title, added=new_bid, removed=old_bid or "")
+            except Exception as e: review("live playlist update failed", station=stream, playlist=title, error=str(e)[:300])
 
     def finish_replay(self, stream, blk):
         if self.replays_on(stream) and not self.live(): return self.event_replay(stream, blk)
@@ -698,7 +724,7 @@ class Pipeline:
         evs = sorted((e for e in self.events(t0) if e["stream"] == stream and e["at"] <= t1), key=lambda e: e["at"])
         try:
             snip = YT.broadcast(blk["bid"], "snippet")["snippet"]
-            live_title, desc = snip["title"], snip.get("description", "")
+            live_title, desc = snip["title"], drop_section(snip.get("description", ""), "REPLAYS")
             title = T.event_replay_title(st, t0, t1, tz(), evs, self.cfg["replays"].get("label", "Live Replay"), live_title)
             lines = T.chapters(evs, t0, t1) if not blk.get("adopted") else []   # an adopted block's start is not known
             watch = f"🔴 Watch live now: https://www.youtube.com/@EarthlightRadio/live"
