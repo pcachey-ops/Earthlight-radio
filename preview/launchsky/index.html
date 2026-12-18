@@ -36,7 +36,7 @@
 <script src="../../engine/commons.js?v=64"></script>
 <script src="../../engine/cities.js?v=64"></script>
 <script src="../../engine/combo.js?v=64"></script>
-<script src="tonight.js?v=1"></script>
+<script src="tonight.js?v=3"></script>
 <script>
 "use strict";
 /* Earthlight Launch & Sky (URL /sky/): meteor showers, eclipses and, via the launch segment, rocket launches.
@@ -143,8 +143,9 @@ const radiantView = { secs:45, credit:"Map drawn in this page", get label(){ con
 /* ---- panels ---- */
 async function showersCard(){ const l = upcoming().slice(0, 5);
   return `<small class="k">Meteor showers · next peaks</small><h3>${EL.esc(l[0].name)} ${l[0].at > Date.now() ? EL.untilText(l[0].at - Date.now()) : "peak now"}</h3>` +
-    `<table>${l.map(s => `<tr><td>${EL.esc(s.name)}<br><small>${s.at.toUTCString().slice(5, 16)}</small></td><td>ZHR about ${s.zhr} · ${s.v} km/s</td></tr>`).join("")}</table>` +
-    `<div class="src">Source: International Meteor Organization calendar · dates are the peak night in UTC</div>`; }
+    `<div class="bars" style="height:90px">${l.map(s => `<i style="height:${Math.max(4, Math.round(100 * Math.sqrt(s.zhr / Math.max(...l.map(x => x.zhr)))))}%" title="${s.zhr}"></i>`).join("")}</div>` +
+    `<div class="axis" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;color:var(--dim);margin-top:4px">${l.map(s => `<span style="flex:1;text-align:center">${EL.esc(s.name)}<br><b style="color:var(--ink)">${s.zhr}/h</b> · ${s.at.toUTCString().slice(5, 11)}</span>`).join("")}</div>` +
+    `<div class="src">Source: International Meteor Organization calendar · bar height: peak rate under ideal dark skies (ZHR) · dates are the peak night in UTC</div>`; }
 async function radiantCard(){ const s = nextShower(), t = Date.now(), [sra, sdec] = sunRaDec(t);
   const rows = WATCH.map(([n, lat, lon, tz]) => { const a = altOf(s.ra, s.dec, lat, lon, t), sun = altOf(sra, sdec, lat, lon, t);
     return [n, `${EL.fmtTime(new Date(), tz)} · radiant ${a > 0 ? Math.round(a) + "° up" : "below horizon"}${sun > -12 ? " · sky not dark" : ""}`]; });
@@ -156,7 +157,10 @@ async function eclipseCard(){ const l = ECLIPSES.filter(e => e.at > Date.now()).
     `<table>${l.map(e => `<tr><td>${EL.esc(e.kind)}<br><small>${e.at.toUTCString().slice(5, 22)} UT</small></td><td>${EL.esc(e.dur)}</td></tr>`).join("")}</table>` +
     `<div class="src">Source: NASA Goddard eclipse tables · times of greatest eclipse · ${EL.esc(l[0].where)}</div>`; }
 async function moonCard(){ const m = EL.moonPhase(new Date()), s = nextShower(), mp = EL.moonPhase(s.at);
+  const icon = (x, px) => window.TONIGHT ? TONIGHT.moonIcon(x.illum, x, px) : "";
   return `<small class="k">The Moon and the meteors</small><h3>${m.name} · ${Math.round(m.illum * 100)}% lit now</h3>` +
+    `<div style="display:flex;align-items:center;gap:22px;margin:6px 0 8px"><div style="text-align:center">${icon(m, 74)}<div style="font-size:15px;color:var(--faint)">now</div></div>` +
+    `<div style="font-size:26px;color:var(--faint)">→</div><div style="text-align:center">${icon(mp, 74)}<div style="font-size:15px;color:var(--faint)">${EL.esc(s.name)} peak</div></div></div>` +
     `<p>At the ${EL.esc(s.name)} peak the Moon will be ${Math.round(mp.illum * 100)}% lit. Moonlight hides fainter meteors, so a darker Moon means more are visible.</p>` +
     `<div class="src">Computed in this page</div>`; }
 async function goodCard(){ const s = nextShower(), l = goodNow(s, Date.now()); if (!l.length) return null;
