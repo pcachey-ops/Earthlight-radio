@@ -212,6 +212,26 @@ def remove_from_playlist(pid, vid):
     for it in r.get("items", []): call("DELETE", "playlistItems", {"id": it["id"]})
     return len(r.get("items", []))
 
+def swap_in_playlist(pid, new_vid, old_vid=None):
+    """Put new_vid where old_vid was (same position), then take old_vid out. Without old_vid there, append."""
+    pos = None
+    if old_vid:
+        r = call("GET", "playlistItems", {"part": "snippet", "playlistId": pid, "videoId": old_vid, "maxResults": 10})
+        items = r.get("items", [])
+        if items: pos = items[0]["snippet"].get("position")
+    if not in_playlist(pid, new_vid):
+        sn = {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": new_vid}}
+        if pos is not None: sn["position"] = pos
+        try: call("POST", "playlistItems", {"part": "snippet"}, {"snippet": sn})
+        except ApiError as e:
+            if e.status != 409: raise
+            add_to_playlist(pid, new_vid)
+    if old_vid: remove_from_playlist(pid, old_vid)
+
+def video_tags(vid):
+    r = call("GET", "videos", {"part": "snippet", "id": vid}).get("items") or [{}]
+    return (r[0].get("snippet") or {}).get("tags", [])
+
 def add_to_playlist(pid, vid, tries=3):
     """YouTube can answer 409 (alreadyExists / aborted) when the video is already there or when a just-ended
     live broadcast is still being processed. Treat 'already there' as done, otherwise wait and try again."""
