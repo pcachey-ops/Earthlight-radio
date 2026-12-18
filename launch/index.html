@@ -154,10 +154,10 @@ async function playlist(){
 // Recent NASA launch footage, picked by hand (NASA media, credit NASA; the stations' video is always muted, so no commentary is heard)
 const NASA_2026 = [
   ["KSC-20261001-VP-FJM01-001-CREW13-LAUNCH-HIGHLIGHTS-M26153", "NASA's SpaceX Crew-13 Launch Highlights · Cape Canaveral SLC-40 · Oct 1, 2026", "NASA"],
-  ["KSC-20261001-MH-CSH02-0001-CCP_SpaceX_Crew_13_High_Speed_Launch_Footage_Causeway-WON_M26153", "Crew-13 high-speed launch footage from the NASA Causeway · Oct 1, 2026", "NASA/Cory S. Huston"],
+  ["KSC-20261001-MH-CSH02-0001-CCP_SpaceX_Crew_13_High_Speed_Launch_Footage_Causeway-WON_M26153", "Crew-13 high-speed launch footage from the NASA Causeway · Oct 1, 2026", "NASA/Cory S. Huston", 12],
   ["art002m1200912222_Liftoff_1", "Artemis II liftoff seen from a camera on the Orion spacecraft · Launch Pad 39B · Apr 1, 2026", "NASA"]
-].map(([id, label, credit]) => { const base = NASA + encodeURI(id) + "/" + encodeURI(id);
-  return { src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit, skip:2, tail:3, label, maxView: 3 }; });
+].map(([id, label, credit, skip]) => { const base = NASA + encodeURI(id) + "/" + encodeURI(id);   // skip: past NASA's title slate (12/18: the Causeway clip's slate runs ~10 s)
+  return { src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit, skip: skip || 2, tail:3, label, maxView: 3 }; });
 
 const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
   progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[18,28], cut:[500,1300], bell:[16,30], bellVol:.02, hum:0, video:.94,
