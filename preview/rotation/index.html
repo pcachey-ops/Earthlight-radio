@@ -58,10 +58,10 @@ function show(n){
 function describe(n){
   const st = stationOf(n), day = t => new Date(t).toLocaleDateString("en-US", { weekday:"short", timeZone:"America/New_York" });
   const sched = []; for (let k = 0; k < 24 / S.block_hours; k++) { const t = (n+k)*H(); sched.push(`${day(t)} ${et(t)}  ${stationOf(n+k).name}`); }
-  return [`This live stream rotates every ${S.block_hours} hours, a different Earthlight station each block. The schedule is below.`,
+  return [st.notice || "", `This live stream rotates every ${S.block_hours} hours, a different Earthlight station each block. The schedule is below.`,
     `On now, until ${et((n+1)*H())} ET: ${st.name}. ${st.about || ""}`,
     "The lineup:\n" + S.stations.map(x => `• ${x.name}: ${x.about || ""}`).join("\n"),
-    "Schedule, next 24 hours (Eastern time):\n" + sched.join("\n")].join("\n\n");
+    "Schedule, next 24 hours (Eastern time):\n" + sched.join("\n")].filter(Boolean).join("\n\n");
 }
 function card(){
   const t = nowMs(), n = blockN(t), end = (n+1)*H(), left = end - t, nx = stationOf(n+1);
