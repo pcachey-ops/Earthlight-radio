@@ -84,6 +84,7 @@ const countdownView = { secs: 40, credit: "Countdown computed in this page from 
       xText(g, n, x, y, 26, "rgba(238,243,255,.75)", 500); xText(g, at <= now ? "Christmas Day now" : xLeft(at - now), x + 160, y, 26, at <= now ? "#ffd23f" : "#ffffff", 700); });
     EL.mapTitle(g, W, H, "Countdown to Christmas Day", "Computed in this page from the time zone database"); } };
 /* Countdown overlay (Peter 12/17: the countdown and the city list sit ON the cozy snow video, with the two cards still on screen; no green screen) */
+if (window.ELWATCH) ELWATCH.start({ match: /Christmas/i, id: "zn7I84E0NaA" });
 function xCountTick(){
   let el = document.getElementById("xcount");
   if (!el) { el = document.createElement("div"); el.id = "xcount"; (document.getElementById("stage") || document.body).appendChild(el); }
@@ -98,6 +99,9 @@ function xCountTick(){
   } else { const s = status(now); top = `<div class="xmerry">Merry Christmas</div><div class="xfirst">It is Christmas Day in ${s.done.length} of ${z.length} time zones</div>`; }
   el.innerHTML = top + `<div class="xk xk2">Midnight, December 25</div><div class="xcities">${XCITIES.map(([n, tz]) => { const at = midnight(offsetMin(tz, now), 25);
     return `<span>${n}</span><b class="${at <= now ? "on" : ""}">${at <= now ? "Christmas Day now" : xLeft(at - now)}</b>`; }).join("")}</div>`;
+  if (window.ELWATCH) { let w = document.getElementById("xwatch");   // viewers, top right under the station clock
+    if (!w) { w = document.createElement("div"); w.id = "xwatch"; (document.getElementById("stage") || document.body).appendChild(w); }
+    const t = ELWATCH.text(); w.hidden = !t; w.textContent = t; }
 }
 setTimeout(() => { xCountTick(); setInterval(xCountTick, 1000); }, 300);
 /* Trivia overlay card (Peter 12/17: trivia on an overlay card, not its own screen; the answer on the next card) */

@@ -16,6 +16,7 @@ iframe.on{opacity:1}
 #sched .now .v{font-size:20px;font-weight:700} #sched .nx .v{font-size:16px;font-weight:600}
 #sched .t{font-size:13px;color:#9fb0cc;margin-left:auto;flex:none}
 #sched .later{font-size:12px;color:#9fb0cc;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sched .w{font-size:13px;font-weight:700;color:#ffb4b4;margin-top:5px;white-space:nowrap}#sched .w::before{content:"● ";color:#ff5a4e}
 #sched.sp{border-color:#e0423a}
 #sched.sp .now .k{color:#ffc24a}
 #sched.soon{border-color:#ffc24a;box-shadow:0 0 0 2px rgba(255,194,74,.35),0 6px 24px rgba(0,0,0,.45)}
@@ -26,11 +27,13 @@ iframe.on{opacity:1}
 <div id="stage"><div id="sched"></div><div id="swap"><div class="a">UP NEXT</div><div class="b" id="swapName"></div><div class="c" id="swapSub"></div></div></div>
 <div id="pv">Preview · rotation channel · <a style="color:#fff" href="#" id="skip">jump to next station</a></div>
 <script src="rot.js"></script>
+<script src="../../engine/watching.js?v=1"></script>
 <script>
 /* Earthlight rotation channel: one station per 2-hour block (schedule.json), with a Now / Next up card on screen.
    The station runs in a full-size frame; ~10 s before the block ends the next station loads behind a short "Up next" card.
    Each block start is logged (EL_BLOCK) so the content service can retitle the broadcast and the viewer log can credit the station. */
 const STREAM = /[?&]stream\b/.test(location.search);
+if (window.ELWATCH && !STREAM) ELWATCH.start({ id: "Nr35PABq5S8" });   // this page IS the live rotation stream: counters on the stream only after Peter approves (drop "&& !STREAM")   // rotation broadcast (stays the same across blocks)
 if (STREAM) document.getElementById("pv").remove();
 const SITE = location.pathname.replace(/preview\/rotation\/.*$/, "");   // site root ("/")
 let S = null, shift = 0;   // shift: preview-only jump ahead
@@ -78,7 +81,8 @@ function card(){
   const pos = g.st.card || {}; el.style.left = (pos.left || 1262) + "px"; el.style.top = (pos.top || 24) + "px";   // a page with its own clock top right (Christmas) moves the card
   el.innerHTML = `<div class="r now"><span class="k">NOW</span><span class="v">${esc(g.st.name)}</span><span class="t">until ${et(g.end)} ET</span></div>`
     + `<div class="r nx"><span class="k">NEXT</span><span class="v">${esc(nx.st.name)}</span><span class="t">${soon ? "in " + Math.max(1, Math.ceil(left/60e3)) + " min" : et(g.end) + " ET"}</span></div>`
-    + `<div class="later">Later: ${later.map(x => esc(x.st.name) + " " + et(x.start)).join(" · ")} ET · a new station every ${S.block_hours} hours</div>`;
+    + `<div class="later">Later: ${later.map(x => esc(x.st.name) + " " + et(x.start)).join(" · ")} ET · a new station every ${S.block_hours} hours</div>`
+    + (window.ELWATCH && ELWATCH.text() ? `<div class="w">${esc(ELWATCH.text())}</div>` : "");
   if (!swapping && g.id !== cur) {   // segment changed: short "Up next" card while the next station loads
     swapping = true;
     document.getElementById("swapName").textContent = g.st.name; document.getElementById("swapSub").textContent = `Now until ${et(g.end)} ET`;
