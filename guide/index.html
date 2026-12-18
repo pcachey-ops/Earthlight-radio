@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Earthlight TV Guide · what's on now and today</title>
+<meta name="description" content="The Earthlight Radio schedule: Weather and Earth Watch live 24/7, and a rotation channel with a new station every 2 hours (Launch & Sky, Volcano, Night Sky, Planet Scoreboard). Same times every day, no commercials.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://earthlightradio.com/guide/">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05070d;color:#e8edf7;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:920px;margin:0 auto;padding:28px 18px 60px}
+a{color:#ffc24a}
+h1{font-size:34px;margin:0;letter-spacing:.02em}h1 b{color:#ffc24a}
+.lead{color:#9fb0cc;margin:6px 0 26px}
+h2{font-size:14px;letter-spacing:.18em;color:#9fb0cc;margin:30px 0 10px;text-transform:uppercase}
+.card{background:#0b1222;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.now{border-color:#ff5a4e}
+.row{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:800;letter-spacing:.14em;padding:3px 8px;border-radius:6px;background:#ff2e4d;color:#fff}
+.tag.next{background:#ffc24a;color:#111}.tag.always{background:#2b6cff}
+.name{font-size:24px;font-weight:800}.when{color:#9fb0cc;margin-left:auto;white-space:nowrap}
+.about{color:#b9c5da;margin-top:6px;font-size:15px}
+.bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:#ff5a4e}
+.links{margin-top:8px;font-size:14px}.links a{margin-right:14px}
+table{width:100%;border-collapse:collapse;font-size:16px}td,th{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}th{color:#9fb0cc;font-weight:600;font-size:13px;letter-spacing:.08em}
+tr.on td{color:#fff;font-weight:700}tr.on td:first-child::before{content:"● ";color:#ff5a4e}
+td.t{white-space:nowrap;color:#9fb0cc;width:9em}tr.on td.t{color:#ff8a80}
+.daily td:first-child{font-weight:700}
+footer{color:#6f7f99;font-size:13px;margin-top:40px}
+</style></head><body><main>
+<h1>EARTHLIGHT <b>TV GUIDE</b></h1>
+<p class="lead">Live Earth and space channels on a fixed schedule, every day, with no commercials. Times are shown in <span id="tzName">your time zone</span>.</p>
+
+<h2>On now</h2>
+<div id="now"></div>
+
+<h2>Always on</h2>
+<div class="card"><div class="row"><span class="tag always">24/7</span><span class="name">Weather</span></div>
+  <div class="about">Live U.S. weather radar and every National Weather Service warning as it is issued, with Christmas jazz.</div>
+  <div class="links"><a href="/storm/">Watch in your browser</a><a href="https://www.youtube.com/@EarthlightRadio/streams">Watch on YouTube</a></div></div>
+<div class="card"><div class="row"><span class="tag always">24/7</span><span class="name">Earth Watch</span></div>
+  <div class="about">A 24-hour news station of the Earth: earthquakes, volcanoes, fires and temperature extremes on a live globe.</div>
+  <div class="links"><a href="/pulse/">Watch in your browser</a><a href="https://www.youtube.com/@EarthlightRadio/streams">Watch on YouTube</a></div></div>
+<div class="card" id="xmas"><div class="row"><span class="tag always">SEASONAL</span><span class="name">Christmas</span><span class="when">through December 25</span></div>
+  <div class="about">Countdowns to Christmas Day in every time zone, where it is snowing in the U.S. right now, and public domain Christmas music.</div>
+  <div class="links"><a href="/christmas/">Watch in your browser</a><a href="https://www.youtube.com/@EarthlightRadio/streams">Watch on YouTube</a></div></div>
+
+<h2>Rotation channel · next 24 hours</h2>
+<div class="card" style="padding:4px 10px"><table id="list"><thead><tr><th>TIME</th><th>STATION</th></tr></thead><tbody></tbody></table></div>
+
+<h2>Same times every day</h2>
+<div class="card" style="padding:4px 10px"><table class="daily" id="daily"><thead><tr><th>STATION</th><th>ON AIR DAILY</th></tr></thead><tbody></tbody></table></div>
+
+<footer>Earthlight Radio · <a href="/">all stations</a> · <a href="https://www.youtube.com/@EarthlightRadio?sub_confirmation=1">subscribe on YouTube</a> · <a href="https://ko-fi.com/earthlightradio">support Earthlight</a></footer>
+</main>
+
+<script>
+/* The rotation channel's schedule comes from the same file the stream reads (/preview/rotation/schedule.json). */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tm = t => new Date(t).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }).replace(":00", "");
+const dy = t => new Date(t).toLocaleDateString([], { weekday:"short" });
+try { const z = new Date().toLocaleTimeString([], { timeZoneName:"short" }).split(" ").pop(); document.getElementById("tzName").textContent = "your time zone (" + z + ")"; } catch(e) {}
+if (Date.now() > Date.UTC(2026, 11, 26, 5)) document.getElementById("xmas").remove();
+let S = null;
+function render(){
+  if (!S) return;
+  const H = S.block_hours * 3600e3, n = Math.floor(Date.now() / H), of = k => S.stations[((k + (S.offset||0)) % S.stations.length + S.stations.length) % S.stations.length];
+  const st = of(n), nx = of(n+1), end = (n+1)*H, pct = (Date.now() - n*H) / H * 100;
+  const watch = s => `<div class="links"><a href="/preview/rotation/">Watch the rotation channel</a><a href="https://www.youtube.com/@EarthlightRadio/streams">Watch on YouTube</a><a href="${esc(s.path)}">Open ${esc(s.name)} alone</a></div>`;
+  document.getElementById("now").innerHTML =
+    `<div class="card now"><div class="row"><span class="tag">ON NOW</span><span class="name">${esc(st.name)}</span><span class="when">until ${tm(end)}</span></div>
+     <div class="about">${esc(st.about || "")}</div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>${watch(st)}</div>
+     <div class="card"><div class="row"><span class="tag next">UP NEXT</span><span class="name">${esc(nx.name)}</span><span class="when">${tm(end)} to ${tm(end + H)}</span></div>
+     <div class="about">${esc(nx.about || "")}</div></div>`;
+  const rows = []; for (let k = 0; k < 24 / S.block_hours; k++) { const t = (n+k)*H, s = of(n+k);
+    rows.push(`<tr class="${k ? "" : "on"}"><td class="t">${dy(t)} ${tm(t)}</td><td>${esc(s.name)}</td></tr>`); }
+  document.querySelector("#list tbody").innerHTML = rows.join("");
+  const cyc = S.stations.length; const daily = S.stations.map(s => { const times = [];
+    for (let k = 0; k < 24 / S.block_hours; k++) if (of(n+k) === s) times.push((n+k)*H);
+    times.sort((a, b) => new Date(a).getHours()*60 + new Date(a).getMinutes() - (new Date(b).getHours()*60 + new Date(b).getMinutes()));
+    return `<tr><td>${esc(s.name)}</td><td>${times.map(tm).join(" · ")}</td></tr>`; });
+  document.querySelector("#daily tbody").innerHTML = daily.join("");
+}
+fetch("/preview/rotation/schedule.json?t=" + Math.floor(Date.now() / 600e3)).then(r => r.json()).then(j => { S = j; render(); setInterval(render, 30e3); }).catch(() => {
+  document.getElementById("now").innerHTML = '<div class="card">The schedule could not be loaded. Try again in a minute.</div>'; });
+</script>
+</body></html>
