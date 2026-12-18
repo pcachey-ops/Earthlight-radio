@@ -601,7 +601,7 @@
   async function loadGlm(){ try { X.glm = await getJSON(WXD + "glm.json?t=" + Math.floor(Date.now() / 3e5), 290); } catch(e) {} }
   async function loadWatch(){ try { const j = await getJSON("https://raw.githubusercontent.com/pcachey-ops/Earthlight-radio/stats/history.json?t=" + Math.floor(Date.now() / 3e5), 290);
     const pt = (j.points || []).slice(-1)[0], v = pt && pt.v && pt.v[YT_EW]; X.watch = v && v[1] != null && Date.now() / 1000 - pt.t < 3600 ? { n: v[1], t: new Date(pt.t * 1000) } : null; } catch(e) {} }
-  function startX(){ if (X.started) return; X.started = true; const ev = (f, ms) => { f(); setInterval(f, ms); }; ev(loadWind, 30 * 60e3); ev(loadGlm, 5 * 60e3); ev(loadWatch, 5 * 60e3); }
+  function startX(){ if (X.started) return; X.started = true; if (window.ELWATCH) ELWATCH.start({ match: /Earth Watch|Global Events|Emergency Notifications/i, id: YT_EW }); const ev = (f, ms) => { f(); setInterval(f, ms); }; ev(loadWind, 30 * 60e3); ev(loadGlm, 5 * 60e3); ev(loadWatch, 5 * 60e3); }
   function windAt(lon, lat){ const m = X.wm, b = X.wind; if (!m) return null; const fy = (m.lat0 - lat) / m.d; if (fy < 0 || fy >= m.ny - 1) return null;
     let fx = ((lon - m.lon0) % 360 + 360) % 360 / m.d; const x = fx | 0, y = fy | 0, ax = fx - x, ay = fy - y, x1 = (x + 1) % m.nx, n = m.nx * m.ny;
     const s2 = o => (b[o + y * m.nx + x] * (1 - ax) + b[o + y * m.nx + x1] * ax) * (1 - ay) + (b[o + (y + 1) * m.nx + x] * (1 - ax) + b[o + (y + 1) * m.nx + x1] * ax) * ay;
@@ -677,8 +677,12 @@
       const day = sunAlt(la, lo, s) > -.8; g.fillStyle = day ? "#ffd23f" : "#9fb4ff"; g.beginPath(); g.arc(cx + 6, cy - 6, 5, 0, 7); g.fill(); if (!day) { g.fillStyle = "rgba(6,10,18,1)"; g.beginPath(); g.arc(cx + 9, cy - 8, 4.5, 0, 7); g.fill(); }
       g.font = `800 21px ${FONT}`; g.fillStyle = "#fff"; g.fillText(t, cx + 18, cy); g.font = `500 13px ${FONT}`; g.fillStyle = "rgba(170,188,222,.85)"; g.fillText(n, cx + 18, cy + 16); });
     y += 26 + 4 * 44 - 8;
-    if (X.watch && X.watch.n > 0) { g.font = `800 22px ${FONT}`; g.fillStyle = "#ff6b6b"; g.fillText(String(X.watch.n), L, y + 8); const nw = g.measureText(String(X.watch.n)).width;
-      g.font = `600 15px ${FONT}`; g.fillStyle = "rgba(225,234,255,.9)"; g.fillText(X.watch.n === 1 ? "person watching live on YouTube" : "people watching live on YouTube", L + nw + 8, y + 6); y += 30; }
+    { const EW = window.ELWATCH, n = EW ? EW.now : (X.watch && X.watch.n), m = EW ? EW.most : null;   // watching now + most in the past 24 h (engine/watching.js)
+      if (n > 0 || m > 0) { if (n > 0) { g.font = `800 24px ${FONT}`; g.fillStyle = "#ff6b6b"; const ns = String(n); g.fillText(ns, L, y + 8); const nw = g.measureText(ns).width;
+          g.font = `600 15px ${FONT}`; g.fillStyle = "rgba(225,234,255,.9)"; g.fillText("watching now", L + nw + 8, y + 6); }
+        if (m > 0) { g.textAlign = "right"; g.font = `800 20px ${FONT}`; g.fillStyle = "#ffd27a"; g.fillText(String(m), L + Wd, y + 8); const mw = g.measureText(String(m)).width;
+          g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,188,222,.9)"; g.fillText("most, past 24 h", L + Wd - mw - 8, y + 6); g.textAlign = "left"; }
+        g.font = `500 12px ${FONT}`; g.fillStyle = "rgba(150,168,200,.75)"; g.fillText("viewers on YouTube, counted every 5 min", L, y + 26); y += 44; } }
     g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(L, y, Wd, 1); y += 30;
     if (!st) return; const col = EWC[st.kind] || "#fff";
     g.font = `800 15px ${FONT}`; g.fillStyle = col; g.fillText(fitT(g, (st.kind === "world" ? "ON SCREEN · " : "IN FOCUS · ") + KIND[st.kind] + (st.isNew ? " · JUST IN" : ""), Wd), L, y); y += 34;

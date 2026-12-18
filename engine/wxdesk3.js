@@ -100,6 +100,7 @@ const DESK = (() => {
     X.firesAt = new Date(); } catch(e) { X.firesErr = true; } }
   // people watching the Weather live stream on YouTube: the 10-minute record kept for /analytics/ (stats branch)
   const YT_WEATHER = new URLSearchParams(location.search).get("yt") || "63_KFC_bYVI";
+  if (window.ELWATCH) ELWATCH.start({ match: /Weather Radar|Weather/i, id: YT_WEATHER });
   async function loadWatch(){ try { const j = await EL.getJSON("https://raw.githubusercontent.com/pcachey-ops/Earthlight-radio/stats/history.json?t=" + Math.floor(Date.now() / 3e5));
     const pt = (j.points || []).slice(-1)[0], v = pt && pt.v && pt.v[YT_WEATHER]; X.watch = v && v[1] != null && Date.now() / 1000 - pt.t < 3600 ? { n: v[1], t: new Date(pt.t * 1000) } : null; } catch(e) {} }
   const every = (f, ms) => { setTimeout(f, 1500 + Math.random() * 2000); setInterval(f, ms); };
@@ -293,7 +294,10 @@ const DESK = (() => {
     const d = new Date(); head(g, "TIME ZONES", x, y); y += 8;
     TZS.forEach(([n, z], i) => { const cx = x + (i % 3) * (w / 3), cy = y + 26 + Math.floor(i / 3) * 50; g.font = `800 22px ${FONT}`; g.fillStyle = "#fff"; g.fillText(clock(z, d), cx, cy);
       g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText(n.toUpperCase(), cx, cy + 17); });
-    if (X.watch) { const cx = x + 2 * (w / 3), cy = y + 76; g.font = `800 22px ${FONT}`; g.fillStyle = "#ff6b6b"; g.fillText(String(X.watch.n), cx, cy); g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText("WATCHING LIVE", cx, cy + 17); }
+    if (window.ELWATCH) { const EW = ELWATCH, cx = x + 2 * (w / 3), cy = y + 76;   // preview pages only (they load engine/watching.js): watching now + most in the past 24 h
+      if (EW.now > 0) { g.font = `800 22px ${FONT}`; g.fillStyle = "#ff6b6b"; g.fillText(String(EW.now), cx, cy); g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText("WATCHING NOW", cx, cy + 17); }
+      if (EW.most > 0) { g.font = `600 13px ${FONT}`; g.fillStyle = "#ffd27a"; g.fillText(`MOST, PAST 24 H: ${EW.most}`, cx, EW.now > 0 ? cy + 34 : cy + 17); } }
+    else if (X.watch) { const cx = x + 2 * (w / 3), cy = y + 76; g.font = `800 22px ${FONT}`; g.fillStyle = "#ff6b6b"; g.fillText(String(X.watch.n), cx, cy); g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText("WATCHING LIVE", cx, cy + 17); }
     y += 128;
     // the stop the camera is on
     g.fillStyle = st.col; g.fillRect(PR, y - 22, 6, 300); g.font = `800 15px ${FONT}`; g.fillStyle = st.col; g.fillText(fit(g, st.label, w), x, y);
