@@ -9,7 +9,7 @@ numbers from the same USGS / NOAA / NWS feed."""
 import json, re, os
 from .util import parse_time
 
-LINE = re.compile(r'"EL_(MARK|CLIP|STAT|PIN) (\{.*\})", source:')
+LINE = re.compile(r'"EL_(MARK|CLIP|STAT|PIN|BLOCK) (\{.*\})", source:')
 
 def read_new_lines(path, offsets):
     """Lines added to a log file since the last call (handles the file being restarted or truncated)."""

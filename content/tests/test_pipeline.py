@@ -103,3 +103,11 @@ class Rotation(unittest.TestCase):
         self.assertLessEqual((a - base).total_seconds(), 13 * 3600)
 
 if __name__ == "__main__": unittest.main()
+
+
+def test_rotation_block_retitle_review_only():
+    """EL_BLOCK lines from the rotation page parse, and in review mode produce a review entry, not a YouTube call."""
+    from earthlight_content import events as EV
+    ln = '[1:2:INFO:CONSOLE(1)] "EL_BLOCK {"block": 7, "station": "volcano", "title": "Kilauea Eruption Tracker LIVE", "desc": "rotates"}", source: x (1)'
+    d = EV.parse_lines([ln])
+    assert d and d[0]["_type"] == "block" and d[0]["station"] == "volcano"

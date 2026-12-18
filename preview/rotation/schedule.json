@@ -1,0 +1,35 @@
+{
+  "_about": "Earthlight rotation channel (Launch & Sky slot, Peter 12/17): one station per block_hours-hour block. Block n = floor(unix_seconds / (block_hours*3600)); station = stations[(n + offset) % stations.length]. Blocks start on even UTC hours (odd hours Eastern). The page, YouTube titles and the per-block viewer log all read this file.",
+  "block_hours": 2,
+  "offset": 0,
+  "stations": [
+    {
+      "id": "sky",
+      "name": "Launch & Sky",
+      "path": "/sky/",
+      "title": "Rocket Launch Live · Countdowns, Meteor Showers & Eclipses",
+      "about": "Upcoming rocket launches worldwide with live countdowns (Launch Library 2), the next meteor shower and eclipses, with NASA launch footage."
+    },
+    {
+      "id": "volcano",
+      "name": "Volcano",
+      "path": "/volcano/",
+      "title": "Kīlauea Eruption Tracker LIVE · Lava Fountain Episodes, USGS Data",
+      "about": "Kīlauea's lava fountain episodes tracked with USGS data: every episode since December 2024, pauses between them, alert level, summit earthquakes and USGS lava footage."
+    },
+    {
+      "id": "nightsky",
+      "name": "Night Sky",
+      "path": "/preview/nightsky/",
+      "title": "Northern Lights Forecast LIVE · Aurora, Night Side of Earth & Space Station",
+      "about": "Tonight's northern lights forecast from NOAA (Kp index, solar wind, aurora chances for named cities), the night side of Earth and where the Space Station is."
+    },
+    {
+      "id": "scoreboard",
+      "name": "Planet Scoreboard",
+      "path": "/preview/scoreboard/",
+      "title": "Planet Scoreboard LIVE · Hottest & Coldest Places on Earth Right Now",
+      "about": "The whole planet scored live: hottest and coldest big cities, earthquakes, U.S. weather alerts, launches and a Hotter or colder? game, from NOAA, USGS and NWS data."
+    }
+  ]
+}

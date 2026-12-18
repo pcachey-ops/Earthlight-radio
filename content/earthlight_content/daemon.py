@@ -240,8 +240,37 @@ class Pipeline:
                 if d["_type"] == "clip": self.on_clip(name, d)
                 elif d["_type"] == "stat": self.on_stat(name, d)
                 elif d["_type"] == "pin": log(f"pinned on {name}: {d.get('kind', '')} · {d.get('title', '')}")
+                elif d["_type"] == "block": self.on_block(name, d)
                 elif not name.startswith("lf-"): self.on_mark(name, d)
         self.s.set("log_offsets", offs)
+
+    def on_block(self, name, d):
+        """The rotation page (preview/rotation/) switched station (EL_BLOCK): retitle the slot's live broadcast to the
+        station now on screen, with the page's description (rotation note, lineup, schedule). Once per broadcast + block."""
+        last = self.s.get("rot_last", {}) or {}; last[name] = d; self.s.set("rot_last", last)
+        title = " ".join(str(d.get("title", "")).split())
+        if title and not title.startswith(T.LIVE.strip()): title = T.LIVE + title
+        try: title = T.check(T.fit([title]))
+        except T.NotFactual as e: review("rotation title skipped", station=name, why=str(e)); return
+        blk = ((self.s.get("blocks", {}) or {}).get(name) or {}).get("current") or {}
+        bid = blk.get("bid")
+        if not bid:
+            try:
+                with open(os.path.join(VAR, "content", "yt", name)) as f: bid = f.read().strip()[:11]
+            except OSError: bid = None
+        key = f"{bid} {d.get('block')}"
+        done = self.s.get("rot_titled", {}) or {}
+        if done.get(name) == key: return
+        desc = str(d.get("desc", "")).strip()
+        desc = ("\n\n".join(x for x in (desc, self.catfile["description_footer"].replace("{site}", self.cfg["site"])) if x)
+                ).replace("<", "(").replace(">", ")")[:T.MAX_DESC]
+        if not (self.live() and bid):
+            review("rotation retitle (review only)", station=name, title=title, block=d.get("block"), why="not live or no broadcast id"); return
+        try: YT.set_video_meta(bid, title, desc)
+        except Exception as e: review("rotation retitle failed", station=name, error=str(e)[:200]); return
+        if blk: blk["title"] = title; self.save_block(name, "current", blk)
+        done[name] = key; self.s.set("rot_titled", done)
+        review("rotation retitle", station=name, title=title, block=d.get("block"), station_on_screen=d.get("station"))
 
     def on_clip(self, name, d):
         """Footage credit lines, kept for descriptions ("Footage in this video")."""
@@ -422,6 +451,12 @@ class Pipeline:
             if not blk or not blk.get("retitle_until") or parse_time(blk["retitle_until"]) > now(): continue
             st = self.st(stream)
             title = T.live_title(st, parse_time(blk["start"]), parse_time(blk["end"]), tz())
+            if (self.s.get("rot_titled", {}) or {}).get(stream):   # a rotation slot: let the next EL_BLOCK set the title
+                d = (self.s.get("rot_titled") or {}); d.pop(stream, None); self.s.set("rot_titled", d)
+                blk.pop("retitle_until", None); self.save_block(stream, "current", blk)
+                last = (self.s.get("rot_last", {}) or {}).get(stream)
+                if last: self.on_block(stream, last)
+                continue
             try:
                 YT.set_video_meta(blk["bid"], title, T.description(self.catfile, st, self.cfg["site"]))
                 self.thumb(stream, blk["bid"], T.subject(st), "")
