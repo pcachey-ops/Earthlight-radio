@@ -19,6 +19,9 @@ DEFAULTS = {
     # hold: Shorts, long videos and recaps are rendered but not uploaded. YouTube locks videos uploaded
     # by an API project that has not passed its audit as private for good, so stay on hold until it passes.
     "uploads": "hold",
+    # on: the rotation page's switches (EL_BLOCK) retitle that stream's live broadcast even in review mode.
+    # Only titles and descriptions of the rotation slot's current broadcast; nothing else is sent. (Peter 12/17)
+    "rotation_titles": "off",
     "timezone": "America/New_York",
     "rotation_hours": [6, 18],         # local start times of the 12-hour blocks
     "rotation_stagger_min": 7,         # stations restart a few minutes apart, never all at once

@@ -254,23 +254,33 @@ class Pipeline:
         except T.NotFactual as e: review("rotation title skipped", station=name, why=str(e)); return
         blk = ((self.s.get("blocks", {}) or {}).get(name) or {}).get("current") or {}
         bid = blk.get("bid")
-        if not bid:
+        allowed = self.live() or (self.cfg.get("rotation_titles") == "on" and YT.linked())
+        if not bid and allowed:   # no broadcast of our own: the one live now on this slot's stream key
             try:
-                with open(os.path.join(VAR, "content", "yt", name)) as f: bid = f.read().strip()[:11]
-            except OSError: bid = None
+                sid = self.stream_id(name); bid = YT.active_broadcast_for(sid) if sid else None
+            except Exception as e: review("rotation broadcast lookup failed", station=name, error=str(e)[:200])
         key = f"{bid} {d.get('block')}"
         done = self.s.get("rot_titled", {}) or {}
         if done.get(name) == key: return
         desc = str(d.get("desc", "")).strip()
         desc = ("\n\n".join(x for x in (desc, self.catfile["description_footer"].replace("{site}", self.cfg["site"])) if x)
                 ).replace("<", "(").replace(">", ")")[:T.MAX_DESC]
-        if not (self.live() and bid):
+        if not (allowed and bid):
             review("rotation retitle (review only)", station=name, title=title, block=d.get("block"), why="not live or no broadcast id"); return
         try: YT.set_video_meta(bid, title, desc)
         except Exception as e: review("rotation retitle failed", station=name, error=str(e)[:200]); return
         if blk: blk["title"] = title; self.save_block(name, "current", blk)
         done[name] = key; self.s.set("rot_titled", done)
         review("rotation retitle", station=name, title=title, block=d.get("block"), station_on_screen=d.get("station"))
+
+    def rot_tick(self):
+        """Retry the newest rotation switch that has not reached YouTube yet (e.g. rotation_titles was just turned on)."""
+        if not (self.live() or (self.cfg.get("rotation_titles") == "on" and YT.linked())): return
+        if time.time() - getattr(self, "_rot_try", 0) < 300: return
+        self._rot_try = time.time()
+        done = self.s.get("rot_titled", {}) or {}
+        for name, d in (self.s.get("rot_last", {}) or {}).items():
+            if not str(done.get(name, "")).endswith(f" {d.get('block')}"): self.on_block(name, d)
 
     def on_clip(self, name, d):
         """Footage credit lines, kept for descriptions ("Footage in this video")."""
@@ -949,7 +959,7 @@ class Pipeline:
         last_house = 0
         signal.signal(signal.SIGTERM, lambda *a: setattr(self, "stop", True))
         while not self.stop:
-            for fn in (self.read_logs, self.desk_tick, self.revert_titles, self.rotations, self.event_tick, self.chat_tick,
+            for fn in (self.read_logs, self.rot_tick, self.desk_tick, self.revert_titles, self.rotations, self.event_tick, self.chat_tick,
                        self.check_rotation_pages,
                        self.longform_tick, self.recap_tick, self.daily_fill, self.thumbs_tick):
                 try: fn()
