@@ -13,10 +13,11 @@
   async function j(u){ const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw r.status; return r.json(); }
   async function loadData(){ try { S.d = await j(DATA + "?t=" + Math.floor(Date.now() / 3e5)); } catch(e) {} }
   async function loadFlare(){ try { const a = await j(SWPC + "json/goes/primary/xray-flares-latest.json"); S.flare = a && a[0]; } catch(e) {} }
+  function loadCor(){ const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { S.cor = im; }; im.src = SWPC + "images/animations/ccor1/latest.jpg?t=" + Math.floor(Date.now() / 3e5); }
   function loadSun(){ const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { S.sun = im; S.sunAt = new Date(); };
     im.src = SWPC + "images/animations/suvi/primary/195/latest.png?t=" + Math.floor(Date.now() / 3e5); }
   function start(){ if (S.started) return; S.started = true; const ev = (f, ms) => { f(); setInterval(f, ms); };
-    ev(loadData, 10 * 60e3); ev(loadFlare, 5 * 60e3); ev(loadSun, 10 * 60e3); }
+    ev(loadData, 10 * 60e3); ev(loadFlare, 5 * 60e3); ev(loadSun, 10 * 60e3); ev(loadCor, 10 * 60e3); }
 
   // ---------- helpers
   const fmtN = n => n == null ? "" : Math.round(n).toLocaleString("en-US");
@@ -54,8 +55,10 @@
       const now = Date.now(), up = (cme.arrivals || []).filter(a => Date.parse(a.arrival) > now - 6 * 36e5);
       g.font = `600 17px ${FONT}`;
       if (!up.length) { g.fillStyle = "#fff"; g.fillText("None predicted to reach Earth right now", L, y); y += 24; }
-      for (const a of up.slice(0, 3)) { g.fillStyle = "#fff"; g.fillText(fit(g, `${Date.parse(a.arrival) < now ? "Arrived about" : "Predicted to arrive"} ${et(a.arrival)}${a.glancing ? " (glancing blow)" : ""}`, Wd), L, y); y += 24; }
+      for (const a of up.slice(0, 3)) { g.fillStyle = "#fff"; g.fillText(fit(g, `${Date.parse(a.arrival) < now ? "Arrived about" : "Predicted to arrive"} ${et(a.arrival)}${a.glancing ? " (glancing blow)" : ""}${a.kp_max ? " · up to Kp " + a.kp_max : ""}`, Wd), L, y); y += 24; }
       g.font = `500 14px ${FONT}`; g.fillStyle = "rgba(170,188,222,.85)"; g.fillText(fit(g, `${cme.cmes_7d || 0} CMEs seen leaving the Sun in the past 7 days · NASA CCMC model`, Wd), L, y + 4); }
+    if (S.cor) { const top = y + 30, hh = B - 20 - top - 22; if (hh > 120) { const ww = hh * S.cor.width / S.cor.height, xx = L + (Wd - Math.min(ww, Wd)) / 2, w2 = Math.min(ww, Wd), h2 = w2 * S.cor.height / S.cor.width;
+      g.drawImage(S.cor, xx, top, w2, h2); g.font = `500 13px ${FONT}`; g.fillStyle = "rgba(170,188,222,.85)"; g.fillText(fit(g, "Coronagraph (GOES-19 CCOR-1): the Sun is blocked so what it throws off shows", Wd), L, top + h2 + 18); } }
     // ===== Deep Space Network
     x = x0 + cw + gap; box(g, x, T, w, B - T); L = x + 22; y = T + 38;
     head(g, "DEEP SPACE NETWORK NOW", L, y, "#7fd0ff", "NASA DSN", Wd); y += 12;
@@ -79,7 +82,7 @@
     const neo = d.neo;
     if (neo) { y += 24; g.font = `600 15px ${FONT}`; g.fillStyle = "rgba(170,188,222,.9)"; g.fillText(fit(g, `PASSING CLOSE TO EARTH, NEXT 30 DAYS (${neo.count})`, Wd), L, y);
       g.font = `500 13px ${FONT}`; g.textAlign = "right"; g.fillText("Moon distances", L + Wd, y); g.textAlign = "left";
-      for (const a of (neo.next || []).slice(0, 6)) { y += 26; g.font = `700 17px ${FONT}`; g.fillStyle = "#fff"; g.fillText(fit(g, a.name.replace(/^\s*\d+\s+/, ""), Wd * .5), L, y);
+      for (const a of (neo.next || []).slice(0, 10)) { y += 26; g.font = `700 17px ${FONT}`; g.fillStyle = "#fff"; g.fillText(fit(g, a.name.replace(/^\s*\d+\s+/, ""), Wd * .5), L, y);
         g.font = `600 15px ${FONT}`; g.fillStyle = "rgba(225,234,255,.9)"; g.fillText(day(a.at), L + Wd * .52, y); g.textAlign = "right"; g.fillStyle = a.ld < 1 ? "#ff9f6b" : "#b9f27a"; g.fillText(a.ld.toFixed(1), L + Wd, y); g.textAlign = "left"; } }
     const fb = (d.fireballs || [])[0];
     if (fb) { y += 40; g.font = `600 15px ${FONT}`; g.fillStyle = "rgba(170,188,222,.9)"; g.fillText("LATEST FIREBALL SEEN BY U.S. SENSORS", L, y); y += 26;
