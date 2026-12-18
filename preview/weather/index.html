@@ -672,7 +672,9 @@ EL.start({
   }
 });
 </script>
-<style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}</style>
+<style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}
+/* phone ?stream: the stream time line blew up over the header (same fix as Earth Watch PR 160) */
+@media (max-width:1400px){.vLine{display:none!important}}</style>
 <script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.id="pvBar";b.textContent="PREVIEW · not on the live streams";document.body.appendChild(b);}</script>
 </body>
 </html>
