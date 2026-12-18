@@ -86,6 +86,9 @@ def classify(mark):
         ev.update(key="pdday", score=60); return ev
     if kl.endswith("· now"):
         ev.update(key="weather", score=20); return ev
+    if mark.get("desk") and mark.get("score"):              # a news-desk stop scores itself (see engine/ewdesk.js, wxdesk3.js)
+        try: ev["score"] = max(0, min(100, int(mark["score"])))
+        except (TypeError, ValueError): pass
     return ev
 
 def dedupe_key(ev):

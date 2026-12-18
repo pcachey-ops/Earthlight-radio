@@ -22,6 +22,10 @@ DEFAULTS = {
     # on: the rotation page's switches (EL_BLOCK) retitle that stream's live broadcast even in review mode.
     # Only titles and descriptions of the rotation slot's current broadcast; nothing else is sent. (Peter 12/17)
     "rotation_titles": "off",
+    # Event replays (Peter 12/18, competitor idea #1): streams listed here end their broadcast every 12 hours and start
+    # a new one with the same title, description and thumbnail, even in review mode. The finished broadcast stays up as a
+    # replay titled after the biggest event the desk showed in it, with chapter timestamps for every event.
+    "replays": {"streams": [], "label": "Live Replay"},
     "timezone": "America/New_York",
     "rotation_hours": [6, 18],         # local start times of the 12-hour blocks
     "rotation_stagger_min": 7,         # stations restart a few minutes apart, never all at once
