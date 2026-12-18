@@ -26,8 +26,7 @@
       { "img": "GSFC_20171208_Archive_e001386.jpg", "fit": "contain", "cap": "The whole Western Hemisphere: Blue Marble 2012", "src": "NASA Suomi NPP satellite image · January 2012 · NASA" },
       { "img": "iss069e003192.jpg", "cap": "Mount Everest and the Himalayas, Nepal", "src": "Photographed from the International Space Station · April 13, 2023 · NASA" },
       { "img": "iss070e090117.jpg", "cap": "Sand dunes of the Sahara Desert, Algeria", "src": "Photographed from the International Space Station · February 8, 2024 · NASA" },
-      { "img": "iss056e150297.jpg", "cap": "Hurricane Lane's eye, a category 4 storm southwest of Hawaii", "src": "Photographed from the International Space Station · August 21, 2018 · NASA" },
-      { "img": "iss040e080833.jpg", "cap": "Sunrise over Earth's edge", "src": "Photographed from the International Space Station · July 26, 2014 · NASA" }
+      { "img": "iss056e150297.jpg", "cap": "Hurricane Lane's eye, a category 4 storm southwest of Hawaii", "src": "Photographed from the International Space Station · August 21, 2018 · NASA" }
     ],
     "volcano": []
   }
