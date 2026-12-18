@@ -32,7 +32,7 @@
   const RAD = Math.PI / 180;
   const FONT = '-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   const T = { day:null, night:null, w:0, h:0, loading:null };
-  const D = { quakes:[], alerts:[], storms:[], fires:[], fireN:0, launches:[], aurora:[], volcanoes:[], warnings:[], iss:null, at:{}, fresh:[] };
+  const D = { quakes:[], alerts:[], wfloods:[], storms:[], fires:[], fireN:0, launches:[], aurora:[], volcanoes:[], warnings:[], iss:null, at:{}, fresh:[] };
   const SEEN = {};   // kind → Set of ids already on the globe; anything not in it after the first load is new
   const COL = { volcano:"#ff3b3b", quake:"#ff6a3d", alert:"#ffd23f", storm:"#e8f2ff", fire:"#ff9a2e", launch:"#7fd0ff", iss:"#ffffff", aurora:"#3dff9a", radar:"#3fd36b" };
 
@@ -177,7 +177,13 @@
     if (window.FEEDS && FEEDS.cyclones) l = await FEEDS.cyclones();
     else { const j = await getJSON("https://raw.githubusercontent.com/pcachey-ops/earthlight-radio/data/nhc/CurrentStorms.json", 600);
       l = (j.activeStorms || []).map(x => ({ name: x.name, kind: x.classification, mph: Math.round(+x.intensity * 1.15078 / 5) * 5, lat: +x.latitudeNumeric, lon: +x.longitudeNumeric })); }
-    D.storms = l.filter(s => isFinite(s.lat) && isFinite(s.lon)).map(s => ({ kind:"storm", id: s.name, lat: s.lat, lon: s.lon, name: (window.FEEDS && FEEDS.cycloneTitle ? FEEDS.cycloneTitle(s) : `${s.kind} ${s.name}`), mph: s.mph })); }
+    const nhc = l.filter(s => isFinite(s.lat) && isFinite(s.lon)).map(s => ({ kind:"storm", id: s.name, lat: s.lat, lon: s.lon, name: (window.FEEDS && FEEDS.cycloneTitle ? FEEDS.cycloneTitle(s) : `${s.kind} ${s.name}`), mph: s.mph, src:"NOAA National Hurricane Center" }));
+    // the rest of the world's tropical cyclones (Indian Ocean, West Pacific, Southern Hemisphere): GDACS
+    const W = await worldHaz(), gd = ((W && W.recent) || []).filter(x => /cyclone/i.test(x.type));
+    for (const x of gd) { const nm = String(x.name).replace(/^Tropical Cyclone\s+/i, "").replace(/-\d+$/, "");
+      if (nhc.some(s => s.name.toLowerCase().includes(nm.toLowerCase()) || Math.hypot(s.lat - x.lat, s.lon - x.lon) < 3)) continue;
+      nhc.push({ kind:"storm", id: x.id, lat: x.lat, lon: x.lon, name: `Tropical cyclone ${nm.charAt(0) + nm.slice(1).toLowerCase()}`, mph: NaN, level: x.level, sev: x.sev, src:"GDACS (UN / European Commission)" }); }
+    D.storms = nhc; }
   async function fires(){ // NASA FIRMS MODIS worldwide, last 24 h, confidence 50%+, merged into 1° cells so the globe draws a few hundred dots
     const r = await fetch("https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv"); if (!r.ok) throw 0;
     const lines = (await r.text()).trim().split(/\r?\n/), h = lines.shift().split(","), ia = h.indexOf("latitude"), io = h.indexOf("longitude"), ic = h.indexOf("confidence");
@@ -222,7 +228,10 @@
       g = (j.features || []).filter(f => f.geometry && f.geometry.type === "Point").map(f => { const p = f.properties || {}; return { id: p.eventtype + p.eventid, type: T[p.eventtype] || p.eventtype, level: String(p.alertlevel || "").replace(/(?<=.)[A-Z]+/g, m => m.toLowerCase()),
         name: p.name || "", country: p.country || "", lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], from: p.fromdate, to: p.todate, sev: (p.severitydata || {}).severitytext || "", src:"GDACS (UN / European Commission)" }; }); }
     D.gdacsAll = g.length;
-    D.alerts = g.filter(a => /^(red|orange)$/i.test(a.level) && !/^(earthquake|volcano)$/i.test(a.type)).map(a => ({ kind:"alert", id: a.id, lat: a.lat, lon: a.lon, event: a.type, level: a.level, sev: /red/i.test(a.level) ? "Extreme" : "Severe",
+    const seenF = new Set(); D.wfloods = [...g, ...((W && W.recent) || [])].filter(a => /^flood/i.test(a.type) && !seenF.has(a.id) && seenF.add(a.id)).map(a => ({ kind:"wflood", id: a.id, lat: a.lat, lon: a.lon, level: a.level,
+      area: (c => c.length > 2 ? `${c.length} countries` : c.join(", "))(String(a.country || "").split(",").map(x => x.trim()).filter(Boolean)) || a.name, name: a.name, desc: a.sev,
+      from: a.from ? new Date(a.from + (/Z|[+-]\d\d:?\d\d$/.test(a.from) ? "" : "Z")) : null })).sort((a, b) => ({ Red:0, Orange:1 }[a.level] ?? 2) - ({ Red:0, Orange:1 }[b.level] ?? 2));
+    D.alerts = g.filter(a => /^(red|orange)$/i.test(a.level) && !/^(earthquake|volcano|flood|tropical cyclone)$/i.test(a.type)).map(a => ({ kind:"alert", id: a.id, lat: a.lat, lon: a.lon, event: a.type, level: a.level, sev: /red/i.test(a.level) ? "Extreme" : "Severe",
       area: (c => c.length > 2 ? `${c.length} countries` : c.join(", "))(String(a.country || "").split(",").map(x => x.trim()).filter(Boolean)) || a.name, name: String(a.name || "").replace(/\s*\(.*\)\s*$/, ""), desc: a.sev, from: a.from ? new Date(a.from + (/Z|[+-]\d\d:?\d\d$/.test(a.from) ? "" : "Z")) : null, at: a.from ? new Date(a.from + (/Z|[+-]\d\d:?\d\d$/.test(a.from) ? "" : "Z")) : new Date(), src: a.src }))
       .sort((a, b) => (b.sev === "Extreme") - (a.sev === "Extreme") || b.at - a.at); }
   // Earthlight's own shows for a place: the rotation channel's Volcano block is Kīlauea
@@ -470,7 +479,7 @@
     let y = rows(g, x, y0 + 110, [
       [COL.quake, `${D.quakes.length} earthquakes M2.5+, last 24 h`, "USGS", D.at.quakes],
       [COL.alert, `${D.alerts.length} orange or red disaster alerts worldwide`, "GDACS (UN / European Commission)", D.at.alerts],
-      [COL.storm, D.storms.length ? `${D.storms.length} active tropical cyclone${D.storms.length > 1 ? "s" : ""}` : "No active tropical cyclones", "NOAA NHC · Atlantic, East and Central Pacific", D.at.storms],
+      [COL.storm, D.storms.length ? `${D.storms.length} active tropical cyclone${D.storms.length > 1 ? "s" : ""}` : "No active tropical cyclones", "NOAA NHC · GDACS (rest of the world)", D.at.storms],
       [COL.volcano, `${D.volcanoes.length} active volcanoes worldwide`, "Smithsonian GVP / USGS weekly report · USGS alert levels", D.at.volcanoes && D.volcanoes.length ? D.at.volcanoes : null],
       [COL.fire, `${D.fireN.toLocaleString("en-US")} satellite fire detections, last 24 h`, "NASA FIRMS", D.at.fires],
       [COL.launch, `${D.launches.length} rocket launches in the next 7 days`, "Launch Library 2", D.at.launches],
@@ -511,6 +520,9 @@
       title:`M${q.mag.toFixed(1)} earthquake`, place:q.place || "location not named",
       rows:[["When", `${ago(q.at)} · ${local(q.at)}`], ["Depth", isFinite(q.depth) ? `${Math.round(q.depth)} km below the surface` : "not given"], ["Where", llTxt(q.lat, q.lon)]],
       means:"Each whole step on the magnitude scale releases about 32 times more energy.", src:"U.S. Geological Survey" });
+    for (const f of (D.wfloods || []).slice(0, 10)) out.push({ kind:"flood", lat:f.lat, lon:f.lon, it:f, zoom: 1700, title: `Flood · ${f.area}`, place: f.name,
+      rows:[["GDACS alert level", `${f.level} (green, orange or red)`], ["Country", f.area], ["Since", f.from && isFinite(f.from) ? f.from.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" }) : "not given"]],
+      means: (f.desc ? f.desc + ". " : "") + "GDACS tracks floods worldwide and rates their likely humanitarian impact.", src:"GDACS (UN / European Commission)" });
     const fl = floods(), byArea = new Map(); for (const w of fl) { const k = w.event + "|" + Math.round(w.lat) + "|" + Math.round(w.lon); if (!byArea.has(k)) byArea.set(k, w); }
     for (const w of [...byArea.values()].sort((a, b) => b.rank - a.rank || b.at - a.at).slice(0, 8)) { const n = fl.filter(x => x.event === w.event).length;
       out.push({ kind:"flood", lat:w.lat, lon:w.lon, it:w, zoom: 2300, title: w.event, place: w.area,
@@ -523,7 +535,7 @@
       out.push({ kind:"volcano", lat:v.lat, lon:v.lon, it:v, zoom: 2300, title: v.name, place: [v.country, v.level ? `alert level ${v.level}` : v.status].filter(Boolean).join(" · "),
         rows, means: v.text || v.usText || (v.level ? volcMeaning(v.level) : ""), src: v.src || "Smithsonian Global Volcanism Program", show: true }); }
     for (const st of D.storms.slice(0, 8)) out.push({ kind:"storm", lat:st.lat, lon:st.lon, it:st, zoom: 1100, title: st.name, place: llTxt(st.lat, st.lon),
-      rows:[["Winds", isFinite(st.mph) ? `${st.mph} mph` : "not given"], ["Where", llTxt(st.lat, st.lon)]], means:"Position and winds from the latest National Hurricane Center advisory.", src:"NOAA National Hurricane Center" });
+      rows:[["Winds", isFinite(st.mph) ? `${st.mph} mph` : "not given"], ["Where", llTxt(st.lat, st.lon)]], means: st.src && /GDACS/.test(st.src) ? (st.sev ? st.sev + ". " : "") + `GDACS ${st.level || ""} alert, from the latest warning centre advisory.` : "Position and winds from the latest National Hurricane Center advisory.", src: st.src || "NOAA National Hurricane Center" });
     const big = [...D.fires].sort((a, b) => b.n - a.n).slice(0, 6);
     for (const f of big) out.push({ kind:"fire", lat:f.lat, lon:f.lon, it:f, zoom: 1700, title:`${f.n.toLocaleString("en-US")} fire detections`, place: `around ${llTxt(f.lat, f.lon)}`,
       rows:[["In this 1° area", `${f.n} in the past 24 hours`], ["Worldwide", `${D.fireN.toLocaleString("en-US")} detections in 24 hours`]],
@@ -555,7 +567,7 @@
     let fs = 50; g.font = `800 ${fs}px ${FONT}`; while (g.measureText(st.title).width > w && fs > 30) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; }
     g.fillStyle = "#fff"; g.fillText(st.title, x, y0 + 68);
     g.font = `600 26px ${FONT}`; g.fillStyle = "rgba(230,238,255,.92)"; let y = y0 + 110; for (const l of wrap(g, st.place, w).slice(0, 2)) { g.fillText(l, x, y); y += 34; }
-    if (st.kind === "world") { y += 14; for (const [c, t] of [[EWC.quake, `${D.quakes.length} earthquakes M2.5+ in 24 h`], [EWC.flood, `${floods().length} flood warnings (U.S.)`], [EWC.volcano, `${D.volcanoes.length} active volcanoes worldwide`, "volcanoes"],
+    if (st.kind === "world") { y += 14; for (const [c, t] of [[EWC.quake, `${D.quakes.length} earthquakes M2.5+ in 24 h`], [EWC.flood, `${(D.wfloods || []).length} floods worldwide · ${floods().length} U.S. flood warnings`], [EWC.volcano, `${D.volcanoes.length} active volcanoes worldwide`, "volcanoes"],
         [EWC.fire, `${D.fireN.toLocaleString("en-US")} fires seen from space, 24 h`, "fires"], [EWC.storm, D.storms.length ? `${D.storms.length} tropical cyclone${D.storms.length > 1 ? "s" : ""}` : "No tropical cyclones", "storms"], [EWC.alert, `${D.alerts.length} disaster alerts worldwide (GDACS)`, "alerts"]].filter(r => !r[2] || D.at[r[2]]).filter(r => !/^\d+ flood/.test(r[1]) || D.at.warnings).filter(r => !/earthquakes M2/.test(r[1]) || D.at.quakes)) {
         g.fillStyle = c; g.beginPath(); g.arc(x + 10, y - 8, 9, 0, 7); g.fill(); g.font = `600 25px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(t, x + 32, y); y += 44; }
       if (TT.hi && TT.lo) { g.font = `600 22px ${FONT}`; g.fillStyle = "rgba(230,238,255,.85)"; g.fillText(`Hottest ${fmtC(TT.hi.c)} · coldest ${fmtC(TT.lo.c)}`, x, y + 6); y += 40; }
@@ -633,10 +645,11 @@
     if (D.at.quakes) rows.push(["quake", qs.length, "earthquakes M2.5+, past 24 h", big.length ? `${big.length} at M4.5+ · ` + big.slice(0, 3).map(q => `M${q.mag.toFixed(1)} ${shortPlace(q.place)}`).join(" · ") : "none at M4.5+"]);
     if (D.at.volcanoes) { const er = D.volcanoes.filter(v => /erupt/i.test(v.status) || /warning|watch/i.test(v.level)).length;
       rows.push(["volcano", D.volcanoes.length, "active volcanoes this week", (er ? `${er} erupting or on watch: ` : "") + D.volcanoes.slice(0, 3).map(v => v.name).join(", ") || "none reported", 1]); }
-    if (D.at.storms) rows.push(["storm", D.storms.length, D.storms.length === 1 ? "tropical cyclone" : "tropical cyclones", D.storms.map(s => s.name + (isFinite(s.mph) ? ` ${s.mph} mph` : "")).join(" · ") || "none active worldwide (NOAA NHC)"]);
+    if (D.at.storms) rows.push(["storm", D.storms.length, D.storms.length === 1 ? "tropical cyclone" : "tropical cyclones", D.storms.map(s => s.name + (isFinite(s.mph) ? ` ${s.mph} mph` : "")).join(" · ") || "none active worldwide (NOAA NHC · GDACS)"]);
     if (D.at.fires) rows.push(["fire", D.fireN.toLocaleString("en-US"), "fires seen from space, 24 h", `in ${D.fires.length.toLocaleString("en-US")} areas 1° wide · NASA FIRMS`]);
-    if (D.at.warnings) { const fl = floods(), st = [...new Set(fl.map(w => w.area))]; rows.push(["flood", fl.length, "U.S. flood warnings", st.slice(0, 3).join(" · ") || "none in effect"]); }
-    if (D.at.alerts) { const ev = {}; for (const a of D.alerts) ev[a.event] = (ev[a.event] || 0) + 1; const rd = D.alerts.filter(a => a.sev === "Extreme").length; rows.push(["alert", D.alerts.length, "disaster alerts worldwide", D.alerts.length ? `${rd} red, ${D.alerts.length - rd} orange · GDACS` : "none orange or red (GDACS)", 1]); }
+    if (D.at.warnings || D.at.alerts) { const fl = floods(), wf = D.wfloods || []; rows.push(["flood", wf.length, "floods worldwide", [wf.slice(0, 3).map(f => f.area).join(", "), fl.length ? `+ ${fl.length} U.S. warnings` : ""].filter(Boolean).join(" ") || "none reported (GDACS)", 1]); }
+    if (D.at.alerts) { const ev = {}; for (const a of D.alerts) ev[a.event] = (ev[a.event] || 0) + 1; const rd = D.alerts.filter(a => a.sev === "Extreme").length; const ty = {}; for (const a of D.alerts) ty[a.event] = (ty[a.event] || 0) + 1;
+      rows.push(["alert", D.alerts.length, "other disaster alerts worldwide", D.alerts.length ? Object.entries(ty).map(([k, n]) => `${n} ${k.toLowerCase()}${n > 1 ? "s" : ""}`).join(", ") + ` · ${rd} red · GDACS` : "none orange or red (GDACS)", 1]); }
     if (X.glm) rows.push(["bolt", X.glm.flashes.length, "lightning flashes, past 15 min", "the Americas · NOAA GOES-19 and GOES-18"]);
     for (const [k, n, lab, sub, mx] of rows) { y += 40; sym(g, k, L + 9, y - 9, 1.15);
       g.font = `800 28px ${FONT}`; g.fillStyle = "#fff"; g.fillText(String(n), L + 28, y); const nw = g.measureText(String(n)).width;
@@ -652,7 +665,7 @@
     // the key
     const ky = PB - 118; g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(L, ky - 22, Wd, 1);
     g.font = `700 13px ${FONT}`; g.fillStyle = "rgba(180,195,225,.85)"; g.fillText("MAP KEY", L, ky);
-    const keys = [["quake", "Earthquake"], ["volcano", "Volcano alert"], ["fire", "Fires from space"], ["storm", "Tropical cyclone"], ["flood", "Flood warning"], ["bolt", "Lightning"], ["wind", "Wind at 10 m (GFS)"], ["alert", "Disaster alert (GDACS)"]];
+    const keys = [["quake", "Earthquake"], ["volcano", "Volcano alert"], ["fire", "Fires from space"], ["storm", "Tropical cyclone"], ["flood", "Flood (world · U.S. warning)"], ["bolt", "Lightning"], ["wind", "Wind at 10 m (GFS)"], ["alert", "Disaster alert (GDACS)"]];
     g.font = `500 13px ${FONT}`; keys.forEach(([k, t], i) => { const cx = L + (i % 2) * (Wd / 2), cy = ky + 22 + Math.floor(i / 2) * 22; sym(g, k, cx + 8, cy - 5, .8); g.fillStyle = "rgba(220,230,250,.9)"; g.fillText(fitT(g, t, Wd / 2 - 24), cx + 22, cy); });
   }
 
@@ -822,6 +835,7 @@
       wind(g, proj, inv, Rq, moving && !world, ms);
       for (const w of floods()) { g.beginPath(); let any = false; for (const r of w.rings) { let first = true; for (const c of r) { const p = proj(c[1], c[0]); if (p.z <= 0) { first = true; continue; } any = true; if (first) { g.moveTo(p.x, p.y); first = false; } else g.lineTo(p.x, p.y); } }
         if (any) { g.fillStyle = /flash/i.test(w.event) ? "rgba(0,210,90,.45)" : "rgba(47,208,106,.3)"; g.fill(); g.strokeStyle = "#2fd06a"; g.lineWidth = 1.5; g.stroke(); } }
+      for (const f of D.wfloods || []) { const p = proj(f.lat, f.lon); if (!on(p)) continue; const z = 6 * Math.min(1.8, sc); g.fillStyle = f.level === "Red" ? "#ff4a4a" : f.level === "Orange" ? "#ff9a2e" : "#2fd06a"; g.fillRect(p.x - z, p.y - z, 2 * z, 2 * z); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.strokeRect(p.x - z, p.y - z, 2 * z, 2 * z); }
       for (const f of D.fires) { const p = proj(f.lat, f.lon); if (on(p)) dot(p, Math.min(9, 1.8 + Math.sqrt(f.n) * .7) * Math.min(2.2, sc * .8), "rgba(255,154,46,.85)"); }
       for (const a of D.alerts) { if (/flood/i.test(a.event)) continue; const p = proj(a.lat, a.lon); if (!on(p)) continue; g.save(); g.translate(p.x, p.y); g.rotate(Math.PI / 4); g.fillStyle = a.sev === "Extreme" ? "#ff4fd8" : EWC.alert; g.fillRect(-4.5, -4.5, 9, 9); g.restore(); }
       // lightning: GOES flashes of the past 15 minutes, newest brightest, flickering
