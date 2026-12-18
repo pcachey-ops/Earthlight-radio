@@ -145,6 +145,13 @@ def broadcast(bid, part="snippet,status,contentDetails"):
     r = call("GET", "liveBroadcasts", {"part": part, "id": bid})
     return (r.get("items") or [None])[0]
 
+def active_broadcast_for(stream_id):
+    """The channel's broadcast that is live now on this stream key (None if none). 1 unit."""
+    r = call("GET", "liveBroadcasts", {"part": "id,contentDetails", "broadcastStatus": "active", "broadcastType": "all", "maxResults": 50})
+    for it in r.get("items", []):
+        if (it.get("contentDetails") or {}).get("boundStreamId") == stream_id: return it["id"]
+    return None
+
 def create_broadcast(title, description, start, privacy="public"):
     body = {"snippet": {"title": title, "description": description, "scheduledStartTime": start},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
