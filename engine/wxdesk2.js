@@ -136,7 +136,8 @@ const DESK = (() => {
       b = b ? [[Math.min(b[0][0], q[0][0]), Math.min(b[0][1], q[0][1])], [Math.max(b[1][0], q[1][0]), Math.max(b[1][1], q[1][1])]] : q; } catch(e) {} }
     return b; }
   function box(b, minW){ // a view around a box, with room around it and a sensible smallest size
-    let [[x0, y0], [x1, y1]] = b, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(minW || 46, (x1 - x0) * 1.5), h = Math.max((minW || 46) * .62, (y1 - y0) * 1.5);
+    minW = Math.max(minW || 0, 190);   // Peter 12/18: deep zooms looked blurry; stay about four states wide
+    let [[x0, y0], [x1, y1]] = b, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(minW, (x1 - x0) * 1.5), h = Math.max(minW * .62, (y1 - y0) * 1.5);
     return { cx, cy, w, h }; }
   const usView = () => { const P = proj(), [a, b] = US.map(p => P(p)); return { cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, w: b[0] - a[0], h: b[1] - a[1] }; };
   /* ---- NWS local storm reports: what spotters, the public and weather stations report, as it happens (via Iowa Environmental Mesonet) ---- */
@@ -201,7 +202,7 @@ const DESK = (() => {
     // 2b. storm reports: the biggest and newest, each a stop of its own, mixed in with the warnings
     const seenCity = new Set(), reps = LSR.list.slice().sort((a, b) => rweight(b) - rweight(a)).filter(r => { const k = r.city + r.st; if (seenCity.has(k)) return false; seenCity.add(k); return true; }).slice(0, 5);
     const rstops = reps.map(r => { const [x, y] = P([r.lon, r.lat]), ty = rtype(r.type), title = rtitle(r);
-      return { kind:"report", col: ty[2], label: (Date.now() - r.t < 20 * 60000 ? "JUST REPORTED · " : "STORM REPORT · ") + ago(r.t).toUpperCase(), view: { cx: x, cy: y, w: 40, h: 25 }, rep: r,
+      return { kind:"report", col: ty[2], label: (Date.now() - r.t < 20 * 60000 ? "JUST REPORTED · " : "STORM REPORT · ") + ago(r.t).toUpperCase(), view: { cx: x, cy: y, w: 190, h: 118 }, rep: r,
         title, place: `${r.city}, ${STATE[r.st] || r.st}`, fresh: Date.now() - r.t < 20 * 60000, ids: [r.id],
         rows: [["Reported", `${EL.fmtTime(r.t)} ${zone(r.t)} · ${ago(r.t)}`], ["Reported by", r.src || "n/a"]].concat(/[a-z]{3}/i.test(r.remark) ? [["Note", r.remark.replace(/\s+/g, " ").slice(0, 60)]] : []),
         means: RMEANS[ty[1]] || "Reported to the National Weather Service. Reports are preliminary.", src:"NWS local storm reports via Iowa Environmental Mesonet" }; });
@@ -304,19 +305,24 @@ const DESK = (() => {
       g.fillStyle = tcol(ct[0][1]); g.fillText(fit(g, `Warmest: ${ct[0][0]} ${ct[0][1]}°F`, w), x, y + 26);
       const lo = ct[ct.length - 1]; g.fillStyle = tcol(lo[1]); g.fillText(fit(g, `Coldest: ${lo[0]} ${lo[1]}°F`, w), x, y + 50); } }
   /* ---- the view ---- */
-  const MOVE = 2400, HOLD = 11000, DW = MOVE + HOLD, AREA = [400, 190, 1540, 935];   // the camera frames the map between the two slim side panels
+  const MOVE = 2400, HOLD = 8000, HOLD_US = 30000, DW = MOVE + HOLD, AREA = [400, 190, 1540, 935];   // the camera frames the map between the two slim side panels
   const ez = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
   const S = { list:[], i:-1, t0:0, from:null, to:null, cur:null };
   setInterval(() => { if (S.on && Date.now() - S.on > 1500) { S.on = 0; document.body.classList.remove("globeOn"); } }, 500);
   function nextStop(){ const list = stops();
-    const fresh = list.find(s => (s.tor || s.fresh) && s.ids && s.ids.some(id => !SEEN.has(id)));   // a new tornado warning, or anything issued or reported in the past 20 minutes, goes to the front
-    let st; if (fresh) st = fresh; else { S.list = list; S.i = (S.i + 1) % list.length; st = list[S.i]; if (S.i === list.length - 1) S.i = -1; }
+    // Peter 12/18: open on the full map, and come back to it after every two zoom-ins; the full map holds 30 s, a zoom 8 s
+    let st;
+    if (!S.to || (S.to.kind !== "us" && S.zooms >= 2)) { st = list[0]; S.zooms = 0; }
+    else { const fresh = list.find(s => (s.tor || s.fresh) && s.ids && s.ids.some(id => !SEEN.has(id)));   // a new tornado warning, or anything issued or reported in the past 20 minutes, goes to the front
+      if (fresh) st = fresh; else { S.list = list; do { S.i = (S.i + 1) % list.length; } while (list[S.i].kind === "us" && list.length > 2); st = list[S.i]; }
+      S.zooms = (S.zooms || 0) + 1; }
     if (st.ids) st.ids.forEach(id => SEEN.add(id));
-    S.from = S.cur || st.view; S.to = st; S.t0 = performance.now(); S.next = fresh ? list[(S.i + 1) % list.length] : list[(S.i + 1 + list.length) % list.length]; }
+    S.hold = st.kind === "us" || st.kind === "air" ? HOLD_US : HOLD;
+    S.from = S.cur || st.view; S.to = st; S.t0 = performance.now(); S.next = st.kind !== "us" && S.zooms >= 2 ? list[0] : list.slice((S.i || 0) + 1).concat(list).find(s => s.kind !== "us" && s !== st) || list[0]; }
   function draw(g, W, H, tt){
     if (!R.states || !HY.at.warn) return false;   // wait for the map and the warnings
     loadBase(); mixBase(); S.on = Date.now(); document.body.classList.add("globeOn");
-    const ms = performance.now(); if (!S.to || ms - S.t0 > DW) nextStop();
+    const ms = performance.now(); if (!S.to || ms - S.t0 > MOVE + S.hold) nextStop();
     const st = S.to, t = ms - S.t0, e = ez(t / MOVE), moving = t < MOVE, a = S.from, b = st.view;
     // zoom out and in along the way when the two places are far apart, like a camera
     const far = Math.hypot(b.cx - a.cx, b.cy - a.cy) > Math.max(a.w, b.w) * .7, lift = far ? Math.sin(Math.PI * e) * .6 : 0;
@@ -395,7 +401,7 @@ const DESK = (() => {
         g.fillStyle = tcol(tf); g.fillText(` ${tf}°`, x + 9 + g.measureText(n).width, y + 6); } }
     // a little shade under the page's title
     const tg = g.createLinearGradient(0, 0, 0, 200); tg.addColorStop(0, "rgba(3,6,12,.85)"); tg.addColorStop(1, "rgba(3,6,12,0)"); g.fillStyle = tg; g.fillRect(0, 0, W, 200);
-    leftPanel(g); rightPanel(g, st, S.next && S.next !== st ? S.next : null, Math.max(0, t - MOVE) / HOLD);
+    leftPanel(g); rightPanel(g, st, S.next && S.next !== st ? S.next : null, Math.max(0, t - MOVE) / S.hold);
   }
   const CITY14 = new Set(["New York", "Boston", "Washington", "Atlanta", "Miami", "Chicago", "Detroit", "Minneapolis", "Dallas-Fort Worth", "Houston", "Denver", "Phoenix", "Los Angeles", "San Francisco", "Seattle", "Salt Lake City", "Kansas City"]);
   const tcol = f => f <= 10 ? "#b9a6ff" : f <= 32 ? "#7fc4ff" : f <= 50 ? "#8fe3c0" : f <= 70 ? "#e8e87a" : f <= 85 ? "#ffb14a" : "#ff6a4a";
