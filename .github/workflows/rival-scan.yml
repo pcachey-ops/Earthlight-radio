@@ -1,0 +1,17 @@
+# One-off research run (thread "Beat The World Right Now's America stream"): prints public data for a competitor channel. Not on main.
+name: Rival scan
+on:
+  push:
+    branches: [claude/project-thread-6i9614]
+    paths: [tools/rival_scan.py, .github/workflows/rival-scan.yml]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: python3 tools/rival_scan.py
