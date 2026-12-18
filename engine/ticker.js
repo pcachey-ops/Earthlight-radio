@@ -4,7 +4,7 @@
    Other code can add a source with EL_ticker.add(async () => items). The line refreshes between passes, never mid-scroll. */
 (function(){
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
-  const SOURCES = [], SPEED = 95;   // pixels per second on the 1920-wide stage
+  const SOURCES = [], SPEED = 60;   // pixels per second on the 1920-wide stage (slower so it can be read)
   let items = [], track = null, busy = false;
   async function collect(){
     const all = [];
