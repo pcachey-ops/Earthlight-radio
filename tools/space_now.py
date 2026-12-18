@@ -46,13 +46,15 @@ def dsn():
             for t in el.iter("target"):
                 n = (t.get("name") or "").strip()
                 if not n or n.upper() in ("DSN", "DSS", "TEST", "NONE") or n.upper().startswith("DSS"): continue
-                try: km = float(t.get("downlegRange") or t.get("uplegRange") or -1)
+                try: km = max(float(t.get("downlegRange") or -1), float(t.get("uplegRange") or -1))
                 except ValueError: km = -1
                 try: rtlt = float(t.get("rtlt") or -1)
                 except ValueError: rtlt = -1
                 tgts.append({"code": n, "name": names.get(n.lower(), n), "km": km if km > 0 else None, "rtlt_s": rtlt if rtlt > 0 else None})
             up = any(s.get("active") == "true" for s in el.iter("upSignal"))
             down = any(s.get("active") == "true" for s in el.iter("downSignal"))
+            if tgts and not out:
+                for t in el.iter("target"): print("dsn target attrs:", dict(t.attrib)); break
             if tgts:
                 out.append({"station": station, "place": STATIONS.get(station, station), "dish": el.get("name"),
                             "targets": tgts, "up": up, "down": down})
@@ -66,7 +68,8 @@ def neo():
     for r in rows:
         try:
             au = float(r["dist"]); ld = au * 389.17   # 1 au = 389.17 lunar distances
-            out.append({"name": (r.get("fullname") or r.get("des") or "").strip(), "at": r.get("cd"), "ld": round(ld, 2),
+            at = datetime.strptime(r.get("cd"), "%Y-%b-%d %H:%M").strftime("%Y-%m-%dT%H:%MZ")
+            out.append({"name": (r.get("fullname") or r.get("des") or "").strip(), "at": at, "ld": round(ld, 2),
                         "km": round(au * 149597870.7), "kms": round(float(r.get("v_rel") or 0), 1),
                         "h": float(r["h"]) if r.get("h") else None, "diam_km": float(r["diameter"]) if r.get("diameter") else None})
         except Exception:
@@ -101,7 +104,13 @@ def fireballs():
 
 def cme():
     start = (NOW - timedelta(days=7)).strftime("%Y-%m-%d")
-    sims = jget("https://kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/WSAEnlilSimulations?startDate=" + start, timeout=60) or []
+    key = os.environ.get("NASA_API_KEY") or "DEMO_KEY"
+    def donki(kind):
+        try: return jget("https://api.nasa.gov/DONKI/%s?startDate=%s&api_key=%s" % (kind, start, key), timeout=60) or []
+        except Exception as e:
+            print("api.nasa.gov DONKI", kind, e, file=sys.stderr)
+            return jget("https://kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/%s?startDate=%s" % (kind, start), timeout=60) or []
+    sims = donki("WSAEnlilSimulations")
     arrivals = []
     for s in sims:
         t = s.get("estimatedShockArrivalTime")
@@ -120,33 +129,46 @@ def cme():
         seen.add(a["cme_start"]); uniq.append(a)
     uniq.sort(key=lambda a: a["arrival"])
     n = 0
-    try: n = len(jget("https://kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/CME?startDate=" + start, timeout=60) or [])
+    try: n = len(donki("CME"))
     except Exception as e: print("donki cme:", e, file=sys.stderr)
     return {"arrivals": uniq[-6:], "cmes_7d": n}
 
-def grb():
-    raw = get("https://gcn.nasa.gov/circulars?" + urllib.parse.urlencode({"query": "GRB", "limit": "30"}), accept="text/html").decode("utf-8", "replace")
+def grb(prev=None):
+    """Latest gamma-ray burst reports: the newest GCN Circular numbers from the listing page, then each one's JSON
+    (https://gcn.nasa.gov/circulars/<n>.json). Checked once an hour; in between, the last list is kept."""
+    if prev is not None and NOW.minute >= 15: return prev
+    raw = get("https://gcn.nasa.gov/circulars", accept="text/html").decode("utf-8", "replace")
+    nums = sorted({int(n) for n in re.findall(r'/circulars/(\d{4,6})\b', raw)}, reverse=True)
+    print("gcn listing:", len(raw), "bytes,", len(nums), "numbers, newest", nums[:3])
     out, seen = [], set()
-    for m in re.finditer(r'href="/circulars/(\d+)"[^>]*>(.*?)</a>', raw, re.S):
-        num, title = int(m.group(1)), html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip()
-        mt = re.match(r"^(GRB\s?\d{6}[A-Z]?)\s*:\s*(.*)$", title)
-        if not mt or num in seen: continue
-        seen.add(num); out.append({"n": num, "grb": mt.group(1).replace("GRB", "GRB ").replace("  ", " "), "title": mt.group(2)[:140]})
-    out.sort(key=lambda x: -x["n"])
-    bursts = []
-    for x in out:
-        if x["grb"] not in [b["grb"] for b in bursts]: bursts.append(x)
-    return bursts[:8]
+    if not nums: return prev or []
+    for n in range(nums[0], nums[0] - 40, -1):
+        try: c = jget("https://gcn.nasa.gov/circulars/%d.json" % n, timeout=20)
+        except Exception: continue
+        subj = (c.get("subject") or "").strip()
+        m = re.match(r"^(GRB\s?\d{6}[A-Z]?)\s*:\s*(.*)$", subj)
+        if not m: continue
+        g = re.sub(r"GRB\s?", "GRB ", m.group(1))
+        if g in seen: continue
+        seen.add(g); out.append({"n": n, "grb": g, "title": m.group(2)[:140], "at": c.get("createdOn")})
+        if len(out) >= 8: break
+    return out
 
 def main():
     outdir = sys.argv[1] if len(sys.argv) > 1 else "."
     doc, ok = {"at": NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}, 0
-    for k, f in (("dsn", dsn), ("neo", neo), ("counts", counts), ("fireballs", fireballs), ("cme", cme), ("grb", grb)):
+    old = {}
+    try: old = json.load(open(os.path.join("old", "space", "now.json")))
+    except Exception: pass
+    slow = {"counts": NOW.minute < 15, "grb": True}   # counts change slowly: hourly; grb() decides itself
+    for k, f in (("dsn", dsn), ("neo", neo), ("counts", counts), ("fireballs", fireballs), ("cme", cme), ("grb", lambda: grb(old.get("grb")))):
         try:
+            if k == "counts" and not slow["counts"] and old.get("counts"): doc[k] = old["counts"]; ok += 1; continue
             doc[k] = f(); ok += 1
             print(k, "ok", len(doc[k]) if hasattr(doc[k], "__len__") else "")
         except Exception as e:
             print(k, "FAILED", e, file=sys.stderr)
+            if k in old: doc[k] = old[k]   # keep the last good copy of that part
     os.makedirs(os.path.join(outdir, "space"), exist_ok=True)
     if ok:
         json.dump(doc, open(os.path.join(outdir, "space", "now.json"), "w"), separators=(",", ":"))

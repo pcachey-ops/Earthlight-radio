@@ -38,6 +38,7 @@
 <script src="../../engine/cities.js?v=64"></script>
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/globe-preview.js?v=7"></script>
+<script src="../../engine/spacepanel.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script>
 "use strict";
@@ -194,7 +195,8 @@ EL.start({
     day:     PROG("Daytime rest", 6, 18, 40, "dorian", { video:.55 })
   },
   maxView: 3, minView: 45, minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
-  views: NGLOBE ? [NGLOBE, nightView] : [nightView], viewEvery:4,
+  // Space right now (competitor idea #5): this page is on the live rotation stream, so it stays off ?stream until Peter approves (?space shows it there)
+  views: (NGLOBE ? [NGLOBE, nightView] : [nightView]).concat(window.EL_SPACE && (!/[?&]stream\b/.test(location.search) || /[?&]space\b/.test(location.search)) ? [EL_SPACE.view] : []), viewEvery:4,
   playlist: COMBO.playlist(playlist),
   factLabel:"Fact",
   facts: FACTS,
