@@ -146,7 +146,7 @@
   const ring0 = geo => !geo || !geo.coordinates ? null : geo.type === "MultiPolygon" ? geo.coordinates.map(p => p[0]) : [geo.coordinates[0]];
   const centre = rings => { let la = 0, lo = 0, n = 0; for (const r of rings) for (const c of r) { lo += c[0]; la += c[1]; n++; } return [la / n, lo / n]; };
   async function quakes(){ const j = await getJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson", 50);
-    D.quakes = j.features.filter(f => f.geometry).map(f => ({ kind:"quake", id: f.id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], depth: f.geometry.coordinates[2], mag: f.properties.mag,
+    D.quakes = j.features.filter(f => f.geometry).map(f => ({ kind:"quake", id: f.id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], depth: f.geometry.coordinates[2], felt: f.properties.felt, tsunami: f.properties.tsunami, pager: f.properties.alert, sig: f.properties.sig, magType: f.properties.magType, status: f.properties.status, mag: f.properties.mag,
       place: f.properties.place || "", at: new Date(f.properties.time) })).filter(q => isFinite(q.mag)).sort((a, b) => b.mag - a.mag); }
   async function alerts(){ const j = await getJSON("https://api.weather.gov/alerts/active?status=actual&message_type=alert&severity=Extreme,Severe", 100, { Accept:"application/geo+json" });
     D.alerts = j.features.map(f => { const p = f.properties, rings = ring0(f.geometry); if (!rings) return null; const [la, lo] = centre(rings);
@@ -637,9 +637,9 @@
     let fs = 30; g.font = `800 ${fs}px ${FONT}`; while (g.measureText(st.title).width > Wd && fs > 20) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; } g.fillStyle = "#fff"; g.fillText(fitT(g, st.title, Wd), L, y);
     g.font = `600 17px ${FONT}`; g.fillStyle = "rgba(225,234,255,.92)"; for (const l of wrap(g, st.place, Wd).slice(0, 2)) { y += 24; g.fillText(l, L, y); }
     y += 10;
-    if (st.kind === "world") { y += 14; g.font = `700 13px ${FONT}`; g.fillStyle = "rgba(180,195,225,.85)"; g.fillText("BIGGEST STORIES NOW", L, y);
-      const top = (S0.list || []).filter(a => a.kind !== "world").slice(0, 4);
-      top.forEach((a, i) => { y += 27; sym(g, a.kind === "hot" || a.kind === "cold" ? "fire" : a.kind, L + 8, y - 6, .8); g.font = `600 16px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(fitT(g, a.title + (a.kind === "quake" ? " · " + shortPlace(a.place) : ""), Wd - 26), L + 24, y); });
+    if (st.kind === "world" || CARDON) { y += 14; g.font = `700 13px ${FONT}`; g.fillStyle = "rgba(180,195,225,.85)"; g.fillText(st.kind === "world" ? "BIGGEST STORIES NOW" : "ALSO ON THE DESK", L, y);
+      const top = (S0.list || []).filter(a => a.kind !== "world" && a.title !== st.title).slice(0, st.kind === "world" ? 4 : 6);
+      top.forEach((a, i) => { if (y + 27 > PB - 200 && st.kind !== "world") return; y += 27; sym(g, a.kind === "hot" || a.kind === "cold" ? "fire" : a.kind, L + 8, y - 6, .8); g.font = `600 16px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(fitT(g, deskLabel(a), Wd - 26), L + 24, y); });
       y += 18;
     } else {
       const rows = (st.rows || []).slice(0, 3).concat(st.ctx || []);
@@ -648,11 +648,11 @@
       if (st.means && y + 42 < lim) { y += 22; g.font = `500 15px ${FONT}`; g.fillStyle = "rgba(225,234,255,.85)"; for (const l of wrap(g, st.means, Wd).slice(0, 3)) { if (y > lim) break; g.fillText(l, L, y); y += 20; } }
     }
     // the bottom: satellite picture of the place while zoomed in, else the temperature scale with the hottest and coldest land
-    const by = PB - 182; const sat = st.kind !== "world" && satFor(st);
+    const by = PB - 182; const sat = st.kind !== "world" && !CARDON && satFor(st);
     if (sat && sat.ok && frac > .3) { const ih = 132, iw = Math.round(ih * 4 / 3); g.drawImage(sat.im, L, by + 4, iw, ih); g.strokeStyle = "rgba(255,255,255,.5)"; g.strokeRect(L, by + 4, iw, ih);
       g.font = `700 12px ${FONT}`; g.fillStyle = "rgba(180,195,225,.85)"; g.fillText("SATELLITE VIEW", L + iw + 12, by + 18); g.font = `500 12px ${FONT}`; g.fillStyle = "rgba(210,220,240,.85)";
       wrap(g, `NASA VIIRS true colour, ${sat.date}, about ${sat.km} km tall`, Wd - iw - 12).slice(0, 5).forEach((l, i) => g.fillText(l, L + iw + 12, by + 38 + i * 16)); }
-    else if (st.kind === "world" && TT.hi && TT.lo) { g.font = `700 12px ${FONT}`; g.fillStyle = "rgba(180,195,225,.85)"; g.fillText("AIR TEMPERATURE ON LAND NOW · NOAA GFS", L, by + 14);
+    else if ((st.kind === "world" || CARDON) && TT.hi && TT.lo) { g.font = `700 12px ${FONT}`; g.fillStyle = "rgba(180,195,225,.85)"; g.fillText("AIR TEMPERATURE ON LAND NOW · NOAA GFS", L, by + 14);
       g.font = `700 16px ${FONT}`; g.fillStyle = tcss(TT.hi.c); g.fillText(`Hottest ${fmtCF(TT.hi.c)}`, L, by + 40); g.fillStyle = tcss(TT.lo.c); g.fillText(`Coldest ${fmtCF(TT.lo.c)}`, L, by + 62);
       g.font = `500 12px ${FONT}`; g.fillStyle = "rgba(170,188,222,.8)"; g.fillText(`${llTxt(TT.hi.lat, TT.hi.lon)} · ${llTxt(TT.lo.lat, TT.lo.lon)}`, L, by + 80);
       const gr = g.createLinearGradient(L, 0, L + Wd, 0); for (const [c, cc] of TSTOPS) gr.addColorStop(Math.max(0, Math.min(1, (c + 40) / 90)), `rgb(${cc.join(",")})`); g.fillStyle = gr; g.fillRect(L, by + 92, Wd, 10);
@@ -669,10 +669,55 @@
     const t = tempAt(st.lat, st.lon); if (t != null && st.kind !== "hot" && st.kind !== "cold") c.push(["Air temperature there", fmtCF(t) + " (GFS model)"]);
     return Object.assign({}, st, { ctx: c.slice(0, 2), rows: (st.rows || []).slice(0, st.kind === "quake" ? 2 : 3) }); }
 
+  /* the event card: pops up beside the event once the globe has zoomed in, with every fact we have about it */
+  const CARDON = true, CARD = { x: 1012, y: 224, w: 512, maxH: 712 };
+  const kmBetween = (a, b) => { const d = Math.sin((b.lat - a.lat) * RAD / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin((b.lon - a.lon) * RAD / 2) ** 2; return 12742 * Math.asin(Math.sqrt(d)); };
+  function cardFacts(st, nows){ const f = (st.rows || []).slice(), s = subSolar(nows), alt = sunAlt(st.lat, st.lon, s), q = st.kind === "quake" ? st.it : null;
+    if (q) { if (q.magType) f.push(["Magnitude type", String(q.magType).toUpperCase() + (q.status ? ` · ${q.status}` : "")]);
+      if (q.pager) f.push(["USGS PAGER alert", String(q.pager).replace(/^./, c => c.toUpperCase())]);
+      f.push(["\"Did you feel it?\"", q.felt ? `${q.felt.toLocaleString("en-US")} report${q.felt === 1 ? "" : "s"} to USGS` : "no reports to USGS yet"]);
+      f.push(["USGS tsunami flag", q.tsunami ? "set: check tsunami.gov" : "not set"]);
+      const n = D.quakes.filter(x => x !== q && kmBetween(x, q) < 500), big = n.reduce((a, b) => !a || b.mag > a.mag ? b : a, null);
+      f.push(["Within 500 km, 24 h", `${n.length} other M2.5+` + (big ? ` · largest M${big.mag.toFixed(1)}` : "")]); }
+    if (!f.some(r => r[0] === "Where")) f.push(["Where", llTxt(st.lat, st.lon)]);
+    f.push(["Sun there now", alt > 0 ? `daylight · ${Math.round(alt)}° up` : `night · ${Math.round(-alt)}° below`]);
+    const t = tempAt(st.lat, st.lon); if (t != null && st.kind !== "hot" && st.kind !== "cold") f.push(["Air temperature there", fmtCF(t)]);
+    if (X.wind) { const v = windAt(st.lon, st.lat); if (v) { const sp = Math.hypot(v[0], v[1]), dir = ["N","NE","E","SE","S","SW","W","NW"][Math.round(((Math.atan2(-v[0], -v[1]) / RAD) + 360) % 360 / 45) % 8]; f.push(["Wind there (10 m)", `${Math.round(sp * 2.237)} mph from the ${dir}`]); } }
+    const c = CITIES.map(([n, la, lo]) => ({ n, km: kmBetween(st, { lat: la, lon: lo }) })).sort((a, b) => a.km - b.km)[0];
+    if (c) f.push([`Distance to ${c.n}`, `${Math.round(c.km).toLocaleString("en-US")} km · ${Math.round(c.km * .6214).toLocaleString("en-US")} mi`]);
+    return f; }
+  function popCard(g, st, a, nows){ if (a <= 0 || !st || st.kind === "world") return; const { x, y: y0, w } = CARD, col = EWC[st.kind] || "#fff", P = 22, iw = w - 2 * P;
+    g.save(); g.globalAlpha = a; const dy = (1 - a) * 24;
+    const facts = st.facts || (st.facts = cardFacts(st, nows)), sat = satFor(st), hasSat = sat && sat.ok;
+    // measure first, so the card is only as tall as its content
+    g.font = `500 15px ${FONT}`; const means = st.means ? wrap(g, st.means, iw).slice(0, 3) : [];
+    // two facts to a row; a fact too long for half the card gets a row of its own
+    const cw = iw / 2 - 8, cells = []; let row = 0, cl = 0; g.font = `700 16px ${FONT}`;
+    for (const fct of facts) { const wide = g.measureText(fct[1]).width > cw; if (wide && cl) { row++; cl = 0; } cells.push({ fct, row, cl, wide }); if (wide || cl) { row++; cl = 0; } else cl = 1; }
+    const rowsN = row + cl, satH = hasSat ? Math.round((iw / 2 - 6) * .75) : 0;
+    let h = 128 + rowsN * 50 + (means.length ? 22 + means.length * 20 : 0) + 30; if (hasSat && h + satH + 16 <= CARD.maxH) h += satH + 16;
+    const y = y0 + dy; g.fillStyle = "rgba(6,10,18,.9)"; rr(g, x, y, w, h, 16); g.fill(); g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = col; rr(g, x, y, 8, h, 4); g.fill();
+    g.textAlign = "left"; let yy = y + 32; g.font = `800 15px ${FONT}`; g.fillStyle = col; g.fillText(fitT(g, KIND[st.kind] + (st.isNew ? " · JUST REGISTERED" : ""), iw), x + P, yy);
+    let fs = 34; g.font = `800 ${fs}px ${FONT}`; while (g.measureText(st.title).width > iw && fs > 22) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; } yy += 40; g.fillStyle = "#fff"; g.fillText(fitT(g, st.title, iw), x + P, yy);
+    g.font = `600 18px ${FONT}`; g.fillStyle = "rgba(225,234,255,.92)"; yy += 28; g.fillText(fitT(g, st.place || "", iw), x + P, yy);
+    yy += 14; g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(x + P, yy, iw, 1); yy += 8;
+    for (const { fct: [k, v], row: ri, cl: ci, wide } of cells) { const cx = x + P + ci * (cw + 16), cy = yy + ri * 50 + 18, ww = wide ? iw : cw;
+      g.font = `700 11px ${FONT}`; g.fillStyle = "rgba(170,188,222,.9)"; g.fillText(fitT(g, k.toUpperCase(), ww), cx, cy); g.font = `700 16px ${FONT}`; g.fillStyle = "#fff"; g.fillText(fitT(g, v, ww), cx, cy + 21); }
+    yy += rowsN * 50 + 4;
+    if (means.length) { yy += 18; g.font = `500 15px ${FONT}`; g.fillStyle = "rgba(225,234,255,.88)"; for (const l of means) { g.fillText(l, x + P, yy); yy += 20; } }
+    if (hasSat && yy + satH + 46 <= y + h) { yy += 10; const sw = iw / 2 - 6; g.drawImage(sat.im, x + P, yy, sw, satH); g.strokeStyle = "rgba(255,255,255,.4)"; g.strokeRect(x + P, yy, sw, satH);
+      g.font = `700 11px ${FONT}`; g.fillStyle = "rgba(170,188,222,.9)"; g.fillText("SATELLITE VIEW", x + P + sw + 14, yy + 14); g.font = `500 13px ${FONT}`; g.fillStyle = "rgba(210,220,240,.9)";
+      wrap(g, `NASA VIIRS true colour from ${sat.date}, about ${sat.km} km from top to bottom, centred on the event`, sw).slice(0, 6).forEach((l, i) => g.fillText(l, x + P + sw + 14, yy + 34 + i * 18)); yy += satH; }
+    g.font = `500 13px ${FONT}`; g.fillStyle = "rgba(170,188,222,.8)"; g.fillText(fitT(g, "Source: " + (st.src || "") , iw), x + P, y + h - 14);
+    g.restore(); }
+  const deskLabel = a => a.kind === "quake" ? a.title.replace(" earthquake", "") + " · " + shortPlace(a.place) : a.kind === "hot" ? "Hottest on land · " + a.title.split(" · ")[0]
+    : a.kind === "cold" ? "Coldest on land · " + a.title.split(" · ")[0] : a.kind === "flood" || a.kind === "alert" ? a.title + " · " + a.place : a.title;
   const S0 = { list: [] };
   function ewView(o){ o = o || {}; startData("ew"); startX(); loadTex().catch(() => {});
     const S = { G:{}, lon: -80, lat: 14, i:-1, t0:0, from:null, to:null, bg:null, bgKey:"", zooms: 0, worlds: 0, hold: 0, spin0: 0 };
-    const R0 = 372, CX = 960, CY = 563, TURN = 2000, ZIN = 1400, HOLD = 7000, ZOUT = 1200, WORLD1 = 25000, WORLD = 16000;
+    const R0 = 372, CX0 = 960, CY = 563, TURN = 2000, ZIN = 1400, HOLD = 7000, ZOUT = 1200, WORLD1 = 25000, WORLD = 16000;
+    let CX = CX0;   // the globe slides left while zoomed in, to make room for the event card
     const ez = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
     const WP = { p: [], last: 0 }, NP = LITE ? 900 : 1300;
     const dur = st => st.kind === "world" ? st.hold : TURN + ZIN + HOLD + ZOUT;
@@ -680,7 +725,9 @@
       const fr = S.to && S.to.kind !== "world" ? freshStop(["quake", "alert", "storm", "volcano"]) : null;   // something just registered: straight there (after the whole-Earth view)
       S0.list = ewStops(); const ev = S0.list.filter(x => x.kind !== "world");
       let st;
-      if (fr) { const it = fr[0]; st = ev.find(x => x.it && x.it.id === it.id) || Object.assign({ kind: it.kind, lat: it.lat, lon: it.lon, it, zoom: 1700, title: it.title, place: it.sub, rows: [], src: "" }); st = Object.assign({}, st, { isNew: true }); }
+      if (fr) { const it = fr[0], q = it.kind === "quake" && D.quakes.find(x => x.id === it.id); st = ev.find(x => x.it && x.it.id === it.id) || (q && { kind:"quake", lat:q.lat, lon:q.lon, it:q, zoom:1700,
+          title:`M${q.mag.toFixed(1)} earthquake`, place:q.place || "location not named", rows:[["When", `${ago(q.at)} · ${local(q.at)}`], ["Depth", isFinite(q.depth) ? `${Math.round(q.depth)} km below the surface` : "not given"], ["Where", llTxt(q.lat, q.lon)]],
+          means:"Each whole step on the magnitude scale releases about 32 times more energy.", src:"U.S. Geological Survey" }) || Object.assign({ kind: it.kind, lat: it.lat, lon: it.lon, it, zoom: 1700, title: it.title, place: it.sub, rows: [], src: "" }); st = Object.assign({}, st, { isNew: true }); }
       else if (!S.to || S.to.kind !== "world" && (S.zooms >= 2 || !ev.length)) {
         S.zooms = 0; S.worlds++; const temp = S.worlds % 2 === 0;
         st = { kind:"world", lat: 14, lon: S.lon, temp, zoom: 0, hold: S.worlds === 1 ? WORLD1 : WORLD, title: temp ? "Air temperature right now" : "Earth right now",
@@ -713,10 +760,10 @@
       else { k1 = ez(t / TURN); const zin = ez((t - TURN) / ZIN), zout = ez((t - TURN - ZIN - HOLD) / ZOUT);
         const d = ((st.lon - S.from.lon) % 360 + 540) % 360 - 180; S.lon = S.from.lon + d * k1; S.lat = S.from.lat + (Math.max(-60, Math.min(60, st.lat)) - S.from.lat) * k1;
         z = zin * (1 - zout); moving = t < TURN + ZIN || t > TURN + ZIN + HOLD; }
-      const R = Math.round(R0 * Math.pow((st.zoom || R0) / R0, z)), tilt = S.lat * RAD, G = S.G;
+      CX = Math.round(CX0 - 250 * z); const R = Math.round(R0 * Math.pow((st.zoom || R0) / R0, z)), tilt = S.lat * RAD, G = S.G;
       const kq = LITE ? .62 : .8, kk = moving && R > 700 ? .34 : kq, Rq = moving && !world ? Math.round(R / 8) * 8 : R;
       if (G.key !== [kk, Rq, CX, CY, W, H, tilt].join()) build(G, kk, Rq, CX, CY, W, H, tilt);
-      if (!S.bg || S.bgKey !== [W, H].join()) { S.bg = bgFor(W, H, CX, CY, R0); S.bgKey = [W, H].join(); }
+      if (!S.bg || S.bgKey !== [W, H].join()) { S.bg = bgFor(W, H, CX0, CY, R0); S.bgKey = [W, H].join(); }
       const useTemp = !!st.temp && !!TT.px; paint(G, S.lon, nows, false, useTemp);
       g.fillStyle = "#02040a"; g.fillRect(0, 0, W, H); g.globalAlpha = Math.max(0, 1 - (R - R0) / 300); g.drawImage(S.bg, 0, 0); g.globalAlpha = 1;
       if (R > R0) { const gl = g.createRadialGradient(CX, CY, Rq * .97, CX, CY, Rq * 1.08); gl.addColorStop(0, "rgba(110,170,255,.4)"); gl.addColorStop(1, "rgba(110,170,255,0)"); g.fillStyle = gl; g.beginPath(); g.arc(CX, CY, Rq * 1.09, 0, 7); g.fill(); }
@@ -756,11 +803,12 @@
       // the event in focus: rings and its name beside it
       if (!world && k1 >= 1) { const p = proj(st.lat, st.lon); if (on(p)) { const col = EWC[st.kind] || "#fff";
           for (let i = 0; i < 2; i++) { const q = ((ms / 2400) + i / 2) % 1; g.beginPath(); g.arc(p.x, p.y, 16 + q * 60, 0, 7); g.strokeStyle = col.length === 7 ? col + Math.round((1 - q) * 200).toString(16).padStart(2, "0") : col; g.lineWidth = 2.5; g.stroke(); }
-          g.font = `800 24px ${FONT}`; let lab = st.kind === "quake" ? st.title.replace(" earthquake", "") + " · " + shortPlace(st.place) : st.title; lab = fitT(g, lab, PR - 30 - (p.x + 30));
-          const lx = Math.min(p.x + 30, PR - 20 - g.measureText(lab).width), ly = p.y - 26; g.fillStyle = "rgba(6,10,18,.72)"; rr(g, lx - 10, ly - 26, g.measureText(lab).width + 20, 36, 8); g.fill();
+          g.font = `800 24px ${FONT}`; let lab = st.kind === "quake" ? st.title.replace(" earthquake", "") + " · " + shortPlace(st.place) : st.title; lab = fitT(g, lab, 600);
+          const lw = g.measureText(lab).width, lx = Math.max(PL + PW + 16, Math.min(p.x - lw / 2, CARD.x - 24 - lw)), ly = p.y - 92; g.fillStyle = "rgba(6,10,18,.72)"; rr(g, lx - 10, ly - 26, lw + 20, 36, 8); g.fill();
           g.fillStyle = "#fff"; g.fillText(lab, lx, ly); } }
       leftPanel(g); const evs = S0.list.filter(x => x.kind !== "world");
       const nx = S.to.kind === "world" ? evs[(S.i + 1) % Math.max(1, evs.length)] : (S.zooms >= 2 ? { kind:"world", title:"" } : evs[(S.i + 1) % Math.max(1, evs.length)]);
+      if (!world) popCard(g, st, Math.min(1, Math.max(0, (t - TURN - ZIN * .8) / 500)) * (1 - Math.min(1, Math.max(0, (t - TURN - ZIN - HOLD) / 400))), nows);
       rightPanel(g, st, nx, t / dur(st), nows);
       return true; };
     return { secs: o.secs || 600, label: "Earth Watch · live events on Earth",
