@@ -4,7 +4,6 @@ Source: MSC GeoMet OGC API (api.weather.gc.ca), Open Government Licence - Canada
 
 Writes <out>/wx/ca_alerts.json  {"at", "alerts": [{"ev", "type", "prov", "area", "ends", "geom"}]}   active warnings (not statements)
        <out>/wx/ca_cities.json  {"at", "cities": [{"name", "lat", "lon", "t", "cond", "obs"}]}        current temperature, big cities
-       <out>/wx/ca_debug.json   the first item of each collection as it came, to check the field names
 """
 import datetime as dt, json, os, sys, urllib.request
 
@@ -77,5 +76,4 @@ try:
         print(f"Canada cities {len(cities)}"); ok += 1
 except Exception as e:
     print(f"::warning::Canada cities: {e}", file=sys.stderr)
-json.dump(debug, open(f"{OUT}/wx/ca_debug.json", "w"), indent=1, default=str)
 sys.exit(0 if ok else 1)
