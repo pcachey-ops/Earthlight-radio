@@ -66,6 +66,39 @@ def replay_title(st, start, end, zone, top_event=None):
     """After the block ends, LIVE comes off: the replay keeps the subject and date, and the biggest event if any."""
     return check(fit([subject(st, start), block_date(start, end, zone), event_phrase(top_event) if top_event else None]))
 
+def short_name(live_title):
+    """The show's own name from its live title: "🔴 Earth Watch · Live Global ..." -> "Earth Watch"."""
+    t = re.sub(r"^[^A-Za-z0-9]+", "", live_title or "").replace("LIVE:", "").strip()
+    return re.split(r"\s+[·|–-]\s+", t)[0].strip() or "Earthlight"
+
+def event_replay_title(st, start, end, zone, evs, label="Live Replay", live_title=""):
+    """'M6.1 Earthquake, Near Attu Station, Alaska – Earth Watch Live Replay': the biggest event the desk showed,
+    else the show and the date. Only facts the page itself put on screen."""
+    name = short_name(live_title) if live_title else st["name"]
+    top = max(evs, key=lambda e: (e["score"], e["at"])) if evs else None
+    if top and top["score"] >= 30:
+        head = event_phrase(top)
+        for cand in (f"{head} – {name} {label}", f"{head} – {label}"):
+            if len(cand) <= MAX_TITLE: return check(cand)
+        return check(fit([head[:MAX_TITLE - len(label) - 3].rsplit(" ", 1)[0].rstrip(" ,") + " – " + label]))
+    return check(f"{name} {label} · {block_date(start, end, zone)}"[:MAX_TITLE])
+
+def chapters(evs, start, end, most=60):
+    """YouTube chapters: '0:00 Start', then the first time each event was shown, at least 10 s apart."""
+    def ts(s):
+        s = int(s); h, m, x = s // 3600, s % 3600 // 60, s % 60
+        return f"{h}:{m:02d}:{x:02d}" if h else f"{m}:{x:02d}"
+    out, seen, last = ["0:00 Start"], set(), 0
+    for e in evs:
+        off = (e["at"] - start).total_seconds()
+        if off < 10 or off > (end - start).total_seconds(): continue
+        k = e["title"]
+        if k in seen or off - last < 10: continue
+        seen.add(k); last = off
+        out.append(f"{ts(off)} {(event_phrase(e) if e['key'] != 'other' else (e['kind'] + ': ' + e['title']))}"[:100].replace("<", "(").replace(">", ")"))
+        if len(out) > most: break
+    return out if len(out) >= 3 else []
+
 def event_phrase(ev):
     f, k = ev["fields"], ev["key"]
     if k == "quake": return f"M{f['mag']} Earthquake, {f['place']}"

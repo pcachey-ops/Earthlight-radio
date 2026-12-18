@@ -327,6 +327,11 @@ const DESK = (() => {
     if (ct.length > 4 && y + 120 < PB) { y += 86; head(g, "BIG CITIES RIGHT NOW · NWS + ENV. CANADA", x, y); g.font = `700 17px ${FONT}`;
       g.fillStyle = tcol(ct[0][1]); g.fillText(fit(g, `Warmest: ${ct[0][0]} ${ct[0][1]}°F`, w), x, y + 26);
       const lo = ct[ct.length - 1]; g.fillStyle = tcol(lo[1]); g.fillText(fit(g, `Coldest: ${lo[0]} ${lo[1]}°F`, w), x, y + 50); } }
+  // replays (content daemon): in ?stream, log each stop the desk zooms to, so the 12-hour replay is titled after its biggest
+  // event and gets a chapter time for each. Console only; nothing is shown or sent from the page.
+  const MARK_ON = new URLSearchParams(location.search).has("stream");
+  function deskMark(kind, title, id, score){ if (!MARK_ON || !title) return;
+    try { console.log("EL_MARK " + JSON.stringify({ at: new Date().toISOString(), station: (window.EL && EL.cfg && EL.cfg.id) || "", kind, title: String(title).slice(0, 140), id: id || "", desk: 1, score: score || 0 })); } catch(e) {} }
   /* ---- the view ---- */
   const MOVE = 2400, HOLD = 15000, HOLD_US = 30000, DW = MOVE + HOLD, AREA = [400, 190, 1540, 935];   // the camera frames the map between the two slim side panels
   const ez = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -340,6 +345,13 @@ const DESK = (() => {
       if (fresh) st = fresh; else { S.list = list; do { S.i = (S.i + 1) % list.length; } while (list[S.i].kind === "us" && list.length > 2); st = list[S.i]; }
       S.zooms = (S.zooms || 0) + 1; }
     if (st.ids) st.ids.forEach(id => SEEN.add(id));
+    try { const SC = { "Tornado Warning": 60, "Hurricane Warning": 80, "Blizzard Warning": 45, "Ice Storm Warning": 45, "Flash Flood Warning": 40, "Severe Thunderstorm Warning": 35, "Winter Storm Warning": 35 };
+      if (st.kind === "warn") { const ev = st.warn[0].ev || (st.title || "").replace(/^\d+ /, "").replace(/s$/, ""), n = st.warn.length, place = String(st.place || "").split(" · ").pop();
+        deskMark("Weather warning", `${n > 1 ? n + " " + ev + "s" : ev}, ${place}`, st.ids && st.ids[0], Math.min(90, (SC[ev] || 25) + 3 * (n - 1))); }
+      else if (st.kind === "report") deskMark("Storm report", `${st.title}, ${st.place}`, st.ids && st.ids[0], 30);
+      else if (st.kind === "trop") deskMark("Tropical cyclone", st.title, "", 60);
+      else if (st.kind === "river") deskMark("Rivers", st.title, "", 25);
+    } catch(e) {}
     S.hold = st.kind === "us" || st.kind === "air" ? HOLD_US : HOLD;
     S.from = S.cur || st.view; S.to = st; S.t0 = performance.now(); S.next = st.kind !== "us" && S.zooms >= 2 ? list[0] : list.slice((S.i || 0) + 1).concat(list).find(s => s.kind !== "us" && s !== st) || list[0]; }
   function draw(g, W, H, tt){
