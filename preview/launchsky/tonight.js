@@ -60,21 +60,52 @@
       if (first) out.push({ b, first, last, best, mag: Astronomy.Illumination(b, first).mag }); }
     return out.sort((a, b) => a.mag - b.mag); }
 
+  { const st = document.createElement("style"); st.textContent = "#panel .tsChart{display:block;margin:6px 0 2px}#panel .tsFacts span{display:inline-flex;align-items:center;gap:6px}@media (max-height:500px) and (orientation:landscape){#panel .src,#panel .dots{display:none}}"; document.head.appendChild(st); }
   let I = 0; const CACHE = {};
   async function card(nextShower){
     await ready(); const rec = await tle(); const c = CITIES[I++ % CITIES.length], tz = c[3], now = new Date();
     const key = c[0] + Math.floor(Date.now() / 1800e3);
     if (!CACHE[key]) { const obs = new Astronomy.Observer(c[1], c[2], 0), n = night(obs, now);
       CACHE[key] = { n, ps: rec ? passes(rec, c, n) : null, pl: planets(c, n), moon: Astronomy.Illumination("Moon", now).phase_fraction }; }
-    const { n, ps, pl, moon } = CACHE[key], m = EL.moonPhase(now), rows = [];
-    rows.push(["Dark sky", `${fmt(n.from, tz)} to ${fmt(n.to, tz)}`]);
-    if (ps) rows.push(["Space station", ps.length ? ps.slice(0, 2).map(p => `${fmt(p.start, tz)} · ${p.from} to ${p.to} · up to ${Math.round(p.max)}°`).join("<br>") : "no visible pass tonight"]);
-    rows.push(["Planets", pl.length ? pl.slice(0, 4).map(p => `${p.b} · ${dir(p.best.az)} · ${fmt(p.first, tz)} to ${fmt(p.last, tz)}`).join("<br>") : "none high in a dark sky tonight"]);
-    rows.push(["Moon", `${m.name} · ${Math.round(moon * 100)}% lit`]);
-    const s = nextShower && nextShower(); if (s) rows.push(["Next meteor shower", `${s.name} · peak ${s.at > Date.now() ? EL.untilText(s.at - Date.now()) : "now"} · about ${s.zhr} an hour`]);
-    const head = ps && ps.length ? `Space station overhead at ${fmt(ps[0].start, tz)}` : pl.length ? `${pl[0].b} is up tonight` : `${m.name} tonight`;
-    return `<small class="k">Tonight's sky · ${EL.esc(c[0])}</small><h3>${EL.esc(head)}</h3>` +
-      `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
-      `<div class="src">Local times · station passes: more than 10° up, in sunlight, Sun 6° or more below the horizon, from the published orbit (CelesTrak) · planets more than 10° up in a dark sky · computed in this page with satellite.js and Astronomy Engine · weather not included</div>`; }
-  window.TONIGHT = { card, CITIES };
+    const { n, ps, pl, moon } = CACHE[key], m = EL.moonPhase(now);
+    const head = ps && ps.length ? `Space station overhead at ${fmt(ps[0].start, tz)}` : pl.length ? `${pl.length} planet${pl.length > 1 ? "s" : ""} up tonight` : `${m.name} tonight`;
+    const s = nextShower && nextShower();
+    const facts = [`<span>${moonIcon(moon, m)} ${EL.esc(m.name)} · <b>${Math.round(moon * 100)}%</b></span>`,
+      `<span>Dark <b>${fmt(n.from, tz)}–${fmt(n.to, tz)}</b></span>`,
+      s ? `<span>${EL.esc(s.name)} <b>${s.at > Date.now() ? EL.untilText(s.at - Date.now()) : "now"}</b></span>` : ""].join("");
+    return `<small class="k">Tonight's sky · ${EL.esc(c[0])}</small><h3>${EL.esc(head)}</h3>` + chart(n, ps, pl, tz) +
+      `<div class="facts tsFacts">${facts}</div>` +
+      `<div class="src">Local times · bars: when each is more than 10° up in a dark sky · station orbit: CelesTrak · computed in this page · weather not included</div>`; }
+
+  /* a timeline of tonight: dark sky from left to right, a bar for each planet while it is up, a mark for each station pass */
+  const COL = { Venus:"#fff1b8", Jupiter:"#ffd08a", Mars:"#ff7d5c", Saturn:"#e9d59a", Mercury:"#c8ccd6" };
+  function chart(n, ps, pl, tz){
+    const W = 560, L = 96, R = 14, t0 = n.from.getTime(), t1 = n.to.getTime(), X = t => L + (W - L - R) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    const rows = [], rh = 24; let y = 6;
+    if (ps) { rows.push(`<text x="0" y="${y + 16}" class="tl" fill="#8fd8ff">Station</text>`);
+      if (!ps.length) rows.push(`<text x="${L}" y="${y + 16}" class="tn">no visible pass</text>`);
+      ps.slice(0, 4).forEach((p, i) => { const x = X(p.start.getTime()), w = Math.max(6, X(p.end.getTime()) - x);
+        rows.push(`<rect x="${x}" y="${y + 3}" width="${w}" height="16" rx="4" fill="#5cc8ff"/>`);
+        if (i === 0) { const lab = `${fmt(p.start, tz)} · up to ${Math.round(p.max)}°${ps.length > 1 ? ` · +${ps.length - 1} more` : ""}`, right = x > L + (W - L - R) * .55;
+          rows.push(`<text x="${right ? x - 6 : x + w + 6}" y="${y + 16}" class="tv" text-anchor="${right ? "end" : "start"}">${lab}</text>`); } });
+      y += rh; }
+    for (const p of pl.slice(0, 4)) { const x = X(p.first.getTime()), w = Math.max(6, X(p.last.getTime()) - x), c = COL[p.b] || "#ddd";
+      rows.push(`<text x="0" y="${y + 16}" class="tl" fill="${c}">${p.b}</text><rect x="${x}" y="${y + 4}" width="${w}" height="14" rx="7" fill="${c}" opacity=".85"/>` +
+        `<text x="${x + w / 2}" y="${y + 15}" class="ti" text-anchor="middle">${dir(p.best.az)}</text>`); y += rh; }
+    if (!pl.length) { rows.push(`<text x="0" y="${y + 16}" class="tl">Planets</text><text x="${L}" y="${y + 16}" class="tn">none high in a dark sky</text>`); y += rh; }
+    const ticks = []; const h0 = new Date(t0); h0.setMinutes(0, 0, 0);
+    for (let t = h0.getTime() + 3600e3; t < t1; t += 3600e3) { const x = X(t), lab = new Date(t).toLocaleTimeString("en-US", { hour:"numeric", timeZone: tz });
+      ticks.push(`<line x1="${x}" y1="0" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.08)"/>`);
+      if (/^(9|12|3|6) /.test(lab)) ticks.push(`<text x="${x}" y="${y + 16}" class="tx" text-anchor="middle">${lab.replace(" ", "")}</text>`); }
+    const nx = X(Date.now()), nowMark = Date.now() > t0 && Date.now() < t1 ? `<line x1="${nx}" y1="0" x2="${nx}" y2="${y}" stroke="#ff5a5a" stroke-width="2"/>` : "";
+    return `<svg class="tsChart" viewBox="0 0 ${W} ${y + 22}" width="100%"><style>.tl{font:600 15px sans-serif}.tv{font:600 14px sans-serif;fill:#e8f1ff}.tn{font:14px sans-serif;fill:#8a96b0}.ti{font:700 11px sans-serif;fill:#10131c}.tx{font:12px sans-serif;fill:#8a96b0}</style>` +
+      `<rect x="${L}" y="0" width="${W - L - R}" height="${y}" rx="6" fill="rgba(40,60,120,.25)"/>${ticks.join("")}${rows.join("")}${nowMark}</svg>`; }
+
+  /* the Moon drawn at tonight's phase */
+  function moonIcon(f, m, px){ px = px || 20; const r = 9, k = 1 - 2 * f, waxing = m.el < 180;
+    const sweep = waxing ? 1 : 0, rx = Math.abs(k) * r;
+    return `<svg width="${px}" height="${px}" viewBox="-10 -10 20 20" style="vertical-align:${px > 30 ? "middle" : "-4px"}"><circle r="${r}" fill="#2a3042"/>` +
+      `<path d="M0 ${-r} A${r} ${r} 0 0 ${sweep} 0 ${r} A${rx} ${r} 0 0 ${k > 0 ? 1 - sweep : sweep} 0 ${-r}" fill="#f4f1e6"/></svg>`; }
+
+  window.TONIGHT = { card, CITIES, moonIcon };
 })();
