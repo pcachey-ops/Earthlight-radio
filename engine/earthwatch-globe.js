@@ -595,6 +595,8 @@
       const nx = S.list.length ? S.list[(S.i + 1) % S.list.length] : null; ewCard(g, W, H, st, nx, t / DW);
       return true; };
     return { secs: o.secs || 600, label: "Earth Watch · live events on Earth",
+      // the event the globe is on now and how far through its stop it is (0 to 1), for pages that cut to footage of it
+      stop: () => S.to && { kind: S.to.kind, title: S.to.title, name: S.to.it && S.to.it.name, key: S.t0, phase: (performance.now() - S.t0) / DW },
       credit: "Globe: NASA Blue Marble and Earth at Night · satellite views: NASA GIBS (VIIRS) · events: USGS, NWS, NOAA NHC, NASA FIRMS · air temperature: NOAA GFS",
       draw(g, W, H){ return draw(g, W, H); } }; }
 
