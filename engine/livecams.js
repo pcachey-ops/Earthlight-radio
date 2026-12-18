@@ -150,7 +150,7 @@ window.LIVECAMS = (() => {
       case "abyss": return { every:3, safe:BUOYS.map(buoyItem), web:[yt("oceanx", "NOAA Ocean Exploration"), yt("explore", "explore.org", /ocean|reef|underwater|kelp|sea|whale|coral/i)] };
       case "pulse": return { every:3, safe:[...YELL.map(yellItem), ...goes(["FIRE"])], web:[yt("usgs", "U.S. Geological Survey", /volcano|kilauea|kīlauea|eruption|lava|geyser|live/i), yt("yell", "Yellowstone National Park", /old faithful|geyser|live|webcam/i)] };
       case "sun": return { every:2, safe:SUN, web:[yt("nasa", "NASA", /sun|solar|eclipse|flare|aurora/i)] };
-      case "christmas": return { every:4, safe:[...YELL.map(yellItem), ...NPS.filter(([f]) => ["grte", "acad", "noca", "grcd"].includes(f)).map(npsItem)], web:[] };   // winter park webcams, daylight only
+      case "christmas": return { every:4, safe:[...YELL.map(yellItem), ...NPS.filter(([f]) => ["grte", "noca"].includes(f)).map(npsItem)], web:[] };   // winter park webcams, daylight only (12/18: Acadia and Kuwohi dropped, often no snow in view)
       case "night": return { every:4, safe:[], web:[yt("explore", "explore.org", /aurora|northern lights/i, 480)] };
       case "sky": case "launch": return { every:3, safe:[], web:[yt("nasa", "NASA", LAUNCH), yt("spacex", "SpaceX"), yt("ula", "United Launch Alliance"), yt("rocketlab", "Rocket Lab"),
         yt("blue", "Blue Origin"), yt("kennedy", "NASA's Kennedy Space Center", LAUNCH), yt("esa", "European Space Agency", LAUNCH), yt("nasa", "NASA", /meteor|eclipse|sky/i)] };

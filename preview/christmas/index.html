@@ -350,7 +350,9 @@ const REVIEWED_SNOW = [
   LEG("477EFE90-155D-451F-679E808CF560D0D1", "yell-Snow00370MTS", "Yellowstone National Park", "Snow falling on pines", { open:true }),
   LEG("48125E0C-155D-451F-67CA58721CBA73C6", "yell-Snow00476MTS", "Yellowstone National Park", "Snow falling on a branch"),
   AV("10541d08-cce0-42f6-9b6e-57c45f466285", "Valles Caldera National Preserve", "Light snowfall in the ponderosa pines"),
-  AV("1dc3f4e4-c65f-4431-a52c-a7ddadc7dc10", "Grand Canyon National Park", "Winter forest scene")];
+  AV("1dc3f4e4-c65f-4431-a52c-a7ddadc7dc10", "Grand Canyon National Park", "Winter forest scene"),
+  /* 12/18 (idea C1): frame-checked 16 frames, snowy farms, barns and woods from the air, no people, no text */
+  AV("f7c25d84-b4ea-4c1b-bffb-c48ebaa2dfc6", "Sleeping Bear Dunes National Lakeshore", "Snowy farms and barns of Port Oneida from the air")];
 /* Peter 12/17 11:20 PM: "refine to only cozy snow videos": kept the 5 snowy-forest clips; dropped bison, blowing ridge, Joshua Tree desert, Mt. Hayden storm. */
 async function playlist(){ return REVIEWED_SNOW.map(c => Object.assign({}, c)); }
 
@@ -370,7 +372,7 @@ EL.start({
     night:   { name:"Night", from:22, to:6, root:38, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.8, dim:true, drone:0, pad:0 },
     day:     { name:"Day", from:6, to:22, root:41, mode:"ionian", progs:[[0,4,5,3]], chord:[20,30], cut:[500,1200], bell:[20,40], bellVol:0, hum:0, video:.92, dim:false, drone:0, pad:0 }
   },
-  maxView: 3, minView: 30, liveEvery: 1e9,   /* no park webcams: snow scenes from the reviewed list only */ minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
+  maxView: 3, minView: 30,   /* Peter 12/18 ("do all of this now", idea C2): snowy National Park webcams again, daylight only, every 4th picture: Yellowstone (4 cams), Grand Teton, North Cascades */ minVideoWidth: 1280, watchFiles:["../../engine/commons.js"],
   views:[], firstView:false,   /* Peter 12/17: no full-screen drawn screens; the countdown is an overlay on the snow video */
   records, playlist,
   factLabel:"Christmas fact",

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Launch &amp; Sky · Rocket launches, meteor showers and eclipses, live countdowns, 24/7</title>
+<meta name="description" content="Earthlight Launch &amp; Sky: live countdowns to rocket launches, meteor shower peaks and eclipses, a live map of where the radiant is up, and NASA and Wikimedia Commons footage with ambient music.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/sky/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/brand/icons/png/sky-180.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/sky/">
+<meta property="og:title" content="Earthlight Launch &amp; Sky · Rocket launches, meteor showers and eclipses, live countdowns, 24/7">
+<meta property="og:description" content="Earthlight Launch &amp; Sky: live countdowns to rocket launches, meteor shower peaks and eclipses, a live map of where the radiant is up, and NASA and Wikimedia Commons footage with ambient music.">
+<meta property="og:image" content="https://earthlightradio.com/og/sky.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Launch &amp; Sky station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Launch &amp; Sky · Rocket launches, meteor showers and eclipses, live countdowns, 24/7">
+<meta name="twitter:description" content="Earthlight Launch &amp; Sky: live countdowns to rocket launches, meteor shower peaks and eclipses, a live map of where the radiant is up, and NASA and Wikimedia Commons footage with ambient music.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/sky.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/sky/#page","url":"https://earthlightradio.com/sky/","name":"Earthlight Launch & Sky · Rocket launches, meteor showers and eclipses, live countdowns, 24/7","description":"Earthlight Launch & Sky: live countdowns to rocket launches, meteor shower peaks and eclipses, a live map of where the radiant is up, and NASA and Wikimedia Commons footage with ambient music.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/sky.jpg","isBasedOn":[{"@type":"Organization","name":"International Meteor Organization","url":"https://www.imo.net/"},{"@type":"Organization","name":"NASA Goddard eclipse tables","url":"https://eclipse.gsfc.nasa.gov/"},{"@type":"Organization","name":"NASA Image and Video Library","url":"https://images.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"},{"@type":"Organization","name":"GeoNames","url":"https://www.geonames.org/"},{"@type":"Organization","name":"Launch Library 2 (The Space Devs)","url":"https://thespacedevs.com/llapi"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Launch & Sky","item":"https://earthlightradio.com/sky/"}]}}]}</script>
+<link rel="icon" href="/brand/icons/png/sky-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#040814">
+<link rel="stylesheet" href="../../engine/earthlight.css?v=64">
+</head>
+<body>
+<script src="../../engine/earthlight.js?v=70"></script>
+<script src="../../engine/feeds.js?v=64"></script>
+<script src="../../engine/commons.js?v=64"></script>
+<script src="../../engine/cities.js?v=64"></script>
+<script src="../../engine/combo.js?v=64"></script>
+<script src="tonight.js?v=1"></script>
+<script>
+"use strict";
+/* Earthlight Launch & Sky (URL /sky/): meteor showers, eclipses and, via the launch segment, rocket launches.
+   Footage: meteor, night-sky and eclipse videos on Wikimedia Commons that are public domain, CC0, CC BY or CC BY-SA (creator and
+   license shown per clip), and NASA meteor and eclipse videos (public domain).
+   Data: meteor shower peaks, rates (ZHR), radiants and speeds from the International Meteor Organization calendar; peak times
+   from /events/calendar.json where it has them. Eclipse times: NASA GSFC eclipse tables. Radiant height, Sun height and the
+   Moon's phase are computed in this page. Cities: GeoNames, CC BY 4.0. */
+
+/* EVENT NIGHT (Peter 12/14): while a meteor shower's viewing night is on, the shower owns the picture, the headline, the cards and the
+   bottom roll: meteor and night-sky footage only (no eclipse or launch clips), no launch segment, no launch or eclipse countdowns.
+   Window: from 12:00 UTC on the evening before the peak until 15:00 UTC the morning after (after sunrise across the U.S.). */
+const EVENT_NIGHTS = [
+  { shower:"Geminids", from:"2026-12-13T12:00:00Z", to:"2026-12-14T15:00:00Z", headline:"Geminids viewing night · Dec. 13–14" }
+];
+const EVENT = (() => { const q = new URLSearchParams(location.search), t = q.has("eventnight") ? new Date("2026-12-14T03:00:00Z").getTime() : Date.now();
+  return q.has("noevent") ? null : EVENT_NIGHTS.find(e => t >= Date.parse(e.from) && t < Date.parse(e.to)) || null; })();
+if (EVENT) try { localStorage.removeItem("el_pl_sky"); } catch(e) {}   // never open on a clip cached from the normal show
+if (EVENT) setTimeout(() => location.reload(), Math.max(60000, Date.parse(EVENT.to) - Date.now() + 30000));   // back to the normal Launch & Sky show when the night ends
+
+const R = Math.PI / 180, norm180 = x => ((x % 360) + 540) % 360 - 180;
+// name, peak (UTC), whether the hour is known, ZHR, radiant RA°, Dec°, speed km/s, parent body
+let SHOWERS = [
+  ["Geminids", "2026-12-14T07:00:00Z", false, 150, 112, 33, 35, "asteroid 3200 Phaethon"],
+  ["Ursids", "2026-12-22T09:00:00Z", false, 10, 217, 76, 33, "comet 8P/Tuttle"],
+  ["Quadrantids", "2027-01-04T03:25:00Z", true, 80, 230, 49, 41, "asteroid 2003 EH1"],
+  ["Lyrids", "2027-04-22T12:00:00Z", false, 18, 271, 34, 49, "comet C/1861 G1 Thatcher"],
+  ["Eta Aquariids", "2027-05-06T12:00:00Z", false, 50, 338, -1, 66, "comet 1P/Halley"],
+  ["Perseids", "2027-08-13T12:00:00Z", false, 100, 48, 58, 59, "comet 109P/Swift-Tuttle"],
+  ["Orionids", "2027-10-21T12:00:00Z", false, 20, 95, 16, 66, "comet 1P/Halley"],
+  ["Leonids", "2027-11-18T12:00:00Z", false, 15, 152, 22, 71, "comet 55P/Tempel-Tuttle"],
+  ["Geminids", "2027-12-14T12:00:00Z", false, 150, 112, 33, 35, "asteroid 3200 Phaethon"]
+].map(([name, at, known, zhr, ra, dec, v, parent]) => ({ name, at: new Date(at), known, zhr, ra, dec, v, parent }));
+const ECLIPSES = [   // NASA GSFC: greatest eclipse (UT) and where it is greatest
+  { kind:"Annular solar eclipse", at: new Date("2027-02-06T16:00:48Z"), dur:"annularity up to 7 min 51 s", where:"greatest over the South Atlantic (31.3° S, 48.5° W)", sun:true },
+  { kind:"Penumbral lunar eclipse", at: new Date("2027-02-20T23:14:06Z"), dur:"penumbral phase 21:12 to 01:13 UT", where:"Moon overhead at 10° N, 15° E", sun:false },
+  { kind:"Penumbral lunar eclipse", at: new Date("2027-07-18T16:04:09Z"), dur:"penumbral phase 15:57 to 16:09 UT", where:"Moon overhead at 22° S, 121° E", sun:false },
+  { kind:"Total solar eclipse", at: new Date("2027-08-02T10:07:50Z"), dur:"totality up to 6 min 23 s", where:"greatest near Luxor, Egypt (25.5° N, 33.2° E)", sun:true },
+  { kind:"Penumbral lunar eclipse", at: new Date("2027-08-17T07:14:59Z"), dur:"penumbral phase 05:24 to 09:03 UT", where:"Moon overhead at 12° S, 108° W", sun:false }
+];
+async function loadCalendar(){ // the event calendar, where it has more exact peak times
+  try { const j = await EL.getJSON("/events/calendar.json"); for (const e of j.events || []) if (e.key === "meteors" && e.at) {
+    const s = SHOWERS.find(x => e.id && e.id.startsWith(x.name.toLowerCase().replace(/ /g, "-")) && Math.abs(new Date(e.at) - x.at) < 4 * 864e5);
+    if (s) { s.at = new Date(e.at); s.known = !!e.time_known; if (e.zhr) s.zhr = e.zhr; } } } catch(e) {}
+}
+const upcoming = () => SHOWERS.filter(s => s.at.getTime() > Date.now() - 12 * 3600e3).sort((a, b) => a.at - b.at);
+const nextShower = () => (EVENT && upcoming().find(s => s.name === EVENT.shower)) || upcoming()[0];
+
+/* ---- sky geometry ---- */
+function gmst(t){ const n = t / 864e5 + 2440587.5 - 2451545; return (280.46061837 + 360.98564736629 * n) % 360; }
+function altOf(ra, dec, lat, lon, t){ const H = (gmst(t) + lon - ra) * R;
+  return Math.asin(Math.sin(lat * R) * Math.sin(dec * R) + Math.cos(lat * R) * Math.cos(dec * R) * Math.cos(H)) / R; }
+function sunRaDec(t){ const n = t / 864e5 + 2440587.5 - 2451545, g = (357.528 + .9856003 * n) * R, lam = (280.46 + .9856474 * n + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, eps = 23.439 * R;
+  return [((Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / R) + 360) % 360, Math.asin(Math.sin(eps) * Math.sin(lam)) / R]; }
+const REGION = (() => { try { return new Intl.DisplayNames(["en"], { type:"region" }); } catch(e) { return null; } })();
+const CITIES = (() => { const C = window.EL_CITIES; if (!C) return [];
+  return C.rows.split("\n").slice(0, 400).map(line => { const [nm, cc, a1, la, lo, tz] = line.split("|"); return { name: nm.split("~")[0], cc, a1, lat:+la, lon:+lo, tz: C.tz[+tz] }; }); })();
+const place = c => c.cc === "US" ? `${c.name}, ${c.a1}` : `${c.name}, ${REGION ? REGION.of(c.cc) : c.cc}`;
+function goodNow(s, t){ // cities where the radiant is up and the Sun is at least 12° below the horizon
+  const [sra, sdec] = sunRaDec(t);
+  return CITIES.map(c => ({ c, rad: altOf(s.ra, s.dec, c.lat, c.lon, t), sun: altOf(sra, sdec, c.lat, c.lon, t) })).filter(x => x.rad > 10 && x.sun < -12).sort((a, b) => b.rad - a.rad);
+}
+const WATCH = [["New York", 40.71, -74.01, "America/New_York"], ["Los Angeles", 34.05, -118.24, "America/Los_Angeles"], ["London", 51.51, -0.13, "Europe/London"],
+  ["Tokyo", 35.68, 139.69, "Asia/Tokyo"], ["Sydney", -33.87, 151.21, "Australia/Sydney"], ["São Paulo", -23.55, -46.63, "America/Sao_Paulo"]];
+
+/* ---- side card ---- */
+function drawSide(){
+  const s = nextShower(); if (!s) return; const now = Date.now(), m = EL.moonPhase(s.at);
+  EL.$("sideMain").textContent = `${s.name} peak`;
+  const rows = [["Peak", s.known ? s.at.toUTCString().slice(5, 22) + " UTC" : "night of " + new Date(s.at - 864e5).toUTCString().slice(5, 11) + "–" + s.at.toUTCString().slice(5, 11)],
+    ["When", s.at > now ? EL.untilText(s.at - now) : s.known ? "peak is now" : "peak night is now"], ["Rate at the peak (ZHR)", `about ${s.zhr} an hour`], ["Meteor speed", `${s.v} km/s`],
+    ["Moon at the peak", `${Math.round(m.illum * 100)}% lit`]];
+  EL.$("sideStats").innerHTML = `<div class="rows">${rows.map(([a, b]) => `<div><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>`;
+  EL.$("sideSrc").textContent = `Parent: ${s.parent} · rates and radiants: International Meteor Organization · ZHR is the rate under ideal dark skies · Moon computed in this page`;
+}
+
+/* ---- full-screen map: where the radiant is up and the sky is dark ---- */
+const BOX = [-180, -58, 180, 78];
+let LAYER = null, LAYER_AT = 0, LB = null;
+function layer(W, H, proj, s){
+  const [x0, y0] = proj(BOX[0], BOX[3]), [x1, y1] = proj(BOX[2], BOX[1]), w = 300, h = Math.round(w * (y1 - y0) / (x1 - x0));
+  const cv = LAYER || Object.assign(document.createElement("canvas"), { width: w, height: h }), g = cv.getContext("2d"), img = g.createImageData(w, h), t = Date.now(), [sra, sdec] = sunRaDec(t);
+  for (let j = 0; j < h; j++) { const lat = BOX[3] - (j + .5) / h * (BOX[3] - BOX[1]);
+    for (let i = 0; i < w; i++) { const lon = BOX[0] + (i + .5) / w * 360, k = (j * w + i) * 4, sun = altOf(sra, sdec, lat, lon, t), rad = altOf(s.ra, s.dec, lat, lon, t);
+      if (sun > -0.8) { img.data[k] = 170; img.data[k + 1] = 150; img.data[k + 2] = 115; img.data[k + 3] = 60; }                 // daylight
+      else if (sun > -12) { img.data[k] = 30; img.data[k + 1] = 40; img.data[k + 2] = 90; img.data[k + 3] = 60; }                  // twilight
+      else if (rad > 10) { const q = Math.min(1, rad / 60); img.data[k] = 60; img.data[k + 1] = 140 + 90 * q; img.data[k + 2] = 255; img.data[k + 3] = Math.round(70 + 90 * q); }   // dark, radiant up
+      else { img.data[k] = 0; img.data[k + 1] = 0; img.data[k + 2] = 0; img.data[k + 3] = 0; } } }
+  g.putImageData(img, 0, 0); LAYER = cv; LAYER_AT = t; return { x0, y0, x1, y1 };
+}
+const radiantView = { secs:45, credit:"Map drawn in this page", get label(){ const s = nextShower(); return s ? `Where to see the ${s.name}` : "Meteor showers"; },
+  draw(g, W, H, t){ const s = nextShower(); if (!s) return false; const proj = EL.mapProj(W, H, BOX);
+    EL.drawLand(g, W, H, proj, "#18223a", "rgba(170,200,255,.22)");
+    if (!LAYER || Date.now() - LAYER_AT > 30000 || !LB) LB = layer(W, H, proj, s);
+    g.imageSmoothingEnabled = true; g.drawImage(LAYER, LB.x0, LB.y0, LB.x1 - LB.x0, LB.y1 - LB.y0);
+    const good = goodNow(s, Date.now()); g.font = "19px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
+    good.slice(0, 60).forEach((x, i) => { const [px, py] = proj(x.c.lon, x.c.lat), p = 3 + 2 * Math.sin(t * 2 + i);
+      g.beginPath(); g.arc(px, py, i < 4 ? 6 : 3.5, 0, 7); g.fillStyle = "#dce9ff"; g.fill();
+      if (i < 4) { g.strokeStyle = "rgba(200,225,255,.5)"; g.beginPath(); g.arc(px, py, 10 + p, 0, 7); g.stroke();
+        g.fillStyle = "rgba(238,243,255,.9)"; EL.mapLabel(g, W, H, `${x.c.name} · radiant ${Math.round(x.rad)}° up`, px + 14, py + 6); } });
+    EL.mapTitle(g, W, H, `Where the ${s.name} radiant is up and the sky is dark, right now`,
+      `Blue: radiant more than 10° up with the Sun at least 12° below the horizon · computed in this page · peak ${s.at > Date.now() ? EL.untilText(s.at - Date.now()) : "now"}`); } };
+
+/* ---- panels ---- */
+async function showersCard(){ const l = upcoming().slice(0, 5);
+  return `<small class="k">Meteor showers · next peaks</small><h3>${EL.esc(l[0].name)} ${l[0].at > Date.now() ? EL.untilText(l[0].at - Date.now()) : "peak now"}</h3>` +
+    `<table>${l.map(s => `<tr><td>${EL.esc(s.name)}<br><small>${s.at.toUTCString().slice(5, 16)}</small></td><td>ZHR about ${s.zhr} · ${s.v} km/s</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: International Meteor Organization calendar · dates are the peak night in UTC</div>`; }
+async function radiantCard(){ const s = nextShower(), t = Date.now(), [sra, sdec] = sunRaDec(t);
+  const rows = WATCH.map(([n, lat, lon, tz]) => { const a = altOf(s.ra, s.dec, lat, lon, t), sun = altOf(sra, sdec, lat, lon, t);
+    return [n, `${EL.fmtTime(new Date(), tz)} · radiant ${a > 0 ? Math.round(a) + "° up" : "below horizon"}${sun > -12 ? " · sky not dark" : ""}`]; });
+  return `<small class="k">${EL.esc(s.name)} radiant · now</small><h3>How high the radiant is right now</h3>` +
+    `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
+    `<div class="src">Meteors appear to come from the radiant; more are seen when it is high in a dark sky · computed in this page</div>`; }
+async function eclipseCard(){ const l = ECLIPSES.filter(e => e.at > Date.now()).slice(0, 4); if (!l.length) return null;
+  return `<small class="k">Eclipses · next</small><h3>${EL.esc(l[0].kind)} ${EL.untilText(l[0].at - Date.now())}</h3>` +
+    `<table>${l.map(e => `<tr><td>${EL.esc(e.kind)}<br><small>${e.at.toUTCString().slice(5, 22)} UT</small></td><td>${EL.esc(e.dur)}</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: NASA Goddard eclipse tables · times of greatest eclipse · ${EL.esc(l[0].where)}</div>`; }
+async function moonCard(){ const m = EL.moonPhase(new Date()), s = nextShower(), mp = EL.moonPhase(s.at);
+  return `<small class="k">The Moon and the meteors</small><h3>${m.name} · ${Math.round(m.illum * 100)}% lit now</h3>` +
+    `<p>At the ${EL.esc(s.name)} peak the Moon will be ${Math.round(mp.illum * 100)}% lit. Moonlight hides fainter meteors, so a darker Moon means more are visible.</p>` +
+    `<div class="src">Computed in this page</div>`; }
+async function goodCard(){ const s = nextShower(), l = goodNow(s, Date.now()); if (!l.length) return null;
+  return `<small class="k">${EL.esc(s.name)} · good places right now</small><h3>Radiant up in a dark sky in ${l.length} of the ${CITIES.length} largest listed cities</h3>` +
+    `<table>${l.slice(0, 5).map(x => `<tr><td>${EL.esc(place(x.c))}</td><td>${EL.fmtTime(new Date(), x.c.tz)} · radiant ${Math.round(x.rad)}°</td></tr>`).join("")}</table>` +
+    `<div class="src">Radiant more than 10° up and the Sun at least 12° below the horizon · weather not included · computed in this page</div>`; }
+
+/* NASA All Sky Fireball Network: the stream computer's local feed (cloud/fireballs.py) mirrors fireballs.ndc.nasa.gov,
+   which sends no CORS header; on the website (no local feed) the card is skipped */
+const SHOWER_CODE = { GEM:"Geminid", QUA:"Quadrantid", LYR:"Lyrid", ETA:"Eta Aquariid", PER:"Perseid", ORI:"Orionid", LEO:"Leonid", URS:"Ursid", STA:"Southern Taurid", NTA:"Northern Taurid", MON:"Monocerotid", HYD:"Sigma Hydrid", COM:"Comae Berenicid", DSX:"Daytime Sextantid", SDA:"Southern Delta Aquariid", CAP:"Alpha Capricornid" };
+let FB = null, FBt = 0;
+async function fireballs(){ if (Date.now() - FBt < 5 * 60000) return FB; FBt = Date.now();
+  try { const r = await fetch("http://127.0.0.1:5006/fireballs.json", { cache:"no-store" }); const j = await r.json(); FB = j && j.ok ? j : null; } catch(e) { FB = null; }
+  return FB; }
+async function fireballCard(){ const f = await fireballs(); if (!f || !f.latest || !f.latest.length) return null;
+  const nm = c => c ? (SHOWER_CODE[c] || c) : "sporadic";
+  const h = f.gem24 ? `${f.gem24} Geminid fireball${f.gem24 === 1 ? "" : "s"} detected by NASA cameras in the last 24 hours` : `${f.last24} fireball${f.last24 === 1 ? "" : "s"} detected by NASA cameras in the last 24 hours`;
+  return `<small class="k">NASA All Sky Fireball Network · detections</small><h3>${h}</h3>` +
+    `<table>${f.latest.slice(0, 5).map(x => { const d = new Date(x.at);
+      return `<tr><td>${EL.esc(nm(x.shower))}<br><small>${d.toUTCString().slice(5, 22)} UTC</small></td><td>${x.v} km/s${x.beg && x.end ? ` · ${Math.round(x.beg)} to ${Math.round(x.end)} km up` : ""}</td></tr>`; }).join("")}</table>` +
+    `<div class="src">Source: NASA Meteoroid Environment Office, All Sky Fireball Network (fireballs.ndc.nasa.gov) · camera detections over the U.S., posted after processing · ${f.gem3d} Geminids of ${f.total3d} fireballs in the last 3 days</div>`; }
+
+const FACTS = [
+  ["Geminids", "The Geminids come from asteroid 3200 Phaethon, not from a comet like most meteor showers.", "NASA"],
+  ["Zenithal hourly rate", "A shower's ZHR is the number of meteors one observer would see in an hour under a perfectly dark sky with the radiant overhead. Real counts are usually lower.", "International Meteor Organization"],
+  ["Halley's debris", "Two showers, the Eta Aquariids in May and the Orionids in October, come from dust left by Halley's Comet.", "NASA"],
+  ["Meteor, meteoroid, meteorite", "A meteoroid is the rock in space, a meteor is the streak of light in the air, and a meteorite is a piece that reaches the ground.", "NASA"],
+  ["Speed", "Leonid meteors hit the atmosphere at about 71 km/s, among the fastest of the major showers.", "International Meteor Organization"],
+  ["Total eclipse, Aug 2, 2027", "The total solar eclipse of August 2, 2027 has up to 6 minutes 23 seconds of totality, near Luxor, Egypt.", "NASA Goddard"],
+  ["Annular eclipse", "In an annular eclipse the Moon is too far from Earth to cover the whole Sun, leaving a ring of sunlight.", "NASA"],
+  ["Never look directly", "Looking at the Sun during a partial or annular eclipse without certified eclipse glasses can damage the eyes.", "NASA"]
+];
+
+async function tonightCard(){ try { return window.TONIGHT ? await TONIGHT.card(nextShower) : null; } catch(e) { console.warn("tonight", e); return null; } }
+
+/* ---- footage ---- */
+const NASA = "https://images-assets.nasa.gov/video/";
+const ONTOPIC = /meteor|fireball|geminid|perseid|quadrantid|leonid|orionid|lyrid|night sky|milky way|star ?trail|starry|eclipse|totality|annular|corona|diamond ring/i;
+const SKIP = /interview|briefing|conference|lecture|podcast|livestream|trailer|news|launch|countdown|press|q&a|panel|webinar|explain|how to|game|simulat|toy|broadcast|package|studio|aircraft|airplane|armstrong flight|flight research|jet\b|audio|sound of|sounds of|sonif|listen|radio|spectrogram|waveform/i;
+async function nasaSkyVideos(){
+  const out = [], seen = new Set();
+  for (const q of ["Geminids", "meteor shower", "meteor all sky camera", "Perseids", "total solar eclipse", "annular solar eclipse", "eclipse totality"]) {
+    try { const j = await EL.getJSON("https://images-api.nasa.gov/search?media_type=video&q=" + encodeURIComponent(q));
+      for (const it of (j.collection && j.collection.items) || []) { const d = (it.data || [])[0]; if (!d || seen.has(d.nasa_id)) continue;
+        if (!ONTOPIC.test(d.title || "") || SKIP.test(d.title || "")) continue;
+        seen.add(d.nasa_id); const base = NASA + encodeURI(d.nasa_id) + "/" + encodeURI(d.nasa_id);
+        out.push({ src: base + "~orig.mp4", alt:[base + "~large.mp4"], credit:"NASA", skip:4, tail:6, label:(d.title || "").slice(0, 110), maxView: 3 }); }
+    } catch(e) {}
+  }
+  return out;
+}
+/* Event night: a reviewed list only (checked by hand 12/14: licence, author, frames), no searches. Commons search is rate limited,
+   and when it fails the old searches fell back to NASA eclipse and launch videos. [file path on Commons, author, licence, label, seconds to skip] */
+const CM = "https://upload.wikimedia.org/wikipedia/commons/";
+/* 12/14 05:37 UTC YouTube interrupted the stream for a copyright match while these played; the five third-party CC clips were pulled,
+   only U.S. National Park Service footage (public domain) is left, and the live maps carry the rest. */
+const EVENT_CLIPS = [
+  ["e/e6/Night_Sky_Timelapse_%2830549248476%29.webm", "NPS/Brad Sutton, Joshua Tree National Park", "Public domain", "Night sky time-lapse, Joshua Tree National Park", 0],
+  ["1/12/Stars_and_Clouds_Over_Headstone_Rock_%2830230087163%29.webm", "Joshua Tree National Park", "Public domain", "Stars and clouds over Headstone Rock, Joshua Tree National Park", 0]
+].map(([p, by, lic, label, skip]) => { const n = p.split("/").pop(), tc = x => `${CM}transcoded/${p}/${n}${x}`;
+  return { src: tc(".1080p.vp9.webm"), alt:[tc(".720p.vp9.webm"), CM + p], credit:`Video: ${by} · ${lic} · Wikimedia Commons`, label, skip, maxView: 3, license: lic }; });
+/* Preview 12/18 (Peter: "do all of this now", ideas R1 + R2). Footage is a FIXED list, every clip frame-checked by hand on 12/18:
+   no live searches. NASA Kennedy clips open with a title slate (contact name and phone), so each one starts past it (skip),
+   and long clips are pinned to a checked stretch (pin) instead of a random point. When the next launch within 3 days flies on
+   a rocket we have footage of, that rocket's clips play first and three times as often, labeled as footage of an EARLIER launch. */
+const NV = (id, label, credit, o) => { const base = NASA + encodeURI(id) + "/" + encodeURI(id);
+  return Object.assign({ src: base + "~large.mp4", alt:[base + "~orig.mp4"], credit, label, skip: 13, tail: 4, maxView: 2, license:"Public domain (NASA)" }, o || {}); };
+const ROCKETS = {
+  "Falcon 9": { re:/falcon 9/i, clips:[
+    NV("KSC-20240928-MH-AJN01-0001-SpaceX_Crew_9_Isolated_Launch_and_Landing_Views-M9466", "NASA's SpaceX Crew-9 launch, Cape Canaveral SLC-40 · Sep 28, 2024", "NASA", { pin: true, maxView: 2.7 }),
+    NV("KSC-20250115-MH-AJN01-0001-CLPS_Firefly_Blue_Ghost_Mission_1_Isolated_Launch_Views-M11191", "Night launch of Firefly's Blue Ghost Mission 1 for NASA, Kennedy LC-39A · Jan 15, 2025", "NASA", { pin: true, maxView: .7 }),
+    NV("KSC-20201121-MH-AJW01-0001-Sentinel_6_Live_Launch_Coverage_Isolated_Views-3263265", "Sentinel-6 Michael Freilich launch and onboard views, Vandenberg SLC-4E · Nov 21, 2020", "NASA", { skip: 70, pin: true, maxView: 1.8 }),
+    NV("KSC-20261001-MH-CSH02-0001-CCP_SpaceX_Crew_13_High_Speed_Launch_Footage_Causeway-WON_M26153", "Crew-13 launch, high-speed footage from the NASA Causeway · Oct 1, 2026", "NASA/Cory S. Huston", { skip: 12 }) ] },
+  "Falcon Heavy": { re:/falcon heavy/i, clips:[
+    NV("KSC-20260830-MH-SPX01-0001-Roman_Space_Telescope_Launch_ISO_Drone-4K-M26246", "Nancy Grace Roman Space Telescope launch, drone view, Kennedy LC-39A · Aug 30, 2026", "NASA", { skip: 0, tail: 1 }) ] },
+  "Atlas V": { re:/atlas v/i, clips:[
+    NV("KSC-20220519-MH-MTD01-0001-Boeing_OFT_2_Isolated_Launch_Views-DRONE_NOAUDIO-3302909", "Boeing Orbital Flight Test-2 launch, drone view, Cape Canaveral SLC-41 · May 19, 2022", "NASA") ] },
+  "Electron": { re:/electron/i, clips:[
+    NV("KSC-20240525-MH-RKL01-0001-Rocket_Lab_PREFIRE_1_Launch_1080p-M6988", "NASA PREFIRE launch, Rocket Lab Launch Complex 1, Mahia, New Zealand · May 25, 2024", "NASA", { tail: 7 }),
+    NV("KSC-20240605-MH-RKL01-0001-Rocket_Lab_PREFIRE_and_Ice_Launch_1080p-M6988", "NASA PREFIRE second launch, Rocket Lab Launch Complex 1 · Jun 5, 2024", "NASA", { tail: 7 }) ] },
+  "SLS": { re:/space launch system|\bsls\b/i, clips:[
+    NV("art002m1200912222_Liftoff_1", "Artemis II liftoff seen from a camera on the Orion spacecraft, Kennedy LC-39B · Apr 1, 2026", "NASA", { skip: 2, tail: 3 }) ] }
+};
+/* meteor, night-sky and eclipse footage: the reviewed NPS night skies plus two checked NASA eclipse clips */
+const SKY_CLIPS = [...EVENT_CLIPS,
+  NV("GSFC_20240408_Solar_Eclipse_Telescopes", "Total solar eclipse of April 8, 2024 through NASA telescopes along the path", "NASA", { skip: 1000, pin: true, maxView: 3 }),
+  NV("TIME WARP TOTAL SOLAR ECLIPSE TIMELAPSE_HD", "Total solar eclipse time-lapse, Mazatlán, Mexico · Apr 8, 2024", "NASA", { skip: 22, tail: 3 }) ];
+let NEXT_ROCKET = null;   // { fam, label, at } of the next launch within 3 days that flies on a rocket in ROCKETS
+/* the playlist is read before the launch segment has loaded its data, so read the same Launch Library 2 list here,
+   through the same browser cache the launch page uses (one call per 20 minutes at most, shared) */
+async function upcomingLaunches(){ const path = "upcoming/?limit=20&mode=normal&hide_recent_previous=true", k = "el_ll_" + path;
+  let v = null; try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Date.now() - c.t < 20 * 60e3) v = c.v; } catch(e) {}
+  if (!v) try { v = await EL.getJSON("https://ll.thespacedevs.com/2.2.0/launch/" + path); try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch(e) {} } catch(e) {}
+  return ((v && v.results) || []).map(l => { const c = (l.rocket && l.rocket.configuration) || {};
+    return { rocket: c.full_name || c.name || (l.name || "").split("|")[0].trim(), mission: (l.mission && l.mission.name) || (l.name || "").split("|")[1] || "", at: new Date(l.net).getTime() }; })
+    .filter(l => l.at > Date.now()).sort((a, b) => a.at - b.at); }
+async function nextRocket(){ try {
+    for (const l of await upcomingLaunches()) { if (l.at - Date.now() > 72 * 3600e3) break;
+      for (const [fam, r] of Object.entries(ROCKETS)) if (r.re.test(l.rocket)) return { fam, label: `${l.rocket} · ${l.mission.trim()}`, at: l.at }; } } catch(e) {}
+  return null; }
+async function playlist(){
+  if (EVENT) return EVENT_CLIPS.slice();
+  NEXT_ROCKET = await nextRocket();
+  const out = [];
+  for (const [fam, r] of Object.entries(ROCKETS)) for (const c of r.clips) {
+    if (NEXT_ROCKET && NEXT_ROCKET.fam === fam) { const lab = `Next launch on a ${fam}: ${NEXT_ROCKET.label} · this is NASA footage of an earlier ${fam} launch: ${c.label}`;
+      for (let k = 0; k < 3; k++) out.push(Object.assign({}, c, { label: lab })); }
+    else out.push(Object.assign({}, c, { label: `${fam} · ${c.label}` })); }
+  return out.concat(SKY_CLIPS.map(c => Object.assign({}, c)));
+}
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,4,5,3],[0,5,3,4],[0,3,4,0],[0,2,4,5]], chord:[20,30], cut:[420,1100], bell:[16,30], bellVol:.018, hum:0, video:.95,
+  dim:false, drone:.03 }, extra||{});
+
+/* Launch & Sky: rocket launches join meteor showers and eclipses as one 24/7 show. /launch/ joins as a segment
+   (its countdown map, its cards, its footage and its launch takeovers) and keeps running on its own URL. */
+COMBO.init(EVENT ? [] : [{ key:"launch", page:"../../launch/", panels:["nextCard", "missionCard", "recentCard"], footage:false }]);   // event night: no launch segment
+const SHOW = [radiantView];
+const PANELS_ALL = EVENT ? [fireballCard, goodCard, showersCard, radiantCard, moonCard] : [tonightCard, fireballCard, showersCard, tonightCard, goodCard, radiantCard, tonightCard, moonCard, eclipseCard];
+COMBO.ready.then(() => { const lv = COMBO.seg("launch").views || [], lp = COMBO.seg("launch").panels;
+  SHOW.push(...lv);   // the radiant map, then the launch countdown and launch-site map
+  const sky = PANELS_ALL.splice(0); for (let i = 0; i < Math.max(sky.length, lp.length); i++) { if (lp[i]) PANELS_ALL.push(lp[i]); if (sky[i]) PANELS_ALL.push(sky[i]); } });
+
+EL.start({
+  id:"sky", name:"LAUNCH & SKY", tagline: EVENT ? EVENT.headline : "Live · rocket launches, meteor showers and eclipses · countdowns · ambient music",
+  gateLines: EVENT ? [EVENT.headline + ". Where the radiant is up in a dark sky right now, NASA fireball camera detections, and meteor footage."] : ["Countdowns to every upcoming rocket launch, meteor shower and eclipse."],
+  footageSummary: EVENT ? "NASA and Wikimedia Commons contributors, credited per clip" : "NASA and the National Park Service, credited per clip",
+  footer: !EVENT ? "Music generated live by Earthlight · footage: NASA and the National Park Service (public domain), earlier launches labeled with their date · launches: Launch Library 2 by The Space Devs · showers: International Meteor Organization · eclipses: NASA Goddard · space station orbit: CelesTrak · planets: Astronomy Engine · cities: GeoNames (CC BY 4.0) · not affiliated with or endorsed by NASA, The Space Devs or any launch provider" : EVENT ? "Music generated live by Earthlight · footage from Wikimedia Commons, creator and license shown with each clip · showers: International Meteor Organization · fireballs: NASA Meteoroid Environment Office · cities: GeoNames (CC BY 4.0) · not affiliated with or endorsed by NASA or the IMO" : "Music generated live by Earthlight · footage from NASA and Wikimedia Commons, creator and license shown with each clip · launches: Launch Library 2 by The Space Devs · showers: International Meteor Organization · eclipses: NASA Goddard · cities: GeoNames (CC BY 4.0) · not affiliated with or endorsed by NASA, The Space Devs or any launch provider",
+  orb:["#4f6fd0","#050a1c"], accent:"#cfe0ff",
+  programs:{
+    night:   PROG("Night", 22, 6, 36, "aeolian", { dim:true, video:.82, bellVol:.012 }),
+    morning: PROG("Morning", 6, 12, 41, "lydian"),
+    day:     PROG("Afternoon", 12, 18, 40, "dorian"),
+    evening: PROG("Evening", 18, 22, 38, "aeolian", { video:.9 })
+  },
+  maxView: 3, minView: 30, minVideoWidth: 1280, watchFiles:["../engine/commons.js"],
+  views: SHOW, viewEvery:3,
+  playlist: COMBO.playlist(playlist),
+  factLabel:"Sky fact",
+  facts: EVENT ? FACTS.slice(0, 5) : FACTS,
+  cards: [],
+  panels: PANELS_ALL, panelEvery: 12,
+  tickerLabel: EVENT ? EVENT.shower + " now" : "Launch & Sky now",
+  cardEvery: 240, firstCard: 60000,
+  sideHTML:`<small class="k">Next meteor shower</small><div id="sideMain">Loading</div><div id="sideStats"></div><div id="sideSrc"></div>`,
+  async mood(){ const s = nextShower(); if (!s) return null; const n = goodNow(s, Date.now()).length;
+    return { level: Math.min(1, n / 120), label: `how many of the largest listed cities can see the ${s.name} radiant in a dark sky now (${n})` }; },
+  async countdowns(){ if (EVENT) return upcoming().filter(s => s.name === EVENT.shower).map(s => ({ label:`${s.name} peak`, at: s.at, approx: !s.known }));
+    const out = upcoming().slice(0, 2).map(s => ({ label:`${s.name} peak`, at: s.at, approx: !s.known }));
+    const e = ECLIPSES.find(x => x.at > Date.now()); if (e) out.push({ label: e.kind, at: e.at });
+    const L = COMBO.seg("launch").cfg; if (L && L.countdowns) out.unshift(...(await L.countdowns().catch(() => [])).slice(0, 2));
+    return out; },
+  onCheckin(p){ const s = nextShower(); if (!s) return ""; const t = Date.now(), a = altOf(s.ra, s.dec, p.lat, p.lon, t), [sra, sdec] = sunRaDec(t), sun = altOf(sra, sdec, p.lat, p.lon, t);
+    return `The ${s.name} radiant is ${a > 0 ? Math.round(a) + "° above" : "below"} the horizon there right now${sun > -12 ? ", and the sky is not dark yet" : ""}.`; },
+  async voice(){ const out = [], s = nextShower();
+    if (!EVENT) try { const L = (await COMBO.seg("launch").cfg.countdowns()).filter(l => l.at > Date.now())[0];
+      if (L) out.push(`The next rocket launch on the schedule: ${L.label}, ${EL.untilText(L.at - Date.now())}${L.approx ? ", time not yet final" : ""}.`); } catch(e) {}
+    try { const f = await fireballs(); if (f && f.gem24) out.push(`NASA's All Sky Fireball Network cameras detected ${f.gem24} Geminid fireball${f.gem24 === 1 ? "" : "s"} in the last 24 hours.`); } catch(e) {}
+    if (s && EVENT && s.at <= Date.now()) out.push(`Tonight is the ${s.name} peak night, with up to about ${s.zhr} meteors an hour at the peak under ideal dark skies.`);
+    else if (s) out.push(`The next meteor shower peak is the ${s.name}, ${EL.untilText(s.at - Date.now())}, with up to about ${s.zhr} meteors an hour under ideal dark skies.`);
+    const e = ECLIPSES.find(x => x.at > Date.now()); if (e && !EVENT) out.push(`The next eclipse: ${e.kind}, ${EL.untilText(e.at - Date.now())}.`);
+    return out; },
+  async boot(el){
+    COMBO.boot(); await loadCalendar(); drawSide(); setInterval(drawSide, 30 * 1000);
+    setInterval(() => { const now = Date.now();
+      for (const s of SHOWERS) if (now >= s.at && now - s.at < 5 * 60000)
+        el.takeover({ id:`peak-${s.name}-${s.at.toISOString().slice(0, 10)}`, kind:"Meteor shower · now", title:`${s.name} meteor shower peak`, secs:40,
+          html:`<h3>${EL.esc(s.name)}: peak${s.known ? " now" : " night"}</h3><p>Expected rate at the peak about ${s.zhr} meteors an hour under ideal dark skies (ZHR). Meteors appear to come from the radiant, and arrive at ${s.v} km/s.</p><div class="src">Source: International Meteor Organization</div>` });
+      for (const e of ECLIPSES) if (now >= e.at && now - e.at < 5 * 60000)
+        el.takeover({ id:`ecl-${e.at.toISOString().slice(0, 10)}`, kind:"Eclipse · now", title:`${e.kind}, greatest eclipse`, secs:45,
+          html:`<h3>${EL.esc(e.kind)}: greatest eclipse now</h3><p>${EL.esc(e.where)}, ${EL.esc(e.dur)}.</p><div class="src">Source: NASA Goddard eclipse tables</div>` });
+    }, 60000); }
+});
+</script>
+</body>
+</html>

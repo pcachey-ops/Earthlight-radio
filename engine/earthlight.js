@@ -501,7 +501,7 @@ function nextView(){
     if (LITE && el.videoWidth > 1920 && k < srcs.length - 1) { el.src = srcs[++k]; el.load(); return; }
     const d = el.duration || 0; item.dur = d;
     const maxV = (item.maxView || CFG.maxView || 6) * 60;
-    if (d > maxV + 120) { try { el.currentTime = rand(30, d - maxV - 30); } catch(e){} }
+    if (d > maxV + 120 && !item.pin) { try { el.currentTime = rand(30, d - maxV - 30); } catch(e){} }   // item.pin: always start at item.skip (a hand-checked stretch)
     else { const sk = item.skip != null ? item.skip : d > 90 ? 6 : 0;   // past an opening title card when the clip has time to spare
       if (sk && d > sk + 20) { try { el.currentTime = sk; } catch(e){} } }
   };
