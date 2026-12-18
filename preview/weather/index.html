@@ -39,7 +39,7 @@
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
 <script src="../../engine/globe-preview.js?v=7"></script>
-<script src="../../engine/wxdesk2.js?v=2"></script>
+<script src="../../engine/wxdesk3.js?v=1"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -243,7 +243,7 @@ function drawSide(){
   const rows = l => l.length ? `<div class="rows">${l.map(([a, b, hot]) => `<div class="${hot ? "hot" : ""}"><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>` : "";
   if (m === "warn") {
     if (K) K.textContent = "Warnings now · National Weather Service";
-    const n = HY.warn.length; main.textContent = HY.at.warn ? (n ? `${n} warning${n === 1 ? "" : "s"} in effect` : "No warnings of these types in effect") : "Loading warnings";
+    const n = HY.warn.length; main.textContent = HY.at.warn && Date.now() - HY.at.warn > 15 * 60e3 ? "Warning updates delayed · official warnings: weather.gov/alerts" : HY.at.warn ? (n ? `${n} warning${n === 1 ? "" : "s"} in effect` : "No warnings of these types in effect") : "Loading warnings";
     st.innerHTML = rows(W_TYPES.map(t => [t.n, String(HY.warn.filter(w => w.t.k === t.k).length), t.k === "tor" && HY.warn.some(w => w.t.k === "tor")]).filter(r => r[1] !== "0").slice(0, 4));
     src.textContent = `Warnings: api.weather.gov${HY.at.warn ? " · updated " + EL.fmtTime(HY.at.warn) + " " + zone(HY.at.warn) : ""}`; return; }
   if (m === "rivers") {
