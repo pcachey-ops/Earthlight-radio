@@ -38,7 +38,7 @@
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/commons.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
-<script src="../../engine/earthwatch-globe.js?v=2"></script>
+<script src="../../engine/earthwatch-globe.js?v=3"></script>
 <style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}
 body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}</style>
 <script>
@@ -55,6 +55,8 @@ const REAL = [ // real Landsat footage (not explainers); the IceBridge flight fo
   ["GSFC_20180912_Yellowstone_m11029_timelapse", "Yellowstone burn recovery since the 1988 fires, Landsat time-lapse"]
 ];
 // Peter (12/12): no talking heads, interviews or explainers on Earth Watch
+/* Peter 12/17: no drawn NASA visualizations either (the "48 Years of Alaska's Glaciers" animation got through via Commons). */
+const DRAWN = /goddard|\bsvs\b|scientific visuali[sz]ation|visuali[sz]ation|animation|animated|\b\d+ years of/i;
 const TALK = /interview|talk|speak|speech|explain|lecture|scientist|researcher|professor|\bdr\b\.?|presentation|press|briefing|podcast|q&a|shares|says|discuss|webinar|panel|wrap-?up|story of|how to|tutorial|lakes on a glacier/i;
 const EARTH = /geyser|old faithful|hot spring|landslide|rockslide|mudslide|glacier|calving|iceberg|sinkhole|fumarole|mud pot/i;
 const ONTOPIC = /earthquake|quake|seism|fault|rupture|tectonic|insar|surface deformation|aftershock/i;
@@ -71,7 +73,24 @@ async function nasaQuakeVideos(){ // NASA Image and Video Library: earthquake sc
   }
   return out;
 }
-async function playlist(){
+/* Preview 12/18 (Peter: "cut to actual lava flows"). Footage is now ONE fixed list of USGS Kīlauea lava videos (public domain),
+   every one frame-checked 12/17-18 (lava on screen the whole time it plays; grey or foggy webcam time-lapses left out).
+   No live searches: the Commons and NASA searches below are no longer used.
+   When the globe stops on Kīlauea, the stream cuts to one of these clips right after the event card. */
+const USGSV = "https://usgs-ocapsv2-public-output-media.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/video/";
+const LAVA = [
+  ["multimediaFile-4597", "Kīlauea episode 43 lava fountains, March 10, 2026", 1, 1],
+  ["DSC_7557_converted", "Kīlauea episode 48 lava fountain, June 1, 2026", 1, 1],
+  ["multimediaFile-4629", "Kīlauea episode 45 lava fountaining, April 23, 2026", 1, 1],
+  ["episode44-2", "Kīlauea episode 44 lava fountaining and flows, April 9, 2026", 1, 1],
+  ["ep46highlights", "Kīlauea episode 46 lava fountain, May 5, 2026", 1, 27],
+  ["V1cam20261123M-converted", "Kīlauea episode 57 lava fountain at night, USGS V1cam, November 23, 2026", 1, 3],
+  ["IMG_7793_mp4", "Kīlauea episode 39 lava fountains at night, December 23, 2025", 1, 1]
+].map(([f, label, skip, tail]) => ({ src: USGSV + f + "/MP4/" + f + ".mp4", credit:"USGS", label, skip, tail, maxView: 4, real: true }));
+let lavaI = Math.floor(Math.random() * LAVA.length);
+const nextLava = () => LAVA[lavaI++ % LAVA.length];
+async function playlist(){ return [...LAVA, ...REAL.map(([id, label]) => ({ src: NASA + id + "/" + id + "~orig.mp4", alt:[NASA + id + "/" + id + "~large.mp4"], credit:"NASA", skip:6, tail:6, label, maxView: 3, real: true }))]; }
+async function playlistOld(){
   // earthquake footage only: USGS and other public domain or freely licensed clips on Wikimedia Commons (credited per clip), and NASA earthquake science videos
   const [commons, earth, nasa] = await Promise.all([
     COMMONS.videos(["filetype:video earthquake fault", "filetype:video earthquake surface rupture", "filetype:video seismograph", "filetype:video seismometer",
@@ -234,29 +253,35 @@ async function ticker(){
 
 COMBO.init([
   { key:"volcano", page:"../../volcano/", panels:["noticeCard", "quakeNearCard"], footage:false },   // volcano data, cards and map only: its footage and grey USGS webcams stay on /volcano/
-  { key:"wildfire", page:"../../wildfire/", panels:["largestCard", "redCard"], footage:true },
-  { key:"ice", page:"../../ice/", panels:["globalCard", "recordCard"], footage:true }]);
+  { key:"wildfire", page:"../../wildfire/", panels:["largestCard", "redCard"], footage:false },
+  { key:"ice", page:"../../ice/", panels:["globalCard", "recordCard"], footage:false }]);
 const SHOW = [hybridView, quakeView];
 COMBO.ready.then(() => { const v = COMBO.seg("volcano").views || [], w = COMBO.seg("wildfire").views || [];
   SHOW.length = 0; const ice = COMBO.seg("ice").views || [];
   SHOW.push(hybridView, quakeView, ...w.slice(1, 2), ...v.slice(0, 1), ...ice.slice(0, 1), hybridView, quakeView, ...w.slice(0, 1), ...ice.slice(1, 2)); });
 const PANELS_ALL = [significantCard, () => PANELS.quakeHours(), () => PANELS.quakeBands(), () => PANELS.quakeWeek(), () => PANELS.tsunami()];
 COMBO.ready.then(() => { for (const k of ["volcano", "wildfire", "ice"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
-/* Preview 12/17 (Peter: "an always-on 24-hour news station that tracks events as they happen"). Built on the live globe:
+/* Peter approved 12/17 for the stream (preview /preview/earthwatch/; Peter: "an always-on 24-hour news station that tracks events as they happen"). Built on the live globe:
    engine/earthwatch-globe.js = the globe with 4096 px NASA pictures, sunglint and haze, Earth events only (quakes, floods, volcanoes,
    fires, cyclones, severe alerts, hottest and coldest), zooming in on each event with NASA's satellite picture of the place,
    and a card per event that changes with each one. The globe is the show; one footage clip after every three globe segments. */
-const GLOBE = EL_EW.view({ secs: 600 });
-let pickN = 0, waitG = 0;
+const GLOBE0 = EL_EW.view({ secs: 600 });
+/* the globe, watched: once its card for Kīlauea has been up for a few seconds, cut to USGS lava footage, then back to the globe */
+let lavaCut = null, cutKey = null, pickN = 0, waitG = 0;
+const GLOBE = Object.assign({}, GLOBE0, { draw(g, W, H, t){ const r = GLOBE0.draw(g, W, H, t), s = GLOBE0.stop && GLOBE0.stop();
+  if (s && s.kind === "volcano" && /k[iī]lauea/i.test(s.name || s.title || "") && s.phase > .62 && s.key !== cutKey) {
+    cutKey = s.key; lavaCut = nextLava(); setTimeout(() => EL.nextView(), 50); }
+  return r; } });
 function pickNext(){
+  if (lavaCut) { const c = lavaCut; lavaCut = null; pickN = 0; return c; }
   if (!EL_EW.ready() && waitG++ < 40) return GLOBE;
-  const k = pickN++; return k % 4 === 3 ? null : GLOBE; }
+  const k = pickN++; return k % 4 === 3 ? nextLava() : GLOBE; }
 
 EL.start({
   id:"pulse", name:"EARTH WATCH", tagline:"Live events on Earth, 24/7 · quakes · floods · volcanoes · fires · storms · temperature",
   gateLines:["Earthquakes, volcanoes, wildfires and sea ice as USGS, NASA, NIFC and NSIDC report them. Not an official warning source."],
-  footageSummary:"NASA, USGS and Wikimedia Commons contributors, credited per clip",
-  footer:"Not an official warning source: follow local officials · music generated live by Earthlight · footage NASA, USGS and Wikimedia Commons, credit and license shown with each clip · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
+  footageSummary:"USGS lava footage from the Kīlauea eruption (public domain), credited per clip",
+  footer:"Not an official warning source: follow local officials · music generated live by Earthlight · footage USGS (public domain), shown with its date · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
   orb:["#c4542e","#1a0804"], accent:"#ffae8a",
   programs:{
     night:   PROG("Night", 22, 6, 38, "phrygian", { dim:true, video:.72, bellVol:.012 }),
@@ -266,7 +291,7 @@ EL.start({
   },
   maxView: 6, minView: 60, minVideoWidth: 1280, // HD only
   // Peter (12/11): real footage, live webcams, maps and data only; no NASA science/explainer videos on this stream
-  playlist: async () => { const all = (await COMBO.playlist(playlist)()).filter(x => !TALK.test(x.label || "")), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
+  playlist: async () => { const all = (await COMBO.playlist(playlist)()).filter(x => !TALK.test(x.label || "") && (x.real || !DRAWN.test([x.label, x.credit, x.src].join(" ")))), real = all.filter(x => x.real || !/images-assets\.nasa\.gov|images\.nasa\.gov/.test(x.src || ""));
     return real.length ? real : all; }, pickNext, views: SHOW, viewEvery:9999, mapViews: [GLOBE],
   factLabel:"Earth fact", facts: FACTS,
   cards: [], cardEvery: 200, firstCard: 50000, flip: true,

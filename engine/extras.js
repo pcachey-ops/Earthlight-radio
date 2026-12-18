@@ -12,7 +12,7 @@ if (!(Q.has("stream") || Q.has("extras")) || Q.has("noextras")) return;
 const DIR = (document.currentScript && document.currentScript.src || "").replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 const TZ = Q.get("tz") || "America/New_York";
 const HERE = "/" + (location.pathname.split("/").filter(Boolean)[0] || "") + "/";
-const ALWAYS = [["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Weather","/storm/"],["Launch & Sky","/sky/"]];   // plus each one-page slot in rotation.json (Space, Earth Watch)
+const ALWAYS = [["Weather","/storm/"],["Earth Watch","/pulse/"],["Launch & Sky","/sky/"],["Christmas","/christmas/"]];   // the 4 streams on YouTube since 12/17 (Space Station, Night, Abyss and Space are off air)
 const SUB = "Subscribe and turn on notifications for new streams";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
@@ -36,7 +36,7 @@ function rotation(at){   // { rotation1: { label, now:{name,path}, next:{name,pa
   return out;
 }
 window.EL_rotation = rotation;
-function always(){ const l = ALWAYS.slice(); if (ROT && ROT.slots) for (const s of Object.values(ROT.slots)) if ((s.pages || []).length === 1 && !l.some(a => a[1] === s.pages[0])) l.push([nameOf(s.pages[0]), s.pages[0]]); return l; }
+function always(){ return ALWAYS.slice(); }   // rotation.json one-page slots (Space) are no longer on air, so they are not listed
 function mySlot(){ const r = rotation(); return r && Object.values(r).find(s => s.now.path === HERE); }
 
 async function schedulePanel(){
