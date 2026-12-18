@@ -1,5 +1,5 @@
 {
-  "_about": "Earthlight rotation channel (Launch & Sky slot, Peter 12/17): one station per block_hours-hour block. Block n = floor(unix_seconds / (block_hours*3600)); station = stations[(n + offset) % stations.length]. Blocks start on even UTC hours (odd hours Eastern). The page, YouTube titles and the per-block viewer log all read this file. A station's 'notice' (hazard stations) goes at the top of the YouTube description during its block.",
+  "_about": "Earthlight rotation channel (Launch & Sky slot, Peter 12/17): one station per block_hours-hour block. Block n = floor(unix_seconds / (block_hours*3600)); station = stations[(n + offset) % stations.length]. Blocks start on even UTC hours (odd hours Eastern). The page, YouTube titles and the per-block viewer log all read this file. A station's 'notice' (hazard stations) goes at the top of the YouTube description during its block. 'specials' (Christmas Eve, New Year) replace the rotation from their start to their end (UTC), on screen, in the YouTube title and in the guide; preview/rotation/rot.js holds the shared logic.",
   "block_hours": 2,
   "offset": 0,
   "stations": [
@@ -32,6 +32,21 @@
       "title": "Planet Scoreboard · Hottest & Coldest Places on Earth Right Now",
       "about": "The whole planet scored live: hottest and coldest big cities, earthquakes, U.S. weather alerts, launches and a Hotter or colder? game, from NOAA, USGS and NWS data.",
       "notice": "⚠️ Not an official warning service. For hazards follow official sources: USGS Hawaiian Volcano Observatory (volcanoes.usgs.gov), weather.gov/alerts and local emergency officials."
+    }
+  ],
+  "specials": [
+    {
+      "id": "christmas-eve-2026",
+      "name": "🎄 Christmas Eve",
+      "path": "/christmas/",
+      "start": "2026-12-24T09:00:00Z",
+      "end": "2026-12-24T20:30:00Z",
+      "title": "Christmas Eve 2026 Around the World · Countdown to Christmas Day in Every Time Zone",
+      "about": "Christmas Eve as it reaches each time zone: live countdowns to Christmas Day around the world, where it is snowing in the United States right now, National Park Service snowfall footage and public domain Christmas jazz by U.S. military bands.",
+      "card": {
+        "left": 1446,
+        "top": 222
+      }
     }
   ]
 }
