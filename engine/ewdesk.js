@@ -464,6 +464,11 @@
     justIn(g, x, rows(g, x, y0 + 110, list), P.kinds, 30); g.shadowBlur = 0;
   }
 
+  // replays (content daemon): in ?stream, log each stop the desk zooms to, so the 12-hour replay is titled after its biggest
+  // event and gets a chapter time for each. Console only; nothing is shown or sent from the page.
+  const MARK_ON = new URLSearchParams(location.search).has("stream");
+  function deskMark(kind, title, id, score){ if (!MARK_ON || !title) return;
+    try { console.log("EL_MARK " + JSON.stringify({ at: new Date().toISOString(), station: (window.EL && EL.cfg && EL.cfg.id) || "", kind, title: String(title).slice(0, 140), id: id || "", desk: 1, score: score || 0 })); } catch(e) {} }
   /* ================= Earth Watch: the 24-hour news desk view ================= */
   const EWC = { quake:"#ff6a3d", flood:"#2fd06a", volcano:"#ff3b3b", fire:"#ff9a2e", storm:"#e8f2ff", alert:"#ffd23f", hot:"#ff4a3a", cold:"#a07aff", world:"#7fd0ff" };
   const KIND = { quake:"EARTHQUAKE", flood:"FLOOD", volcano:"VOLCANO", fire:"FIRES SEEN FROM SPACE", storm:"TROPICAL CYCLONE", alert:"SEVERE WEATHER", hot:"HOTTEST ON LAND RIGHT NOW", cold:"COLDEST ON LAND RIGHT NOW", world:"EARTH RIGHT NOW" };
@@ -734,6 +739,18 @@
           place: temp ? "NOAA GFS model, 2 m above the ground, in colour" : "night lights, wind, lightning and every live event on one globe" }; }
       else { S.i = (S.i + 1) % ev.length; st = ev[S.i]; S.zooms++; }
       if (st.kind !== "world") st = addCtx(Object.assign({}, st, { zoom: Math.min(st.kind === "flood" || st.kind === "volcano" || st.kind === "alert" ? 1250 : 1050, st.zoom || 1050) }), nows);
+      if (st.kind !== "world") try { const it = st.it || {};
+        if (st.kind === "quake") deskMark("Earthquake", `M${it.mag.toFixed(1)} ${it.place || ""}`, "quake-" + it.id);
+        else if (st.kind === "volcano" && it.level) deskMark("Volcano alert", `${it.name}: ${String(it.level).toUpperCase()}`, "");
+        else if (st.kind === "volcano") deskMark("Volcano", `${it.name} ${/erupt/i.test(it.status || "") ? "eruption" : "volcano"}${it.country ? ", " + it.country : ""}`, "", /^new erupt/i.test(it.status || "") ? 45 : /erupt/i.test(it.status || "") ? 35 : 20);
+        else if (st.kind === "flood" && it.level) deskMark("Flood", `${it.level} Flood Alert, ${it.area}`, it.id, { Red: 50, Orange: 35 }[it.level] || 20);
+        else if (st.kind === "flood") deskMark("Flood", `${st.title}, ${st.place}`, it.id, 20);
+        else if (st.kind === "alert" && it.level) deskMark("Disaster alert", `${it.level} ${it.event} Alert, ${it.area}`, it.id, it.sev === "Extreme" ? 45 : 30);
+        else if (st.kind === "alert") deskMark("Severe weather", `${st.title}, ${st.place}`, it.id, 25);
+        else if (st.kind === "storm") deskMark("Tropical cyclone", st.title, it.id, 55);
+        else if (st.kind === "fire") deskMark("Fires", `${st.title} ${st.place}`, "", 15);
+        else deskMark(KIND[st.kind] || st.kind, `${KIND[st.kind] ? KIND[st.kind].charAt(0) + KIND[st.kind].slice(1).toLowerCase() : ""}: ${st.title}`, "", 15);
+      } catch(e) {}
       S.from = { lon: S.lon, lat: S.lat }; S.to = st; S.t0 = performance.now(); S.spin0 = S.lon; satFor(st); }
     function wind(g, proj, inv, Rq, moving, ms){ if (!X.wind) return; const dt = Math.min(.4, (ms - (WP.last || ms)) / 1000); WP.last = ms;
       const pxDeg = Rq * RAD, deg = 1.1 / pxDeg;   // 10 m/s moves about 11 px a second at any zoom

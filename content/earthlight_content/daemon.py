@@ -73,6 +73,7 @@ class Pipeline:
     @property
     def cfg(self): return settings()
     def live(self): return self.cfg["mode"] == "live" and YT.linked()
+    def replays_on(self, stream): return stream in ((self.cfg.get("replays") or {}).get("streams") or []) and YT.linked()
     def uploads_on(self): return self.live() and self.cfg["uploads"] == "on" and not self.s.get("uploads_locked")
     def st(self, sid, at=None):
         """A station by id, or the station a stream slot shows (weather -> storm; a rotating slot -> its page)."""
@@ -318,6 +319,7 @@ class Pipeline:
         ev.update(first=first, clip=None, short=None, retitled=False)
         self.s.update("events", lambda l: ((l or []) + [_ev_to_json(ev)])[-600:], [])
         log(f"moment on {name}: {ev['kind']} · {ev['title']} (score {ev['score']})")
+        if d.get("desk"): return                                 # a news-desk stop: kept for replay titles and chapters only
         st = self.st(ev["station"])
         if st and ev["key"] in (st.get("retitle") or []) and ev["score"] >= RETITLE_MIN_SCORE:
             self.retitle(name, ev)
@@ -548,7 +550,20 @@ class Pipeline:
                why=f"In YouTube Studio, name this station's stream key one of: {sorted(want)}")
         return None
 
-    def new_block(self, stream, start, end, sid):
+    def new_block(self, stream, start, end, sid, copy_from=None):
+        if copy_from and self.replays_on(stream) and not self.live():
+            # replay mode: the new broadcast keeps the live title, description and thumbnail Peter approved
+            src = YT.broadcast(copy_from, "snippet")["snippet"]
+            b = YT.create_broadcast(src["title"], src.get("description", ""), iso(start))
+            YT.bind(b["id"], sid)
+            try:
+                path = os.path.join(CONTENT, f"thumb-{stream}.jpg")
+                for q in ("maxresdefault", "hqdefault"):
+                    r = subprocess.run(["curl", "-fsSL", "-o", path, f"https://i.ytimg.com/vi/{copy_from}/{q}.jpg"], check=False)
+                    if r.returncode == 0 and os.path.getsize(path) > 5000: YT.set_thumbnail(b["id"], path); break
+            except Exception as e: review("thumbnail copy failed", station=stream, error=str(e)[:200])
+            review("broadcast scheduled", station=stream, title=src["title"], start=start, url=f"https://youtu.be/{b['id']}", copied_from=copy_from)
+            return {"bid": b["id"], "start": iso(start), "end": iso(end), "title": src["title"], "events": [], "station": self.station_of(stream, start)}
         station = self.station_of(stream, start)
         st = self.cat[station]
         cal = sky.events_in(station, start, end, self.calendar())
@@ -582,7 +597,7 @@ class Pipeline:
             b = (self.s.get("blocks", {}) or {}).get(stream, {})
             cur = b.get("current")
             due = parse_time(cur["end"]) if cur else None
-            if not self.live():                                  # review mode: systemd still restarts every 11h55m
+            if not self.live() and not self.replays_on(stream):  # review mode: systemd still restarts every 11h55m
                 rv = self.s.get("review_rot", {}) or {}
                 t = parse_time(rv[stream]) if stream in rv else None
                 if t is None or now() >= t:
@@ -593,6 +608,14 @@ class Pipeline:
                                replay_title=T.replay_title(st, now() - TD(hours=12), now(), tz()))
                     rv[stream] = iso(nt); self.s.set("review_rot", rv)
                 continue
+            if not cur and self.replays_on(stream) and not self.live():
+                # replay mode starts at the next 12-hour switch: the broadcast on air now becomes the current block
+                sid = self.stream_id(stream); bid = sid and YT.active_broadcast_for(sid)
+                if not bid: review("replay mode: no live broadcast on this key", station=stream); continue
+                nt = self.next_rotation(stream, now())
+                self.save_block(stream, "current", {"bid": bid, "start": iso(now()), "end": iso(nt), "title": "", "events": [],
+                                                    "station": self.station_of(stream, now()), "adopted": True})
+                review("replay mode on", station=stream, current=f"https://youtu.be/{bid}", first_switch=iso(nt)); continue
             if cur and now() < due and not b.get("pending_live"):
                 self.follow_rotation(stream); continue
             if stream in self.rotating: continue
@@ -617,7 +640,7 @@ class Pipeline:
             nxt = b["pending_live"]                              # a restart whose go-live didn't finish: try again
         else:
             if not nxt or parse_time(nxt["start"]) > start + TD(hours=1):
-                nxt = self.new_block(stream, start, end, sid)
+                nxt = self.new_block(stream, start, end, sid, copy_from=cur and cur["bid"])
             nxt["start"], nxt["end"] = iso(start), iso(end)
             if cur:
                 try: YT.transition(cur["bid"], "complete")
@@ -637,20 +660,23 @@ class Pipeline:
         else:
             raise RuntimeError("YouTube did not accept the go-live; will retry")
         self.save_block(stream, "pending_live", None)
+        nxt["live_at"] = iso(now())                              # chapter times count from here
         self.save_block(stream, "current", nxt)
         self.save_block(stream, "next", None)
         review("restarted", station=stream, title=nxt["title"], url=f"https://youtu.be/{nxt['bid']}")
         self.follow_rotation(stream)
         st = self.st(stream)
-        self.thumb(stream, nxt["bid"], T.subject(st), "")
+        if not (self.replays_on(stream) and not self.live()): self.thumb(stream, nxt["bid"], T.subject(st), "")
         if cur: self.finish_replay(stream, cur)
         # schedule the next block now, so it shows as "Upcoming" with a Notify me button
+        if self.replays_on(stream) and not self.live(): return   # replay mode: no Upcoming placeholders (they clutter the channel)
         try:
             nstart = end; nend = self.next_rotation(stream, nstart)
             self.save_block(stream, "next", self.new_block(stream, nstart, nend, sid))
         except Exception as e: review("could not schedule the next block", station=stream, error=str(e))
 
     def finish_replay(self, stream, blk):
+        if self.replays_on(stream) and not self.live(): return self.event_replay(stream, blk)
         st = self.cat.get(blk.get("station") or "") or self.st(stream)
         evs = [e for e in self.events(parse_time(blk["start"])) if e["stream"] == stream and e["at"] <= parse_time(blk["end"])
                and e["key"] in (st.get("retitle") or []) and e["score"] >= SHORT_MIN_SCORE]
@@ -663,6 +689,26 @@ class Pipeline:
             YT.add_to_playlist(pl, blk["bid"])
             review("replay saved", station=stream, title=title, url=f"https://youtu.be/{blk['bid']}")
         except Exception as e: review("replay update failed", station=stream, error=str(e))
+
+    def event_replay(self, stream, blk):
+        """Replay mode: title the finished broadcast after the biggest event the desk showed in it, put a chapter
+        timestamp on every event, and point to the live stream. The description Peter approved stays below."""
+        st = self.cat.get(blk.get("station") or "") or self.st(stream)
+        t0 = parse_time(blk.get("live_at") or blk["start"]); t1 = now()
+        evs = sorted((e for e in self.events(t0) if e["stream"] == stream and e["at"] <= t1), key=lambda e: e["at"])
+        try:
+            snip = YT.broadcast(blk["bid"], "snippet")["snippet"]
+            live_title, desc = snip["title"], snip.get("description", "")
+            title = T.event_replay_title(st, t0, t1, tz(), evs, self.cfg["replays"].get("label", "Live Replay"), live_title)
+            lines = T.chapters(evs, t0, t1) if not blk.get("adopted") else []   # an adopted block's start is not known
+            watch = f"🔴 Watch live now: https://www.youtube.com/@EarthlightRadio/live"
+            body = "\n\n".join(p for p in [f"Replay of the {T.block_date(t0, t1, tz())} live stream.", watch,
+                                              ("Events in this replay:\n" + "\n".join(lines)) if lines else "", desc] if p)
+            YT.set_video_meta(blk["bid"], title, body[:T.MAX_DESC])
+            pl = self.playlist(f"{st['name']} · Live Replays", f"Earthlight Radio {st['name']}: every 12-hour live stream, titled after its biggest event.")
+            YT.add_to_playlist(pl, blk["bid"])
+            review("replay saved", station=stream, title=title, chapters=len(lines), url=f"https://youtu.be/{blk['bid']}")
+        except Exception as e: review("replay update failed", station=stream, error=str(e)[:300])
 
     def playlist(self, title, desc):
         cache = self.s.get("playlists", {}) or {}
