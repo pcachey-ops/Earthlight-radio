@@ -608,9 +608,9 @@
     const pt = (j.points || []).slice(-1)[0], v = pt && pt.v && pt.v[YT_EW]; X.watch = v && v[1] != null && Date.now() / 1000 - pt.t < 3600 ? { n: v[1], t: new Date(pt.t * 1000) } : null; } catch(e) {} }
   function startX(){ if (X.started) return; X.started = true; if (window.ELWATCH) ELWATCH.start({ match: /Earth Watch|Global Events|Emergency Notifications/i, id: YT_EW }); const ev = (f, ms) => { f(); setInterval(f, ms); }; ev(loadWind, 30 * 60e3); ev(loadGlm, 5 * 60e3); ev(loadWatch, 5 * 60e3); }
   // Real satellite Earth (Peter 12/19): NOAA GOES-19 (East) and GOES-18 (West) full-disk GeoColor images of the past hour, played as a loop and
-  // refreshed every 10 minutes, so the clouds move. Events are placed on the disk exactly as the satellite sees them. ?noreal turns it off.
+  // refreshed every 10 minutes, so the clouds move. Events are placed on the disk exactly as the satellite sees them. Off by default; ?real turns it on.
   const GEO = { E:{ sat:"GOES19", name:"GOES-East", sub:-75.2, fr:[] }, W:{ sat:"GOES18", name:"GOES-West", sub:-137.0, fr:[] } },
-    GEO_H = 42164 / 6378.137, GEO_E = .151872, GEO_K = Math.asin(6378.137 / 42164), GEO_N = LITE ? 6 : 7, GEO_SZ = LITE ? "678x678" : "1808x1808", geoOn = !Q.has("noreal");
+    GEO_H = 42164 / 6378.137, GEO_E = .151872, GEO_K = Math.asin(6378.137 / 42164), GEO_N = LITE ? 6 : 7, GEO_SZ = LITE ? "678x678" : "1808x1808", geoOn = Q.has("real");   // Peter 12/19: the cloud overlay was too much on the globe; off unless ?real
   async function loadGeo(k){ const s = GEO[k], dir = `https://cdn.star.nesdis.noaa.gov/${s.sat}/ABI/FD/GEOCOLOR/`;
     try { const html = await (await fetch(dir, { cache:"no-store" })).text();
       const names = [...new Set([...html.matchAll(new RegExp(`(\\d{11})_${s.sat}-ABI-FD-GEOCOLOR-${GEO_SZ}\\.jpg`, "g"))].map(m => m[1]))].sort().slice(-GEO_N);
@@ -928,7 +928,7 @@
       return true; };
     return { secs: o.secs || 600, label: "Earth Watch · live events on Earth",
       stop: () => S.to && { kind: S.to.kind, title: S.to.title, name: S.to.it && S.to.it.name, key: S.t0, phase: (performance.now() - S.t0) / dur(S.to) },
-      credit: "Satellite Earth: NOAA GOES-19 and GOES-18 GeoColor (NESDIS STAR; city lights at night are a NASA layer) · globe: NASA Blue Marble and Black Marble · wind and air temperature: NOAA GFS · lightning: NOAA GOES GLM · satellite views: NASA GIBS (VIIRS) · events: USGS, Smithsonian GVP, GDACS, NWS, NOAA NHC, NASA FIRMS · not an official warning source",
+      credit: "Globe: NASA Blue Marble and Black Marble · wind and air temperature: NOAA GFS · lightning: NOAA GOES GLM · satellite views: NASA GIBS (VIIRS) · events: USGS, Smithsonian GVP, GDACS, NWS, NOAA NHC, NASA FIRMS · not an official warning source",
       draw(g, W, H){ return draw(g, W, H); } }; }
 
   function view(o){ o = o || {}; const P = PRESETS[o.preset || "world"]; startData(P.layers); loadTex().catch(() => {}); const draw = makeView(o);

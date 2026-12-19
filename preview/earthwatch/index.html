@@ -39,7 +39,7 @@
 <script src="../../engine/commons.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
 <script src="../../engine/watching.js?v=1"></script>
-<script src="../../engine/ewdesk2.js?v=8"></script>
+<script src="../../engine/ewdesk2.js?v=9"></script>
 <style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}
 body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}
 @media (max-width:1400px){body.globeOn .vLine{display:none!important}}
@@ -281,11 +281,58 @@ function pickNext(){
   if (!EL_EW.ready() && waitG++ < 40) return GLOBE;
   const k = pickN++; return k % 4 === 3 ? nextLava() : GLOBE; }
 
+/* Peter 12/19: Earth Watch plays the same smooth Christmas jazz as Weather (public domain U.S. military jazz band recordings, copied from storm/index.html). */
+const API = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&generator=search&gsrnamespace=6&gsrlimit=50" +
+  "&prop=imageinfo&iiprop=url|mediatype|size|extmetadata&iiextmetadatafilter=LicenseShortName|DateTimeOriginal|Artist|ObjectName|Categories&gsrsearch=";
+const strip = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const isPD = meta => /public domain|^PD\b|PD-/i.test(strip(meta.LicenseShortName && meta.LicenseShortName.value)) || /public domain/i.test(strip(meta.Categories && meta.Categories.value).replace(/\|/g, " "));
+const clean = t => t.replace(/\.(ogg|oga|opus|flac|wav|mp3)$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+const mp3 = url => { const m = url.match(/\/wikipedia\/commons\/(\w\/\w\w)\/(.+)$/); return m ? `https://upload.wikimedia.org/wikipedia/commons/transcoded/${m[1]}/${m[2]}/${m[2]}.mp3` : url; };
+/* U.S. military band recordings: public domain as works of the U.S. government, only when the composition is in the public domain too */
+const GOVBAND = /United States (Air Force|Army|Navy|Marine|Coast Guard)|U\.\s?S\.\s(Air Force|Army|Navy|Marine|Coast Guard)|USAF |Air Force (Band|Academy Band|Reserve Band)|Marine Band|Army Band|Navy Band|Coast Guard Band/i;
+const PD_SONGS = [ // compositions published before 1930: [match, title shown]
+  [/silent night|stille nacht/i, "Silent Night"], [/o holy night|cantique de no[eë]l/i, "O Holy Night"], [/joy to the world/i, "Joy to the World"],
+  [/hark!? the herald/i, "Hark! The Herald Angels Sing"], [/o come,? all ye faithful|adeste fideles/i, "O Come, All Ye Faithful"], [/o come,? o come,? emmanuel/i, "O Come, O Come, Emmanuel"],
+  [/it came upon the midnight clear/i, "It Came Upon the Midnight Clear"], [/good king wenceslas/i, "Good King Wenceslas"], [/deck the hall/i, "Deck the Halls"],
+  [/we wish you a merry christmas/i, "We Wish You a Merry Christmas"], [/god rest ye merry/i, "God Rest Ye Merry, Gentlemen"], [/first no[ew]l/i, "The First Noel"],
+  [/little town of bethlehem/i, "O Little Town of Bethlehem"], [/away in a manger/i, "Away in a Manger"], [/we three kings/i, "We Three Kings"],
+  [/angels we have heard/i, "Angels We Have Heard on High"], [/jingle bells/i, "Jingle Bells"], [/o christmas tree|tannenbaum/i, "O Christmas Tree"],
+  [/wassail/i, "Here We Come A-wassailing"], [/bleak midwinter/i, "In the Bleak Midwinter"], [/go tell it on the mountain/i, "Go Tell It on the Mountain"],
+  [/coventry carol/i, "Coventry Carol"], [/what child is this/i, "What Child Is This?"], [/up on the house ?top/i, "Up on the Housetop"],
+  [/jolly old st\.? nicholas/i, "Jolly Old St. Nicholas"], [/twelve days of christmas/i, "The Twelve Days of Christmas"], [/ding,? dong,? merrily/i, "Ding Dong Merrily on High"],
+  [/gesu bambino/i, "Gesù Bambino"], [/le divin enfant|il est n[ée]/i, "Il est né, le divin Enfant"], [/moon of wintertime|huron carol/i, "'Twas in the Moon of Wintertime"],
+  [/nutcracker|sugar plum|waltz of the flowers/i, "The Nutcracker (Tchaikovsky)"], [/i saw three ships/i, "I Saw Three Ships"], [/lo,? how a rose/i, "Lo, How a Rose E'er Blooming"],
+  [/o holy night/i, "O Holy Night"], [/christians,? awake/i, "Christians, Awake"], [/good christian men,? rejoice|in dulci jubilo/i, "Good Christian Men, Rejoice"],
+  [/once in royal david/i, "Once in Royal David's City"], [/angels from the realms/i, "Angels from the Realms of Glory"], [/jauchzet,? frohlocket/i, "Jauchzet, frohlocket (Bach)"],
+  [/hallelujah chorus|messiah/i, "Hallelujah (Handel, Messiah)"], [/patapan/i, "Patapan"], [/bring a torch|jeanette,? isabella/i, "Bring a Torch, Jeannette, Isabella"]];
+const NOT_PD = /medley|celebration of|overture|prelude|fantasy on|sleigh ride|christmas song|white christmas|rudolph|frosty|let it snow|winter wonderland|santa claus is|little drummer|carol of the bells|holly jolly|rockin|have yourself|silver bells|home for|back home|blue christmas|feliz|grown-up|march of the toys/i;
+const JAZZ = /jazz|airmen of note|army blues|commodores|jazz ambassadors|big band|swing|falconaires|rhythm in blue|high flight|nightwatch|four star|blues/i;
+const BAND_QUERIES = ["filetype:audio Christmas Airmen of Note", "filetype:audio Christmas jazz Air Force Band", "filetype:audio Christmas Army Blues", "filetype:audio Christmas Navy Band Commodores",
+  "filetype:audio Christmas Jazz Ambassadors", "filetype:audio Christmas jazz band", "filetype:audio jingle bells jazz","filetype:audio Christmas United States Air Force Band", "filetype:audio Christmas Air Force Band Rockies", "filetype:audio carol United States Air Force Band",
+  "filetype:audio Christmas United States Marine Band", "filetype:audio Christmas United States Army Band", "filetype:audio Christmas United States Navy Band",
+  "filetype:audio Silent Night band"];
+async function bandRecords(){ const seen = new Set(), list = [];
+  for (const q of BAND_QUERIES) { try {
+    const j = await EL.getJSON(API + encodeURIComponent(q));
+    for (const p of Object.values((j.query || {}).pages || {})) { const ii = (p.imageinfo || [])[0]; if (!ii || ii.mediatype !== "AUDIO") continue;
+      const meta = ii.extmetadata || {}, title = p.title.slice(5), url = ii.url.split("?")[0], artist = strip(meta.Artist && meta.Artist.value);
+      if (seen.has(url) || !isPD(meta) || /\.mid$/i.test(url) || !GOVBAND.test(title + " " + artist) || NOT_PD.test(title)) continue;
+      const song = PD_SONGS.find(([re]) => re.test(title)); if (!song) continue;
+      if (ii.duration && (ii.duration < 60 || ii.duration > 600)) continue;
+      const parts = clean(title).split(/\s+-\s+/), band = (parts.slice(1).join(", ") || artist).replace(/\s+/g, " ").slice(0, 90);
+      seen.add(url);
+      list.push({ raw: title + " " + artist, src: /\.mp3$/i.test(url) ? url : mp3(url), alt:[url], title: song[1], sub: [band, "U.S. government work, public domain"].filter(Boolean).join(" · "), credit:"Public domain recording · Wikimedia Commons", band:true }); }
+  } catch(e) {} }
+  return list;
+}
+async function records(){ const bands = await bandRecords(); const jazz = bands.filter(b => JAZZ.test(b.sub + " " + (b.raw || ""))); return jazz.length ? jazz : bands; }
+
 EL.start({
   id:"pulse", name:"EARTH WATCH", tagline:"Live events on Earth, 24/7 · quakes · floods · volcanoes · fires · storms · temperature",
   gateLines:["Earthquakes, volcanoes, wildfires and sea ice as USGS, NASA, NIFC and NSIDC report them. Not an official warning source."],
   footageSummary:"USGS lava footage from the Kīlauea eruption (public domain), credited per clip",
-  footer:"Not a warning service: for official alerts go to USGS (earthquake.usgs.gov, volcanoes.usgs.gov), tsunami.gov, the National Hurricane Center (nhc.noaa.gov) and weather.gov/alerts, and follow local emergency officials · music generated live by Earthlight · footage USGS (public domain), shown with its date · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
+  records,
+  footer:"Not a warning service: for official alerts go to USGS (earthquake.usgs.gov, volcanoes.usgs.gov), tsunami.gov, the National Hurricane Center (nhc.noaa.gov) and weather.gov/alerts, and follow local emergency officials · music: public domain Christmas jazz by U.S. military jazz bands, via Wikimedia Commons · footage USGS (public domain), shown with its date · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
   orb:["#c4542e","#1a0804"], accent:"#ffae8a",
   programs:{
     night:   PROG("Night", 22, 6, 38, "phrygian", { dim:true, video:.72, bellVol:.012 }),
