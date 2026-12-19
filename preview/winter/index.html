@@ -437,7 +437,7 @@ async function ticker(){
   const out = [], til = d => d ? ` · until ${EL.fmtTime(d)} ${zone(d)}` : "";
   const short = a => { const p = a.split(/;\s*/); return p.length > 3 ? p.slice(0, 3).join("; ") + ` and ${p.length - 3} more` : a; };
   for (const w of HY.warn.filter(w => /Blizzard|Ice Storm|Snow Squall/.test(w.ev)).slice(0, 6)) out.push({ k: w.ev, t: short(w.area) + til(w.ends), c: w.t.c, hot:true });
-  for (const t of W_TYPES) { const l = HY.warn.filter(w => w.t.k === t.k); if (!l.length) continue; out.push({ k: t.n.replace(/y$/, "ie") + "s · NWS", t: `${l.length} · ${states(l.flatMap(w => w.ugc)).sort().join(", ")}`, c: t.c }); }
+  for (const t of W_TYPES) { const l = HY.warn.filter(w => w.t.k === t.k); if (!l.length) continue; out.push({ k: (/(ch|sh|s)$/.test(t.n) ? t.n + "es" : t.n.replace(/y$/, "ie") + "s") + " · NWS", t: `${l.length} · ${states(l.flatMap(w => w.ugc)).sort().join(", ")}`, c: t.c }); }
   if (HY.at.warn && !HY.warn.length) out.push({ k:"Winter alerts", t:"No winter warnings, watches or advisories in effect", c:"#8a7bff" });
   try { const tot = DESK.totals(); if (tot.length) out.push({ k:"Snow totals, past 24 h · NWS reports", t: tot.slice(0, 5).map(r => `${r.city}, ${r.st} ${+r.mag} in`).join(" · "), c:"#ffffff" }); } catch(e) {}
   if (OBS.ok) { const sn = OBS.list.filter(o => /snow|sleet|ice|freezing/i.test(o.d));
@@ -634,7 +634,7 @@ EL.start({
 <script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.id="pvBar";b.textContent="PREVIEW · Winter Storm & Snow Tracker · not on the live streams";document.body.appendChild(b);}</script>
 <style>
 /* Christmas countdown (Peter 12/19: the countdown from the Christmas stream, on the winter tracker; same clock, boxes and colours as christmas/show.js) */
-#wxXmas{position:absolute;left:1196px;top:52px;width:440px;padding:12px 16px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(4,10,20,.6),rgba(4,10,20,.4));text-shadow:0 2px 10px rgba(0,0,0,.6);z-index:4;pointer-events:none;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+#wxXmas{position:absolute;left:392px;bottom:150px;width:440px;transform:scale(.78);transform-origin:bottom left;padding:12px 16px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(4,10,20,.6),rgba(4,10,20,.4));text-shadow:0 2px 10px rgba(0,0,0,.6);z-index:4;pointer-events:none;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
 #wxXmas .xk{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffe6a8}
 #wxXmas .xbox{display:flex;gap:9px;margin:7px 0 6px}
 #wxXmas .xbox div{flex:1;border:2px solid;border-radius:11px;background:rgba(0,0,0,.35);text-align:center;padding:2px 0 4px}
@@ -642,9 +642,10 @@ EL.start({
 #wxXmas .xbox i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffe6a8}
 #wxXmas .xfirst{font-size:14px;font-weight:600;color:rgba(238,243,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wxXmas .xmerry{font-size:40px;font-weight:800;color:#ffd23f}
-/* phones: over the bottom of the map, clear of the header, the weather card and the credits (Peter 12/19: it covered text) */
-body.portrait #wxXmas{left:50%;top:auto;bottom:470px;transform:translateX(-50%) scale(.95);transform-origin:bottom center}
-body.land #wxXmas{left:660px;top:auto;bottom:150px}
+/* Peter 12/19 (2nd look): smaller, lower left, just right of the left card. Phones upright: bottom left of the map, smaller. */
+body.portrait #wxXmas{left:12px;bottom:470px;transform:scale(.7)}
+/* phone sideways: the credit lines sat under the ticker */
+body.land #credit{bottom:84px}
 </style>
 <script>
 "use strict";
