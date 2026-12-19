@@ -607,6 +607,26 @@
   async function loadWatch(){ try { const j = await getJSON("https://raw.githubusercontent.com/pcachey-ops/Earthlight-radio/stats/history.json?t=" + Math.floor(Date.now() / 3e5), 290);
     const pt = (j.points || []).slice(-1)[0], v = pt && pt.v && pt.v[YT_EW]; X.watch = v && v[1] != null && Date.now() / 1000 - pt.t < 3600 ? { n: v[1], t: new Date(pt.t * 1000) } : null; } catch(e) {} }
   function startX(){ if (X.started) return; X.started = true; if (window.ELWATCH) ELWATCH.start({ match: /Earth Watch|Global Events|Emergency Notifications/i, id: YT_EW }); const ev = (f, ms) => { f(); setInterval(f, ms); }; ev(loadWind, 30 * 60e3); ev(loadGlm, 5 * 60e3); ev(loadWatch, 5 * 60e3); }
+  // Real satellite Earth (Peter 12/19): NOAA GOES-19 (East) and GOES-18 (West) full-disk GeoColor images of the past hour, played as a loop and
+  // refreshed every 10 minutes, so the clouds move. Events are placed on the disk exactly as the satellite sees them. ?noreal turns it off.
+  const GEO = { E:{ sat:"GOES19", name:"GOES-East", sub:-75.2, fr:[] }, W:{ sat:"GOES18", name:"GOES-West", sub:-137.0, fr:[] } },
+    GEO_H = 42164 / 6378.137, GEO_E = .151872, GEO_K = Math.asin(6378.137 / 42164), GEO_N = LITE ? 6 : 7, GEO_SZ = LITE ? "678x678" : "1808x1808", geoOn = !Q.has("noreal");
+  async function loadGeo(k){ const s = GEO[k], dir = `https://cdn.star.nesdis.noaa.gov/${s.sat}/ABI/FD/GEOCOLOR/`;
+    try { const html = await (await fetch(dir, { cache:"no-store" })).text();
+      const names = [...new Set([...html.matchAll(new RegExp(`(\\d{11})_${s.sat}-ABI-FD-GEOCOLOR-${GEO_SZ}\\.jpg`, "g"))].map(m => m[1]))].sort().slice(-GEO_N);
+      const keep = s.fr.filter(f => names.includes(f.id)), have = new Set(keep.map(f => f.id));
+      for (const id of names) { if (have.has(id)) continue; const im = new Image(); im.src = dir + `${id}_${s.sat}-ABI-FD-GEOCOLOR-${GEO_SZ}.jpg`;
+        await new Promise(r => { im.onload = im.onerror = r; });
+        if (im.naturalWidth) keep.push({ id, im, at: new Date(Date.UTC(+id.slice(0, 4), 0, +id.slice(4, 7), +id.slice(7, 9), +id.slice(9, 11))) }); }
+      s.fr = keep.sort((a, b) => a.id < b.id ? -1 : 1); } catch(e) {} }
+  function startGeo(){ if (GEO.started || !geoOn) return; GEO.started = true; const go = () => { loadGeo("E").then(() => loadGeo("W")); }; go(); setInterval(go, 10 * 60e3); }
+  function geoFrame(s, ms){ const f = s.fr; if (f.length < 2) return f[0] || null; const step = LITE ? 700 : 500, hold = 2500, t = ms % ((f.length - 1) * step + hold); return f[Math.min(f.length - 1, Math.floor(t / step))]; }
+  function geoProj(s, cx, cy, R){ const H = GEO_H; // latitude/longitude -> the point on the disk where the satellite sees it (z > 0: on the side it sees)
+    return (lat, lon) => { const la = lat * RAD, dl = (lon - s.sub) * RAD, x = Math.cos(la) * Math.cos(dl), y = Math.cos(la) * Math.sin(dl), z = Math.sin(la);
+      return { x: cx + Math.atan(y / (H - x)) / GEO_K * R, y: cy - Math.atan(z / Math.hypot(H - x, y)) / GEO_K * R, z: x - 1 / H }; }; }
+  function drawGeo(g, s, cx, cy, R, ms, a){ const f = geoFrame(s, ms); if (!f) return null; const h = R * GEO_E / GEO_K;
+    g.save(); g.globalAlpha = a; g.beginPath(); g.arc(cx, cy, R * 1.003, 0, 7); g.clip(); g.beginPath(); g.rect(cx - h, cy - h, 2 * h, 2 * h * .968); g.clip(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(f.im, cx - h, cy - h, 2 * h, 2 * h); g.restore(); return f; }
   function windAt(lon, lat){ const m = X.wm, b = X.wind; if (!m) return null; const fy = (m.lat0 - lat) / m.d; if (fy < 0 || fy >= m.ny - 1) return null;
     let fx = ((lon - m.lon0) % 360 + 360) % 360 / m.d; const x = fx | 0, y = fy | 0, ax = fx - x, ay = fy - y, x1 = (x + 1) % m.nx, n = m.nx * m.ny;
     const s2 = o => (b[o + y * m.nx + x] * (1 - ax) + b[o + y * m.nx + x1] * ax) * (1 - ay) + (b[o + (y + 1) * m.nx + x] * (1 - ax) + b[o + (y + 1) * m.nx + x1] * ax) * ay;
@@ -773,7 +793,7 @@
   const deskLabel = a => a.kind === "quake" ? a.title.replace(" earthquake", "") + " · " + shortPlace(a.place) : a.kind === "hot" ? "Hottest on land · " + a.title.split(" · ")[0]
     : a.kind === "cold" ? "Coldest on land · " + a.title.split(" · ")[0] : a.kind === "flood" || a.kind === "alert" ? a.title + " · " + a.place : a.title;
   const S0 = { list: [] };
-  function ewView(o){ o = o || {}; startData("ew"); startX(); loadTex().catch(() => {});
+  function ewView(o){ o = o || {}; startData("ew"); startX(); startGeo(); loadTex().catch(() => {});
     const S = { G:{}, lon: -80, lat: 14, i:-1, t0:0, from:null, to:null, bg:null, bgKey:"", zooms: 0, worlds: 0, hold: 0, spin0: 0 };
     const R0 = 372, CX0 = 960, CY = 563, TURN = 2000, ZIN = 1400, HOLD = 20000, ZOUT = 1200, WORLD1 = 25000, WORLD = 16000;
     let CX = CX0;   // the globe slides left while zoomed in, to make room for the event card
@@ -802,9 +822,9 @@
           title:`M${q.mag.toFixed(1)} earthquake`, place:q.place || "location not named", rows:[["When", `${ago(q.at)} · ${local(q.at)}`], ["Depth", isFinite(q.depth) ? `${Math.round(q.depth)} km below the surface` : "not given"], ["Where", llTxt(q.lat, q.lon)]],
           means:"Each whole step on the magnitude scale releases about 32 times more energy.", src:"U.S. Geological Survey" }) || Object.assign({ kind: it.kind, lat: it.lat, lon: it.lon, it, zoom: 1700, title: it.title, place: it.sub, rows: [], src: "" }); st = Object.assign({}, st, { isNew: true }); }
       else if (!S.to || S.to.kind !== "world" && (S.zooms >= 3 || !ev.length)) {
-        S.zooms = 0; S.worlds++; const temp = S.worlds % 2 === 0;
-        st = { kind:"world", lat: 14, lon: S.lon, temp, zoom: 0, hold: S.worlds === 1 ? WORLD1 : WORLD, title: temp ? "Air temperature right now" : "Earth right now",
-          place: temp ? "NOAA GFS model, 2 m above the ground, in colour" : "night lights, wind, lightning and every live event on one globe" }; }
+        S.zooms = 0; S.worlds++; const c3 = S.worlds % 3, temp = c3 === 0, geo = !temp && geoOn ? (c3 === 1 ? "E" : "W") : null;
+        st = { kind:"world", lat: 14, lon: S.lon, temp, geo, zoom: 0, hold: S.worlds === 1 ? WORLD1 : WORLD, title: temp ? "Air temperature right now" : "Earth right now",
+          place: temp ? "NOAA GFS model, 2 m above the ground, in colour" : geo ? `real satellite images of the past hour · NOAA ${GEO[geo].name}` : "night lights, wind, lightning and every live event on one globe" }; }
       else { st = pickNext(ev); S.zooms++; }
       if (st.kind !== "world") { DONE.add(skey(st)); st = addCtx(Object.assign({}, st, { zoom: Math.min(st.kind === "flood" || st.kind === "volcano" || st.kind === "alert" ? 1250 : 1050, st.zoom || 1050) }), nows); st.facts = cardFacts(st, nows); st.hold = readHold(st, nows); }
       if (st.kind !== "world" && st.kind !== "chat") try { const it = st.it || {};
@@ -819,7 +839,7 @@
         else if (st.kind === "fire") deskMark("Fires", `${st.title} ${st.place}`, "", 15);
         else deskMark(KIND[st.kind] || st.kind, `${KIND[st.kind] ? KIND[st.kind].charAt(0) + KIND[st.kind].slice(1).toLowerCase() : ""}: ${st.title}`, "", 15);
       } catch(e) {}
-      S.from = { lon: S.lon, lat: S.lat }; S.to = st; S.t0 = performance.now(); S.spin0 = S.lon; satFor(st); }
+      S.prevGeo = S.to && S.to.kind === "world" && S.to.geo && GEO[S.to.geo].fr.length ? GEO[S.to.geo] : null; S.from = { lon: S.lon, lat: S.lat }; S.to = st; S.t0 = performance.now(); S.spin0 = S.lon; satFor(st); }
     function wind(g, proj, inv, Rq, moving, ms){ if (!X.wind) return; const dt = Math.min(.4, (ms - (WP.last || ms)) / 1000); WP.last = ms;
       const pxDeg = Rq * RAD, deg = 1.1 / pxDeg;   // 10 m/s moves about 11 px a second at any zoom
       const spawn = () => { for (let k = 0; k < 6; k++) { const a = Math.random() * 7, r = Math.sqrt(Math.random()) * Rq * .985, q = inv(CX + Math.cos(a) * r, CY + Math.sin(a) * r); if (q) return { lat: q[0], lon: q[1], age: Math.random() * 40 | 0, h: [], ht: 0 }; } return null; };
@@ -838,10 +858,11 @@
       if (!T.day) { loadTex().catch(() => {}); return false; }
       const nows = new Date(), ms = performance.now(); LAY.on = Date.now(); document.body.classList.add("globeOn");
       if (!S.to || ms - S.t0 > dur(S.to)) nextStop(nows);
-      const st = S.to, t = ms - S.t0, world = st.kind === "world";
+      const st = S.to, t = ms - S.t0, world = st.kind === "world", gs = world && st.geo && GEO[st.geo].fr.length ? GEO[st.geo] : null;
       let k1, z = 0, moving;
       if (world) { k1 = ez(t / TURN); const toLon = S.from.lon + ((((st.lon - S.from.lon) % 360) + 540) % 360 - 180);
-        S.lon = S.from.lon + (toLon - S.from.lon) * k1 - Math.max(0, t - TURN) / 1000 * (LITE ? 1.6 : 2.2); S.lat = S.from.lat + (st.lat - S.from.lat) * k1; moving = t < TURN; }
+        S.lon = S.from.lon + (toLon - S.from.lon) * k1 - Math.max(0, t - TURN) / 1000 * (LITE ? 1.6 : 2.2); S.lat = S.from.lat + (st.lat - S.from.lat) * k1; moving = t < TURN;
+        if (gs) { const fi = Math.min(1, t / 900); S.lon = S.from.lon + ((((gs.sub - S.from.lon) % 360) + 540) % 360 - 180) * fi; S.lat = S.from.lat * (1 - fi); moving = t < 900; } }
       else { k1 = ez(t / TURN); const HD = st.hold || HOLD, zin = ez((t - TURN) / ZIN), zout = ez((t - TURN - ZIN - HD) / ZOUT);
         const d = ((st.lon - S.from.lon) % 360 + 540) % 360 - 180; S.lon = S.from.lon + d * k1; S.lat = S.from.lat + (Math.max(-60, Math.min(60, st.lat)) - S.from.lat) * k1;
         z = zin * (1 - zout); moving = t < TURN + ZIN || t > TURN + ZIN + HD; }
@@ -849,16 +870,19 @@
       const kq = LITE ? .62 : .8, kk = moving && R > 700 ? .34 : kq, Rq = moving && !world ? Math.round(R / 8) * 8 : R;
       if (G.key !== [kk, Rq, CX, CY, W, H, tilt].join()) build(G, kk, Rq, CX, CY, W, H, tilt);
       if (!S.bg || S.bgKey !== [W, H].join()) { S.bg = bgFor(W, H, CX0, CY, R0); S.bgKey = [W, H].join(); }
-      const useTemp = !!st.temp && !!TT.px; paint(G, S.lon, nows, false, useTemp);
+      const useTemp = !!st.temp && !!TT.px, geoA = gs ? Math.min(1, t / 900) : 0, prevA = !gs && S.prevGeo ? Math.max(0, 1 - t / 900) : 0; if (geoA < 1) paint(G, S.lon, nows, false, useTemp);
       g.fillStyle = "#02040a"; g.fillRect(0, 0, W, H); g.globalAlpha = Math.max(0, 1 - (R - R0) / 300); g.drawImage(S.bg, 0, 0); g.globalAlpha = 1;
       if (R > R0) { const gl = g.createRadialGradient(CX, CY, Rq * .97, CX, CY, Rq * 1.08); gl.addColorStop(0, "rgba(110,170,255,.4)"); gl.addColorStop(1, "rgba(110,170,255,0)"); g.fillStyle = gl; g.beginPath(); g.arc(CX, CY, Rq * 1.09, 0, 7); g.fill(); }
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.k, G.cv.height / G.k);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; if (geoA < 1) g.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.k, G.cv.height / G.k);
+      let gf = null; if (gs) gf = drawGeo(g, gs, CX, CY, Rq, ms, geoA); else if (prevA > 0) drawGeo(g, S.prevGeo, CX0, CY, R0, ms, prevA);
       const ct = Math.cos(tilt), stt = Math.sin(tilt);
-      const proj = (lat, lon) => { const rel = (lon - S.lon) * RAD, la = lat * RAD, x = Math.cos(la) * Math.sin(rel), yv = Math.sin(la), zv = Math.cos(la) * Math.cos(rel); return { x: CX + x * Rq, y: CY - (yv * ct - zv * stt) * Rq, z: yv * stt + zv * ct }; };
+      const proj = gs && geoA >= 1 ? geoProj(gs, CX, CY, Rq) : (lat, lon) => { const rel = (lon - S.lon) * RAD, la = lat * RAD, x = Math.cos(la) * Math.sin(rel), yv = Math.sin(la), zv = Math.cos(la) * Math.cos(rel); return { x: CX + x * Rq, y: CY - (yv * ct - zv * stt) * Rq, z: yv * stt + zv * ct }; };
       const inv = (px, py) => { const x = (px - CX) / Rq, y = (CY - py) / Rq, q = x * x + y * y; if (q >= 1) return null; const zz = Math.sqrt(1 - q), sy = y * ct + zz * stt; return [Math.asin(sy) / RAD, S.lon + Math.atan2(x, zz * ct - y * stt) / RAD]; };
       const on = p => p.z > .05 && p.x > -80 && p.x < W + 80 && p.y > -80 && p.y < H + 80, dot = (p, r, f) => { g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fillStyle = f; g.fill(); };
       const sc = Math.max(1, Math.sqrt(Rq / R0)), ph = LITE ? (Math.floor(ms / 250) % 8) / 8 : (ms % 1800) / 1800;
-      wind(g, proj, inv, Rq, moving && !world, ms);
+      if (!gs) wind(g, proj, inv, Rq, moving && !world, ms);
+      if (gf) { g.font = `700 17px ${FONT}`; g.textAlign = "center"; g.lineWidth = 4; g.strokeStyle = "rgba(2,6,16,.9)"; const hm = d => d.toISOString().slice(11, 16);
+        const cap = `REAL SATELLITE VIEW · NOAA ${gs.name} (${gs.sat.replace("GOES", "GOES-")}) · ${hm(gf.at)} UTC · past hour, looping`; g.strokeText(cap, CX, CY - Rq - 16); g.fillStyle = "#cfe3ff"; g.fillText(cap, CX, CY - Rq - 16); g.textAlign = "left"; }
       for (const w of floods()) { g.beginPath(); let any = false; for (const r of w.rings) { let first = true; for (const c of r) { const p = proj(c[1], c[0]); if (p.z <= 0) { first = true; continue; } any = true; if (first) { g.moveTo(p.x, p.y); first = false; } else g.lineTo(p.x, p.y); } }
         if (any) { g.fillStyle = /flash/i.test(w.event) ? "rgba(0,210,90,.45)" : "rgba(47,208,106,.3)"; g.fill(); g.strokeStyle = "#2fd06a"; g.lineWidth = 1.5; g.stroke(); } }
       for (const f of D.wfloods || []) { const p = proj(f.lat, f.lon); if (!on(p)) continue; const z = 6 * Math.min(1.8, sc); g.fillStyle = f.level === "Red" ? "#ff4a4a" : f.level === "Orange" ? "#ff9a2e" : "#2fd06a"; g.fillRect(p.x - z, p.y - z, 2 * z, 2 * z); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.strokeRect(p.x - z, p.y - z, 2 * z, 2 * z); }
@@ -904,7 +928,7 @@
       return true; };
     return { secs: o.secs || 600, label: "Earth Watch · live events on Earth",
       stop: () => S.to && { kind: S.to.kind, title: S.to.title, name: S.to.it && S.to.it.name, key: S.t0, phase: (performance.now() - S.t0) / dur(S.to) },
-      credit: "Globe: NASA Blue Marble and Black Marble · wind and air temperature: NOAA GFS · lightning: NOAA GOES GLM · satellite views: NASA GIBS (VIIRS) · events: USGS, Smithsonian GVP, GDACS, NWS, NOAA NHC, NASA FIRMS · not an official warning source",
+      credit: "Satellite Earth: NOAA GOES-19 and GOES-18 GeoColor (NESDIS STAR; city lights at night are a NASA layer) · globe: NASA Blue Marble and Black Marble · wind and air temperature: NOAA GFS · lightning: NOAA GOES GLM · satellite views: NASA GIBS (VIIRS) · events: USGS, Smithsonian GVP, GDACS, NWS, NOAA NHC, NASA FIRMS · not an official warning source",
       draw(g, W, H){ return draw(g, W, H); } }; }
 
   function view(o){ o = o || {}; const P = PRESETS[o.preset || "world"]; startData(P.layers); loadTex().catch(() => {}); const draw = makeView(o);
