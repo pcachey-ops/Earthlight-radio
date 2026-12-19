@@ -663,6 +663,7 @@ EL.start({
 #wxXmas .xfirst{font-size:14px;font-weight:600;color:rgba(238,243,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wxXmas .xmerry{font-size:40px;font-weight:800;color:#ffd23f}
 /* Peter 12/19 (2nd look): smaller, lower left, just right of the left card. Phones upright: bottom left of the map, smaller. */
+body:not(.portrait) #wxXmas.alt{left:1040px;bottom:300px}
 body.portrait #wxXmas{left:12px;bottom:470px;transform:scale(.7)}
 /* phone sideways: the credit lines sat under the ticker */
 body.land #credit{bottom:84px}
@@ -685,6 +686,8 @@ body.land #credit{bottom:84px}
     if (!el) { el = document.createElement("div"); el.id = "wxXmas"; (document.getElementById("stage") || document.body).appendChild(el); }
     const now = Date.now(), first = midnight("Pacific/Kiritimati", now), last = Date.UTC(YEAR, 11, 25) + 12 * 36e5;
     if (now > last + 864e5) { el.hidden = true; return; }
+    /* the 3-day forecast screen: moves to the empty right side (12/19: it covered the map and the caption) */
+    el.classList.toggle("alt", typeof comingOn !== "undefined" && !!comingOn);
     const ny = midnight("America/New_York", now), la = midnight("America/Los_Angeles", now);
     const us = [["New York", ny], ["Los Angeles", la]].map(([n, at]) => `${n} ${at <= now ? "Christmas Day now" : left(at - now)}`).join(" · ");
     if (now < first) { const d = first - now;
