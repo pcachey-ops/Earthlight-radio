@@ -86,9 +86,9 @@ const DESKV = DESK.view({ secs: 480 }); let deskN = 0;
 function pickNext(){
   if (!deskN && new URLSearchParams(location.search).has("coming")) { deskN = 4; return comingView; }   // ?coming opens on the 3-day forecast (for checking)
   /* Peter 12/18 11:13 PM: one main map only (see /storm/) */
+  /* Peter 12/19: the U.S. map stays on screen (no globe or satellite footage in between); the 3-day forecast map now and then */
   const q = deskN++ % 4;
-  if (q === 0 || q === 2) return DESKV;
-  if (q === 1) return comingView;
+  return q === 1 ? comingView : DESKV;
   viewN++;
   if (viewN % 5 === 0 && pending) { const it = pending; pending = null; return it; }   // GOES still every 5th item; the color loops run as map views
   if (viewN % 5 === 4) latestGoes(viewN % 10 === 4 ? "CONUS" : "FD").then(it => pending = it);
@@ -642,7 +642,9 @@ EL.start({
 #wxXmas .xbox i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffe6a8}
 #wxXmas .xfirst{font-size:14px;font-weight:600;color:rgba(238,243,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wxXmas .xmerry{font-size:40px;font-weight:800;color:#ffd23f}
-body.portrait #wxXmas{left:50%;top:196px;transform:translateX(-50%) scale(.95);transform-origin:top center}
+/* phones: over the bottom of the map, clear of the header, the weather card and the credits (Peter 12/19: it covered text) */
+body.portrait #wxXmas{left:50%;top:auto;bottom:470px;transform:translateX(-50%) scale(.95);transform-origin:bottom center}
+body.land #wxXmas{left:660px;top:auto;bottom:150px}
 </style>
 <script>
 "use strict";
