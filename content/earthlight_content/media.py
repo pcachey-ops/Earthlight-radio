@@ -123,7 +123,7 @@ def short(clip, out, headline, detail, footer, brand, color="#3d7bd9", secs=None
     return out
 
 # ---------- thumbnails: red LIVE badge + one subject + one big number ----------
-def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9", label=""):
+def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9", label="", badge=""):
     work = out + ".d"; os.makedirs(work, exist_ok=True)
     fb, c = _esc(font(True)), color.lstrip("#")
     sub = _esc(_textfile(os.path.join(work, "s.txt"), subject, 26))
@@ -131,7 +131,10 @@ def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9",
              "drawbox=x=0:y=430:w=1280:h=290:color=black@0.72:t=fill",
              f"drawbox=x=0:y=426:w=1280:h=6:color=0x{c}@0.95:t=fill",
              f"drawtext=fontfile='{fb}':textfile='{sub}':fontsize=64:line_spacing=10:fontcolor=white:x=48:y=460:shadowcolor=black@0.7:shadowx=3:shadowy=3"]
-    if live:
+    if badge:   # a recorded video is never labeled LIVE (Peter): grey "REPLAY · DEC 18" badge instead
+        bt = _esc(_textfile(os.path.join(work, "g.txt"), badge, 40))
+        parts += [f"drawtext=fontfile='{fb}':expansion=none:textfile='{bt}':fontsize=46:fontcolor=white:x=64:y=40+(78-th)/2:box=1:boxcolor=0x5A6270@0.96:boxborderw=22"]
+    elif live:
         parts += ["drawbox=x=40:y=40:w=190:h=78:color=0xE0241B@1:t=fill",
                   f"drawtext=fontfile='{fb}':text='LIVE':fontsize=56:fontcolor=white:x=40+(190-tw)/2:y=40+(78-th)/2"]
     if big:   # the live number, top right; with a label, a small line of what it is under it
