@@ -708,7 +708,7 @@
         if (m > 0) { g.textAlign = "right"; g.font = `800 20px ${FONT}`; g.fillStyle = "#ffd27a"; g.fillText(String(m), L + Wd, y + 8); const mw = g.measureText(String(m)).width;
           g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,188,222,.9)"; g.fillText("most, past 24 h", L + Wd - mw - 8, y + 6); g.textAlign = "left"; }
         g.font = `500 12px ${FONT}`; g.fillStyle = "rgba(150,168,200,.75)"; g.fillText("viewers on YouTube, counted every 5 min", L, y + 26); y += 44; } }
-    g.font = `700 15px ${FONT}`; g.fillStyle = EWC.chat; g.fillText(fitT(g, "Type !here + your city in chat to appear", Wd), L, y + 4); y += 22;
+    if (new URLSearchParams(location.search).has("chat")) { g.font = `700 15px ${FONT}`; g.fillStyle = EWC.chat; g.fillText(fitT(g, "Type !here + your city in chat to appear", Wd), L, y + 4); y += 22; }   // 12/19: hidden until the live chat reader runs on the server (?chat shows it)
     g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(L, y, Wd, 1); y += 30;
     if (!st) return; const col = EWC[st.kind] || "#fff";
     g.font = `800 15px ${FONT}`; g.fillStyle = col; g.fillText(fitT(g, (st.kind === "world" ? "ON SCREEN · " : "IN FOCUS · ") + KIND[st.kind] + (st.isNew ? " · JUST IN" : ""), Wd), L, y); y += 34;
