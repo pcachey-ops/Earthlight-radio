@@ -632,5 +632,46 @@ EL.start({
 /* phone ?stream: the stream time line blew up over the header (same fix as Earth Watch PR 160) */
 @media (max-width:1400px){.vLine{display:none!important}}</style>
 <script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.id="pvBar";b.textContent="PREVIEW · Winter Storm & Snow Tracker · not on the live streams";document.body.appendChild(b);}</script>
+<style>
+/* Christmas countdown (Peter 12/19: the countdown from the Christmas stream, on the winter tracker; same clock, boxes and colours as christmas/show.js) */
+#wxXmas{position:absolute;left:1196px;top:52px;width:440px;padding:12px 16px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(4,10,20,.6),rgba(4,10,20,.4));text-shadow:0 2px 10px rgba(0,0,0,.6);z-index:4;pointer-events:none;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+#wxXmas .xk{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffe6a8}
+#wxXmas .xbox{display:flex;gap:9px;margin:7px 0 6px}
+#wxXmas .xbox div{flex:1;border:2px solid;border-radius:11px;background:rgba(0,0,0,.35);text-align:center;padding:2px 0 4px}
+#wxXmas .xbox b{display:block;font-size:38px;line-height:1.05;font-weight:800;color:#fff}
+#wxXmas .xbox i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffe6a8}
+#wxXmas .xfirst{font-size:14px;font-weight:600;color:rgba(238,243,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wxXmas .xmerry{font-size:40px;font-weight:800;color:#ffd23f}
+body.portrait #wxXmas{left:50%;top:196px;transform:translateX(-50%) scale(.95);transform-origin:top center}
+</style>
+<script>
+"use strict";
+/* Countdown to Christmas Day, computed in this page from the browser's time zone database (as on the Christmas stream):
+   the first midnight on December 25 is in UTC+14 (Kiritimati, Kiribati); then New York and Los Angeles. Hidden from Dec 26 (last zone) on. */
+(() => {
+  const BULB = ["#ff4d4d", "#ffd23f", "#3fd16b", "#4da6ff"];
+  const YEAR = (() => { const d = new Date(); return d.getUTCMonth() === 0 && d.getUTCDate() < 7 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(); })();
+  function offsetMin(tz, t){ try { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle:"h23", year:"numeric", month:"numeric", day:"numeric", hour:"numeric", minute:"numeric" })
+      .formatToParts(new Date(t)).map(x => [x.type, +x.value]));
+    return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 60000) * 60000) / 60000); } catch(e) { return 0; } }
+  const midnight = (tz, t) => Date.UTC(YEAR, 11, 25) - offsetMin(tz, t) * 60000;
+  const left = d => `${Math.floor(d / 864e5)}d ${Math.floor(d / 36e5) % 24}h ${Math.floor(d / 6e4) % 60}m`;
+  const p2 = v => String(v).padStart(2, "0");
+  function tick(){
+    let el = document.getElementById("wxXmas");
+    if (!el) { el = document.createElement("div"); el.id = "wxXmas"; (document.getElementById("stage") || document.body).appendChild(el); }
+    const now = Date.now(), first = midnight("Pacific/Kiritimati", now), last = Date.UTC(YEAR, 11, 25) + 12 * 36e5;
+    if (now > last + 864e5) { el.hidden = true; return; }
+    const ny = midnight("America/New_York", now), la = midnight("America/Los_Angeles", now);
+    const us = [["New York", ny], ["Los Angeles", la]].map(([n, at]) => `${n} ${at <= now ? "Christmas Day now" : left(at - now)}`).join(" · ");
+    if (now < first) { const d = first - now;
+      el.innerHTML = `<div class="xk">Christmas Day begins in</div><div class="xbox">${[[Math.floor(d / 864e5), "Days"], [Math.floor(d / 36e5) % 24, "Hours"], [Math.floor(d / 6e4) % 60, "Minutes"], [Math.floor(d / 1e3) % 60, "Seconds"]]
+        .map(([v, k], i) => `<div style="border-color:${BULB[i]}aa"><b>${p2(v)}</b><i>${k}</i></div>`).join("")}</div>
+        <div class="xfirst">First at midnight in Kiritimati, Kiribati (UTC+14)</div><div class="xfirst">${us}</div>`;
+    } else el.innerHTML = `<div class="xmerry">Merry Christmas</div><div class="xfirst">Christmas Day began first in Kiritimati, Kiribati (UTC+14)</div><div class="xfirst">${us}</div>`;
+  }
+  setTimeout(() => { tick(); setInterval(tick, 1000); }, 300);
+})();
+</script>
 </body>
 </html>
