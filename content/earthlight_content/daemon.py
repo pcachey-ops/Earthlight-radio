@@ -736,6 +736,22 @@ class Pipeline:
         except Exception as e: review("replay update failed", station=stream, error=str(e)[:300]); return
         try: YT.add_to_playlist(pl, blk["bid"])      # separate step: a playlist hiccup must not read as a failed replay
         except Exception as e: review("replay playlist add failed", station=stream, playlist=pl, error=str(e)[:300])
+        try: self.replay_thumb(stream, blk["bid"], st, t0, t1, evs)   # the live thumbnail says LIVE: a replay gets its own
+        except Exception as e: review("replay thumbnail failed", station=stream, error=str(e)[:300])
+
+    def replay_thumb(self, stream, vid, st, t0, t1, evs):
+        """The station's approved artwork (content/thumbs/<stream>.jpg) with LIVE 24/7 covered by a grey
+        "REPLAY · DEC 18" badge and the biggest event in place of the bottom caption, so replays match each other."""
+        art = os.path.join(REPO_CONTENT, "thumbs", f"{stream}.jpg")
+        if not os.path.exists(art): return review("replay thumbnail skipped", station=stream, why=f"no artwork {art}")
+        top = max(evs, key=lambda e: (e["score"], e["at"])) if evs else None
+        subject = T.replay_subject(top) if top and top["score"] >= 30 else "12 hours of live data"
+        day = t0.astimezone(tz()).strftime("%b %-d").upper()
+        out = os.path.join(CONTENT, "thumbs", f"replay-{stream}-{now():%Y%m%d-%H%M%S}.jpg")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        media.replay_thumbnail(art, out, f"REPLAY · {day}", subject)
+        YT.set_thumbnail(vid, out)
+        review("replay thumbnail set", station=stream, file=out, subject=subject, url=f"https://youtu.be/{vid}")
 
     def playlist(self, title, desc):
         cache = self.s.get("playlists", {}) or {}

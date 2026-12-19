@@ -148,6 +148,22 @@ def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9",
     shutil.rmtree(work, ignore_errors=True)
     return out
 
+def replay_thumbnail(art, out, badge, subject):
+    """A replay's thumbnail from the station's live artwork (1280x720, "LIVE 24/7" top left, caption along the
+    bottom): a grey badge covers LIVE 24/7, a dark band with the event covers the caption. Never labeled LIVE."""
+    work = out + ".d"; os.makedirs(work, exist_ok=True)
+    fb = _esc(font(True))
+    bt = _esc(_textfile(os.path.join(work, "b.txt"), badge, 30))
+    st = _esc(_textfile(os.path.join(work, "s.txt"), subject, 40))
+    parts = ["scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720",
+             "drawbox=x=48:y=38:w=290:h=62:color=0x5A6270@1:t=fill",              # LIVE 24/7, gone (under the badge)
+             f"drawtext=fontfile='{fb}':expansion=none:textfile='{bt}':fontsize=40:fontcolor=white:x=66:y=69-th/2:box=1:boxcolor=0x5A6270@1:boxborderw=18",
+             "drawbox=x=0:y=600:w=1280:h=120:color=0x05070d@1:t=fill",         # the bottom caption, gone
+             f"drawtext=fontfile='{fb}':expansion=none:textfile='{st}':fontsize=54:fontcolor=0xFFF1CF:x=50:y=660-th/2"]
+    run(["ffmpeg", "-y", "-v", "error", "-i", art, "-frames:v", "1", "-vf", ",".join(parts), "-q:v", "3", out])
+    shutil.rmtree(work, ignore_errors=True)
+    return out
+
 def latest_frame_source(station, rec_dir=REC):
     segs = segments(station, rec_dir)
     return segs[-2][1] if len(segs) >= 2 else None              # the newest finished segment
