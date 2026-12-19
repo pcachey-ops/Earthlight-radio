@@ -158,6 +158,16 @@ def recap_title(week_start, week_end, events, zone):
     tops = [short_event(e) for e in events[:3]]
     return check(fit([head] + tops))
 
+def replay_subject(ev, most=34):
+    """The event for a replay thumbnail, short: a quake keeps its magnitude and country only (a named town can be
+    hundreds of km away); anything else is the title's event phrase."""
+    f = ev["fields"]
+    if ev["key"] == "quake":
+        where = (f.get("region") or f.get("place") or "").split(",")[-1].strip()
+        return f"M{f['mag']} Earthquake" + (f" · {where}" if where else "")
+    p = event_phrase(ev)
+    return p if len(p) <= most else p[:most - 1].rsplit(" ", 1)[0].rstrip(" ,·") + "…"
+
 def short_event(ev):
     f, k = ev["fields"], ev["key"]
     if k == "quake": return f"M{f['mag']} {f.get('region') or f['place']}"

@@ -123,7 +123,7 @@ def short(clip, out, headline, detail, footer, brand, color="#3d7bd9", secs=None
     return out
 
 # ---------- thumbnails: red LIVE badge + one subject + one big number ----------
-def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9", label="", badge=""):
+def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9", label=""):
     work = out + ".d"; os.makedirs(work, exist_ok=True)
     fb, c = _esc(font(True)), color.lstrip("#")
     sub = _esc(_textfile(os.path.join(work, "s.txt"), subject, 26))
@@ -131,10 +131,7 @@ def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9",
              "drawbox=x=0:y=430:w=1280:h=290:color=black@0.72:t=fill",
              f"drawbox=x=0:y=426:w=1280:h=6:color=0x{c}@0.95:t=fill",
              f"drawtext=fontfile='{fb}':textfile='{sub}':fontsize=64:line_spacing=10:fontcolor=white:x=48:y=460:shadowcolor=black@0.7:shadowx=3:shadowy=3"]
-    if badge:   # a recorded video is never labeled LIVE (Peter): grey "REPLAY · DEC 18" badge instead
-        bt = _esc(_textfile(os.path.join(work, "g.txt"), badge, 40))
-        parts += [f"drawtext=fontfile='{fb}':expansion=none:textfile='{bt}':fontsize=46:fontcolor=white:x=64:y=40+(78-th)/2:box=1:boxcolor=0x5A6270@0.96:boxborderw=22"]
-    elif live:
+    if live:
         parts += ["drawbox=x=40:y=40:w=190:h=78:color=0xE0241B@1:t=fill",
                   f"drawtext=fontfile='{fb}':text='LIVE':fontsize=56:fontcolor=white:x=40+(190-tw)/2:y=40+(78-th)/2"]
     if big:   # the live number, top right; with a label, a small line of what it is under it
@@ -148,6 +145,22 @@ def thumbnail(source, out, subject, big="", live=True, at=None, color="#3d7bd9",
             parts += [f"drawtext=fontfile='{fb}':expansion=none:textfile='{lb}':fontsize=34:fontcolor=white:x=w-tw-50:y={size + 62}:shadowcolor=black@0.9:shadowx=3:shadowy=3"]
     seek = ["-ss", f"{at:.1f}"] if at else []
     run(["ffmpeg", "-y", "-v", "error"] + seek + ["-i", source, "-frames:v", "1", "-vf", ",".join(parts), "-q:v", "3", out])
+    shutil.rmtree(work, ignore_errors=True)
+    return out
+
+def replay_thumbnail(art, out, badge, subject):
+    """A replay's thumbnail from the station's live artwork (1280x720, "LIVE 24/7" top left, caption along the
+    bottom): a grey badge covers LIVE 24/7, a dark band with the event covers the caption. Never labeled LIVE."""
+    work = out + ".d"; os.makedirs(work, exist_ok=True)
+    fb = _esc(font(True))
+    bt = _esc(_textfile(os.path.join(work, "b.txt"), badge, 30))
+    st = _esc(_textfile(os.path.join(work, "s.txt"), subject, 40))
+    parts = ["scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720",
+             "drawbox=x=48:y=38:w=290:h=62:color=0x5A6270@1:t=fill",              # LIVE 24/7, gone (under the badge)
+             f"drawtext=fontfile='{fb}':expansion=none:textfile='{bt}':fontsize=40:fontcolor=white:x=66:y=69-th/2:box=1:boxcolor=0x5A6270@1:boxborderw=18",
+             "drawbox=x=0:y=600:w=1280:h=120:color=0x05070d@1:t=fill",         # the bottom caption, gone
+             f"drawtext=fontfile='{fb}':expansion=none:textfile='{st}':fontsize=54:fontcolor=0xFFF1CF:x=50:y=660-th/2"]
+    run(["ffmpeg", "-y", "-v", "error", "-i", art, "-frames:v", "1", "-vf", ",".join(parts), "-q:v", "3", out])
     shutil.rmtree(work, ignore_errors=True)
     return out
 

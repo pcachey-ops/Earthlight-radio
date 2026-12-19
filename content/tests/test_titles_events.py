@@ -77,3 +77,10 @@ class Tags(unittest.TestCase):
         self.assertLessEqual(sum(len(x) + 1 for x in t), 500)
 
 if __name__ == "__main__": unittest.main()
+
+
+def test_replay_subject_short_and_country_only():
+    from earthlight_content import titles as T
+    q = {"key": "quake", "fields": {"mag": 7.1, "place": "75 km ENE of Shikotan, Russia"}, "score": 90}
+    assert T.replay_subject(q) == "M7.1 Earthquake · Russia"
+    assert len(T.replay_subject(q, most=10)) <= 40
