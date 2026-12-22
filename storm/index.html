@@ -39,7 +39,7 @@
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
 <script src="../engine/globe-preview.js?v=7"></script>
-<script src="../engine/wxdesk3.js?v=3"></script>
+<script src="../engine/wxdesk3.js?v=4"></script>
 <script>
 "use strict";
 /* Earthlight Weather (URL /storm/): U.S. weather stream.
@@ -467,6 +467,7 @@ async function ticker(){
   const W = k => HY.warn.filter(w => w.t.k === k);
   const short = a => { const p = a.split(/;\s*/); return p.length > 3 ? p.slice(0, 3).join("; ") + ` and ${p.length - 3} more` : a; };
   for (const w of W("tor").slice(0, 6)) out.push({ k:"Tornado warning", t: short(w.area) + til(w.ends), c:"#ff4040", hot:true });
+  { const tw = DESK.torWatch && DESK.torWatch(); if (tw) out.push({ k:"Tornado watch", t:`${tw.n} ${tw.n === 1 ? "county" : "counties"} · ${tw.st.join(", ")}` + til(tw.l.map(w => w.ends).sort((a, b) => b - a)[0]), c:"#ff8a3d", hot:true }); }
   for (const w of HY.warn.filter(w => w.ev === "Flash Flood Emergency").slice(0, 3)) out.push({ k:"Flash flood emergency", t: short(w.area) + til(w.ends), c:"#2fd06a", hot:true });
   for (const w of W("tro").slice(0, 4)) out.push({ k: w.ev, t: short(w.area), c:"#ff5ad2", hot:true });
   for (const c of HY.storms.slice(0, 4)) out.push({ k:"Tropics · NHC", t: `${c.name} · ${({ HU:"Hurricane", MH:"Major hurricane", TS:"Tropical storm", TD:"Tropical depression", STS:"Subtropical storm", PTC:"Potential tropical cyclone" })[c.cls] || c.cls} · ${isFinite(c.kt) ? c.kt + " kt (" + Math.round(c.kt * 1.15078) + " mph)" : ""}`, c:"#ff5ad2" });
