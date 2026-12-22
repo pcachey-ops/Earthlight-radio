@@ -192,6 +192,54 @@ const DESK = (() => {
         .filter(r => !isNaN(r.t) && Date.now() - r.t < 24 * 3600e3 && WINTER_R.test(r.type));
       LSR.at = new Date(); } catch(e) {} }
   loadLsr(); setInterval(loadLsr, 4 * 60 * 1000);
+  /* ---- Midwest and Great Lakes focus (Peter 12/22): on only while the National Weather Service has a winter storm, blizzard, ice storm or
+     lake effect snow warning, or a winter storm watch, in these 12 states (the Census Bureau's Midwest). It drops out by itself when they end. ---- */
+  const MW = new Set("IA IL IN KS MI MN MO ND NE OH SD WI".split(" ")), MW_LEAD = /^(Blizzard Warning|Ice Storm Warning|Winter Storm Warning|Lake Effect Snow Warning|Winter Storm Watch)$/;
+  const inMW = w => w.ugc.some(z => MW.has(z.slice(0, 2)));
+  const mwView = () => { const P = proj(), a = P([-103.5, 49.4]), b = P([-80.5, 36.6]); return { cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, w: b[0] - a[0], h: b[1] - a[1] }; };
+  // the largest forecast snow range and gust written in the alerts themselves ("snow accumulations between 6 and 15 inches", "gusting as high as 55 mph")
+  function mwMax(l){ let sn = null, gu = null;
+    for (const w of l) { for (const m of String(w.what).matchAll(/snow accumulations?(?: of)?(?: between)? (\d+) (?:and|to) (\d+) inches/gi)) if (!sn || +m[2] > sn.hi || (+m[2] === sn.hi && +m[1] > sn.lo)) sn = { lo: +m[1], hi: +m[2], w };
+      for (const m of String(w.what).matchAll(/gust(?:s|ing)?(?: as high as| up to)? (?:(\d+) to )?(\d+) mph/gi)) if (!gu || +m[2] > gu.v) gu = { v: +m[2], w }; }
+    return { sn, gu }; }
+  const place1 = w => { const p = w.area.split(/;\s*/), st = (w.ugc.find(z => MW.has(z.slice(0, 2))) || "").slice(0, 2); return `${p[0].replace(/, [A-Z]{2}$/, "")}${p.length > 1 ? " area" : ""}, ${st}`; };
+  /* Snow through Christmas Eve: the snowfall amounts in the National Weather Service forecast grid at each city, added up from now to midnight Central on Dec 24.
+     A city with less than 0.1 inch shows its own NWS forecast words for Dec 24 instead. Not loaded or shown after Dec 24. */
+  const EVE = { list:[], at:null, url:{} }, EVE_DAY = () => `${new Date().getUTCFullYear()}-12-24`, EVE_END = () => Date.parse(EVE_DAY() + "T06:00:00Z") + 864e5;
+  const EVE_CITY = [["Minneapolis", 44.98, -93.27], ["Duluth", 46.79, -92.10], ["Marquette", 46.55, -87.40], ["Green Bay", 44.51, -88.01], ["Chicago", 41.88, -87.63], ["Grand Rapids", 42.96, -85.67],
+    ["Detroit", 42.33, -83.05], ["Des Moines", 41.59, -93.62], ["Omaha", 41.26, -95.93], ["Kansas City", 39.10, -94.58], ["Indianapolis", 39.77, -86.16]];
+  const eveTime = () => { const e = EVE_END(), n = Date.now(); return n < e && n > e - 7 * 864e5; };
+  const eveOn = () => eveTime() && EVE.list.length > 0 && Date.now() - EVE.at < 4 * 36e5;
+  function gridSum(vals, t0, t1){ let mm = 0;   // each value is an amount over its own period; a period that is partly outside counts by its share
+    for (const v of vals || []) { const [s, d] = String(v.validTime).split("/"), m = /P(?:(\d+)D)?(?:T(?:(\d+)H)?)?/.exec(d || ""), a = Date.parse(s), len = ((+(m && m[1]) || 0) * 24 + (+(m && m[2]) || 0)) * 36e5; if (!len || !(v.value > 0)) continue;
+      mm += v.value * Math.max(0, Math.min(a + len, t1) - Math.max(a, t0)) / len; }
+    return mm / 25.4; }
+  const inTxt = v => v < 1 ? `${v.toFixed(1)} in` : `${(Math.round(v * 2) / 2)} in`;
+  async function loadEve(){ if (!eveTime()) return; const day = EVE_DAY(), out = [];
+    await Promise.all(EVE_CITY.map(async ([city, lat, lon]) => { try {
+      const u = EVE.url[city] = EVE.url[city] || (await EL.getJSON(`https://api.weather.gov/points/${lat},${lon}`)).properties;
+      const [gr, fc] = await Promise.all([EL.getJSON(u.forecastGridData), EL.getJSON(u.forecast)]);
+      const sf = gr.properties.snowfallAmount, ps = fc.properties.periods.filter(p => String(p.startTime).startsWith(day)), p = ps.find(x => x.isDaytime) || ps[0]; if (!sf || !sf.values || !sf.values.length || !p) return;
+      out.push({ city, lat, lon, temp: p.temperature, short: String(p.shortForecast).split(/ then /i)[0], snow: gridSum(sf.values, Date.now(), EVE_END()) }); } catch(e) {} }));
+    if (out.length) { EVE.list = out; EVE.at = new Date(); } }
+  every(loadEve, 60 * 60000);
+  function mwStops(){ if (STALE()) return [];
+    const all = HY.warn.filter(inMW), lead = all.filter(w => MW_LEAD.test(w.ev)); if (!lead.length) return [];
+    const cnt = new Map(); for (const w of all) { const c = cnt.get(w.ev) || { n:0, c: w.t.c }; c.n++; cnt.set(w.ev, c); }
+    const kinds = [...cnt].sort((a, b) => (PRI.indexOf(a[0]) + 99) % 99 - (PRI.indexOf(b[0]) + 99) % 99), top = kinds.find(k => MW_LEAD.test(k[0])), M = mwMax(lead);
+    const sts = [...new Set(lead.flatMap(w => w.ugc.map(z => z.slice(0, 2))))].filter(z => MW.has(z)).sort();
+    const eve0 = Date.parse(EVE_DAY() + "T06:00:00Z"), eve = Date.now() < eve0 + 864e5 ? all.filter(w => w.ends && w.ends > eve0 && (!w.onset || w.onset < eve0 + 864e5)).length : 0;   // Dec 24 in U.S. Central time
+    const out = [{ kind:"midwest", col: top[1].c, label:"MIDWEST · RIGHT NOW", view: mwView(), ids: all.map(w => w.id), big: `Midwest: ${plural(top[1].n, top[0].toLowerCase())}`,
+      title: plural(top[1].n, top[0]), place: sts.map(z => sts.length > 3 ? z : STATE[z]).join(", "),
+      dots: kinds.filter(k => k[0] !== top[0]).slice(0, 1).map(([k, c]) => [c.c, plural(c.n, k.toLowerCase())])
+        .concat(eve ? [["#ffd23f", `${eve} of ${all.length} run into Christmas Eve`]] : [])
+        .concat(M.sn ? [["#ffffff", `Most snow forecast: ${M.sn.lo} to ${M.sn.hi} inches`]] : []).concat(M.gu ? [["#cfe6ff", `Top gust forecast: ${M.gu.v} mph`]] : []),
+      means: M.sn ? `Most snow: ${place1(M.sn.w)}` : "", src:"National Weather Service · api.weather.gov" }];
+    if (eveOn()) { const l = EVE.list.slice().sort((a, b) => b.snow - a.snow), sn = l.filter(c => c.snow >= .1);
+      if (sn.length) out.push({ kind:"eve", col:"#ffd23f", label:"NOW THROUGH CHRISTMAS EVE", view: mwView(), eve: l,
+        title: `${sn[0].city}: about ${inTxt(sn[0].snow).replace(/ in$/, sn[0].snow === 1 ? " inch" : " inches")} of snow forecast`, place: `Snow in the forecast for ${sn.length} of ${l.length} Midwest cities`,
+        rows: sn.slice(1, 4).map(c => [c.city, `about ${inTxt(c.snow)}`]), means:"", src:`NWS forecast · ${hm2(EVE.at)}` }); }
+    return out; }
   const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
   const SEEN = new Set();
   function stops(){
@@ -219,7 +267,7 @@ const DESK = (() => {
     const grp = new Map();
     for (const w of HY.warn) { const key = w.ev + "|" + stateOf(w); if (!grp.has(key)) grp.set(key, []); grp.get(key).push(w); }
     const gl = [...grp.values()].map(l => ({ l, ev: l[0].ev, st: stateOf(l[0]), b: bounds(l.flatMap(geosOf)) })).filter(x => x.b)
-      .sort((a, b) => (PRI.indexOf(a.ev) + 99) % 99 - (PRI.indexOf(b.ev) + 99) % 99 || b.l.length - a.l.length);
+      .sort((a, b) => (PRI.indexOf(a.ev) + 99) % 99 - (PRI.indexOf(b.ev) + 99) % 99 || MW.has(b.st) - MW.has(a.st) || b.l.length - a.l.length);
     const per = {}, pick = [];
     for (const x of gl) { if ((per[x.ev] = (per[x.ev] || 0) + 1) > (/Advisory/.test(x.ev) ? 2 : 4)) continue; pick.push(x); if (pick.length >= 8) break; }
     for (const x of pick) { const areas = [...new Set(x.l.flatMap(w => w.area.split(/;\s*/)).map(a => a.replace(/, [A-Z]{2}$/, "")).filter(Boolean))];
@@ -249,6 +297,7 @@ const DESK = (() => {
     // 5. airports reporting snow or ice right now
     if (snowAir.length) out.push({ kind:"air", col:"#ffffff", label:"SNOW AND ICE RIGHT NOW", view: usView(), air: snowAir, title: `Snow or ice at ${snowAir.length} of ${OBS.ok} airports`,
       place: "Latest reports from major U.S. airports", rows: snowAir.slice(0, 3).map(o => [o.city, o.d]), means: "", src:"National Weather Service airport observations" });
+    out.splice(1, 0, ...mwStops());   // the Midwest, while it has winter storm warnings
     out.push(out[0]);   // and back to the whole country
     out[0].dots = out[0].dots.concat(LSR.at ? [["#cfe6ff", `${plural(LSR.list.length, "snow, ice or blizzard report")} in the past 24 hours`]] : []);
     return out; }
@@ -284,7 +333,7 @@ const DESK = (() => {
       g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(200,214,240,.85)"; y += 22; g.fillText(fit(g, [...r.st].sort().join(", "), w - 22), x + 22, y); }
     if (G.us.length > 7) { y += 24; g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(200,214,240,.8)"; g.fillText(`and ${G.us.length - 7} more types`, x + 22, y); }
     if (G.ca.length) { y += 40; head(g, "WARNINGS IN EFFECT · CANADA", x, y); y += 12;
-      for (const r of G.ca.slice(0, 4)) { y += 28; g.fillStyle = r.c; g.fillRect(x, y - 15, 12, 18); g.font = `700 19px ${FONT}`; g.fillStyle = "#fff";
+      for (const r of G.ca.slice(0, 4)) { if (y + 60 > PB - 150) break; y += 28; g.fillStyle = r.c; g.fillRect(x, y - 15, 12, 18); g.font = `700 19px ${FONT}`; g.fillStyle = "#fff";
         g.fillText(fit(g, r.ev.replace(/ Warning$/i, ""), w - 70), x + 22, y); g.textAlign = "right"; g.fillText(String(r.n), x + w, y); g.textAlign = "left";
         g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(200,214,240,.85)"; y += 21; g.fillText(fit(g, [...r.st].sort().join(", "), w - 22), x + 22, y); } }
     // the coldest big cities right now (NWS airports and Environment Canada)
@@ -300,7 +349,7 @@ const DESK = (() => {
   function rightPanel(g, st, next, frac){ const x = PR + 20, w = PW - 40; let y = PT + 30; panel(g, PR, PT, PW, PB - PT); g.textAlign = "left";
     // clocks
     const d = new Date(); head(g, "TIME ZONES", x, y); y += 8;
-    TZS.forEach(([n, z], i) => { const cx = x + (i % 3) * (w / 3), cy = y + 26 + Math.floor(i / 3) * 50; g.font = `800 22px ${FONT}`; g.fillStyle = "#fff"; g.fillText(clock(z, d), cx, cy);
+    TZS.forEach(([n, z], i) => { const cx = x + (i % 3) * (w / 3), cy = y + 26 + Math.floor(i / 3) * 50; g.font = `800 19px ${FONT}`; g.fillStyle = "#fff"; g.fillText(clock(z, d), cx, cy);
       g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText(n.toUpperCase(), cx, cy + 17); });
     if (false) { const EW = ELWATCH, cx = x + 2 * (w / 3), cy = y + 76;   // preview pages only (they load engine/watching.js): watching now + most in the past 24 h
       if (EW.now > 0) { g.font = `800 22px ${FONT}`; g.fillStyle = "#ff6b6b"; g.fillText(String(EW.now), cx, cy); g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText("WATCHING NOW", cx, cy + 17); }
@@ -341,26 +390,29 @@ const DESK = (() => {
     // Peter 12/18: open on the full map, and come back to it after every two zoom-ins; the full map holds 30 s, a zoom 15 s (Peter 12/18 11:13 PM: "hold it for 15 seconds")
     let st;
     const want = !S.wanted && new URLSearchParams(location.search).get("stop"), w0 = want && list.find(s => s.kind === want);   // ?stop=wssi|totals|warn|report goes there as soon as it is ready (for checking)
+    const mw = list.find(s => s.kind === "midwest"), home = s => s.kind === "us" || s.kind === "midwest";
     if (w0) { st = w0; S.zooms = 1; S.wanted = true; }
-    else if (!S.to || (S.to.kind !== "us" && S.zooms >= 2)) { st = list[0]; S.zooms = 0; }
+    else if (S.to && S.to.kind === "us" && mw) { st = mw; S.zooms = 0; }   // the full map, then the Midwest, then two zoom-ins
+    else if (!S.to || (!home(S.to) && S.zooms >= 2)) { st = list[0]; S.zooms = 0; }
     else { const fresh = list.find(s => (s.tor || s.fresh) && s.ids && s.ids.some(id => !SEEN.has(id)));   // a new tornado warning, or anything issued or reported in the past 20 minutes, goes to the front
-      if (fresh) st = fresh; else { S.list = list; do { S.i = (S.i + 1) % list.length; } while (list[S.i].kind === "us" && list.length > 2); st = list[S.i]; }
+      if (fresh) st = fresh; else { S.list = list; do { S.i = (S.i + 1) % list.length; } while (home(list[S.i]) && list.some(s => !home(s))); st = list[S.i]; }
       S.zooms = (S.zooms || 0) + 1; }
     if (st.ids) st.ids.forEach(id => SEEN.add(id));
     try { const SC = { "Tornado Warning": 60, "Hurricane Warning": 80, "Blizzard Warning": 45, "Ice Storm Warning": 45, "Flash Flood Warning": 40, "Severe Thunderstorm Warning": 35, "Winter Storm Warning": 35 };
       if (st.kind === "totals") deskMark("Snow totals", `${st.title}`, st.ids && st.ids[0], 40);
       else if (st.kind === "warn") { const ev = st.warn[0].ev || (st.title || "").replace(/^\d+ /, "").replace(/s$/, ""), n = st.warn.length, place = String(st.place || "").split(" · ").pop();
         deskMark("Weather warning", `${n > 1 ? n + " " + ev + "s" : ev}, ${place}`, st.ids && st.ids[0], Math.min(90, (SC[ev] || 25) + 3 * (n - 1))); }
+      else if (st.kind === "midwest") deskMark("Weather warning", `${st.title}, Midwest`, "midwest", 88);
       else if (st.kind === "report") deskMark("Storm report", `${st.title}, ${st.place}`, st.ids && st.ids[0], 30);
       else if (st.kind === "trop") deskMark("Tropical cyclone", st.title, "", 60);
       else if (st.kind === "river") deskMark("Rivers", st.title, "", 25);
     } catch(e) {}
-    S.hold = st.kind === "us" || st.kind === "air" || st.kind === "wssi" || st.kind === "totals" ? HOLD_US : HOLD;
-    S.from = S.cur || st.view; S.to = st; S.t0 = performance.now(); S.next = st.kind !== "us" && S.zooms >= 2 ? list[0] : list.slice((S.i || 0) + 1).concat(list).find(s => s.kind !== "us" && s !== st) || list[0]; }
+    S.hold = st.kind === "us" || st.kind === "air" || st.kind === "wssi" || st.kind === "totals" || st.kind === "midwest" || st.kind === "eve" ? HOLD_US : HOLD;
+    S.from = S.cur || st.view; S.to = st; S.t0 = performance.now(); S.next = st.kind === "us" && mw ? mw : !home(st) && S.zooms >= 2 ? list[0] : list.slice((S.i || 0) + 1).concat(list).find(s => !home(s) && s !== st) || list[0]; }
   function draw(g, W, H, tt){
     if (!R.states || !HY.at.warn) return false; pruneEnded();   // wait for the map and the warnings
     loadBase(); mixBase(); S.on = Date.now(); document.body.classList.add("globeOn");
-    const ms = performance.now(); if (!S.to || ms - S.t0 > MOVE + S.hold) nextStop();
+    const ms = performance.now(); if (!S.to || ms - S.t0 > MOVE + S.hold) nextStop(); document.body.classList.toggle("eveMap", S.to.kind === "eve");
     const st = S.to, t = ms - S.t0, e = ez(t / MOVE), moving = t < MOVE, a = S.from, b = st.view;
     // zoom out and in along the way when the two places are far apart, like a camera
     const far = Math.hypot(b.cx - a.cx, b.cy - a.cy) > Math.max(a.w, b.w) * .7, lift = far ? Math.sin(Math.PI * e) * .6 : 0;
@@ -417,6 +469,16 @@ const DESK = (() => {
         g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = 1.5; g.stroke();
         let ty = y + 7; while (bx.some(q => Math.abs(q[1] - ty) < 24 && x + 12 < q[0] + q[2] && x + 12 + tw > q[0])) ty += 24; bx.push([x + 12, ty, tw]);
         g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.8)"; g.strokeText(s2, x + 12, ty); g.fillStyle = "#fff"; g.fillText(s2, x + 12, ty); } }
+    // Christmas Eve: each city with its forecast snow, or its sky and temperature when no snow amount is forecast
+    if (st.eve && !moving) { g.textAlign = "left"; g.lineJoin = "round"; const bx = [];
+      for (const c of st.eve) { const [x, y] = at(c.lon, c.lat); if (x < PL + PW || x > PR) continue; const a = c.city, wet = c.snow >= .1, b2 = wet ? `${inTxt(c.snow)} snow` : `Dec 24: ${c.temp}°F`;
+        g.font = `800 22px ${FONT}`; const tw = Math.max(g.measureText(a).width, g.measureText(b2).width); let tx = x + 13, ty = y + 2; if (tx + tw > PR - 10) tx = x - 13 - tw;
+        while (bx.some(q => Math.abs(q[1] - ty) < 50 && tx < q[0] + q[2] + 8 && tx + tw + 8 > q[0])) ty += 12; bx.push([tx, ty, tw]);
+        g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = wet ? "#fff" : "#ffd23f"; g.fill(); g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = 1.5; g.stroke();
+        g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText(a, tx, ty); g.fillStyle = "#fff"; g.fillText(a, tx, ty); g.strokeText(b2, tx, ty + 24); g.fillStyle = wet ? "#9fd8ff" : "#ffe6a8"; g.fillText(b2, tx, ty + 24); } }
+    if ((st.kind === "midwest" || st.kind === "eve") && !moving) { const s2 = st.kind === "eve" ? "Snow forecast through Christmas Eve" : st.big, x = (AREA[0] + AREA[2]) / 2;
+      let fs = 36; g.font = `800 ${fs}px ${FONT}`; while (g.measureText(s2).width > 1080 && fs > 22) g.font = `800 ${--fs}px ${FONT}`; const tw = g.measureText(s2).width;
+      g.fillStyle = "rgba(5,9,17,.84)"; g.fillRect(x - tw / 2 - 22, 200, tw + 44, 54); g.fillStyle = st.col; g.fillRect(x - tw / 2 - 22, 200, 7, 54); g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(s2, x, 239); g.textAlign = "left"; }
     g.font = `700 19px ${FONT}`; g.textAlign = "left";
     if (st.air) for (const o of st.air) { const [x, y] = at(o.lon, o.lat); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = /snow|sleet|ice|freezing/i.test(o.d) ? "#ffffff" : COL.air; g.fill();
       g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 1.5; g.stroke(); const s = `${o.city}: ${o.d.toLowerCase()}`;
