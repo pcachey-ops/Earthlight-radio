@@ -35,7 +35,7 @@ const base = mk(MW, MH), bg = base.getContext("2d"), ZW = 2160, ZH = 1080, IMG =
 let zi = null, water = null, baseKey = "", ver = 0, freshMask = null, freshAt = -1e9, nextMask = null, nextOff = null;
 const zpx = off => (off + 720) / 15 + 20;
 async function loadMaps(){ const G = "../../engine/globe/";
-  const [n, d, w, z] = await Promise.all([K.img(G + (MW > 3000 ? "ew-night-4k.jpg" : "globe-night.jpg")), K.img(G + (MW > 3000 ? "ew-day-4k.jpg" : "globe-day.jpg")), K.img(G + "ew-water.png"), K.img("zones.png?v=3")]);
+  const [n, d, w, z] = await Promise.all([K.img(G + (MW > 3000 ? "ew-night-4k.jpg" : "globe-night.jpg"), true), K.img(G + (MW > 3000 ? "ew-day-4k.jpg" : "globe-day.jpg"), true), K.img(G + "ew-water.png", true), K.img("zones.png?v=3", true)]);
   IMG.night = n; IMG.day = d; const c = mk(ZW, ZH), x = c.getContext("2d", { willReadFrequently: true });
   const read = im => { x.clearRect(0, 0, ZW, ZH); x.drawImage(im, 0, 0, ZW, ZH); const a = x.getImageData(0, 0, ZW, ZH).data, o = new Uint8Array(ZW * ZH); for (let i = 0; i < o.length; i++) o[i] = a[i * 4]; return o; };
   zi = read(z); water = read(w); }
