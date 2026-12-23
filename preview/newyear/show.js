@@ -6,7 +6,7 @@ window.NYSHOW = (() => {
 const $ = K.$, esc = K.esc, N = () => window.NY, el = document.createElement("section"); el.id = "seg"; document.body.appendChild(el);
 let cur = null, t0 = 0, dead = [];
 const secs = () => (performance.now() - t0) / 1000, set = (e, h) => { if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
-const canvas = () => { const c = document.createElement("canvas"), w = innerWidth, h = el.clientHeight, d = K.STREAM ? 1 : Math.min(devicePixelRatio || 1, 1.5); c.width = w * d; c.height = h * d; const x = c.getContext("2d"); x.scale(d, d); el.appendChild(c); return { c, x, w, h, r: parseFloat(getComputedStyle(document.documentElement).fontSize) }; };
+const canvas = () => { const c = document.createElement("canvas"), w = el.clientWidth, h = el.clientHeight, d = K.STREAM ? 1 : Math.min(devicePixelRatio || 1, 1.5); c.width = w * d; c.height = h * d; const x = c.getContext("2d"); x.scale(d, d); el.appendChild(c); return { c, x, w, h, r: parseFloat(getComputedStyle(document.documentElement).fontSize) }; };
 const div = (cls, h) => { const d = document.createElement("div"); d.className = cls; if (h) d.innerHTML = h; el.appendChild(d); return d; };
 const font = (w, s) => `${w} ${s}px "Barlow C","Arial Narrow",Arial,sans-serif`;
 const S = {};
@@ -43,7 +43,7 @@ function globe(k, cx, cy, R, lon, pin){ const T = table(Math.min(620, 2 * Math.r
   const x = k.x, gl = x.createRadialGradient(cx, cy, R * .96, cx, cy, R * 1.16); gl.addColorStop(0, "rgba(110,165,255,.55)"); gl.addColorStop(1, "rgba(110,165,255,0)"); x.fillStyle = gl; x.beginPath(); x.arc(cx, cy, R * 1.16, 0, 7); x.fill();
   x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip(); x.drawImage(T.c, cx - R, cy - R, 2 * R, 2 * R); const sd = x.createRadialGradient(cx - R * .25, cy - R * .25, R * .3, cx, cy, R); sd.addColorStop(0, "rgba(255,255,255,.06)"); sd.addColorStop(.75, "rgba(2,6,20,.12)"); sd.addColorStop(1, "rgba(2,6,20,.72)"); x.fillStyle = sd; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); x.restore();
   if (pin) { const q = Math.PI / 180, la = pin.lat * q, dl = (pin.lon - lon) * q, X = Math.cos(la) * Math.sin(dl), Zz = Math.cos(la) * Math.cos(dl), Y = Math.sin(la), b = Y * Math.cos(TILT) - Zz * Math.sin(TILT), z = Zz * Math.cos(TILT) + Y * Math.sin(TILT); if (z > .05) { const px = cx + X * R, py = cy - b * R, u = performance.now() / 1300 % 1; x.strokeStyle = "#ffd366"; x.lineWidth = 3; x.globalAlpha = 1 - u; x.beginPath(); x.arc(px, py, 8 + 46 * u, 0, 7); x.stroke(); x.globalAlpha = 1; x.fillStyle = "#ffd366"; x.beginPath(); x.arc(px, py, 7, 0, 7); x.fill(); } } }
-const spot = k => K.portrait() ? [k.w * .5, k.h * .3, k.h * .25] : [k.w * .73, k.h * .53, k.h * .43];
+const spot = k => K.portrait() ? [k.w * .5, k.h * .3, k.h * .25] : [k.w * .77, k.h * .54, Math.min(k.h * .4, k.w * .205)];
 
 /* ---- traditions, each checked on the page named under it (12/23) ---- */
 const TRAD = [["madrid", "Spain", "At midnight in Madrid\u2019s Puerta del Sol, people eat 12 grapes, one with each chime of the clock", "Spain\u2019s official tourism site"],
@@ -70,7 +70,7 @@ const QUIZ = [["Which country is the first to reach 2027?", ["Japan", "New Zeala
   ["In Spain, how many grapes do people eat at midnight?", ["7", "12", "24", "31"], 1, "One with each chime of the clock", "Spain\u2019s official tourism site"]];
 let qi = Math.floor(Math.random() * QUIZ.length);
 S.trivia = { secs: 19, start(){ this.k = canvas(); this.q = QUIZ[qi++ % QUIZ.length]; this.done = false; div("kick", "New Year trivia"); this.b = div("say quiz in", `<h4>${esc(this.q[0])}</h4><ol>${this.q[1].map((a, i) => `<li style="--i:${i}"><b>${"ABCD"[i]}</b>${esc(a)}</li>`).join("")}</ol><div class="bar"><i></i></div><p></p>`); },
-  tick(s){ if (s > 11.5 && !this.done) { this.done = true; this.b.classList.add("done"); this.b.querySelectorAll("li")[this.q[2]].className = "yes"; this.b.querySelector("p").innerHTML = `${esc(this.q[3])}<span>${esc(this.q[4])}</span>`; if (K.audio.on) { K.audio.bell(784, .14, .9, "triangle"); setTimeout(() => K.audio.bell(1046, .14, 1.3, "triangle"), 160); } } },
+  tick(s){ if (s > 11.5 && !this.done) { this.done = true; this.b.classList.add("done"); this.b.querySelectorAll("li")[this.q[2]].className = "yes"; this.b.querySelector("p").innerHTML = `${esc(this.q[3])}<span>${esc(this.q[4])}</span>`; NYHOST.say(NYHOST.pick("ans1", "ans2"), { cool: 6 }); if (K.audio.on) { K.audio.bell(784, .14, .9, "triangle"); setTimeout(() => K.audio.bell(1046, .14, 1.3, "triangle"), 160); } } },
   draw(s){ glon += .5; sky(this.k, s); const [x, y, r] = spot(this.k); globe(this.k, x, y, r, glon); } };
 
 /* ---- the midnight board: letters flip like an old airport board ---- */
@@ -97,7 +97,7 @@ S.quakes = { secs: 40, start(){ const k = this.k = canvas(); this.i = 0; this.li
 /* ---- start, stop ---- */
 function stop(){ if (!cur) return; cur = null; el.classList.remove("on"); document.body.classList.remove("inseg"); clearTimeout(stop.t); stop.t = setTimeout(() => { if (!cur) clear(); }, 600); }
 function clear(){ el.querySelectorAll("video").forEach(v => { v.pause(); v.removeAttribute("src"); v.load(); }); el.innerHTML = ""; }
-function start(id){ const s = S[id]; if (!s || !N() || !N().ready()) return 0; clearTimeout(stop.t); clear(); cur = s; el.dataset.s = id; t0 = performance.now(); s.start(); s.tick(0); el.classList.add("on"); document.body.classList.add("inseg"); return s.secs; }
-return { S, start, stop, get on(){ return cur; }, covers: () => !!cur && performance.now() - t0 > 800, secsOf: id => (S[id] || {}).secs || 0,
+function start(id){ const s = S[id]; if (!s || !N() || !N().ready()) return 0; clearTimeout(stop.t); clear(); cur = s; el.dataset.s = id; t0 = performance.now(); s.start(); NYHOST.segment(id); s.tick(0); el.classList.add("on"); document.body.classList.add("inseg"); return s.secs; }
+return { S, div, clip, drop, canvas, set, sky, start, stop, get on(){ return cur; }, covers: () => !!cur && performance.now() - t0 > 800, secsOf: id => (S[id] || {}).secs || 0,
   tick(){ if (cur) cur.tick(secs()); }, draw(){ if (cur && cur.draw) cur.draw(secs()); } };
 })();
