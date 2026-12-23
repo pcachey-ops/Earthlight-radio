@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#050a18">
 <link rel="stylesheet" href="../../lab/kit.css?v=1">
-<link rel="stylesheet" href="ny.css?v=3">
+<link rel="stylesheet" href="ny.css?v=4">
 <script src="/engine/count.js?v=1" defer></script>
 </head>
 <body>
@@ -26,17 +26,23 @@
     <div class="digits" id="hDigits"></div>
   </div>
   <div id="line"></div>
-  <div id="list"></div>
   <div id="fact"><span></span></div>
 </section>
 <div id="big"><div class="bk"></div><div class="bn"></div><div class="bs"></div></div>
-<form id="find" class="web"><input id="q" type="search" autocomplete="off" placeholder="Find your city's midnight" aria-label="Find your city's midnight"><div id="hits"></div></form>
+<aside id="side">
+  <div id="host"><canvas id="tick"></canvas><div class="nm">Tick<small>automated host</small></div><div id="bub"><p></p></div></div>
+  <div id="next"></div>
+  <div id="chat"><h3 id="chatTop"></h3><div id="chatIn"></div><form id="find" class="web"><div id="hits"></div><input id="q" type="search" autocomplete="off" placeholder="Type your city" aria-label="Type your city to find its midnight"></form></div>
+</aside>
 <nav id="reh" class="web"></nav>
 <script src="../../lab/kit.js?v=1"></script>
 <script src="data.js?v=1"></script>
 <script src="music.js?v=2"></script>
 <script src="quakes2026.js?v=1"></script>
-<script src="show.js?v=1"></script>
-<script src="ny.js?v=3"></script>
+<script src="host.js?v=1"></script>
+<script src="chat.js?v=1"></script>
+<script src="show.js?v=2"></script>
+<script src="show2.js?v=1"></script>
+<script src="ny.js?v=4"></script>
 </body>
 </html>
