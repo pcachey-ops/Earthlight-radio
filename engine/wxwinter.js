@@ -410,6 +410,7 @@ const DESK = (() => {
     S.hold = st.kind === "us" || st.kind === "air" || st.kind === "wssi" || st.kind === "totals" || st.kind === "midwest" || st.kind === "eve" ? HOLD_US : HOLD;
     S.from = S.cur || st.view; S.to = st; S.t0 = performance.now(); S.next = st.kind === "us" && mw ? mw : !home(st) && S.zooms >= 2 ? list[0] : list.slice((S.i || 0) + 1).concat(list).find(s => !home(s) && s !== st) || list[0]; }
   function draw(g, W, H, tt){
+    if (document.body.classList.contains("wcOn") && S.to) { S.on = Date.now(); return; }   // the White Christmas segment covers the map (whitexmas.js)
     if (!R.states || !HY.at.warn) return false; pruneEnded();   // wait for the map and the warnings
     loadBase(); mixBase(); S.on = Date.now(); document.body.classList.add("globeOn");
     const ms = performance.now(); if (!S.to || ms - S.t0 > MOVE + S.hold) nextStop(); document.body.classList.toggle("eveMap", S.to.kind === "eve");

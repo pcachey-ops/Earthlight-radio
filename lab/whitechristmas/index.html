@@ -51,6 +51,10 @@ table{width:100%;border-collapse:collapse;margin-top:2rem;font-size:3rem}td{padd
  #panel h2{font-size:4rem}#panel .big{font-size:9rem;margin-top:1rem}#panel .big i{font-size:3.4rem}#panel p{font-size:2.4rem;margin-top:.8rem}#panel p.s{font-size:2rem}.cal i{height:1.1rem}.cal{gap:.35rem;font-size:1.6rem;margin-top:.8rem}.key{font-size:1.8rem;margin-top:.6rem}
  table{font-size:2.4rem;margin-top:1rem}td{padding:.5rem 0}td small{font-size:1.8rem}tr:nth-child(n+6){display:none}#foot{height:6.4rem;padding:0 3rem;font-size:2.3rem;gap:2.4rem}#foot span:last-child{display:none}:root{--sound-b:7.4rem}#pick{bottom:7.4rem;right:86rem;max-width:20rem;height:4.4rem;font-size:2rem}.k-sound{height:4.4rem;font-size:2rem;right:65rem!important}#legend{left:24rem;bottom:7.6rem}
 }
+.stream #foot{gap:2rem}.stream #foot span:last-child{font-size:1.95rem}
+/* the "not an official warning service" line stays on every screen size */
+@media (orientation:portrait){#foot{height:9.6rem!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:.4rem!important;font-size:2rem!important}#foot span:last-child{display:block!important;margin:0!important;font-size:1.6rem!important}}
+@media (orientation:landscape) and (max-height:520px){#foot{font-size:2rem!important}#foot span:last-child{display:block!important;font-size:1.6rem!important}}
 </style>
 </head>
 <body>
@@ -60,9 +64,9 @@ table{width:100%;border-collapse:collapse;margin-top:2rem;font-size:3rem}td{padd
 <div id="panel" class="out"></div>
 <select id="pick" class="web" aria-label="Pick a city"></select>
 <div id="foot"><span id="f1">Loading today's measurements</span><span>National Weather Service data · not an official warning service</span></div>
-<script src="../kit.js?v=1"></script>
+<script src="../kit.js?v=2"></script>
 <script src="../music.js?v=1"></script>
 <script src="data.js?v=1"></script>
-<script src="xmas.js?v=1"></script>
+<script src="xmas.js?v=2"></script>
 </body>
 </html>
