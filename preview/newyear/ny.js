@@ -4,10 +4,11 @@
    ?stream        what the streaming server shows (no buttons, 24 frames a second)
    ?at=2026-12-31T14:59:30Z   starts the clock at that moment, to rehearse (the page says so on screen)
    ?lead=12       runs the clock 12 seconds early, to make up for YouTube's delay (never used unless set)
-   ?city=tokyo    stays on one city */
+   ?city=tokyo    stays on one city
+   ?show=board    repeats one segment (fireworks, year1, year2, traditions, board, trivia, quakes) */
 "use strict";
 (() => {
-const D = NYDATA, $ = K.$, esc = K.esc, Q = K.Q, MIN = 60e3, HR = 36e5, DAY = 864e5, Y = D.YEAR;
+const SHOW = NYSHOW, D = NYDATA, $ = K.$, esc = K.esc, Q = K.Q, MIN = 60e3, HR = 36e5, DAY = 864e5, Y = D.YEAR;
 let shift = 0, rehearsal = false;
 const AT = Date.parse(Q.get("at") || ""); if (!isNaN(AT)) { shift = AT - Date.now(); rehearsal = true; }
 const LEAD = K.clamp(+Q.get("lead") || 0, 0, 60) * 1000;
@@ -73,12 +74,12 @@ const wide = t => { const z = nextZone(t) || LAST, open = 360 - W / wideS(); ret
 const near = c => { const s = wideS() * 3.1, card = !K.portrait() ? 21 * R1 / s : 0; return { lon: c.lon - card, lat: K.clamp(c.lat - 1, -58, 66), s }; };
 let cam = null, from = null, to = null, ct0 = 0, ct = 1;
 function fly(v, secs){ from = Object.assign({}, cam); to = v; let d = to.lon - from.lon; d = ((d + 540) % 360 + 360) % 360 - 180; to.lon = from.lon + d; ct0 = performance.now(); ct = secs * 1000; }
-function moveCam(){ if (!to) return; const u = K.ease(Math.min(1, (performance.now() - ct0) / ct)); cam = { lon: K.mix(from.lon, to.lon, u), lat: K.mix(from.lat, to.lat, u), s: Math.exp(K.mix(Math.log(from.s), Math.log(to.s), u)) }; if (u >= 1) { cam = to; to = null; } }
+function moveCam(dt){ if (!to) { if (focus) { cam.s *= 1 + .006 * dt; } else cam.lon += .9 * dt; return; } const u = K.ease(Math.min(1, (performance.now() - ct0) / ct)); cam = { lon: K.mix(from.lon, to.lon, u), lat: K.mix(from.lat, to.lat, u), s: Math.exp(K.mix(Math.log(from.s), Math.log(to.s), u)) }; if (u >= 1) { cam = to; to = null; } }
 const XY = (lon, lat) => { let d = lon - cam.lon; d = ((d + 540) % 360 + 360) % 360 - 180; return [W / 2 + d * cam.s, H / 2 - (lat - cam.lat) * cam.s]; };
 function put(x, img, a){ x.globalAlpha = a; const w = 360 * cam.s, h = 180 * cam.s, y = H / 2 - (90 - cam.lat) * cam.s; for (let k = -2; k <= 2; k++) { const l = W / 2 + (-180 + 360 * k - cam.lon) * cam.s; if (l < W && l + w > 0) x.drawImage(img, l, y, w + .5, h); } x.globalAlpha = 1; }
 const FONT = s => `600 ${s}px "Barlow C","Arial Narrow",Arial,sans-serif`;
 let focus = null; const big = $("big");
-function draw(){ if (!cam) return; const t = now(); drawBase(t); moveCam();
+function draw(dt){ if (!cam) return; const t = now(); drawBase(t); if (SHOW.covers()) return; moveCam(dt);
   const k = `${ver}|${cam.lon.toFixed(3)}|${cam.lat.toFixed(3)}|${cam.s.toFixed(4)}`, still = !to;
   const paint = x => { x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#050a18"; x.fillRect(0, 0, W, H); if (zi) put(x, base, 1); };
   if (still) { if (k !== lkey) { paint(layer.getContext("2d")); lkey = k; } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); } else { lkey = ""; paint(g); }
@@ -102,13 +103,14 @@ function draw(){ if (!cam) return; const t = now(); drawBase(t); moveCam();
 }
 
 /* ---- fireworks, drawn at half size over everything ---- */
-const fc = $("fw"), fx = fc.getContext("2d"), FW = { w: 960, h: 540, on: 0, p: [], r: [], next: 0, dirty: false };
+const fc = $("fw"), fx = fc.getContext("2d"), FW = { w: 960, h: 540, on: 0, small: 0, p: [], r: [], next: 0, dirty: false };
 const HUES = ["#ffd45e", "#ff6f61", "#7fb2ff", "#ffffff", "#8df0c0", "#ff9edb"];
 function burst(x, y){ const c = HUES[Math.floor(Math.random() * HUES.length)], c2 = Math.random() < .35 ? "#ffffff" : c, n = K.STREAM ? 60 : 84, v = FW.h * (.24 + Math.random() * .2), ring = Math.random() < .3;
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, q = ring ? .92 + Math.random() * .08 : Math.sqrt(Math.random()); FW.p.push({ x, y, vx: Math.cos(a) * v * q, vy: Math.sin(a) * v * q, l: 0, m: 1.3 + Math.random() * 1.1, c: i % 3 ? c : c2 }); }
-  K.audio.boom(.35 + Math.random() * .25, .9); }
-function fireworks(dt){ const live = performance.now() < FW.on; if (!live && !FW.p.length && !FW.r.length) { if (FW.dirty) { fx.clearRect(0, 0, FW.w, FW.h); FW.dirty = false; } return; } FW.dirty = true;
-  if (live && performance.now() > FW.next && FW.p.length < 900) { FW.next = performance.now() + 220 + Math.random() * 620; const x = FW.w * (.1 + Math.random() * .8); FW.r.push({ x, y: FW.h, ty: FW.h * (.12 + Math.random() * .4), vx: (Math.random() - .5) * 30 }); }
+  if (performance.now() < FW.on) K.audio.boom(.35 + Math.random() * .25, .9); }
+const sparkle = () => { setTimeout(() => { FW.small = performance.now() + 3200; FW.next = 0; }, 2000); };
+function fireworks(dt){ const live = performance.now() < FW.on, small = !live && performance.now() < FW.small; if (!live && !small && !FW.p.length && !FW.r.length) { if (FW.dirty) { fx.clearRect(0, 0, FW.w, FW.h); FW.dirty = false; } return; } FW.dirty = true;
+  if ((live || small) && performance.now() > FW.next && FW.p.length < 900) { FW.next = performance.now() + (small ? 700 : 220) + Math.random() * 620; const x = FW.w * (.1 + Math.random() * .8); FW.r.push({ x, y: FW.h, ty: FW.h * (.12 + Math.random() * .4), vx: (Math.random() - .5) * 30 }); }
   fx.globalCompositeOperation = "destination-out"; fx.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 5.5)})`; fx.fillRect(0, 0, FW.w, FW.h); fx.globalCompositeOperation = "lighter"; fx.lineCap = "round";
   FW.r = FW.r.filter(r => { const y0 = r.y; r.y -= FW.h * .85 * dt; r.x += r.vx * dt; fx.strokeStyle = "#ffe9b0"; fx.lineWidth = 1.6; fx.beginPath(); fx.moveTo(r.x, y0); fx.lineTo(r.x, r.y); fx.stroke(); if (r.y > r.ty) return true; burst(r.x, r.y); return false; });
   const drag = Math.exp(-1.7 * dt); FW.p = FW.p.filter(p => { p.l += dt; if (p.l > p.m) return false; const x = p.x, y = p.y; p.vx *= drag; p.vy = p.vy * drag + FW.h * .16 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const u = 1 - p.l / p.m;
@@ -142,25 +144,28 @@ async function open(c, secs){ focus = c; fly(near(c), secs || 3); weather(c).the
 function close(){ cardT++; card.classList.remove("on"); focus = null; fly(wide(now()), 3); }
 
 /* ---- what happens when ---- */
-const HOLD = C[Q.get("city")]; let step = 0, stepAt = 0, mode = "tour", zone = null, lastSec = -1, manual = 0, lastDone = doneN(now());
+const HOLD = C[Q.get("city")]; const ORDER = ["wide", "city", "fireworks", "city", "traditions", "year1", "wide", "city", "board", "city", "trivia", "quakes", "city", "traditions", "year2", "city", "trivia"], ONLY = Q.get("show"); let tourN = 0;
+let step = 0, stepAt = 0, mode = "tour", zone = null, lastSec = -1, manual = 0, lastDone = doneN(now());
 function tourNext(t){ let ids = D.TOUR; const nz = nextZone(t);
   if (t > FIRST.at - 2 * HR && nz) ids = D.TOUR.filter(id => { const d = C[id].at - t; return d > -3 * HR && d < 5 * HR; });   // on the night itself: places that just celebrated or are about to
-  if (HOLD) ids = [HOLD.id]; if (!ids.length) ids = D.TOUR; return C[ids[Math.floor(step / 2) % ids.length]]; }
+  if (HOLD) ids = [HOLD.id]; if (!ids.length) ids = D.TOUR; return C[ids[tourN++ % ids.length]]; }
 function show(k, n, s, hny){ big.className = "on" + (hny ? " hny" : ""); set(big.children[0], k); set(big.children[1], n); set(big.children[2], s); }
 function direct(){ const t = now(), nz = nextZone(t), dl = nz ? nz.at - t : Infinity, dn = doneN(t);
-  if (dn > lastDone) { const z = Z[dn - 1]; lastDone = dn; if (t - z.at < 30e3) { mode = "party"; zone = z; stepAt = performance.now(); card.classList.remove("on"); const c = z.cities[0], party = c.id !== "baker";
+  if (dn > lastDone) { const z = Z[dn - 1]; lastDone = dn; SHOW.stop(); if (t - z.at < 30e3) { mode = "party"; zone = z; stepAt = performance.now(); card.classList.remove("on"); const c = z.cities[0], party = c.id !== "baker";
       const names = z.cities.map(x => x.name.split(",")[0]); if (party) { FW.on = performance.now() + 38e3; FW.next = 0; tune(); }
       show(party && c.greet !== "Happy New Year" ? esc(c.greet) : "", party ? "Happy New Year" : "2027 everywhere", party ? `It is 2027 in ${esc(names.slice(0, 4).join(", "))}` : "The last time zone on Earth, UTC\u221212, has reached January 1", true);
       try { console.log("EL_MIDNIGHT " + JSON.stringify({ at: new Date(t).toISOString(), off: z.off, city: c.name })); } catch(e) {}
       setTimeout(() => fly(wide(now()), 7), 9000); } }
   if (dn < lastDone) { lastDone = dn; baseKey = ""; }   // rehearsal clock moved back
-  if (mode === "party") { if (performance.now() - stepAt > 24e3) big.className = ""; if (performance.now() - stepAt > 40e3) { mode = "tour"; stepAt = 0; step = 1; } return; }
-  if (nz && dl <= 90e3) { if (mode !== "final" || zone !== nz) { mode = "final"; zone = nz; manual = 0; open(nz.cities[0], 3); }
+  if (mode === "party") { if (performance.now() - stepAt > 24e3) big.className = ""; if (performance.now() - stepAt > 40e3) { mode = "tour"; stepAt = 0; } return; }
+  if (nz && dl <= 90e3) { if (mode !== "final" || zone !== nz) { mode = "final"; zone = nz; manual = 0; SHOW.stop(); open(nz.cities[0], 3); }
     const s = Math.ceil(dl / 1000); if (s <= 20) { card.classList.remove("on"); show(`Midnight in ${esc(nz.cities[0].name.split(",")[0])}`, s, ""); if (s !== lastSec && s <= 10) A.bell(s <= 3 ? 1046 : 784, .16, .5, "triangle"); lastSec = s; } return; }
   if (mode === "final") { mode = "tour"; stepAt = 0; big.className = ""; }
-  if (performance.now() < manual) return; if (manual) { manual = 0; stepAt = 0; step |= 1; }
-  if (HOLD) { if (focus !== HOLD) open(HOLD, 2); return; }
-  if (performance.now() > stepAt) { if (step % 2) { if (focus) close(); stepAt = performance.now() + 13e3; } else { open(tourNext(t)); stepAt = performance.now() + 17e3; } step++; }
+  if (performance.now() < manual) { SHOW.stop(); return; } if (manual) { manual = 0; stepAt = 0; }
+  if (HOLD) { SHOW.stop(); if (focus !== HOLD) open(HOLD, 2); return; }
+  if (performance.now() > stepAt) { let id = ONLY || ORDER[step++ % ORDER.length], secs = 0;
+    if (id !== "wide" && id !== "city") { if (dl > SHOW.secsOf(id) * 1000 + 100e3) secs = SHOW.start(id); if (secs) { cardT++; card.classList.remove("on"); focus = null; cam = wide(t); to = null; } else id = "city"; }
+    if (id === "wide") { SHOW.stop(); if (focus) close(); secs = 8; } if (id === "city") { SHOW.stop(); open(tourNext(t), 2.4); sparkle(); secs = 11; } stepAt = performance.now() + secs * 1000; }
 }
 
 /* ---- the clock panel, the timeline and the words ---- */
@@ -181,8 +186,7 @@ function panel(){ const t = now(), nz = nextZone(t), n = doneN(t);
   paintLine(t);
   if (K.portrait()) { const l = Z.filter(z => z.at > t).slice(0, 12); set($("list"), l.map(z => `<div><span>${esc(z.cities.slice(0, 2).map(c => c.name).join(", "))}</span><b>${ET(z.at, { weekday: "short" })} ET</b></div>`).join("")); }
   if (card.classList.contains("on")) fillCard(); }
-let fi = Math.floor(Math.random() * D.FACTS.length);
-function fact(){ const s = $("fact").firstElementChild, f = D.FACTS[fi++ % D.FACTS.length]; s.style.opacity = 0; setTimeout(() => { s.innerHTML = `${esc(f[0])}<em>${esc(f[1])}</em>`; s.style.opacity = 1; }, 550); }
+function ticker(){ const ev = Object.entries(D.EVENTS).map(([id, e]) => [`${C[id].name}: ${e[0]}`, e[1]]), f = D.FACTS.slice().sort(() => Math.random() - .5), l = []; f.forEach((x, i) => { l.push(x); if (ev[i]) l.push(ev[i]); }); const s = $("fact").firstElementChild; s.className = "run"; s.innerHTML = l.map(x => `${esc(x[0])}<em>${esc(x[1])}</em>`).join(""); s.style.setProperty("--t", Math.round((s.offsetWidth) / (R1 * 13)) + "s"); }
 
 /* ---- website only: find a city, rehearse a midnight ---- */
 if (!K.STREAM) { const q = $("q"), hits = $("hits"); let rows = null, loading = null;
@@ -199,13 +203,15 @@ if (!K.STREAM) { const q = $("q"), hits = $("hits"); let rows = null, loading = 
   const back = document.createElement("button"); back.className = "bk0"; back.textContent = "Back to now"; back.hidden = !rehearsal; back.onclick = () => jump(null); reh.appendChild(back);
 }
 
+window.NY = { now, Z, C, nextZone, doneN, parts, p2, left, ET, utcTime, localClock, base, ready: () => !!baseKey };
+
 /* ---- start; in ?stream mode take a new version of the page when there is one, never within 12 minutes of a midnight ---- */
-if (K.STREAM) { let was = null; const files = ["", "ny.js", "data.js", "ny.css"]; setInterval(async () => { const nz = nextZone(now()); if (nz && nz.at - now() < 12 * MIN) return; if (mode !== "tour") return;
+if (K.STREAM) { let was = null; const files = ["", "ny.js", "show.js", "data.js", "ny.css"]; setInterval(async () => { const nz = nextZone(now()); if (nz && nz.at - now() < 12 * MIN) return; if (mode !== "tour") return;
   try { const s = (await Promise.all(files.map(f => fetch((f || location.pathname) + "?check=" + Date.now(), { cache: "no-store" }).then(r => { if (!r.ok) throw 0; return r.text(); })))).join("|"); if (was && s !== was) { const u = new URL(location.href); u.searchParams.set("r", Date.now().toString(36)); location.replace(u.href); } was = s; } catch(e) {} }, 5 * MIN); }
 addEventListener("resize", () => { size(); buildLine(); cam = wide(now()); to = null; stepAt = 0; step = 0; });
-size(); buildLine(); cam = wide(now()); step = 0; stepAt = performance.now() + 7e3;
-panel(); setInterval(() => { panel(); direct(); }, 200); fact(); setInterval(fact, 14e3);
+size(); buildLine(); cam = wide(now()); step = 0; stepAt = performance.now() + (ONLY ? 1500 : 4e3);
+panel(); setInterval(() => { panel(); direct(); SHOW.tick(); }, 100); ticker(); (document.fonts ? document.fonts.ready : Promise.resolve()).then(ticker);
 loadMaps().catch(e => console.warn("[newyear] map", e)); (document.fonts ? document.fonts.load('600 20px "Barlow C"') : Promise.resolve()).then(() => { lkey = ""; });
-K.loop(dt => { draw(); fireworks(dt); });
-window.NY = { now, Z, C, nextZone, doneN };
+K.loop(dt => { draw(dt); SHOW.draw(); fireworks(dt); });
+
 })();
