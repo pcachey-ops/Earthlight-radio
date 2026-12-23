@@ -127,6 +127,27 @@ const DESK = (() => {
       const t = load ? tile(layer, z, x, y, stamp) : TC.get(key); if (t && t.complete && t.naturalWidth && !t.bad) { g.drawImage(t, x * s - 512, y * s - 1280, s, s); c++; } }
     g.globalAlpha = 1; return c; }
 
+  /* ---- tornado watches (Peter 12/22): the counties in every tornado watch in effect, joined into one outline ----
+     NWS alerts name the counties; the shapes are the Census county map (us-atlas), loaded only while a watch is in effect. */
+  const WC = "#ff8a3d", TW = { list:[], at:null, shape:null, key:"", topo:null };
+  async function loadTorWatch(){ try {
+    const j = await FEEDS.get("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=Tornado%20Watch", 180);
+    const m = new Map();   // one entry per watch number: each forecast office sends its own part of the same watch
+    for (const f of j.features || []) { const a = f.properties, v = /\.TO\.A\.(\d{4})\./.exec(((a.parameters || {}).VTEC || []).join(" ")); if (!v) continue;
+      const n = +v[1], ends = new Date(a.ends || a.expires), w = m.get(n) || { n, ends, sent: new Date(a.sent), fips: new Set(), st: new Set() };
+      if (ends > w.ends) w.ends = ends; if (new Date(a.sent) < w.sent) w.sent = new Date(a.sent);
+      for (const u of (a.geocode && a.geocode.UGC) || []) if (/^[A-Z]{2}C\d{3}$/.test(u)) w.st.add(u.slice(0, 2));
+      for (const c of (a.geocode && a.geocode.SAME) || []) if (/^0[0-5]\d{4}$/.test(c)) w.fips.add(c.slice(1));
+      m.set(n, w); }
+    const list = [...m.values()].filter(w => w.fips.size), ids = new Set(list.flatMap(w => [...w.fips])), key = [...ids].sort().join();
+    if (ids.size && key !== TW.key) { if (!TW.topo) TW.topo = await EL.getJSON("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json");
+      TW.shape = topojson.merge(TW.topo, TW.topo.objects.counties.geometries.filter(c => ids.has(String(c.id).padStart(5, "0")))); }
+    TW.key = key; TW.list = list; TW.at = new Date(); if (!ids.size) TW.shape = null;
+  } catch(e) {} }
+  every(loadTorWatch, 3 * 60000);
+  // only watches still in effect, and only while the feed is fresh
+  const torWatch = () => { if (!TW.at || Date.now() - TW.at > 15 * 60e3 || !TW.shape) return null; const l = TW.list.filter(w => w.ends > Date.now()); return l.length ? { l, st: [...new Set(l.flatMap(w => [...w.st]))].sort(), n: new Set(l.flatMap(w => [...w.fips])).size } : null; };
+
   /* ---- what to show: the stops, rebuilt each time round ---- */
   const geosOf = w => w.geo ? [w.geo] : w.ugc.map(z => HY.zones[z]).filter(Boolean);
   const stateOf = w => (w.ugc[0] || "").slice(0, 2);
@@ -195,7 +216,7 @@ const DESK = (() => {
       title: STALE() ? "Warning updates delayed" : HY.warn.length ? `${plural(HY.warn.length, "weather warning")} in effect` : "No major warnings in effect",
       place: STALE() ? `The National Weather Service feed has not refreshed since ${HY.at.warn ? hm2(HY.at.warn) : "this page opened"} · official warnings: weather.gov/alerts`
         : HY.warn.length ? `From the National Weather Service, live · updated ${hm2(HY.at.warn)}` : `No tornado, severe storm, flood, winter or tropical warnings right now · updated ${hm2(HY.at.warn)}`,
-      dots: W_TYPES.filter(t => cnt[t.k]).map(t => [t.c, `${plural(cnt[t.k], t.n.toLowerCase())}`]).concat(OBS.ok ? [[COL.air, `Rain or snow at ${OBS.wet} of ${OBS.ok} major airports`]] : []),
+      dots: (tw => tw ? [[WC, `${plural(tw.l.length, "tornado watch").replace("watchs", "watches")} · ${tw.st.join(", ")}`]] : [])(torWatch()).concat(W_TYPES.filter(t => cnt[t.k]).map(t => [t.c, `${plural(cnt[t.k], t.n.toLowerCase())}`])).concat(OBS.ok ? [[COL.air, `Rain or snow at ${OBS.wet} of ${OBS.ok} major airports`]] : []),
       means: "Warnings mean the danger is happening or about to happen. Follow your local National Weather Service office and officials.",
       src:"National Weather Service · NEXRAD radar " + radar });
     // 2. each warning, grouped by kind and state, most serious first
@@ -222,6 +243,12 @@ const DESK = (() => {
         rows: [["Reported", `${EL.fmtTime(r.t)} ${zone(r.t)} · ${ago(r.t)}`], ["Reported by", r.src || "n/a"]].concat(/[a-z]{3}/i.test(r.remark) ? [["Note", r.remark.replace(/\s+/g, " ").slice(0, 60)]] : []),
         means: RMEANS[ty[1]] || "Reported to the National Weather Service. Reports are preliminary.", src:"NWS local storm reports via Iowa Environmental Mesonet" }; });
     { const w = out.splice(1); let i = 0, j = 0; while (i < w.length || j < rstops.length) { if (i < w.length) out.push(w[i++]); if (j < rstops.length) out.push(rstops[j++]); } }
+    // 2c. the tornado watch area, first after the full map
+    { const tw = torWatch(), b = tw && bounds([TW.shape]); if (b) { const tn = HY.warn.filter(w => w.ev === "Tornado Warning").length, ends = tw.l.map(w => w.ends).sort((a, b) => b - a)[0], sent = tw.l.map(w => w.sent).sort((a, b) => b - a)[0];
+      out.splice(1, 0, { kind:"watch", col: WC, label:"TORNADO WATCH · NWS", view: box(b, 30), ids: tw.l.map(w => "TOA" + w.n), fresh: Date.now() - sent < 20 * 60000,
+        title: tw.l.length > 1 ? `${tw.l.length} tornado watches` : `Tornado watch ${tw.l[0].n}`, place: `${tw.n} ${tw.n === 1 ? "county" : "counties"} · ${tw.st.map(z => STATE[z] || z).join(", ")}`,
+        rows: [["In effect until", tfmt(ends)], ["Tornado warnings in the U.S. now", STALE() ? "Updates delayed" : tn ? String(tn) : "None"]],
+        means: "A watch means tornadoes are possible in and near the area.", src:"National Weather Service · api.weather.gov" }); } }
     // 3. the tropics
     for (const c of HY.storms) { const [x, y] = P([c.lon, c.lat]);
       out.push({ kind:"trop", col: COL.trop, label:"TROPICAL CYCLONE", view: { cx: x, cy: y, w: 150, h: 95 }, storm: c, title: `${CLS[c.cls] || c.cls} ${c.name}`,
@@ -265,7 +292,8 @@ const DESK = (() => {
   function spcTop(){ const f = (X.spc && X.spc.features) || []; if (!f.length) return null; const ord = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"];
     return f.slice().sort((a, b) => ord.indexOf(b.properties.LABEL) - ord.indexOf(a.properties.LABEL))[0].properties; }
   function leftPanel(g){ const x = PL + 20, w = PW - 40; let y = PT + 30; panel(g, PL, PT, PW, PB - PT); g.textAlign = "left";
-    const G = warnGroups(); head(g, "WARNINGS IN EFFECT · U.S.", x, y);
+    const G = warnGroups(), tw = torWatch(); if (tw) G.us.splice(G.us.length && G.us[0].ev === "Tornado Warning" ? 1 : 0, 0, { n: tw.l.length, c: WC, st: new Set(tw.st), ev:"Tornado Watch" });
+    head(g, tw ? "WARNINGS + TORNADO WATCHES · U.S." : "WARNINGS IN EFFECT · U.S.", x, y);
     if (HY.at.warn) { g.font = `500 14px ${FONT}`; g.fillStyle = STALE() ? "#ffb14a" : "rgba(180,195,225,.75)"; g.fillText(`NWS feed updated ${hm2(HY.at.warn)}`, x, y + 20); y += 20; }
     y += 12;
     if (STALE()) { g.font = `700 18px ${FONT}`; g.fillStyle = "#ffb14a"; g.fillText("Updates delayed", x, y + 22); g.font = `500 15px ${FONT}`; g.fillStyle = "#dfe8ff"; g.fillText("Official warnings: weather.gov/alerts", x, y + 44); y += 56; }
@@ -274,21 +302,21 @@ const DESK = (() => {
       g.fillText(fit(g, r.ev.replace(/ Warning$/, ""), w - 70), x + 22, y); g.textAlign = "right"; g.fillText(String(r.n), x + w, y); g.textAlign = "left";
       g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(200,214,240,.85)"; y += 22; g.fillText(fit(g, [...r.st].sort().join(", "), w - 22), x + 22, y); }
     if (G.us.length > 7) { y += 24; g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(200,214,240,.8)"; g.fillText(`and ${G.us.length - 7} more types`, x + 22, y); }
-    if (G.ca.length) { y += 40; head(g, "WARNINGS IN EFFECT · CANADA", x, y); y += 12;
-      for (const r of G.ca.slice(0, 4)) { y += 28; g.fillStyle = r.c; g.fillRect(x, y - 15, 12, 18); g.font = `700 19px ${FONT}`; g.fillStyle = "#fff";
+    // the key: only what is on the map now. Its height decides how many Canada rows fit above it and the storm risk
+    const rows = [["#7fe07f", "Radar: rain (NWS NEXRAD)"]].concat(X.snowMeta && X.snowMeta.snow_pixels ? [["#e8f2ff", "Radar: snow (NOAA MRMS)"]] : [])
+      .concat(tw ? [[WC, "Tornado watch area (dashed)"]] : []).concat(X.glm && X.glm.flashes.length ? [["#fff36a", "Lightning, past 15 min (GOES)"]] : []).concat(LSR.list.length ? [["#ffd23a", "Storm report (rings: past hour)"]] : [])
+      .concat(X.fires.length ? [["#ff7a2a", "Wildfire, 100+ acres (NIFC)"]] : []).concat(X.wind ? [["rgba(255,255,255,.75)", "Wind, 10 m (NOAA GFS)"]] : []);
+    const ky = PB - 18 - rows.length * 25, caN = Math.max(0, Math.min(4, Math.floor((ky - 8 - 24 - 90 - (y + 52)) / 49)));
+    if (G.ca.length && caN) { y += 40; head(g, "WARNINGS IN EFFECT · CANADA", x, y); y += 12;
+      for (const r of G.ca.slice(0, caN)) { y += 28; g.fillStyle = r.c; g.fillRect(x, y - 15, 12, 18); g.font = `700 19px ${FONT}`; g.fillStyle = "#fff";
         g.fillText(fit(g, r.ev.replace(/ Warning$/i, ""), w - 70), x + 22, y); g.textAlign = "right"; g.fillText(String(r.n), x + w, y); g.textAlign = "left";
         g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(200,214,240,.85)"; y += 21; g.fillText(fit(g, [...r.st].sort().join(", "), w - 22), x + 22, y); } }
     const sp = spcTop(); y += 40; head(g, "TODAY'S THUNDERSTORM RISK · NOAA SPC", x, y); y += 28; g.font = `700 19px ${FONT}`;
     if (sp) { g.fillStyle = sp.stroke || "#5b5"; g.fillRect(x, y - 15, 12, 18); g.fillStyle = "#fff"; g.fillText(fit(g, sp.LABEL === "TSTM" ? "General thunderstorms only" : sp.LABEL2, w - 22), x + 22, y);
       g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(200,214,240,.8)"; y += 22; g.fillText(`Highest level in effect · until ${EL.fmtTime(new Date(sp.EXPIRE_ISO))} ${zone(new Date(sp.EXPIRE_ISO))}`, x + 22, y); }
     else { g.fillStyle = "#dfe8ff"; g.fillText(X.spc ? "No thunderstorm areas outlined" : "Loading", x, y); }
-    // the key: only what is on the map now
-    const on = {}; for (const w of HY.warn) on[w.t.k] = 1;
-    const rows = [["#7fe07f", "Radar: rain (NWS NEXRAD)"]].concat(X.snowMeta && X.snowMeta.snow_pixels ? [["#e8f2ff", "Radar: snow (NOAA MRMS)"]] : [])
-      .concat(X.glm && X.glm.flashes.length ? [["#fff36a", "Lightning, past 15 min (GOES)"]] : []).concat(LSR.list.length ? [["#ffd23a", "Storm report (rings: past hour)"]] : [])
-      .concat(X.fires.length ? [["#ff7a2a", "Wildfire, 100+ acres (NIFC)"]] : []).concat(X.wind ? [["rgba(255,255,255,.75)", "Wind, 10 m (NOAA GFS)"]] : []);
-    let ky = PB - 18 - rows.length * 25; head(g, "MAP KEY", x, ky - 8); g.font = `500 16px ${FONT}`;
-    rows.forEach(([c, n], i) => { const yy = ky + 18 + i * 25; g.fillStyle = c; g.fillRect(x, yy - 12, 16, 12); g.fillStyle = "rgba(235,242,255,.92)"; g.fillText(n, x + 26, yy); }); }
+    g.font = `500 16px ${FONT}`;
+    rows.forEach(([c, n], i) => { const yy = ky + 18 + i * 25; g.fillStyle = c; g.fillRect(x, yy - 12, 16, 12); g.fillStyle = "rgba(235,242,255,.92)"; g.fillText(n, x + 26, yy); }); head(g, "MAP KEY", x, ky - 8); }
   function rightPanel(g, st, next, frac){ const x = PR + 20, w = PW - 40; let y = PT + 30; panel(g, PR, PT, PW, PB - PT); g.textAlign = "left";
     // clocks
     const d = new Date(); head(g, "TIME ZONES", x, y); y += 8;
@@ -338,9 +366,12 @@ const DESK = (() => {
   const S = { list:[], i:-1, t0:0, from:null, to:null, cur:null };
   setInterval(() => { if (S.on && Date.now() - S.on > 1500) { S.on = 0; document.body.classList.remove("globeOn"); } }, 500);
   function nextStop(){ const list = stops();
+    const want = !S.wanted && new URLSearchParams(location.search).get("stop"), w0 = want && list.find(s => s.kind === want);   // ?stop=watch goes there first (for checking)
+    if (w0) S.wanted = 1;
     // Peter 12/18: open on the full map, and come back to it after every two zoom-ins; the full map holds 30 s, a zoom 15 s (Peter 12/18 11:13 PM: "hold it for 15 seconds")
     let st;
-    if (!S.to || (S.to.kind !== "us" && S.zooms >= 2)) { st = list[0]; S.zooms = 0; }
+    if (w0) { st = w0; S.zooms = 1; }
+    else if (!S.to || (S.to.kind !== "us" && S.zooms >= 2)) { st = list[0]; S.zooms = 0; }
     else { const fresh = list.find(s => (s.tor || s.fresh) && s.ids && s.ids.some(id => !SEEN.has(id)));   // a new tornado warning, or anything issued or reported in the past 20 minutes, goes to the front
       if (fresh) st = fresh; else { S.list = list; do { S.i = (S.i + 1) % list.length; } while (list[S.i].kind === "us" && list.length > 2); st = list[S.i]; }
       S.zooms = (S.zooms || 0) + 1; }
@@ -388,6 +419,8 @@ const DESK = (() => {
       for (const w of HY.warn) { const f = focus.has(w.id); for (const ge of geosOf(w)) { g.beginPath(); path(ring(ge));
         g.fillStyle = w.t.c + (f ? "55" : st.kind === "warn" ? "1e" : "38"); g.fill(); g.strokeStyle = w.t.c; g.globalAlpha = f ? (w.t.k === "tor" ? pulse + .1 : 1) : st.kind === "warn" ? .45 : .85;
         g.lineWidth = (f ? 3 : 1.6) / k; g.stroke(); g.globalAlpha = 1; } }
+      // the tornado watch area: a dashed outline, so it never looks like a warning
+      if (torWatch()) { const f = st.kind === "watch"; g.beginPath(); path(TW.shape); g.fillStyle = WC + (f ? "2e" : "1c"); g.fill(); g.setLineDash([12 / k, 7 / k]); g.strokeStyle = WC; g.lineWidth = (f ? 3.4 : 2.2) / k; g.globalAlpha = f || st.kind === "us" ? 1 : .6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       for (const c of HY.storms) { for (const f of HY.cone[c.id] || []) if (f.geometry) { g.beginPath(); path(ring(f.geometry)); g.fillStyle = "rgba(255,255,255,.1)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5 / k; g.stroke(); }
         for (const f of HY.track[c.id] || []) if (f.geometry) { g.beginPath(); path(f.geometry); g.setLineDash([6 / k, 6 / k]); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2 / k; g.stroke(); g.setLineDash([]); } }
       if (R.nation) { g.beginPath(); path(R.nation); g.strokeStyle = "rgba(220,230,250,.6)"; g.lineWidth = 1.4 / k; g.stroke(); }
@@ -412,6 +445,7 @@ const DESK = (() => {
     if (st.air) for (const o of st.air) { const [x, y] = at(o.lon, o.lat); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = /snow|sleet|ice|freezing/i.test(o.d) ? "#ffffff" : COL.air; g.fill();
       g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 1.5; g.stroke(); const s = `${o.city}: ${o.d.toLowerCase()}`;
       g.lineWidth = 4; g.strokeStyle = "rgba(0,0,0,.75)"; g.strokeText(s, x + 12, y + 6); g.fillStyle = "#fff"; g.fillText(s, x + 12, y + 6); }
+    if (st.kind === "watch" && !moving) { g.font = `800 26px ${FONT}`; g.textAlign = "center"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.8)"; const s = `Tornado watch · ${torWatch() ? torWatch().st.map(z => STATE[z] || z).join(", ") : ""}`, x = (AREA[0] + AREA[2]) / 2; g.strokeText(s, x, AREA[1] + 20); g.fillStyle = "#fff"; g.fillText(s, x, AREA[1] + 20); g.textAlign = "left"; }
     // the label over the warning on the card
     if (st.kind === "warn" && !moving) { const [x, y] = [(AREA[0] + AREA[2]) / 2, (AREA[1] + AREA[3]) / 2 - b.h * k / 1.5 / 2 - 18], s = st.place.split(" · ").pop() + " · " + st.label.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
       g.font = `800 26px ${FONT}`; g.textAlign = "center"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.8)"; const yy = Math.max(AREA[1] + 20, y); g.strokeText(s, x, yy); g.fillStyle = "#fff"; g.fillText(s, x, yy); g.textAlign = "left"; }
@@ -463,6 +497,6 @@ const DESK = (() => {
   // where the desk camera is now (for pages that show a satellite picture of the same place); null when the desk is not on screen
   function here(){ if (!S.cur || !S.on || Date.now() - S.on > 1500) return null; let ll = null; try { ll = proj().invert([S.cur.cx, S.cur.cy]); } catch(e) {}
     const us = usView(); return ll && { lon: ll[0], lat: ll[1], wide: S.cur.w > us.w * .45, kind: S.to && S.to.kind, moving: performance.now() - S.t0 < MOVE }; }
-  return { here, view(o){ o = o || {}; return { secs: o.secs || 480, credit:"Map: NASA Blue Marble and Black Marble · wind NOAA GFS · lightning NOAA GOES · snow NOAA MRMS · storm risk NOAA SPC · wildfires NIFC · Canada: Environment and Climate Change Canada · radar NWS NEXRAD via Iowa Environmental Mesonet · warnings NWS · rivers NWS · tropics NOAA NHC · not an official warning source",
+  return { here, torWatch, view(o){ o = o || {}; return { secs: o.secs || 480, credit:"Map: NASA Blue Marble and Black Marble · wind NOAA GFS · lightning NOAA GOES · snow NOAA MRMS · storm risk NOAA SPC · wildfires NIFC · Canada: Environment and Climate Change Canada · radar NWS NEXRAD via Iowa Environmental Mesonet · warnings NWS · rivers NWS · tropics NOAA NHC · not an official warning source",
     label:"U.S. weather right now", draw }; } };
 })();
