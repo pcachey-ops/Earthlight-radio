@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Every Hurricane Since 1851</title><meta name="theme-color" content="#04262f">
+<link rel="stylesheet" href="../kit.css?v=1">
+<style>
+:root{--sea:#04262f;--ink:#e9f3ee;--dim:rgba(233,243,238,.68);--hot:#ff6f4e;--sound-b:20.4rem}
+body{background:var(--sea);color:var(--ink)}
+#c{position:absolute;inset:0}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#04262f 0,rgba(4,38,47,.86) 15%,rgba(4,38,47,0) 27%)}
+#sl{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,rgba(4,38,47,.94) 0,rgba(4,38,47,.8) 26%,rgba(4,38,47,0) 44%)}body.card #sl{opacity:1}
+#tl{position:absolute;left:5.6rem;top:4.6rem;width:58rem;text-shadow:0 0 1.6rem #04262f,0 0 .5rem #04262f}
+#tl h1{font-size:4rem;font-weight:700;line-height:1}
+#yr{font-weight:800;font-size:25rem;line-height:.82;letter-spacing:-.02em;margin:1.6rem 0 0 -.8rem;font-variant-numeric:tabular-nums}
+#md{font-size:4rem;font-weight:600;color:var(--dim);margin-top:1.4rem;height:4.6rem}
+#card{position:absolute;left:5.6rem;top:4.6rem;width:64rem;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 0 1.6rem #04262f,0 0 .5rem #04262f}
+#card h2{font-size:7.4rem;font-weight:800;line-height:.92;text-wrap:balance}#card .d{font-size:3.4rem;font-weight:600;color:var(--dim);margin-top:.8rem}
+#card .v{font-size:21rem;font-weight:800;line-height:.84;letter-spacing:-.02em;margin-top:3rem;white-space:nowrap}#card .v i{font-style:normal;font-size:6rem;letter-spacing:0;margin-left:1.4rem}
+#card .k{font-size:3.6rem;font-weight:700;margin-top:1rem;color:var(--hot);min-height:4.4rem}#card p{font-size:3.7rem;font-weight:600;line-height:1.14;margin-top:2.4rem;max-width:56rem;text-wrap:balance}
+#card ol{list-style:none;margin-top:2.4rem;width:46rem}#card li{display:flex;justify-content:space-between;font-size:3.1rem;font-weight:600;padding:.75rem 0;border-top:1px solid rgba(233,243,238,.24)}#card li b{font-weight:800}
+body.card #card{opacity:1}body.card #tl,body.card #names{opacity:0}#tl,#names{transition:opacity .5s}
+#names{position:absolute;right:4rem;top:4.6rem;width:37rem;display:flex;flex-direction:column}
+#names div{display:grid;grid-template-columns:1fr auto;font-size:3rem;font-weight:700;line-height:1;padding:.85rem 0;border-top:1px solid rgba(233,243,238,.2);animation:in .4s both;text-shadow:0 0 1.2rem #04262f,0 0 .5rem #04262f}
+#names div:first-child{border-top:0}#names .m{color:var(--hot)}#names span{font-weight:600}
+@keyframes in{from{opacity:0;transform:translateX(1.6rem)}}
+#bars{position:absolute;left:5.6rem;right:4rem;bottom:9.6rem;height:9.4rem;cursor:pointer}#bars canvas{width:100%;height:100%}
+#foot{position:absolute;left:0;right:0;bottom:0;height:7.2rem;display:flex;align-items:center;gap:4.4rem;padding:0 4rem 0 5.6rem;font-size:2.8rem;font-weight:600;background:#e9f3ee;color:#04262f;white-space:nowrap;overflow:hidden}#foot b{font-weight:800}#foot span:last-child{margin-left:auto;font-size:2.2rem;font-weight:500;color:#40626a}
+#key{position:absolute;right:4rem;bottom:20.6rem;display:flex;gap:2.2rem;font-size:2.3rem;font-weight:600;color:var(--dim)}#key i{display:inline-block;width:3.4rem;height:.5rem;border-radius:.3rem;margin-right:.8rem;vertical-align:.6rem}
+body:not(.stream) #key{bottom:27.4rem}
+#ui{position:fixed;right:21.4rem;bottom:20.4rem;z-index:39;display:flex;gap:1rem}
+#ui button,#ui input{height:5.2rem;border-radius:.4rem;font:700 2.4rem "Barlow C",sans-serif;padding:0 1.8rem;background:rgba(0,0,0,.45);color:var(--ink);border:0}#ui input{width:30rem;font-weight:600;border:.2rem solid rgba(233,243,238,.5)}#ui input::placeholder{color:var(--dim)}
+@media (orientation:portrait){
+ #sl{background:linear-gradient(180deg,rgba(4,38,47,.96) 0,rgba(4,38,47,.84) 38%,rgba(4,38,47,0) 52%)}
+ :root{--sound-b:23.6rem}
+ .shade{background:linear-gradient(0deg,#04262f 0,rgba(4,38,47,.9) 24%,rgba(4,38,47,0) 38%),linear-gradient(180deg,rgba(4,38,47,.85) 0,rgba(4,38,47,0) 30%)}
+ #tl{left:3rem;right:3rem;top:5rem;width:auto}#tl h1{font-size:3.4rem}#yr{font-size:15rem;margin-top:1rem}#md{font-size:3rem;margin-top:.8rem}
+ #names{right:3rem;top:9.6rem;width:22rem}#names div{font-size:2.3rem;padding:.5rem 0}#names div:nth-child(n+6){display:none}
+ #card{left:3rem;right:3rem;top:5rem;width:auto}#card h2{font-size:5.4rem}#card .d{font-size:2.8rem}#card .v{font-size:12rem;margin-top:1.4rem}#card .v i{font-size:4.4rem}#card .k{font-size:3rem}#card p{font-size:3rem;margin-top:1rem}#card ol{width:36rem;margin-top:1rem}#card li{font-size:2.5rem;padding:.45rem 0}#card li:nth-child(n+5){display:none}
+ #bars{left:3rem;right:3rem;bottom:13rem;height:9rem}#foot{height:11rem;padding:0 3rem;gap:2.4rem;font-size:2.5rem;white-space:normal;line-height:1.1}#foot span:last-child{display:none}
+ #ui{right:auto;left:3rem;bottom:23.6rem}#ui input{width:23rem}#ui button,#ui input{height:6.4rem;font-size:2.6rem;padding:0 1.2rem}#ui .opt{display:none}#key,body:not(.stream) #key{left:3rem;right:auto;bottom:31.4rem;font-size:2.1rem;gap:1.6rem}
+}
+@media (orientation:landscape) and (max-height:520px){#tl,#card{left:3rem;top:3.4rem;width:46rem}#tl h1{font-size:2.8rem}#yr{font-size:14rem;margin-top:.6rem}#md{font-size:2.8rem;margin-top:.6rem}#card h2{font-size:4.6rem}#card .d{font-size:2.4rem}#card .v{font-size:10rem;margin-top:1rem}#card .v i{font-size:3.6rem}#card .k{font-size:2.6rem}#card p{font-size:2.6rem;margin-top:.8rem;max-width:42rem}#card ol{margin-top:.8rem;width:32rem}#card li{font-size:2.1rem;padding:.3rem 0}#card li:nth-child(n+4){display:none}
+ #names{top:3.4rem;width:26rem}#names div{font-size:2.2rem;padding:.45rem 0}#names div:nth-child(n+6){display:none}#bars{left:3rem;bottom:7.4rem;height:6rem}#foot{height:6rem;padding:0 3rem;font-size:2.3rem;gap:2.6rem}#foot span:last-child{display:none}:root{--sound-b:14.4rem}#ui{bottom:14.4rem}#ui input{width:24rem}#key,body:not(.stream) #key{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div class="shade"></div><div id="sl"></div>
+<div id="tl"><h1>Every hurricane since 1851</h1><div id="yr">1851</div><div id="md"></div></div>
+<div id="names"></div>
+<div id="card"></div>
+<div id="key"><span><i style="background:#5fb7b4"></i>under 74 mph</span><span><i style="background:#ffe2a8"></i>hurricane</span><span><i style="background:#ff6f4e"></i>111 mph or more</span></div>
+<div id="bars"><canvas id="b"></canvas></div>
+<div id="ui" class="web"><input id="q" list="dl" placeholder="Find a storm" aria-label="Find a storm"><datalist id="dl"></datalist><button id="near" class="opt">Near a city</button><button id="sp" class="opt">Faster</button></div>
+<div id="foot"><span id="f1"></span><span id="f2"></span><span id="f3"></span><span>Track data: NOAA National Hurricane Center (HURDAT2)</span></div>
+<script src="../kit.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="hur.js?v=1"></script>
+</body>
+</html>

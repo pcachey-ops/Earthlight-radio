@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Storm Vault · historic storms on real radar</title><meta name="theme-color" content="#0b0d10">
+<link rel="stylesheet" href="../kit.css?v=1">
+<style>
+:root{--ink:#f3efe6;--dim:rgba(243,239,230,.66);--hot:#ff5a36;--sound-b:9.4rem}
+body{background:#0b0d10}
+#gl,#ov{position:absolute;left:0;top:0}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(8,9,12,.86) 0,rgba(8,9,12,.55) 24%,rgba(8,9,12,0) 42%),linear-gradient(0deg,rgba(8,9,12,.9) 0,rgba(8,9,12,0) 24%)}
+#head{position:absolute;left:5.6rem;top:5rem;width:60rem}
+#place{font-weight:800;font-size:7.6rem;line-height:.95;text-wrap:balance}
+#date{font-size:3.6rem;font-weight:600;margin-top:1rem;color:var(--dim)}
+#clock{font-family:"Plex M",monospace;font-weight:600;font-size:7.2rem;letter-spacing:-.04em;margin-top:2.6rem;line-height:1;display:flex;align-items:baseline;gap:1.4rem;white-space:nowrap}
+#clock small{font-size:2.6rem;font-weight:400;letter-spacing:0;color:var(--dim)}
+#fact{position:absolute;left:5.6rem;bottom:17.4rem;width:54rem;transition:opacity .5s}
+#fact b{display:block;font-weight:800;font-size:15rem;line-height:.82;letter-spacing:-.01em;white-space:nowrap}
+#fact b i{font-style:normal;font-size:5.4rem;font-weight:700;margin-left:1.2rem;letter-spacing:0}
+#fact span{display:block;font-size:3.5rem;font-weight:600;line-height:1.12;margin-top:1.8rem;color:var(--ink);text-wrap:balance}
+#reps{position:absolute;right:4rem;top:5rem;width:46rem;display:flex;flex-direction:column;gap:1rem}
+#cnt{display:flex;gap:3.4rem;justify-content:flex-end;font-size:2.4rem;font-weight:600;text-align:right;text-shadow:0 0 1.2rem #000,0 0 .4rem #000}
+#cnt b{display:block;font-size:6.4rem;font-weight:800;line-height:.9}
+.rep{background:rgba(11,13,16,.86);padding:1.3rem 1.8rem 1.5rem;border-radius:.4rem;font-size:2.5rem;font-weight:600;line-height:1.16;animation:in .5s both}
+.rep u{text-decoration:none;display:flex;justify-content:space-between;color:var(--dim);font-size:2.1rem;margin-bottom:.3rem}
+.rep q{display:block;quotes:none;font-weight:500;color:rgba(243,239,230,.86);font-size:2.3rem;margin-top:.3rem}
+@keyframes in{from{opacity:0;transform:translateY(-1.4rem)}}
+#tl{position:absolute;left:5.6rem;right:4rem;bottom:10.4rem;height:3.4rem;touch-action:none;cursor:pointer}
+#tl canvas{width:100%;height:100%}
+#foot{position:absolute;left:0;right:0;bottom:0;height:7.4rem;background:#f3efe6;color:#14110c;display:flex;align-items:center;font-size:2.7rem;font-weight:600;padding:0 4rem 0 5.6rem;gap:2.4rem;white-space:nowrap;overflow:hidden}
+#foot b{font-weight:800}#now{flex:1;overflow:hidden;text-overflow:ellipsis}#src{font-size:2.1rem;font-weight:500;color:#5b554a}
+#hook{position:absolute;inset:0;background:#0b0d10;z-index:20;display:flex;flex-direction:column;justify-content:center;padding:0 5.6rem;opacity:0;pointer-events:none;transition:opacity .7s}
+#hook.on{opacity:1}#hook b{font-weight:800;font-size:33rem;line-height:.8;letter-spacing:-.02em}#hook b i{font-style:normal;font-size:12rem;margin-left:3rem;letter-spacing:0}
+#hook p{font-size:6.4rem;font-weight:600;line-height:1.05;margin-top:4.6rem;max-width:150rem;text-wrap:balance}#hook span{font-size:3.6rem;color:var(--dim);font-weight:600;margin-top:2.4rem}
+#pick{position:fixed;inset:0;z-index:42;background:#0b0d10;display:none;overflow:auto;padding:7rem 5.6rem 4rem}#pick.on{display:block}
+#pick h2{font-size:6rem;font-weight:800;margin-bottom:2.6rem}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:0 5rem}
+#list button{display:grid;grid-template-columns:25rem 1fr;gap:2rem;align-items:center;text-align:left;padding:1.7rem 0;border-top:1px solid rgba(243,239,230,.2);width:100%}
+#list button:hover b{color:var(--hot)}
+#list b{font-size:7rem;font-weight:800;line-height:.9;white-space:nowrap}#list b i{font-style:normal;font-size:2.8rem;margin-left:.7rem}
+#list span{font-size:3rem;font-weight:700;line-height:1.1}#list small{display:block;font-size:2.3rem;font-weight:500;color:var(--dim)}
+.btn{height:5.2rem;padding:0 2rem;border-radius:.4rem;font-weight:700;font-size:2.4rem;background:rgba(0,0,0,.55)}
+#btns{position:fixed;right:21rem;bottom:9.4rem;z-index:39;display:flex;gap:1rem}
+#x{position:absolute;right:5rem;top:6.4rem;font-size:3rem;font-weight:700;padding:1rem 2rem;background:#f3efe6;color:#111;border-radius:.4rem}
+body:not(.stream) #tl{bottom:16rem}body:not(.stream) #fact{bottom:22.4rem}
+@media (orientation:portrait){
+ :root{--sound-b:12.6rem}
+ .shade{background:linear-gradient(180deg,rgba(8,9,12,.9) 0,rgba(8,9,12,.6) 21%,rgba(8,9,12,0) 33%),linear-gradient(0deg,rgba(8,9,12,.95) 0,rgba(8,9,12,.72) 30%,rgba(8,9,12,0) 46%)}
+ #head{left:3rem;right:3rem;top:5rem;width:auto}#place{font-size:5.8rem}#date{font-size:3rem;margin-top:.6rem}#clock{font-size:5.6rem;margin-top:1.4rem}
+ #reps{left:3rem;right:3rem;top:auto;bottom:51rem;width:auto}#reps .rep:nth-of-type(n+2){display:none}.rep{font-size:2.8rem}.rep q{display:none}.rep u{font-size:2.3rem}
+ #cnt{position:fixed;right:3rem;top:15.6rem;gap:2rem;font-size:2rem}#cnt b{font-size:4.4rem}
+ #fact{left:3rem;right:3rem;width:auto;bottom:27rem!important}#fact b{font-size:12.6rem}#fact span{font-size:3.4rem}
+ #tl{left:3rem;right:3rem;bottom:20.6rem!important;height:4rem}#foot{height:11rem;padding:0 3rem;white-space:normal;font-size:2.7rem;line-height:1.1}#src{display:none}
+ #btns{right:auto;left:3rem;bottom:12.6rem}.btn{height:6.4rem;font-size:2.8rem}
+ #hook{padding:0 3rem}#hook b{font-size:19rem}#hook b i{display:block;font-size:9rem;margin:2rem 0 0;line-height:1}#hook p{font-size:5.4rem;margin-top:4rem}#hook span{font-size:3rem}
+ #pick{padding:8rem 3rem 4rem}#list{grid-template-columns:1fr}#list button{grid-template-columns:20rem 1fr}#list b{font-size:5.6rem}#list b i{font-size:2.4rem}#x{right:3rem;top:6.6rem}
+ body.stream #tl{bottom:13rem!important}body.stream #fact{bottom:20rem!important}body.stream #reps{bottom:44rem}
+}
+@media (orientation:landscape) and (max-height:520px){#head{width:52rem;top:3.4rem;left:3rem}#place{font-size:5rem}#date{font-size:2.8rem;margin-top:.4rem}#clock{font-size:4.6rem;margin-top:1rem}#fact{left:3rem;width:44rem}#fact b{font-size:8.6rem}#fact b i{font-size:4rem}#fact span{font-size:2.8rem;margin-top:1rem}#tl{left:3rem}#foot{padding-left:3rem}#reps{width:38rem;top:3.4rem}#reps .rep:nth-of-type(n+2){display:none}#cnt b{font-size:4.6rem}.rep q{display:none}#hook b{font-size:22rem}#hook p{font-size:5rem;max-width:110rem}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas><div class="shade"></div>
+<div id="head"><h1 id="place"></h1><div id="date"></div><div id="clock"><span id="ck"></span><small id="cz"></small></div></div>
+<div id="fact"><b></b><span></span></div>
+<div id="reps"><div id="cnt"></div></div>
+<div id="tl"><canvas id="tlc"></canvas></div>
+<div id="foot"><div id="now">Loading live warnings</div><div id="src"></div></div>
+<div id="hook"><b></b><p></p><span></span></div>
+<div id="btns" class="web"><button class="btn" id="bPause">Pause</button><button class="btn" id="bPick">All storms</button></div>
+<div id="pick"><button id="x">Close</button><h2>Storm Vault</h2><div id="list"></div></div>
+<script src="../kit.js?v=1"></script><script src="../music.js?v=1"></script><script>setTimeout(() => LABMUSIC("planets"), 4000)</script><script src="episodes.js?v=1"></script><script src="vault.js?v=1"></script>
+</body></html>
