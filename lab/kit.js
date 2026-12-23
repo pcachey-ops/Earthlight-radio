@@ -1,9 +1,10 @@
 /* Shared helpers for the private test stations in /lab/ (12/23). Nothing on the live streams loads this file.
-   ?stream = what a streaming server would show: no buttons, sound on, 24 frames a second. */
+   ?stream = what a streaming server would show: no buttons, sound on, 24 frames a second.
+   ?seg = shown inside another station (engine/whitexmas.js): like ?stream but silent, and drawing stops while K.paused. */
 "use strict";
 window.K = (() => {
-  const Q = new URLSearchParams(location.search), STREAM = Q.has("stream");
-  const K = { Q, STREAM, $: id => document.getElementById(id),
+  const Q = new URLSearchParams(location.search), SEG = Q.has("seg"), STREAM = SEG || Q.has("stream");
+  const K = { Q, STREAM, SEG, paused: SEG, $: id => document.getElementById(id),
     esc: s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])),
     nf: x => Number(x).toLocaleString("en-US"), clamp: (v, a, b) => Math.max(a, Math.min(b, v)), mix: (a, b, t) => a + (b - a) * t,
     ease: t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t), portrait: () => innerHeight > innerWidth,
@@ -19,7 +20,7 @@ window.K = (() => {
   if (!STREAM) { const b = document.createElement("div"); b.className = "k-priv"; b.textContent = "Private test · not on any stream"; document.body.appendChild(b); }
 
   /* ---- one drawing loop, capped ---- */
-  K.loop = fn => { const min = 1000 / (STREAM ? 24 : 60) - 3; let last = 0, t0 = performance.now(); const one = n => { if (n - last >= min) { const dt = Math.min(.1, (n - last) / 1000); last = n; fn(dt, (n - t0) / 1000); } };
+  K.loop = fn => { const min = 1000 / (STREAM ? 24 : 60) - 3; let last = 0, t0 = performance.now(); const one = n => { if (!K.paused && n - last >= min) { const dt = Math.min(.1, (n - last) / 1000); last = n; fn(dt, (n - t0) / 1000); } };
     if (STREAM) setInterval(() => one(performance.now()), 1000 / 24); else { const f = n => { one(n); requestAnimationFrame(f); }; requestAnimationFrame(f); } };
   K.size = (cv, max) => { const d = STREAM ? 1 : Math.min(devicePixelRatio || 1, max || 2), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px"; } return d; };
 
@@ -35,11 +36,11 @@ window.K = (() => {
   A.bell = (f, v, d, type) => { if (!A.on || !A.ctx) return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = type || "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(A.out); o.start(t); o.stop(t + d + .05); };
   A.boom = (v, d) => { if (!A.on || !A.ctx) return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.frequency.setValueAtTime(78, t); o.frequency.exponentialRampToValueAtTime(34, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(A.out); o.start(t); o.stop(t + d + .05); };
   let btn; const label = () => { if (btn) { btn.classList.toggle("on", A.on); btn.textContent = A.on ? "Sound off" : "Turn on sound"; } };
-  if (!STREAM) { btn = document.createElement("button"); btn.className = "k-sound"; btn.onclick = () => A.on ? A.stop() : A.start(); document.body.appendChild(btn); label(); } else setTimeout(A.start, 400);
+  if (!STREAM) { btn = document.createElement("button"); btn.className = "k-sound"; btn.onclick = () => A.on ? A.stop() : A.start(); document.body.appendChild(btn); label(); } else if (!SEG) setTimeout(A.start, 400);
 
   /* ---- what the National Weather Service has in effect right now (every page carries something live) ---- */
   K.nws = { at: null, tor: 0, svr: 0, ff: 0, win: 0, wind: 0, all: [] };
-  K.watchNWS = cb => K.every(120e3, async () => { const j = await K.json("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update", { headers: { Accept: "application/geo+json" }, cache: "no-store" });
+  K.watchNWS = cb => K.every(SEG ? 240e3 : 120e3, async () => { const j = await K.json("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update", { headers: { Accept: "application/geo+json" }, cache: "no-store" });
     const n = {}, F = j.features || []; F.forEach(f => { const e = f.properties.event; n[e] = (n[e] || 0) + 1; });
     Object.assign(K.nws, { at: new Date(), tor: n["Tornado Warning"] || 0, svr: n["Severe Thunderstorm Warning"] || 0, ff: n["Flash Flood Warning"] || 0, bliz: n["Blizzard Warning"] || 0, win: n["Winter Storm Warning"] || 0, ice: n["Ice Storm Warning"] || 0, wwa: n["Winter Weather Advisory"] || 0, wind: n["High Wind Warning"] || 0, all: F }); if (cb) cb(K.nws); });
   return K;

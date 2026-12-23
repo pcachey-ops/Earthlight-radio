@@ -31,7 +31,7 @@
 
   /* ---- the map: dark land, white discs where snow is measured, red where it is forecast ---- */
   const cv = $("map"), g = cv.getContext("2d"), land = new Path2D(XM.land), inner = new Path2D(XM.inner); let W, H, S, OX, OY, D; const base = document.createElement("canvas");
-  function size(){ const r = cv.getBoundingClientRect(); D = STREAM ? 1 : Math.min(2, devicePixelRatio || 1); W = cv.width = base.width = Math.round(r.width * D); H = cv.height = base.height = Math.round(r.height * D); S = Math.min(W / 935, H / 590); OX = (W - 935 * S) / 2 - 52 * S; OY = (H - 590 * S) / 2 - 5 * S;
+  function size(){ const r = cv.getBoundingClientRect(); D = STREAM && !Q.has("hd") ? 1 : Math.min(2, devicePixelRatio || 1); W = cv.width = base.width = Math.round(r.width * D); H = cv.height = base.height = Math.round(r.height * D); S = Math.min(W / 935, H / 590); OX = (W - 935 * S) / 2 - 52 * S; OY = (H - 590 * S) / 2 - 5 * S;
     const b = base.getContext("2d"); b.setTransform(S, 0, 0, S, OX, OY); b.fillStyle = "#164536"; b.fill(land); b.strokeStyle = "rgba(244,236,220,.3)"; b.lineWidth = .8; b.lineJoin = "round"; b.stroke(inner); }
   addEventListener("resize", size); size();
   const flakes = Array.from({ length: STREAM ? 150 : 260 }, () => ({ x: Math.random(), y: Math.random(), z: .35 + Math.random() * .65, p: Math.random() * 6 }));
@@ -66,11 +66,11 @@
       return `<h2>${day === DAY ? "Christmas Day, measured" : "On the ground, " + nice(day)}</h2><div class="big">${w.length}<i>of ${n} cities</i></div><p>${w.length === 1 ? "has" : "have"} at least 1 inch of snow on the ground.</p>` + rows(w.sort((a, b) => b.depth - a.depth).slice(0, 6).map(c => [esc(c.n) + ", " + c.s, "", inch(c.depth) + " in"])); },
     fc: () => { const w = snowComing(); if (!w.length || over() || C.filter(c => c.fc != null).length < 60) return null; mode = "fc";
       return `<h2>Snow forecast before Christmas morning</h2><div class="big">${w.length}<i>of ${C.filter(c => c.fc != null).length} cities</i></div><p>have at least 1 inch in the forecast between now and 7 AM December 25.</p>` + rows(w.sort((a, b) => b.fc - a.fc).slice(0, 6).map(c => [esc(c.n) + ", " + c.s, "", inch(c.fc) + " in"])); },
-    rec: () => { if (recs.length < 4) return null; mode = "now"; return `<h2>Record highs, ${nice(day)}</h2><div class="big">${recs.length}<i>cities</i></div><p>tied or broke the record high for the date.</p>` + rows(recs.slice(0, 6).map(r => [esc(r.n) + ", " + r.s, `old record ${r.old}°, ${r.yr[0]}`, `<em>${r.hi}°F</em>`])); },
+    rec: () => { if (recs.length < 4) return null; mode = "now"; return `<h2>Record highs, ${nice(day)}</h2><div class="big">${recs.length}<i>cities</i></div><p>tied or broke the record high for the date.</p>` + rows(recs.slice(0, 5).map(r => [esc(r.n) + ", " + r.s, `old record ${r.old}°, ${r.yr[0]}`, `<em>${r.hi}°F</em>`])); },
     sure: () => { mode = "past"; return `<h2>Most white Christmases since 1950</h2>` + rows(C.filter(c => c.of > 60).sort((a, b) => b.w / b.of - a.w / a.of).slice(0, 10).map(c => [esc(c.n) + ", " + c.s, "", `${c.w} of ${c.of}`])); },
-    rare: () => { mode = "past"; return `<h2>Fewest white Christmases since 1950</h2>` + rows(C.filter(c => c.of > 60 && c.w && c.w < 9).sort((a, b) => a.w / a.of - b.w / b.of).slice(0, 9).map(c => [esc(c.n) + ", " + c.s, c.w < 4 ? [...c.h].map((k, i) => k === "1" ? 1950 + i : 0).filter(Boolean).join(", ") : "last in " + c.last, `${c.w} of ${c.of}`])); },
+    rare: () => { mode = "past"; return `<h2>Fewest white Christmases since 1950</h2>` + rows(C.filter(c => c.of > 60 && c.w && c.w < 9).sort((a, b) => a.w / a.of - b.w / b.of).slice(0, 7).map(c => [esc(c.n) + ", " + c.s, c.w < 4 ? [...c.h].map((k, i) => k === "1" ? 1950 + i : 0).filter(Boolean).join(", ") : "last in " + c.last, `${c.w} of ${c.of}`])); },
     warn: () => { const n = {}; K.nws.all.forEach(f => { const p = f.properties; if (!/^(Blizzard|Winter Storm|Ice Storm|Lake Effect Snow) Warning$/.test(p.event)) return; new Set((p.geocode && p.geocode.UGC || []).map(u => u.slice(0, 2))).forEach(s => { if (!ST[s]) return; const o = n[s] = n[s] || {}; o[p.event] = (o[p.event] || 0) + 1; }); }); const l = Object.entries(n).map(([s, o]) => [s, o, Object.values(o).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); if (!l.length) return null; mode = snowComing().length && !over() ? "fc" : "now";
-      return `<h2>Winter warnings in effect now</h2><div class="big">${K.nws.bliz + K.nws.win + K.nws.ice}<i>warnings</i></div><p>${K.nws.bliz ? K.nws.bliz + " of them for blizzards. " : ""}National Weather Service, ${K.time(K.nws.at)} ${K.zone(K.nws.at)}.</p>` + rows(l.slice(0, 6).map(([s, o, t]) => [ST[s], Object.entries(o).map(([e, k]) => k + " " + e.replace(" Warning", "").toLowerCase()).join(", "), t])); } };
+      return `<h2>Winter warnings in effect now</h2><div class="big">${K.nws.bliz + K.nws.win + K.nws.ice}<i>warnings</i></div><p>${K.nws.bliz ? K.nws.bliz + " of them for blizzards. " : ""}National Weather Service, ${K.time(K.nws.at)} ${K.zone(K.nws.at)}.</p>` + rows(l.slice(0, 5).map(([s, o, t]) => [ST[s], Object.entries(o).map(([e, k]) => k + " " + e.replace(" Warning", "").toLowerCase()).join(", "), t])); } };
   // cities people see first: Grand Rapids, then the big and the most interesting ones
   const ORDER = () => { const lead = ["Grand Rapids", "Chicago", "Minneapolis", "New York", "Denver", "Detroit", "Boston", "Buffalo", "Dallas", "Seattle", "Anchorage", "Salt Lake City", "Philadelphia", "Des Moines", "Atlanta", "Cleveland"].map(n => C.find(c => c.n === n)), hot = snowComing().sort((a, b) => b.fc - a.fc), all = []; for (let i = 0; i < Math.max(lead.length, hot.length); i++) { if (lead[i]) all.push(lead[i]); if (hot[i]) all.push(hot[i]); } return [...new Set(all.concat(C))]; };
   const SHOW = ["now", "city", "fc", "city", "warn", "city", "rec", "city", "sure", "city", "rare", "city"]; let si = -1, ci = 0, cur = null, timer, seen = new Set();
@@ -85,8 +85,17 @@
   function tick(){ const t = now(), end = Date.parse(DAY + "T05:00:00Z"), s = Math.max(0, Math.floor((end - t) / 1000)), b = $("count").children; if (s > 0) { const h = Math.floor(s / 3600), z = x => String(x).padStart(2, "0"); b[0].textContent = `${h}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}`; b[1].textContent = "until Christmas Day, Eastern time"; } else if (t < end + 864e5) { b[0].textContent = "Merry Christmas"; b[1].textContent = "December 25, " + YEAR; } else { b[0].textContent = "Christmas " + YEAR; b[1].textContent = "December 25"; } if (t >= end + 864e5) document.querySelector("h1").textContent = "Was it a white Christmas?"; }
   setInterval(tick, 1000); tick();
   function foot(){ const n = K.nws; if (n.at) $("f1").innerHTML = `In effect now: <b>${n.bliz}</b> blizzard warnings, <b>${n.win}</b> winter storm warnings, <b>${n.wwa}</b> winter weather advisories`; }
-  let begun = false; const begin = () => { if (!begun && day) { begun = true; const w = Q.get("scene"); if (w && w !== "city") { si = SHOW.indexOf(w) - 1; } next(); if (Q.get("city")) go(C.find(c => c.n === Q.get("city")) || C[0]); } };
+  let begun = false; const begin = () => { if (!begun && day) { begun = true; if (K.SEG) return; const w = Q.get("scene"); if (w && w !== "city") { si = SHOW.indexOf(w) - 1; } next(); if (Q.get("city")) go(C.find(c => c.n === Q.get("city")) || C[0]); } };
   K.every(20 * 60e3, async () => { await measured(); foot(); begin(); }); K.every(60 * 60e3, forecast); K.watchNWS(foot);
-  setTimeout(() => LABMUSIC("christmas"), 4000);
-  window.XT = { C, SC, next, go, get recs(){ return recs; } };
+  if (K.SEG) $("foot").lastElementChild.textContent = "Earthlight · National Weather Service data · not an official warning service";
+  if (!K.SEG) setTimeout(() => LABMUSIC("christmas"), 4000);
+
+  /* ---- ?seg: one short run of screens, started by the station that holds this page (engine/whitexmas.js) ---- */
+  const RUNS = [["now", "city", "fc", "city", "warn"], ["now", "city", "sure", "city", "rec"], ["fc", "city", "now", "city", "rare"]]; let run = 0;
+  const ready = () => !!day && !!K.nws.at && (over() || C.filter(c => c.fc != null).length >= 60);
+  function pickCity(){ if (seen.size >= C.length) seen.clear(); shown = ORDER().find(c => !seen.has(c)); seen.add(shown); mode = shown.fc >= .95 && !(shown.depth >= .95) && !over() ? "fc" : "now"; }
+  function play(done){ clearTimeout(timer); K.paused = false; const list = RUNS[run++ % RUNS.length].slice(); let first = true;
+    const step = () => { while (list.length) { cur = list.shift(); if (cur === "city") pickCity(); else shown = null; if (panel(first)) { if (first) $("panel").classList.remove("out"); first = false; timer = setTimeout(step, cur === "city" ? 12e3 : 14e3); return; } } done(); }; step(); }
+  const stop = () => { clearTimeout(timer); K.paused = true; };
+  window.XT = { C, SC, next, go, ready, play, stop, get recs(){ return recs; } };
 })();
