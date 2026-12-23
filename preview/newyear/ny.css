@@ -50,7 +50,7 @@ header span{font-size:2.2rem;font-weight:500;color:var(--ice)}
 #big.hny .bn{font-size:15rem;line-height:1;padding:0 4rem}
 #big .bs{font-size:3.8rem;font-weight:600;max-width:150rem;margin-top:.8rem}
 #find{position:absolute;z-index:8;left:62rem;top:4rem;width:36rem}
-.k-priv{font-size:0}.k-priv::after{content:"Preview · not on any stream";font-size:1.7rem}
+.k-priv{display:none}.k-priv::after{content:none;font-size:1.7rem}
 #find input{width:100%;height:5.4rem;border:0;border-radius:.4rem;background:#0d1836;color:#fff;font:600 2.4rem "Barlow C",Arial,sans-serif;padding:0 1.6rem;outline-offset:.2rem}
 #find input::placeholder{color:var(--ice)}
 #hits button{display:block;width:100%;text-align:left;background:#0d1836;padding:1rem 1.6rem;font-size:2.2rem;font-weight:600;border-top:1px solid #ffffff20}
