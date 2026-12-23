@@ -71,7 +71,7 @@ header span{font-size:2.2rem;font-weight:500;color:var(--ice)}
   #big .bn{font-size:26rem}#big.hny .bn{font-size:10rem}
 }
 @media (orientation:portrait){
-  :root{--band:58%;--sound-b:calc(58% + 1rem)}
+  :root{--band:58%;--sound-b:calc(58% - 7.4rem)}
   #band{display:flex;flex-direction:column}
   header{padding:1.6rem 2rem;gap:2rem}header b{font-size:3.6rem}header span{font-size:2rem}.clock{display:none}
   #hero{padding:1.6rem 2rem 0}.digits b{font-size:11rem}.digits div{min-width:11.4rem}.digits{gap:1.2rem}
@@ -84,3 +84,42 @@ header span{font-size:2.2rem;font-weight:500;color:var(--ice)}
   .k-priv{display:none}#find{left:2rem;right:2rem;top:9.6rem;width:auto}#reh{display:none}
   #big .bn{font-size:24rem}#big.hny .bn{font-size:8rem}#big .bs,#big .bk{font-size:3rem;padding:0 2rem}
 }
+
+/* ---- the moving segments (show.js) ---- */
+#seg{position:absolute;inset:0 0 var(--band) 0;z-index:2;background:#050a18;opacity:0;visibility:hidden;transition:opacity .55s,visibility 0s .55s;overflow:hidden}
+#seg.on{opacity:1;visibility:visible;transition:opacity .55s}
+#seg canvas,#seg video{position:absolute;inset:0;width:100%;height:100%}
+#seg video{object-fit:cover;opacity:0;transition:opacity .5s;animation:push 14s linear forwards}#seg video.on{opacity:1}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.09)}}
+@keyframes slide{from{opacity:0;transform:translateX(-5rem)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1.09)}100%{transform:none}}
+#seg .kick{position:absolute;left:3.2rem;top:12.6rem;background:var(--gold);color:#0b1020;font-size:2.8rem;font-weight:800;line-height:1;padding:.7rem 1.4rem .8rem;animation:slide .5s both}
+#seg .cap{position:absolute;left:0;bottom:0;right:0;padding:9rem 3.2rem 3.4rem;background:linear-gradient(#050a1800,#050a18e8)}
+#seg .cap.in>*{animation:slide .55s .1s both}#seg .cap.in>p{animation-delay:.2s}#seg .cap.in>span{animation-delay:.3s}
+#seg .cap b{display:block;font-size:9.6rem;font-weight:800;line-height:.95;color:var(--gold)}
+#seg .cap p{font-size:4.8rem;font-weight:700;line-height:1.1}#seg .cap span{display:block;font-size:2.3rem;font-weight:500;color:#cfdcf7;margin-top:.6rem}
+#seg .dots{position:absolute;right:3.2rem;top:14rem;display:flex;gap:.8rem}#seg .dots i{width:6rem;height:.6rem;background:#ffffff40;position:relative}
+#seg .dots i::after{content:"";position:absolute;inset:0;background:var(--gold);transform-origin:0 0;transform:scaleX(var(--p,0))}
+#seg .count{position:absolute;left:4.4rem;top:20rem;text-shadow:0 .3rem 2.4rem #000}#seg .count p{font-size:4.6rem;font-weight:700}
+#seg .count div{display:flex;gap:3rem}#seg .count b{font-size:20rem;font-weight:800;line-height:.95;color:#fff;min-width:18rem}#seg .count i{display:block;font-style:normal;font-size:2.8rem;font-weight:600;line-height:1.2;color:var(--gold)}
+#seg .credit{position:absolute;left:4.4rem;bottom:2.4rem;font-size:2.2rem;font-weight:500;color:#dbe5fb;text-shadow:0 0 1rem #000}
+#seg .say{position:absolute;left:3.2rem;top:22rem;width:88rem}#seg .say.in>*{animation:slide .6s both}#seg .say.in>:nth-child(2){animation-delay:.15s}#seg .say.in>:nth-child(n+3){animation-delay:.3s}
+#seg .say h3{font-size:11rem;font-weight:800;line-height:1;color:var(--gold)}#seg .say>p{font-size:5.2rem;font-weight:700;line-height:1.12;margin-top:1rem}
+#seg .say span{display:block;font-size:2.3rem;font-weight:500;color:var(--ice);margin-top:1.2rem}#seg .say em{display:block;font-style:normal;font-size:2.9rem;font-weight:600;margin-top:2.4rem}
+#seg .quiz{top:20rem}#seg .quiz h4{font-size:5.8rem;font-weight:800;line-height:1.05}
+#seg .quiz ol{list-style:none;margin:2.2rem 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+#seg .quiz li{background:#142048;font-size:3.8rem;font-weight:700;padding:1.3rem 1.8rem;line-height:1.1;transition:background .3s,opacity .4s,color .3s}
+#seg .quiz li b{color:var(--gold);margin-right:1.4rem}#seg .quiz.done li{opacity:.35}#seg .quiz.done li.yes{opacity:1;background:var(--gold);color:#0b1020;animation:pop .5s}#seg .quiz li.yes b{color:#0b1020}
+#seg .quiz .bar{height:.8rem;background:#142048;margin-top:2rem}#seg .quiz .bar i{display:block;height:100%;background:var(--gold);transform-origin:0 0;animation:drain 11.5s linear both}
+@keyframes drain{from{transform:none}to{transform:scaleX(0)}}
+#seg .quiz>p{font-size:3.8rem;min-height:9rem;margin-top:1.6rem}#seg .quiz>p span{margin-top:.4rem}
+#seg .sub{position:absolute;left:3.2rem;top:18rem;font-size:3rem;font-weight:600;text-shadow:0 0 1.2rem #000}
+#seg .date{position:absolute;left:3.2rem;bottom:2rem;text-shadow:0 .2rem 2rem #000}#seg .date b{display:block;font-size:16rem;line-height:.9;font-weight:800;color:var(--gold)}#seg .date span{font-size:4.4rem;font-weight:700}
+#seg .most{position:absolute;right:3.2rem;bottom:2.4rem;text-align:right;text-shadow:0 .2rem 2rem #000}#seg .most span{font-size:2.6rem;font-weight:600;color:var(--ice)}#seg .most b{display:block;font-size:9rem;line-height:.9;font-weight:800;color:var(--next)}#seg .most p{font-size:3rem;font-weight:600}
+#hDigits div:last-child b{animation:pop .35s;transform-origin:0 60%}
+#fact{padding:0}#fact .run{display:inline-block;padding-left:100vw;animation:run var(--t,120s) linear infinite;will-change:transform}#fact .run em{margin:0 6rem 0 1.4rem}
+@keyframes run{to{transform:translateX(-100%)}}
+@media (orientation:landscape) and (max-height:520px){#seg .kick{top:9.4rem;font-size:2.6rem}#seg .say{top:14.6rem;width:78rem}#seg .say h3{font-size:7.6rem}#seg .say>p{font-size:4.2rem;margin-top:.4rem}#seg .say em{margin-top:1rem}#seg .quiz{top:14.4rem}#seg .quiz h4{font-size:4.2rem}#seg .quiz ol{margin-top:1.2rem;gap:.8rem}#seg .quiz li{font-size:3.4rem;padding:.8rem 1.4rem}#seg .quiz .bar{margin-top:1rem}#seg .quiz>p{margin-top:.8rem;font-size:3.4rem}#seg .count{top:14rem}#seg .count b{font-size:15rem;min-width:13.6rem}#seg .date b{font-size:11rem}#seg .sub{top:14rem}#seg .dots{top:10.6rem}#seg .cap b{font-size:7rem}#seg .cap p{font-size:4.2rem}#seg .cap{padding-bottom:1.4rem}#fact{white-space:nowrap}}
+@media (orientation:portrait){#seg .kick{top:18rem}#seg .say{top:auto;bottom:2rem;left:2rem;right:2rem;width:auto}#seg .say h3{font-size:6rem}#seg .say>p{font-size:3.6rem}#seg .say em{font-size:2.4rem;margin-top:.6rem}#seg .say span{margin-top:.4rem;font-size:2rem}#seg .quiz h4{font-size:3.6rem}#seg .quiz ol{margin-top:1rem;gap:.6rem}#seg .quiz li{font-size:2.8rem;padding:.7rem 1.2rem}#seg .quiz .bar{margin-top:.8rem}#seg .quiz>p{min-height:0;font-size:2.8rem;margin-top:.6rem}#seg .count{left:2rem;top:auto;bottom:7rem}#seg .count p{font-size:3.4rem}#seg .count div{gap:1.4rem}#seg .count b{font-size:10rem;min-width:9.4rem}#seg .credit{left:2rem;font-size:1.8rem}#seg .cap{padding:6rem 2rem 1.6rem}#seg .cap b{font-size:6rem}#seg .cap p{font-size:3.4rem}#seg .cap span{font-size:2rem}#seg .dots{display:none}#seg .sub{top:23rem;font-size:2.2rem;left:2rem}#seg .kick{left:2rem;font-size:2.4rem}#seg .date{left:2rem;bottom:1rem}#seg .date b{font-size:8rem}#seg .date span{font-size:2.8rem}#seg .most{right:2rem;bottom:1rem}#seg .most b{font-size:5.6rem}#seg .most p,#seg .most span{font-size:2rem}#fact{white-space:nowrap;height:5.4rem!important}}
+body.inseg #reh{display:none}body:not(.stream) #seg .most{bottom:9rem}
+@media (orientation:portrait){body:not(.stream) #seg .most{bottom:1rem}}
