@@ -1,0 +1,24 @@
+/* Shared look for the private test stations in /lab/. 1rem = 10px on a 1920x1080 screen and scales with the window. */
+@font-face{font-family:"Barlow C";font-weight:500;src:url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow C";font-weight:600;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow C";font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow C";font-weight:800;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Plex M";font-weight:400;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Plex M";font-weight:600;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Fraunces";font-weight:100 900;src:url(fonts/fraunces-latin-wght-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Fraunces";font-weight:100 900;font-style:italic;src:url(fonts/fraunces-latin-wght-italic.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:min(calc(100vw / 192),calc(100vh / 108))}
+@media (orientation:landscape) and (max-height:520px){html{font-size:min(calc(100vw / 142),calc(100vh / 70))}}
+@media (orientation:portrait){html{font-size:calc(100vw / 62)}}
+body{position:fixed;inset:0;overflow:hidden;background:#000;color:#f3efe6;font-family:"Barlow C","Arial Narrow",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+canvas{display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:.3rem solid #fff;outline-offset:.2rem}
+.k-sound{position:fixed;right:2.4rem;bottom:var(--sound-b,2.4rem);z-index:40;display:flex;align-items:center;gap:1rem;height:5.2rem;padding:0 2rem;background:#f3efe6;color:#111;font-weight:700;font-size:2.4rem;border-radius:.4rem}
+.k-sound.on{background:rgba(0,0,0,.55);color:#f3efe6}
+body.stream .k-sound,body.stream .web{display:none!important}
+.k-priv{position:fixed;z-index:41;left:50%;top:0;transform:translateX(-50%);font-size:1.7rem;font-weight:600;padding:.3rem 1.2rem .5rem;background:rgba(0,0,0,.6);color:rgba(255,255,255,.75);border-radius:0 0 .4rem .4rem;white-space:nowrap}
+body.stream .k-priv{display:none}
+@media (orientation:portrait){.k-sound{height:6.4rem;font-size:2.8rem}.k-priv{font-size:1.9rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
