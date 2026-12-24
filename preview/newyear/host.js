@@ -36,12 +36,12 @@ const $ = K.$, A = K.audio, L = {
   found: [2.2, "Found it! Here\u2019s your midnight."], thanks: [2.2, "Thanks for checking in! You\u2019re on the board."], notfound: [3.4, "Hmm, I couldn\u2019t find that one. Try the nearest big city."],
   go1: [2.6, "Next stop on the map. Let\u2019s go!"], go2: [1.6, "Let\u2019s drop in on another city."], go3: [2.2, "Off we go! Hold on to your party hat."], go4: [2.4, "Where to next? Ah, this one!"], go5: [2.1, "Let\u2019s see what time it is over here."], go6: [.9, "Zooming in!"] };
 "Ten Nine Eight Seven Six Five Four Three Two One".split(" ").forEach((w, i) => { L["n" + (10 - i)] = [.7, w + "!"]; });
-const last = {}, buf = {}; let cur = null, until = 0, spokeAt = 0, src = null, an = null, amp = 0, mood = "idle", moodTo = 0, extra = "";
+const last = {}, buf = {}; let cur = null, until = 0, spokeAt = 0, src = null, an = null, amp = 0, mood = "idle", moodTo = 0;
 const load = id => buf[id] = buf[id] || fetch(`voice/${id}.mp3?v=1`).then(r => { if (!r.ok) throw new Error("voice " + id); return r.arrayBuffer(); }).then(b => A.ctx.decodeAudioData(b)).catch(e => { delete buf[id]; throw e; });
 const busy = () => performance.now() < until;
 /* say one line. now: cut off whatever he is saying; cool: minutes before the same line is spoken aloud again; text: other words to show */
 function say(id, o){ o = o || {}; const l = L[id], t = performance.now(); if (!l || (busy() && !o.now)) return false; const aloud = A.on && A.ctx && (o.now || t - (last[id] || -1e9) > (o.cool == null ? 12 : o.cool) * 6e4);
-  if (src) { try { src.stop(); } catch(e) {} src = null; } cur = { id, aloud, t, text: o.text || l[1] }; until = t + l[0] * 1000 + 250; bubble(cur.text); $("bub").classList.toggle("count", /^n\d/.test(id));
+  if (src) { try { src.stop(); } catch(e) {} src = null; } cur = { id, aloud, t, text: o.text || l[1] }; until = t + l[0] * 1000 + 250; bubble(cur.text, /^n\d/.test(id));
   if (!aloud) return true; last[id] = t; spokeAt = t; const me = cur;
   load(id).then(b => { if (cur !== me || !A.on || performance.now() - t > 2500) return; if (!an) { an = A.ctx.createAnalyser(); an.fftSize = 512; an.connect(A.out); } src = A.ctx.createBufferSource(); src.buffer = b; const g = A.ctx.createGain(); g.gain.value = 1.15; src.connect(g).connect(an); src.start(); until = performance.now() + b.duration * 1000 + 250; }).catch(e => { console.warn("[newyear]", e.message); });
   return true; }
@@ -51,14 +51,14 @@ function segment(id){ if (intro[id]) say(pick(...intro[id])); }
 let cityN = 0, wideN = 0;
 function city(){ const n = cityN++; if (n % 3 === 1) say(pick("f26", "f1907", "nepal"), { cool: 25 }); else say(pick("go1", "go2", "go3", "go4", "go5", "go6"), { cool: 4 }); }
 function wide(){ const n = wideN++, ask = window.NYCHAT && NYCHAT.live; if (n === 0) say("hello"); else if (n % 4 === 1) say(ask ? "chat" : !K.STREAM ? "webbox" : "wide"); else if (n % 4 === 2) say("wide"); else if (n % 4 === 3) say(ask ? "poll" : "hello2"); else say("hello2"); }
-function bubble(t){ const b = $("bub"); if (b._t === t) return; b._t = t; b.firstElementChild.textContent = t; b.classList.remove("in"); void b.offsetWidth; b.classList.add("in"); }
+// his words fill the space beside him while he talks; the chat has it the rest of the time
+function bubble(t, count){ const b = $("bub"); b.firstElementChild.textContent = t; b.className = count ? "count" : t.length < 46 ? "s" : t.length > 112 ? "l" : ""; void b.offsetWidth; b.classList.add("in"); $("talk").classList.add("saying"); }
 function setMood(m, secs){ mood = m; moodTo = performance.now() + secs * 1000; }
-// after each line: what is coming next, from the clock itself
-function tick(){ if (mood === "party" && performance.now() > moodTo) mood = "idle"; if (busy()) return; cur = null; src = null; $("bub").classList.remove("count"); bubble(extra); }
+function tick(){ if (mood === "party" && performance.now() > moodTo) mood = "idle"; if (busy()) return; if (cur) { cur = null; src = null; $("talk").classList.remove("saying"); } }
 
 /* ---- the drawing: 200 x 200 units, standing at (0,0), feet at y = 96 ---- */
 let cv, x, W, H, S, blink = 0, next = 2, look = 0, lookTo = 0, lookAt = 0, conf = []; const spec = new Uint8Array(256);
-function size(){ cv = cv || $("tick"); const d = K.STREAM ? 1 : Math.min(devicePixelRatio || 1, 2), r = cv.parentElement.getBoundingClientRect(); W = cv.clientWidth || r.width; H = cv.clientHeight || r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); S = Math.min(H / 252, W / 240); }
+function size(){ cv = cv || $("tick"); const d = K.STREAM ? 1 : Math.min(devicePixelRatio || 1, 2), r = cv.parentElement.getBoundingClientRect(); W = cv.clientWidth || r.width; H = cv.clientHeight || r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); S = Math.min(H / 290, W / 240); }
 const line = (w, c, ...p) => { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(p[0], p[1]); if (p.length === 6) x.quadraticCurveTo(p[2], p[3], p[4], p[5]); else x.lineTo(p[2], p[3]); x.stroke(); };
 const disc = (cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 6.3); x.fill(); };
 let held = 0;
@@ -87,5 +87,5 @@ function draw(s, dt){ if (!x || !W) return; if (K.STREAM && mood !== "party" && 
   x.save(); x.translate(10, -70); x.rotate(.13 + tilt * .8); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + s * (party ? 4 : .6); line(4, i % 2 ? "#fff" : "#ffc94d", 0, -58, Math.cos(a) * 11, -58 + Math.sin(a) * 11); } x.restore(); x.restore();
   if (party && conf.length < 70) for (let i = 0; i < 3; i++) conf.push({ x: Math.random() * W, y: -8, v: 60 + Math.random() * 90, p: Math.random() * 6, c: ["#ffc94d", "#ff6f61", "#7fb2ff", "#fff", "#8df0c0"][i + Math.floor(Math.random() * 3)] });
   conf = conf.filter(p => { p.y += p.v * dt; p.p += dt * 7; x.fillStyle = p.c; x.fillRect(p.x + Math.sin(p.p * .6) * 9, p.y, 7, 7 * Math.abs(Math.sin(p.p)) + 1); return p.y < H; }); }
-return { L, say, pick, segment, city, wide, tick, draw, size, setMood, busy, get speaking(){ return busy() && cur && cur.aloud && A.on; }, get quietFor(){ return performance.now() - spokeAt; }, idle: t => { extra = t; } };
+return { L, say, pick, segment, city, wide, tick, draw, size, setMood, busy, get speaking(){ return busy() && cur && cur.aloud && A.on; }, get quietFor(){ return performance.now() - spokeAt; } };
 })();

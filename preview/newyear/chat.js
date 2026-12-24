@@ -2,8 +2,8 @@
    is ever printed on the stream except a city from the GeoNames list and a cleaned-up name:
      !city Paris   finds that city's midnight, puts it on the board and flies the map there      !A !B !C !D   votes in the poll
    YouTube chat is read when the server passes ?yt=VIDEO&key=API_KEY (earthlight-content chat-key; each read costs 5 of the key's 10,000 daily units, so every 90 s).
-   On the website the box at the bottom does the same for the person typing. ?chat=demo fills the panel with made-up names, says so, and never works in ?stream.
-   A stream with no chat reader shows the next midnights here instead, and nothing asks viewers to type. */
+   On the website the box under it does the same for the person typing. ?chat=demo fills the panel with made-up names, says so, and never works in ?stream.
+   A stream with no chat reader shows facts and what is next here, and nothing asks viewers to type. */
 "use strict";
 window.NYCHAT = (() => {
 const $ = K.$, esc = K.esc, Q = K.Q, D = NYDATA, live = !!(Q.get("yt") && Q.get("key")), demo = Q.get("chat") === "demo" && !K.STREAM, reading = live || demo;
@@ -20,23 +20,28 @@ const BAD = /fuc|shit|cunt|nig|fag|rape|hitl|nazi|porn|sex|dick|cock|puss|whor|s
 const clean = n => { const s = String(n || "").replace(/^@/, "").replace(/[-_.]?[a-z0-9]{2,4}$/i, m => /\d/.test(m) ? "" : m).replace(/[^\p{L}\p{N} ]/gu, " ").trim().slice(0, 14).trim(); return !s || BAD.test(s) || BAD.test(s.replace(/\W|\d/g, "")) ? "A viewer" : s; };
 /* one message in; returns what was understood */
 async function handle(user, text, own){ const t = String(text).trim().slice(0, 80); let m;
-  if ((m = t.match(/^!?([a-d])$/i)) && (own || t[0] === "!")) { POLL.votes.set(user, m[1].toUpperCase().charCodeAt(0) - 65); paint(true); return "vote"; }
+  if ((m = t.match(/^!?([a-d])$/i)) && (own || t[0] === "!")) { POLL.votes.set(user, m[1].toUpperCase().charCodeAt(0) - 65); paint("vote"); return "vote"; }
   m = t.match(/^!(?:city|here|hello|hi)\s+(.{2,60})$/i) || (own && t.match(/^([^!].{1,60})$/)); if (!m) return null; let r = null; try { r = await find(m[1]); } catch(e) { return null; } const p = r && place(r); if (!p) { if (own) NYHOST.say("notfound", { now: true }); return "unknown"; }
-  const name = own ? "You" : clean(user), i = pins.findIndex(q => q.user === user); if (i >= 0) pins.splice(i, 1); pins.unshift({ user, name, p }); if (pins.length > 60) pins.pop(); paint(true);
+  const name = own ? "You" : clean(user), i = pins.findIndex(q => q.user === user); if (i >= 0) pins.splice(i, 1); pins.unshift({ user, name, p }); if (pins.length > 60) pins.pop(); paint("pin");
   if (own) { NY.visit(p, name, true); NYHOST.say("found", { now: true }); } else if (!(seen.get(user) > Date.now() - 6e5)) { seen.set(user, Date.now()); if (queue.length < 6) queue.push({ p, name }); } return "city"; }
 const nextVisit = () => queue.shift();
 
-/* ---- the panel ---- */
-let face = 0, faceAt = 0; const set = (e, h) => { if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
-function board(n){ const t = NY.now(); return pins.slice(0, n).map(({ name, p }) => `<li><b>${esc(name)}</b><span>${esc(p.name.split(",")[0])}</span><em>${t >= p.at ? "in 2027" : NY.ET(p.at, { weekday: "short" }) + " ET"}</em></li>`).join(""); }
-function poll(){ const c = [0, 0, 0, 0]; POLL.votes.forEach(v => c[v]++); const n = POLL.votes.size; return `<h5>${POLL.q}<small>${n ? n + (n === 1 ? " vote" : " votes") : "No votes yet"}</small></h5><ol>${POLL.a.map((a, i) => `<li style="--p:${n ? c[i] / n : 0}"><b>!${"ABCD"[i]}</b>${a}<em>${n ? Math.round(c[i] / n * 100) + "%" : ""}</em></li>`).join("")}</ol>`; }
-function soon(n){ const t = NY.now(), l = NY.Z.filter(z => z.at > t).slice(0, n); return l.map(z => `<li><span>${esc(z.cities.slice(0, 2).map(c => c.name.split(",")[0]).join(", "))}</span><em>${NY.ET(z.at, { weekday: "short" })} ET</em></li>`).join(""); }
-function paint(fresh){ if (!window.NY) return; const box = $("chat"), small = box.clientHeight < 30 * parseFloat(getComputedStyle(document.documentElement).fontSize), ask = reading || !K.STREAM;
-  if (fresh) { face = 0; faceAt = Date.now(); } if (Date.now() - faceAt > 11e3) { face++; faceAt = Date.now(); } box.classList.toggle("small", small);
-  const how = reading ? `Type <b>!city</b> and your city` : `Type your city below`, list = pins.length ? `<ul class="pins">${board(small ? 4 : K.STREAM ? 5 : 3)}</ul>` : `<ul class="pins">${soon(small ? 4 : K.STREAM ? 5 : 3)}</ul>`;
-  const h = ask ? `<h4>${pins.length ? "Checked in" : "Next midnights"}<small>${how}</small></h4>` : `<h4>Next midnights<small>New York time</small></h4>`;
-  if (!ask) set($("chatIn"), h + `<ul class="pins">${soon(small ? 5 : 9)}</ul>`); else set($("chatIn"), small ? (face % 2 ? poll() : h + list) : h + list + poll());
-  set($("chatTop"), live ? "Live chat" : demo ? "Chat preview: made-up names" : K.STREAM ? "On the clock" : "Talk to Tick"); }
+/* ---- the panel: one big message at a time, in the space beside Tick while he is quiet ---- */
+let face = -1, faceAt = 0, fi = Math.floor(Math.random() * 9), pi = 0; const short = p => p.name.split(",")[0], when = p => NY.now() >= p.at ? "It is already 2027 there" : `2027 gets there ${NY.ET(p.at, { weekday: "short" })} ET`;
+const say = (h, p, small) => `<div class="fx"><h4>${h}</h4><p class="${p.replace(/<[^>]*>/g, "").length > 74 ? "xs" : p.length > 46 ? "sm" : ""}">${p}</p>${small ? `<small>${small}</small>` : ""}</div>`;
+const FACES = {
+  how: () => live || demo ? say(demo ? "Chat preview, made-up names" : "Live chat", "Type <b>!city</b> and your city. I\u2019ll find your midnight") : !K.STREAM ? say("Find your midnight", "Type your city in the box below") : "",
+  pin: () => { if (!pins.length) return ""; const q = pins[pi++ % Math.min(6, pins.length)]; return say(`${esc(q.name)} checked in`, `<b>${esc(short(q.p))}</b><br>${when(q.p)}`); },
+  poll: () => { if (!reading) return ""; const c = [0, 0, 0, 0]; POLL.votes.forEach(v => c[v]++); const n = POLL.votes.size; return `<div class="fx"><h4>At midnight, I\u2019ll be\u2026 vote in chat</h4><ol>${POLL.a.map((a, i) => `<li style="--p:${n ? c[i] / n : 0}"><b>!${"ABCD"[i]}</b>${a}<em>${n ? Math.round(c[i] / n * 100) + "%" : ""}</em></li>`).join("")}</ol></div>`; },
+  next: () => { const u = NY.upNext(); return u ? say("Coming up", u) : ""; },
+  soon: () => { const t = NY.now(), z = NY.Z.filter(z => z.at > t)[1]; return z ? say(`After ${esc(short(NY.nextZone(t).cities[0]))}`, `<b>${esc(short(z.cities[0]))}</b><br>${NY.ET(z.at, { weekday: "short" })} ET`) : ""; },
+  fact: () => { const k = fi++, ev = Object.entries(D.EVENTS), t = NY.now(); if (k % 2) { const [id, e] = ev[(k >> 1) % ev.length], c = NY.C[id]; if (t < c.at) return say(`${esc(c.name)}, December 31`, esc(e[0]), esc(e[1])); } const f = D.FACTS[(k >> 1) % D.FACTS.length]; return say("Did you know?", esc(f[0]), esc(f[1])); } };
+const TURN = ["how", "pin", "next", "poll", "fact", "how", "pin", "soon", "poll", "fact"];
+/* fresh: somebody just wrote. Their city shows at once; a new vote only redraws the poll if it is up */
+function paint(fresh){ if (!window.NY) return; const box = $("chat"), t = Date.now(); if (NYHOST.busy() && !fresh) { faceAt = Math.max(faceAt, t - 6500); return; }
+  if (fresh === "pin") { pi = 0; box.innerHTML = FACES.pin(); face = TURN.indexOf("pin"); faceAt = t; return; }
+  if (fresh === "vote") { if (TURN[face] === "poll") box.innerHTML = FACES.poll().replace(' class="fx"', ""); return; }
+  if (t - faceAt < 8500) return; for (let i = 0; i < TURN.length; i++) { face = (face + 1) % TURN.length; const h = FACES[TURN[face]](); if (h) { box.innerHTML = h; break; } } faceAt = t; }
 
 /* ---- where messages come from ---- */
 if (live) { const vid = Q.get("yt"), key = Q.get("key"), EV = Math.max(45, +Q.get("chatEvery") || 90) * 1000, G = "https://www.googleapis.com/youtube/v3/"; let id = null, page = null, first = true;
