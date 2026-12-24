@@ -761,8 +761,9 @@
     const ang = s => Math.acos(Math.cos(st.lat * RAD) * Math.cos((st.lon - s.sub) * RAD)) / RAD, s = GSAT.slice().sort((a, b) => ang(a) - ang(b))[0], geo = ang(s) < 62;
     const h = 9, w = h * 16 / 9 / Math.max(.35, Math.cos(st.lat * RAD)), rec = SL[key] = { t: Date.now(), fr: [], name: geo ? s.name : "NASA VIIRS true colour", geo };
     const box = `${(st.lat - h / 2).toFixed(2)},${(st.lon - w / 2).toFixed(2)},${(st.lat + h / 2).toFixed(2)},${(st.lon + w / 2).toFixed(2)}`, ten = Math.floor(Date.now() / 6e5) * 6e5;
-    const at = geo ? [150, 120, 90, 60, 30, 0].map(m => new Date(ten - (m + s.back) * 60e3)) : [3, 2, 1].map(d => new Date(Date.now() - d * 864e5)), lay = geo ? s.lay : "VIIRS_NOAA20_CorrectedReflectance_TrueColor";
-    (async () => { for (const d of at) await new Promise(res => { const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = res; im.onload = () => { try { if (!dark(im)) rec.fr.push({ im, d }); } catch(e) {} res(); };
+    const at = geo ? [150, 120, 90, 60, 30, 0].map(m => new Date(ten - (m + s.back) * 60e3)) : [3, 2, 1].map(d => new Date(Date.now() - d * 864e5)); let night = false, lay = geo ? s.lay : "VIIRS_NOAA20_CorrectedReflectance_TrueColor";
+    (async () => { for (let i = 0; i < at.length; i++) await new Promise(res => { const d = at[i]; const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = res; im.onload = () => { try { if (!dark(im)) rec.fr.push({ im, d });
+      else if (!night && !(geo && /Infrared/.test(lay))) { night = true; rec.fr = []; i = -1; lay = geo ? lay.replace("GeoColor", "Band13_Clean_Infrared") : "VIIRS_NOAA20_Brightness_Temp_BandI5_Night"; rec.name = geo ? s.name + " infrared" : "NASA VIIRS heat, night"; } } catch(e) {} res(); };
       im.src = `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${lay}&CRS=EPSG:4326&BBOX=${box}&WIDTH=512&HEIGHT=288&FORMAT=image/jpeg&TIME=${geo ? d.toISOString().slice(0, 19) + "Z" : d.toISOString().slice(0, 10)}`; }); rec.done = true; })();
     const ks = Object.keys(SL); if (ks.length > 10) delete SL[ks[0]]; return rec; }
 
