@@ -39,10 +39,11 @@
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
 <script src="../engine/globe-preview.js?v=7"></script>
-<script src="../engine/wxdesk3.js?v=4"></script>
+<script src="../engine/wxall.js?v=2"></script>
 <script>
 "use strict";
-/* Earthlight Weather (URL /storm/): U.S. weather stream.
+/* Earthlight Weather (URL /storm/): the U.S. storm stream for every season (thunderstorms, tornadoes, floods, winter, wind, heat, fire, tropics).
+   The map desk is engine/wxall.js; preview/allweather/ is the same page for trying changes first. On air since Peter's OK of 12/24.
    Footage: National Park Service b-roll (public domain), GOES-19 loops on Wikimedia Commons (NOAA, public domain),
    and the latest GOES-19 GeoColor image from NOAA NESDIS STAR.
    Live data: NWS NEXRAD radar mosaic tiles (Iowa Environmental Mesonet), NWS observations and alerts (api.weather.gov).
@@ -115,6 +116,8 @@ function pickNext(){
   if (!deskN && new URLSearchParams(location.search).has("coming")) { deskN = 4; return comingView; }   // ?coming opens on the 3-day forecast (for checking)
   /* Peter 12/18 11:13 PM: "there only needs to be one main map" (the plain radar map with no data or key is gone, and the
      satellite, snow and river maps with it): the desk, the 3-day forecast, the desk, footage, and around again */
+  /* While a tornado, severe storm or flash flood warning, a storm watch or a hurricane is on, the map never leaves the screen */
+  if (HOT()) return DESKV;
   const q = deskN++ % 4;
   if (q === 0 || q === 2) return DESKV;
   if (q === 1) return comingView;
@@ -317,11 +320,19 @@ const FACTS = [
   ["Counting to the storm", "When you see lightning, count the seconds until you hear thunder. Every 5 seconds is about 1 mile.", "National Weather Service"],
   ["Hotter than the Sun", "Lightning can heat the air around it to about 50,000°F, about five times hotter than the surface of the Sun.", "National Weather Service"],
   ["What thunder is", "Thunder is the sound caused by lightning, as the air around the lightning channel heats and expands rapidly.", "National Weather Service"],
+  ["Severe by the numbers", "A thunderstorm is severe when it has winds of 58 mph or more, hail one inch across or larger, or a tornado.", "National Weather Service"],
   ["The radar network", "The NEXRAD network of WSR-88D Doppler weather radars covers the United States. The map on this station is a mosaic of those radars.", "NOAA National Centers for Environmental Information"],
   ["GOES East", "GOES-19 became NOAA's operational GOES East satellite on April 7, 2025.", "NOAA NESDIS"],
   ["Geostationary orbit", "GOES satellites orbit about 22,236 miles (35,786 km) above the equator, matching Earth's rotation, so they watch the same area all the time.", "NOAA NESDIS"],
   ["Every five minutes", "The GOES-19 Advanced Baseline Imager scans the continental United States every five minutes.", "NOAA NESDIS"],
   ["The shape of a raindrop", "Raindrops are not shaped like teardrops. Small raindrops are nearly spherical; larger ones flatten on the bottom as they fall.", "U.S. Geological Survey Water Science School"],
+  ["Watch or warning", "A winter storm watch means a storm is possible in the next few days. A warning means it is happening or about to.", "National Weather Service"],
+  ["What makes a blizzard", "A blizzard is strong winds of 35 mph or more with snow cutting visibility to under a quarter mile, for 3 hours or more.", "National Weather Service"],
+  ["Snow squalls", "A snow squall is a short, intense burst of snow and wind that can drop visibility to near zero within seconds.", "National Weather Service"],
+  ["Freezing rain", "Freezing rain falls as liquid and freezes on contact with cold surfaces, coating roads, trees and power lines in ice.", "National Weather Service"],
+  ["Lake effect snow", "Cold air crossing the warmer Great Lakes picks up moisture and drops it as narrow bands of heavy snow downwind.", "National Weather Service"],
+  ["Measuring snow", "Snowfall is measured on a flat board, cleared every 6 hours; snow depth is how much snow is on the ground.", "National Weather Service"],
+  ["Severity index", "The Winter Storm Severity Index rates expected impacts on daily life from minor to extreme, using NWS forecast data.", "NOAA Weather Prediction Center"],
   ["GeoColor", "GeoColor imagery shows daytime areas in approximate true color and nighttime areas with infrared cloud data and city lights.", "NOAA NESDIS STAR"]
 ];
 
@@ -370,27 +381,60 @@ const tropView = { off:true, secs:50, credit:"NOAA National Hurricane Center · 
 /* ---- the weather map: one U.S. map with every layer that is active right now, and a key that lists only those ----
    Base: NWS NEXRAD radar mosaic (Iowa Environmental Mesonet tiles). Warnings: NWS alert outlines, or the forecast zones they name.
    Rivers: NWS river gauges at or above action stage. Tropics: NHC storm centers, forecast cone and track. */
+/* Every alert the desk follows, most serious first. fam = its kind of weather (the strip over the map), lvl w = warning, a = watch or advisory,
+   w = its weight: how soon its turn on the map comes round. Colours follow the NWS hazard map, a few brightened to read on the dark map. */
+const FAMS = [{ k:"storm", n:"STORMS", c:"#ffd23a" }, { k:"tor", n:"TORNADO", c:"#ff4d4d" }, { k:"flood", n:"FLOOD", c:"#2fd06a" }, { k:"winter", n:"WINTER", c:"#ff8ac8" },
+  { k:"wind", n:"HIGH WIND", c:"#e0b050" }, { k:"heat", n:"HEAT + COLD", c:"#6f9bff" }, { k:"fire", n:"FIRE", c:"#ff7a2a" }, { k:"tropic", n:"TROPICS", c:"#ff5ad2" }];
 const W_TYPES = [
-  { k:"tor", n:"Tornado warning", c:"#ff3030", ev:["Tornado Warning"] },
-  { k:"svr", n:"Severe thunderstorm warning", c:"#ffd23a", ev:["Severe Thunderstorm Warning"] },
-  { k:"fld", n:"Flood warning", c:"#2fd06a", ev:["Flash Flood Warning", "Flood Warning", "Flash Flood Emergency"] },
-  { k:"win", n:"Winter warning", c:"#5aa8ff", ev:["Blizzard Warning", "Winter Storm Warning", "Ice Storm Warning", "Lake Effect Snow Warning"] },
-  { k:"tro", n:"Hurricane or tropical storm warning", c:"#ff5ad2", ev:["Hurricane Warning", "Tropical Storm Warning", "Storm Surge Warning"] }];
+  { k:"tor", n:"Tornado warning", c:"#ff3030", fam:"tor", lvl:"w", w:10, ev:["Tornado Warning"] },
+  { k:"ffe", n:"Flash flood emergency", c:"#19ff7a", fam:"flood", lvl:"w", w:9.5, ev:["Flash Flood Emergency"] },
+  { k:"xw",  n:"Extreme wind warning", c:"#ff8c00", fam:"tropic", lvl:"w", w:9.5, ev:["Extreme Wind Warning"] },
+  { k:"tro", n:"Hurricane or tropical storm warning", c:"#ff5ad2", fam:"tropic", lvl:"w", w:8, ev:["Hurricane Warning", "Storm Surge Warning", "Tropical Storm Warning"] },
+  { k:"svr", n:"Severe thunderstorm warning", c:"#ffd23a", fam:"storm", lvl:"w", w:6.5, ev:["Severe Thunderstorm Warning"] },
+  { k:"ffw", n:"Flash flood warning", c:"#2fd06a", fam:"flood", lvl:"w", w:5.5, ev:["Flash Flood Warning"] },
+  { k:"bz",  n:"Blizzard warning", c:"#ff4500", fam:"winter", lvl:"w", w:5, ev:["Blizzard Warning"] },
+  { k:"ice", n:"Ice storm warning", c:"#d24bd2", fam:"winter", lvl:"w", w:5, ev:["Ice Storm Warning"] },
+  { k:"sq",  n:"Snow squall warning", c:"#ff3fa0", fam:"winter", lvl:"w", w:5.5, ev:["Snow Squall Warning"] },
+  { k:"dust", n:"Dust storm warning", c:"#ffe4c4", fam:"wind", lvl:"w", w:5, ev:["Dust Storm Warning"] },
+  { k:"sps", n:"Strong thunderstorm", c:"#ffe9a8", fam:"storm", lvl:"a", w:4.2, ev:["Special Weather Statement"] },
+  { k:"wsw", n:"Winter storm warning", c:"#ff69b4", fam:"winter", lvl:"w", w:3.6, ev:["Winter Storm Warning"] },
+  { k:"xh",  n:"Extreme heat warning", c:"#e0218a", fam:"heat", lvl:"w", w:3.6, ev:["Extreme Heat Warning"] },
+  { k:"les", n:"Lake effect snow warning", c:"#19c3c3", fam:"winter", lvl:"w", w:2.8, ev:["Lake Effect Snow Warning"] },
+  { k:"hw",  n:"High wind warning", c:"#e0b050", fam:"wind", lvl:"w", w:2.8, ev:["High Wind Warning"] },
+  { k:"xc",  n:"Extreme cold warning", c:"#4f6bff", fam:"heat", lvl:"w", w:2.6, ev:["Extreme Cold Warning"] },
+  { k:"rf",  n:"Red flag warning", c:"#ff5a4a", fam:"fire", lvl:"w", w:2.6, ev:["Red Flag Warning"] },
+  { k:"fld", n:"Flood warning", c:"#7fe06a", fam:"flood", lvl:"w", w:2.2, ev:["Flood Warning"] },
+  { k:"wsa", n:"Winter storm watch", c:"#6aa0d8", fam:"winter", lvl:"a", w:2, ev:["Winter Storm Watch"] },
+  { k:"fla", n:"Flood watch", c:"#3fb58a", fam:"flood", lvl:"a", w:1.8, ev:["Flood Watch"] },
+  { k:"wwa", n:"Winter weather advisory", c:"#8a7bff", fam:"winter", lvl:"a", w:1, ev:["Winter Weather Advisory"] },
+  { k:"ha",  n:"Heat advisory", c:"#ff9f6a", fam:"heat", lvl:"a", w:1.2, ev:["Heat Advisory"] },
+  { k:"cwa", n:"Cold weather advisory", c:"#8fd8e8", fam:"heat", lvl:"a", w:.8, ev:["Cold Weather Advisory"] }];
 const TYPE_OF = Object.fromEntries(W_TYPES.flatMap(t => t.ev.map(e => [e, t])));
 const RW = new WeakMap();   // d3 wants clockwise rings; GeoJSON (RFC 7946) is often counterclockwise, which d3 would fill as "the whole world minus this area"
 function ring(geo){ if (!geo || RW.has(geo)) return RW.get(geo) || geo; let out = geo;
   try { if (/Polygon/.test(geo.type) && d3.geoArea(geo) > 2 * Math.PI) out = { type: geo.type, coordinates: geo.type === "Polygon" ? geo.coordinates.map(r => r.slice().reverse()) : geo.coordinates.map(p => p.map(r => r.slice().reverse())) }; } catch(e) {}
   RW.set(geo, out); return out; }
 const HY = { warn: [], zones: {}, gauges: [], storms: [], cone: {}, track: {}, at: {} };
+// a part of the NWS alert text, e.g. "* WHAT...Heavy snow. Total snow accumulations up to 11 inches." (the forecaster's own words)
+function nwsPart(d, k){ const m = new RegExp("\\* " + k + "\\.\\.\\.([\\s\\S]*?)(?:\\n\\s*\\n|\\n\\* |$)").exec(String(d || "")); return m ? m[1].replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/(\d), (\d{3})\b/g, "$1,$2").trim().slice(0, 240) : ""; }
+let zoneRun = null;
 async function loadWarnings(){ try {
-  const j = await FEEDS.get("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=" + Object.keys(TYPE_OF).map(encodeURIComponent).join(","), 180);
-  HY.warn = (j.features || []).filter(f => TYPE_OF[f.properties.event]).map(f => ({ t: TYPE_OF[f.properties.event], geo: f.geometry, ugc: (f.properties.geocode && f.properties.geocode.UGC) || [], id: f.properties.id,
-    ev: f.properties.event, sent: f.properties.sent ? new Date(f.properties.sent) : null, area: f.properties.areaDesc || "", ends: f.properties.ends || f.properties.expires ? new Date(f.properties.ends || f.properties.expires) : null }));
+  const j = await FEEDS.get("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=" + Object.keys(TYPE_OF).filter(e => e !== "Flash Flood Emergency").map(encodeURIComponent).join(","), 50), seen = new Set();
+  const one = (p, k) => String(((p.parameters || {})[k] || [])[0] || ""), num = s => +(/[\d.]+/.exec(s) || [0])[0], tidy = s => s.toLowerCase().replace(/^\w/, c => c.toUpperCase());
+  HY.warn = (j.features || []).map(f => { const p = f.properties;
+    if (p.event === "Special Weather Statement" && !(f.geometry && /THUNDERSTORM/i.test(one(p, "NWSheadline") + p.headline))) return null;   // only the ones about a thunderstorm, with its outline
+    const ev = p.event === "Flash Flood Warning" && /CATASTROPHIC/i.test(one(p, "flashFloodDamageThreat")) ? "Flash Flood Emergency" : p.event, end = p.ends || p.expires, d = p.description, fd = one(p, "tornadoDetection"), wt = one(p, "windThreat");
+    if (!TYPE_OF[ev] || seen.has(p.id)) return null; seen.add(p.id);
+    return { t: TYPE_OF[ev], ev, geo: f.geometry, ugc: (p.geocode && p.geocode.UGC) || [], id: p.id, area: p.areaDesc || "", sent: p.sent ? new Date(p.sent) : null, onset: p.onset ? new Date(p.onset) : null, ends: end ? new Date(end) : null,
+      what: nwsPart(d, "WHAT"), impacts: nwsPart(d, "IMPACTS"), gust: num(one(p, "maxWindGust")), hail: num(one(p, "maxHailSize")), mot: one(p, "eventMotionDescription"),
+      seen: ev === "Tornado Warning" ? (fd ? "Tornado: " + fd.toLowerCase() : "") : wt ? tidy(wt) + (/POSSIBLE/i.test(fd) ? " · tornado possible" : "") : "" }; }).filter(Boolean);
   HY.at.warn = new Date();
-  const need = [...new Set(HY.warn.filter(w => !w.geo).flatMap(w => w.ugc))].filter(z => !(z in HY.zones)).slice(0, 80);   // warnings issued for whole zones: fetch each zone's outline once
-  for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async z => { HY.zones[z] = null;
-    try { const r = await EL.getJSON(`https://api.weather.gov/zones/${/C\d{3}$/.test(z) && !/Z/.test(z.slice(2, 3)) ? "county" : "forecast"}/${z}`); HY.zones[z] = r.geometry || null; } catch(e) {} }));
+  if (!zoneRun) zoneRun = loadZones().finally(() => zoneRun = null);
 } catch(e) {} }
+// warnings issued for whole zones: each zone's outline is fetched once, the most serious alerts first
+async function loadZones(){ const FIREZ = new Set(HY.warn.filter(w => w.t.k === "rf").flatMap(w => w.ugc)); const need = [...new Set(HY.warn.filter(w => !w.geo).sort((a, b) => b.t.w - a.t.w).flatMap(w => w.ugc))].filter(z => !(z in HY.zones)).slice(0, 900);
+  for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async z => { HY.zones[z] = null;
+    try { const r = await EL.getJSON(`https://api.weather.gov/zones/${z[2] === "C" ? "county" : FIREZ.has(z) ? "fire" : "forecast"}/${z}`); HY.zones[z] = r.geometry || null; } catch(e) { setTimeout(() => { if (HY.zones[z] === null) delete HY.zones[z]; }, 10 * 60000); } })); }
 const RIVQ = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/0/query?";
 const GCAT = { major:{ n:"River gauge: major flood", c:"#c33cff", r:4 }, moderate:{ n:"River gauge: moderate flood", c:"#ff3b3b", r:3 }, minor:{ n:"River gauge: minor flood", c:"#ff9a1f", r:2 }, action:{ n:"River gauge: action stage", c:"#ffe14a", r:1 } };
 async function loadGauges(){ try {
@@ -454,7 +498,7 @@ function hybridDraw(g, W, H, t){
   EL.mapTitle(g, W, H, "U.S. weather right now", `Radar ${R.at ? EL.fmtTime(R.at) + " " + zone(R.at) : ""}${nw ? ` · ${nw} warning${nw === 1 ? "" : "s"} shown` : " · no tornado, severe, flood or winter warnings in effect"} · not an official warning source`);
 }
 /* ---- the map box (bottom right) switches between small maps every 20 s: radar, warnings, rivers ---- */
-const MINI = ["radar", "warn", "rivers"]; let MINI_I = 0;
+const MINI = ["radar"]; let MINI_I = 0;
 function miniMode(){ return MINI[MINI_I % MINI.length]; }
 const usgs = () => { try { const f = COMBO.seg("rivers").cfg.riverData; return f ? f() : []; } catch(e) { return []; } };
 const states = ugc => [...new Set(ugc.map(z => z.slice(0, 2)))];
@@ -466,16 +510,16 @@ async function ticker(){
   const out = [], til = d => d ? ` · until ${EL.fmtTime(d)} ${zone(d)}` : "";
   const W = k => HY.warn.filter(w => w.t.k === k);
   const short = a => { const p = a.split(/;\s*/); return p.length > 3 ? p.slice(0, 3).join("; ") + ` and ${p.length - 3} more` : a; };
-  for (const w of W("tor").slice(0, 6)) out.push({ k:"Tornado warning", t: short(w.area) + til(w.ends), c:"#ff4040", hot:true });
-  { const tw = DESK.torWatch && DESK.torWatch(); if (tw) out.push({ k:"Tornado watch", t:`${tw.n} ${tw.n === 1 ? "county" : "counties"} · ${tw.st.join(", ")}` + til(tw.l.map(w => w.ends).sort((a, b) => b - a)[0]), c:"#ff8a3d", hot:true }); }
-  for (const w of HY.warn.filter(w => w.ev === "Flash Flood Emergency").slice(0, 3)) out.push({ k:"Flash flood emergency", t: short(w.area) + til(w.ends), c:"#2fd06a", hot:true });
-  for (const w of W("tro").slice(0, 4)) out.push({ k: w.ev, t: short(w.area), c:"#ff5ad2", hot:true });
+  const st2 = l => states(l.flatMap(w => w.ugc)).sort().join(", "), F = DESK.flashes();
+  for (const w of HY.warn.filter(w => w.t.w >= 5.5).sort((a, b) => b.t.w - a.t.w).slice(0, 12)) out.push({ k: w.ev, t: short(w.area) + til(w.ends) + (w.gust || w.hail ? " · " + [w.gust ? `gusts to ${w.gust} mph` : "", w.hail >= .25 ? `${w.hail.toFixed(2)} inch hail` : ""].filter(Boolean).join(", ") : ""), c: w.t.c, hot:true });
+  for (const q of DESK.watches()) out.push({ k: q.name, t:`${q.n} ${q.n === 1 ? "county" : "counties"} · ${q.st.join(", ")}` + til(q.l.map(w => w.ends).sort((a, b) => b - a)[0]), c: q.c, hot:true });
+  if (F && DESK.lstates().length) out.push({ k:`Lightning, past ${DESK.glMin()} min · NOAA GOES`, t: DESK.lstates().slice(0, 8).map(([s, n]) => `${s} ${n.toLocaleString("en-US")}`).join(" · "), c:"#fff36a" });
+  { const c = DESK.cells().slice(0, 4); if (c.length) out.push({ k:"Strongest thunderstorms on radar", t: c.map(x => `${x.w.name}, ${x.w.st} (${Math.round(x.top)},000 ft tall)`).join(" · "), c:"#ffe14a" }); }
   for (const c of HY.storms.slice(0, 4)) out.push({ k:"Tropics · NHC", t: `${c.name} · ${({ HU:"Hurricane", MH:"Major hurricane", TS:"Tropical storm", TD:"Tropical depression", STS:"Subtropical storm", PTC:"Potential tropical cyclone" })[c.cls] || c.cls} · ${isFinite(c.kt) ? c.kt + " kt (" + Math.round(c.kt * 1.15078) + " mph)" : ""}`, c:"#ff5ad2" });
-  const group = (k, label, c) => { const l = W(k); if (!l.length) return;
-    const byEv = {}; for (const w of l) byEv[w.ev] = (byEv[w.ev] || 0) + 1;
-    out.push({ k: label, t: Object.entries(byEv).map(([e, n]) => `${n} ${e.toLowerCase()}${n === 1 ? "" : "s"}`).join(", ") + ` · ${states(l.flatMap(w => w.ugc)).sort().join(", ")}`, c }); };
-  group("svr", "Severe storms", "#ffd23a"); group("fld", "Floods", "#2fd06a"); group("win", "Winter", "#5aa8ff");
-  if (!W("tor").length) out.push({ k:"Tornadoes", t:"No tornado warnings in effect", c:"#ff4040" });
+  for (const t of W_TYPES.filter(t => t.w < 5.5)) { const l = HY.warn.filter(w => w.t === t); if (l.length) out.push({ k: l.length === 1 ? t.n : /y$/.test(t.n) ? t.n.replace(/y$/, "ies") : t.n + (/(ch|sh|s)$/.test(t.n) ? "es" : "s"), t: `${l.length} · ${st2(l)}`, c: t.c }); }
+  if (HY.at.warn && !W("tor").length) out.push({ k:"Tornadoes", t:"No tornado warnings in effect", c:"#ff4040" });
+  { const s = DESK.spc(1); if (s) out.push({ k:"Storm risk today · NOAA SPC", t: s.n, c: s.c }); }
+  { const tot = DESK.totals(); if (tot.length) out.push({ k:"Snow totals, past 24 h · NWS reports", t: tot.slice(0, 5).map(r => `${r.city}, ${r.st} ${+r.mag} in`).join(" · "), c:"#ffffff" }); }
   const gc = {}; for (const g of HY.gauges) gc[g.cat] = (gc[g.cat] || 0) + 1;
   if (HY.at.gauges) out.push({ k:"River gauges · NWS", t: HY.gauges.length ? ["major", "moderate", "minor", "action"].filter(c => gc[c]).map(c => `${gc[c]} ${c === "action" ? "at action stage" : "in " + c + " flood"}`).join(", ") : "No gauges at or above action stage", c:"#c33cff" });
   const big = usgs().slice().sort((a, b) => b.q - a.q).slice(0, 3);
@@ -604,7 +648,7 @@ COMBO.init([
   { key:"satellite", page:"../satellite/station.html", panels:["loopCard"] },
   { key:"snow", page:"../snow/", panels:["snowCard", "coldCard"], footage:true },
   { key:"rivers", page:"../rivers/", panels:["bigCard", "fallsCard"], footage:true }]);
-const HOT = () => HY.warn.some(w => w.t.k === "tor" || w.t.k === "tro") || HY.storms.length > 0;
+const HOT = () => HY.warn.some(w => w.t.w >= 5.5) || DESK.watches().length > 0;
 const hotHybrid = Object.create(hybridView); Object.defineProperty(hotHybrid, "off", { get: () => !HOT() });
 /* Peter 12/14 ("do it"): the air temperature globe (NOAA GFS, with live events on top) comes up every few map views. ?noglobe turns it off. */
 const TGLOBE = window.EL_GLOBE && !new URLSearchParams(location.search).has("noglobe") ? EL_GLOBE.view({ preset:"temp", secs: 90 }) : null;
@@ -617,11 +661,11 @@ const PANELS_ALL = [alertCard, countCard, skyCard, thunderCard, tornadoCard, flo
 COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS_ALL.push(...COMBO.seg(k).panels); });
 
 EL.start({
-  id:"storm", name:"WEATHER", tagline:"Live U.S. weather news · radar · tornado, storm, flood and winter warnings",
+  id:"storm", name:"WEATHER", tagline:"Live U.S. storm tracker · thunderstorms, tornadoes, floods, snow, wind and heat",
   gateLines:["The live U.S. weather radar, with smooth public domain Christmas jazz."],
   records,
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
-  footer:"Not a warning service: for official warnings go to weather.gov/alerts or your local National Weather Service office, and follow local emergency officials · music: public domain Christmas jazz by U.S. military jazz bands, via Wikimedia Commons · footage NPS and NOAA, public domain · not affiliated with or endorsed by NOAA, NWS or NPS",
+  footer:"Not a warning service: for official warnings go to weather.gov/alerts or your local National Weather Service office, and follow local emergency officials · music: public domain Christmas jazz by U.S. military jazz bands, via Wikimedia Commons · footage NPS and NOAA, public domain · winter impacts: NOAA WPC Winter Storm Severity Index · not affiliated with or endorsed by NOAA, NWS or NPS",
   orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
   liveTextures:[],
   streamNoTextures: true,   // Peter 12/14: rain/static too loud on the Weather stream; the website keeps it
@@ -656,17 +700,18 @@ EL.start({
     const a = await FEEDS.nwsAlerts(`point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
     return a.length ? `Active National Weather Service alerts there: ${a.slice(0, 2).map(x => EL.esc(x.event)).join(", ")}.` : `No active National Weather Service alerts for ${EL.esc(p.name)}.`; },
   async voice(){ const out = [], n = k => HY.warn.filter(w => w.t && w.t.k === k).length, pl = (k, w) => `${k || "no"} ${w}${k === 1 ? "" : "s"}`;   // the hourly spoken update (engine/voice.js)
-    if (HY.at.warn || HY.warn.length) out.push(`The National Weather Service has ${pl(n("tor"), "tornado warning")}, ${pl(n("svr"), "severe storm warning")}, ${pl(n("fld"), "flood warning")} and ${pl(n("win"), "winter weather warning")} in effect.`);
+    if (HY.at.warn || HY.warn.length) out.push(`The National Weather Service has ${pl(n("tor"), "tornado warning")}, ${pl(n("svr"), "severe thunderstorm warning")}, ${pl(n("ffw") + n("fld"), "flood warning")} and ${pl(HY.warn.filter(w => w.t.fam === "winter" && w.t.lvl === "w").length, "winter weather warning")} in effect.`);
     const cls = { HU:"Hurricane", MH:"Major hurricane", TS:"Tropical storm", TD:"Tropical depression", STS:"Subtropical storm", PTC:"Potential tropical cyclone" };
     if (HY.storms.length) out.push(`Active in the tropics: ${HY.storms.slice(0, 3).map(c => `${(cls[c.cls] || c.cls)} ${c.name}${isFinite(c.kt) ? `, ${Math.round(c.kt * 1.15078 / 5) * 5} mph` : ""}`).join("; ")}.`);
     if (OBS.ok) out.push(`${OBS.list.filter(o => o.wet).length} of ${OBS.ok} major airports report precipitation right now.`);
     out.push("Earthlight Weather is not an official warning source."); return out; },
   async boot(el){
     window.EL_MAP_ONCE = () => drawRadar();
-    tornadoWatch(el); floodWatch(el); FEEDS.watch.cyclones(el); FEEDS.watch.extreme(el);
+    FEEDS.watch.cyclones(el);   // new tornado and flood warnings cut in on the map itself (engine/wxall.js)
+    FEEDS.watch.extreme(el);
     loadTropics(); setInterval(loadTropics, 10 * 60 * 1000);
     loadLoop(); setInterval(loadLoop, 5 * 60 * 1000); COMBO.boot();
-    loadWarnings(); setInterval(loadWarnings, 3 * 60 * 1000); loadGauges(); setInterval(loadGauges, 15 * 60 * 1000); setInterval(nextMini, 20 * 1000); loadNhc(); setInterval(loadNhc, 10 * 60 * 1000);
+    loadWarnings(); setInterval(loadWarnings, 60 * 1000);   /* a new warning is on the map within about a minute */ loadGauges(); setInterval(loadGauges, 15 * 60 * 1000); setInterval(nextMini, 20 * 1000); loadNhc(); setInterval(loadNhc, 10 * 60 * 1000);
     try { await loadStates(); } catch(e) {}
     loadRadar(); setInterval(loadRadar, 5 * 60 * 1000);
     await loadObs(); setInterval(loadObs, 10 * 60 * 1000);
@@ -675,6 +720,7 @@ EL.start({
 </script>
 <style>
 /* phone ?stream: the stream time line blew up over the header (same fix as Earth Watch PR 160) */
-@media (max-width:1400px){.vLine{display:none!important}}</style>
+@media (max-width:1400px){.vLine{display:none!important}}html{--vdim:0!important;--vb:1!important}   /* the picture is a map, not footage: never dimmed */
+</style>
 </body>
 </html>
