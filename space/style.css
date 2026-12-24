@@ -1,4 +1,4 @@
-/* Earthlight Sky & Space (preview 12/23). --u is one design pixel of a 1920x1080 screen; small screens use a bigger one and fewer parts. */
+/* Earthlight Sky & Space. --u is one design pixel of a 1920x1080 screen; small screens use a bigger one and fewer parts. */
 @font-face{font-family:BC;font-weight:500;src:url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:BC;font-weight:600;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:BC;font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
@@ -54,9 +54,9 @@ aside#card,aside#next,#alert{background:rgba(6,11,26,.86);border-radius:calc(14*
 #pip figcaption{padding:calc(8*var(--u)) calc(14*var(--u));font-size:calc(20*var(--u));line-height:1.2;color:#dbe5ff}
 #alert{position:fixed;left:50%;top:calc(26*var(--u));transform:translateX(-50%);background:#c81f33;padding:calc(8*var(--u)) calc(22*var(--u));font-weight:700;font-size:calc(28*var(--u));display:none;white-space:nowrap}
 #ctl{position:fixed;left:calc(48*var(--u));bottom:calc(190*var(--u));display:flex;gap:6px;opacity:0;transition:opacity .3s}body.move #ctl{opacity:1}
-#ctl button{font:600 15px BC;background:rgba(20,32,66,.95);color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+#ctl a{text-decoration:none}#ctl button,#ctl a{font:600 15px BC;background:rgba(20,32,66,.95);color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
 body.stream #ctl{display:none}body.stream{cursor:none}
-.ph{display:none}
+#band{display:none}
 /* phone held sideways */
 @media (orientation:landscape) and (max-height:520px){
  :root{--u:calc(100vh/600)}
@@ -81,4 +81,28 @@ body.stream #ctl{display:none}body.stream{cursor:none}
  #vit{left:calc(24*var(--u));right:calc(24*var(--u));grid-template-columns:1fr 1.2fr 1fr}#vit div:nth-child(n+4){display:none}#vit b{font-size:calc(32*var(--u))}
  #tick{padding:0 calc(24*var(--u))}#tick b{display:none}#tick span{white-space:normal;font-size:calc(22*var(--u));line-height:1.1}
  #pip{left:auto;right:calc(24*var(--u));top:calc(230*var(--u));bottom:auto;width:calc(300*var(--u))}#ctl{bottom:auto;top:calc(230*var(--u));left:calc(24*var(--u))}
+}
+/* wide: computer, TV and the stream. Most viewers see it in a phone-sized YouTube player, about 390 px across, so every word that matters is
+   at least 44 design pixels and only one message shows at a time. Credits are 30. */
+@media (orientation:landscape) and (min-height:520.1px){
+ #card,#next,#vit,#tick{display:none}
+ #shade{background:linear-gradient(90deg,rgba(3,6,15,.72),rgba(3,6,15,.45) 32%,transparent 50%),linear-gradient(180deg,rgba(3,6,15,.7),transparent 14%)}
+ #top{left:calc(60*var(--u));right:calc(60*var(--u));top:calc(30*var(--u))}#brand{font-size:calc(36*var(--u));gap:calc(18*var(--u))}#live{font-size:calc(30*var(--u));padding:calc(8*var(--u)) calc(14*var(--u))}
+ #clock b{font-size:calc(46*var(--u))}#clock span{display:none}
+ #title{left:calc(60*var(--u));top:calc(132*var(--u));width:calc(800*var(--u))}#kick{font-size:calc(46*var(--u));line-height:1.1}#title h1{font-size:calc(124*var(--u));line-height:.94;margin:calc(12*var(--u)) 0 calc(18*var(--u))}#title p{font-size:calc(48*var(--u));line-height:1.14;margin:0;max-width:calc(700*var(--u))}
+ #ladder{left:auto;right:calc(60*var(--u));top:calc(120*var(--u));width:calc(340*var(--u));height:calc(640*var(--u))}#ldHead{display:none}#ldBar{top:0;border-left:0;border-right:calc(5*var(--u)) solid rgba(160,190,255,.3)}
+ #ldBar div{left:auto;right:0;padding:0 calc(34*var(--u)) 0 0;font-size:calc(38*var(--u));font-weight:600;color:#b4c2e2;opacity:0;transition:opacity .4s,color .4s;text-shadow:0 0 calc(12*var(--u)) #000}#ldBar div::before{left:auto;right:0;width:calc(20*var(--u));height:calc(4*var(--u))}
+ #ldBar div.key{opacity:1}#ldBar div.near{opacity:0}#ldBar div.on{opacity:1;font-size:calc(46*var(--u))}
+ #ldNow{left:auto;right:calc(2.5*var(--u))}#ldNow::before{width:calc(32*var(--u));height:calc(32*var(--u));top:calc(-16*var(--u));left:calc(-16*var(--u))}
+ #band{display:block;position:fixed;left:0;right:0;bottom:0;height:calc(292*var(--u));background:rgba(5,10,26,.9);border-top:calc(5*var(--u)) solid var(--acc);padding:calc(16*var(--u)) calc(60*var(--u)) 0;transition:border-color .6s}
+ #band>div{height:calc(212*var(--u));display:flex;flex-direction:column;justify-content:center;transition:opacity .28s}#band.off>div,#band .turn,#band.off #bs{opacity:0}
+ #bh{font-size:calc(44*var(--u));line-height:1.1;font-weight:700;color:var(--acc)}#bh:empty{display:none}
+ #bb small,#bb b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bb i{font-style:normal}
+ #bb.three{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(48*var(--u));align-items:end}#bb.three small{font-size:calc(44*var(--u));line-height:1.15;color:#c6d3f1}#bb.three b{font-size:calc(78*var(--u));font-weight:800;line-height:1.1}
+ #bb.one{display:flex;align-items:center;gap:calc(52*var(--u))}#bb.one b{font-size:calc(150*var(--u));font-weight:800;line-height:1;color:var(--acc);flex:none}#bb.one b small{display:inline;font-size:calc(72*var(--u));color:#fff}#bb.one p{font-size:calc(54*var(--u));line-height:1.12;font-weight:600}
+ #bb.text p{font-size:calc(66*var(--u));line-height:1.12;font-weight:600}
+ #bb.chart .bars{height:calc(104*var(--u));gap:calc(8*var(--u))}#bb.chart .ax{font-size:calc(44*var(--u));color:#dbe5ff}#bb.chart svg{height:calc(150*var(--u))}
+ #foot{display:flex;justify-content:space-between;gap:calc(40*var(--u));font-size:calc(30*var(--u));line-height:1.2;color:#a9b7d6;white-space:nowrap}#foot span{overflow:hidden;text-overflow:ellipsis}#mus{flex:none}
+ #pip{left:calc(60*var(--u));bottom:calc(312*var(--u));width:calc(440*var(--u))}#pip figcaption{font-size:calc(30*var(--u));line-height:1.05}
+ #alert{font-size:calc(46*var(--u));top:calc(24*var(--u))}#ctl{left:auto;right:calc(60*var(--u));bottom:calc(306*var(--u))}
 }
