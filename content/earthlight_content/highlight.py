@@ -4,11 +4,14 @@ for good, a short highlight after it changes with the news, and the details go i
   🔴 Live Weather Radar USA 24/7 · Storm Tracker: Blizzard, Winter Storm & Flood Warnings
   |---------------- "headline" in stations.json, never changes ----------------|-- highlight --|
 
-Highlights come straight from the National Weather Service and the U.S. Geological Survey."""
+Highlights come straight from the National Weather Service, the U.S. Geological Survey, NOAA's Space Weather Prediction
+Center and Launch Library 2."""
 import datetime as dt, re
+from zoneinfo import ZoneInfo
 from . import desk as DESK, titles as T
 from .util import UTC, now, parse_time
 
+ET = ZoneInfo("America/New_York")
 MARK = "RIGHT NOW · "              # opens the description paragraph this module owns
 
 # What can lead the weather title, most serious first. Only alerts that still run for `hours` count, so the title stays
@@ -50,7 +53,40 @@ def earth(hours, data=None):
     return (f"M{qs[0]['mag']:.1f} {where} Quake, Volcanoes & Storms",
             "Largest earthquakes of the past 24 hours (USGS): " + "; ".join(f"M{q['mag']:.1f} {q['place']}" for q in qs[:5]) + ".")
 
-MAKERS = {"storm": weather, "pulse": earth}
+def space(hours, launches=None, kp=None, flares=None):
+    """What is happening in space: a strong solar flare, the aurora forecast, the next confirmed launch. Each source is
+    read on its own, so one that fails only leaves its part out."""
+    def get(v, url):
+        if v is not None: return v
+        try: return DESK.getj(url)
+        except Exception: return None
+    t0, soon = now(), now() + dt.timedelta(hours=hours)
+    day = lambda t: f"{t.astimezone(ET):%b} {t.astimezone(ET).day}"
+    title, lines = [], []
+    SW = "https://services.swpc.noaa.gov/"
+    fl = [f for f in get(flares, SW + "json/goes/primary/xray-flares-7-day.json") or [] if f.get("max_time") and re.match(r"M[5-9]|X", f.get("max_class") or "")
+          and parse_time(f["max_time"]) >= t0 - dt.timedelta(hours=24 - hours)]
+    if fl:
+        f = max(fl, key=lambda f: (f["max_class"][0], float(f["max_class"][1:] or 0)))
+        title.append(f"{f['max_class']} Solar Flare"); lines.append(f"Strong solar flare: {f['max_class']} on {day(parse_time(f['max_time']))} (NOAA GOES).")
+    ks = [(parse_time(r["time_tag"]), float(r["kp"])) for r in get(kp, SW + "products/noaa-planetary-k-index-forecast.json") or [] if r.get("kp") is not None]
+    ks = [k for t, k in ks if soon <= t <= t0 + dt.timedelta(hours=36)]
+    if ks:
+        k = max(ks); lines.append(f"Aurora: NOAA's forecast peaks at Kp {k:.1f} in the next 36 hours (storms start at Kp 5).")
+        if k >= 5: title.append(f"Aurora Forecast Kp {k:.1f}")
+    d = get(launches, "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=15&mode=normal") or {}
+    ls = []
+    for l in d.get("results", []):
+        if (l.get("status") or {}).get("abbrev") != "Go" or not l.get("net") or not soon < parse_time(l["net"]) < t0 + dt.timedelta(days=4): continue
+        rocket = ((l.get("rocket") or {}).get("configuration") or {}).get("name") or l["name"].split("|")[0].strip()
+        ls.append((parse_time(l["net"]), rocket, ((l.get("mission") or {}).get("name") or "").rstrip("?")))
+    ls.sort()
+    if ls:
+        title.append(f"{ls[0][1]} Launch {day(ls[0][0])}")
+        lines.append("Next confirmed launches: " + "; ".join(f"{r}{', ' + m if m and not m.lower().startswith('unknown') else ''}, {day(t)}" for t, r, m in ls[:4]) + " (Launch Library 2, times can change).")
+    return (", ".join(title + ["Sun & Planets"]) if title else "Planets, Sun, Space Station & Aurora"), " ".join(lines)
+
+MAKERS = {"storm": weather, "pulse": earth, "skyspace": space}
 
 def title(headline, short):
     """The permanent name is never cut: a highlight that doesn't fit is shortened at a comma, or left out."""

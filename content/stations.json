@@ -570,6 +570,32 @@
       "retitle": [],
       "longform": null
     },
+    "skyspace": {
+      "headline": "🔴 Solar System Live 24/7 · Sky & Space",
+      "name": "Sky & Space",
+      "color": "#8fb7ff",
+      "path": "/space/",
+      "title": "Solar System Live · Planets, Sun, Rocket Launches, Aurora & Space Station",
+      "about": "The solar system live: a fly-through past the Sun and all eight planets, each planet up close with its real position, the Sun in five kinds of light, NOAA's aurora forecast, the next rocket launch, the space station, the Moon, passing asteroids and Voyager 1.",
+      "sources": [
+        "NASA",
+        "NOAA Space Weather Prediction Center",
+        "NASA JPL",
+        "USGS Astrogeology",
+        "Launch Library 2 (The Space Devs)",
+        "CelesTrak"
+      ],
+      "tags": [
+        "solar system live",
+        "planets",
+        "sun live",
+        "space station",
+        "rocket launch",
+        "aurora forecast"
+      ],
+      "retitle": [],
+      "longform": null
+    },
     "sky": {
       "name": "Launch & Sky",
       "color": "#6f7fd8",

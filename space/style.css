@@ -90,6 +90,7 @@ body.stream #ctl{display:none}body.stream{cursor:none}
  #top{left:calc(60*var(--u));right:calc(60*var(--u));top:calc(30*var(--u))}#brand{font-size:calc(36*var(--u));gap:calc(18*var(--u))}#live{font-size:calc(30*var(--u));padding:calc(8*var(--u)) calc(14*var(--u))}
  #clock b{font-size:calc(46*var(--u))}#clock span{display:none}
  #title{left:calc(60*var(--u));top:calc(132*var(--u));width:calc(800*var(--u))}#kick{font-size:calc(46*var(--u));line-height:1.1}#title h1{font-size:calc(124*var(--u));line-height:.94;margin:calc(12*var(--u)) 0 calc(18*var(--u))}#title p{font-size:calc(48*var(--u));line-height:1.14;margin:0;max-width:calc(700*var(--u))}
+ #side{margin-top:calc(26*var(--u));width:calc(620*var(--u))}#side div{display:flex;justify-content:space-between;gap:calc(20*var(--u));font-size:calc(46*var(--u));line-height:1.28;border-top:calc(2*var(--u)) solid rgba(160,190,255,.28);white-space:nowrap}#side span{color:#c6d3f1}#side b{font-weight:700}
  #ladder{left:auto;right:calc(60*var(--u));top:calc(120*var(--u));width:calc(340*var(--u));height:calc(640*var(--u))}#ldHead{display:none}#ldBar{top:0;border-left:0;border-right:calc(5*var(--u)) solid rgba(160,190,255,.3)}
  #ldBar div{left:auto;right:0;padding:0 calc(34*var(--u)) 0 0;font-size:calc(38*var(--u));font-weight:600;color:#b4c2e2;opacity:0;transition:opacity .4s,color .4s;text-shadow:0 0 calc(12*var(--u)) #000}#ldBar div::before{left:auto;right:0;width:calc(20*var(--u));height:calc(4*var(--u))}
  #ldBar div.key{opacity:1}#ldBar div.near{opacity:0}#ldBar div.on{opacity:1;font-size:calc(46*var(--u))}
@@ -106,3 +107,5 @@ body.stream #ctl{display:none}body.stream{cursor:none}
  #pip{left:calc(60*var(--u));bottom:calc(312*var(--u));width:calc(440*var(--u))}#pip figcaption{font-size:calc(30*var(--u));line-height:1.05}
  #alert{font-size:calc(46*var(--u));top:calc(24*var(--u))}#ctl{left:auto;right:calc(60*var(--u));bottom:calc(306*var(--u))}
 }
+@media not ((orientation:landscape) and (min-height:520.1px)){#side{display:none}}
+@media (orientation:landscape) and (min-height:520.1px){#ladder{transition:opacity .8s}body.fly #ladder{opacity:0}}
