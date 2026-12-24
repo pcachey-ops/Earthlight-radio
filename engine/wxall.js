@@ -39,7 +39,7 @@ const DESK = (() => {
     "Heat Advisory": "Heat is expected that can cause illness without precautions.",
     "Tornado Warning": "A tornado has been sighted or shown by weather radar. People in the warned area should take shelter now.",
     "Severe Thunderstorm Warning": "A storm with hail one inch or larger, or winds of 58 mph or more, is happening or about to.",
-    "Flash Flood Warning": "Flash flooding is happening or about to happen. Turn around, don't drown: never drive into flooded roads.",
+    "Flash Flood Warning": "Never drive into flooded roads. Flash flooding is happening or about to happen.",
     "Flash Flood Emergency": "The National Weather Service's most serious flood message: a severe threat to life from flash flooding.",
     "Flood Warning": "Flooding is happening or about to happen in the warned area.",
     "Winter Storm Warning": "Heavy snow, sleet or freezing rain is expected. Travel could become very difficult or impossible.",
@@ -376,7 +376,7 @@ const DESK = (() => {
     const seen = {}, reps = LSR.list.slice().sort((a, b) => rweight(b) - rweight(a)).filter(r => { const k = r.city + r.st, s = r.type + r.st; if (seen[k] || seen[s]) return false; return seen[k] = seen[s] = 1; }).filter(r => r !== tot[0]).slice(0, 6);
     for (const r of reps) { const [x, y] = P([r.lon, r.lat]), ty = rtype(r.type), wi = WINTER_R.test(r.type), fr = Date.now() - r.t < 20 * 60000;
       add(1.5 + rweight(r) / 40, wi ? "winter" : /FLOOD|RAIN/.test(r.type) ? "flood" : /TORNADO|FUNNEL/.test(r.type) ? "tor" : "storm", { kind:"report", key:"report|" + r.id, col: ty[2], label: (fr ? "JUST REPORTED · " : "STORM REPORT · ") + ago(r.t).toUpperCase(), view: { cx: x, cy: y, w: 190, h: 118 }, rep: r, title: rtitle(r), place: `${r.city}, ${STATE[r.st] || r.st}`, fresh: fr, ids: [r.id],
-        rows: [["Reported", `${hm2(r.t)} · ${ago(r.t)}`], ["Reported by", r.src || "n/a"]].concat(/[a-z]{3}/i.test(r.remark) ? [["Note", r.remark.replace(/\s+/g, " ").slice(0, 60)]] : []), means: RMEANS[ty[1]] || "Reported to the National Weather Service. Reports are preliminary.", src:"NWS local storm reports via Iowa Environmental Mesonet" }); }
+        rows: [["Reported", `${hm2(r.t)} · ${ago(r.t)}`], ["Reported by", String(r.src || "n/a").replace(/^Department of Hig$/i, "Department of Highways")]].concat(/[a-z]{3}/i.test(r.remark) ? [["Note", r.remark.replace(/\s+/g, " ").slice(0, 60)]] : []), means: RMEANS[ty[1]] || "Reported to the National Weather Service. Reports are preliminary.", src:"NWS local storm reports via Iowa Environmental Mesonet" }); }
     // snow totals, and what winter weather could do over the next 3 days
     if (tot.length) { const top = tot.slice(0, 8), l48 = top.filter(r => r.lat < 50 && r.lat > 24 && r.lon > -126), fr = (l48.length ? l48 : top).slice(0, 6), pts = fr.map(r => P([r.lon, r.lat])), b = [[Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1]))], [Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))]];
       add(2.4 + Math.min(2, +top[0].mag / 10), "winter", { kind:"totals", key:"totals", col:"#ffffff", label:"SNOW TOTALS · PAST 24 HOURS", view: box(b, 70), totals: fr, title: `${inch(top[0].mag)}: ${spot(top[0].city)}, ${STATE[top[0].st] || top[0].st}`, place: `The biggest of ${plural(tot.length, "snow report")} in the past 24 hours`,
@@ -446,11 +446,11 @@ const DESK = (() => {
     H.forEach((h, i) => { const x = x0 + i * (tw + gap), cur = st.fam === h.k || h.k === "light" && st.kind === "tstm"; g.fillStyle = cur ? "rgba(24,34,56,.95)" : "rgba(5,9,17,.84)"; g.beginPath(); g.roundRect(x, HT, tw, HB, 8); g.fill(); g.strokeStyle = cur ? h.c : "rgba(255,255,255,.12)"; g.lineWidth = cur ? 2.5 : 1.2; g.stroke();
       g.fillStyle = h.on ? h.c : "rgba(160,175,205,.35)"; g.fillRect(x + 8, HT + 9, 5, HB - 18); g.font = `800 13px ${FONT}`; g.fillStyle = h.on ? "#fff" : "rgba(190,204,232,.7)"; g.fillText(h.n, x + 20, HT + 21);
       g.font = `800 24px ${FONT}`; const v = h.v == null ? "–" : h.v > 9999 ? Math.round(h.v / 1000) + "k" : h.v.toLocaleString("en-US"); g.fillStyle = h.on ? h.c : "rgba(190,204,232,.6)"; g.fillText(v, x + 20, HT + 46); const vw = g.measureText(v).width;
-      g.font = `500 13px ${FONT}`; g.fillStyle = "rgba(200,214,240,.85)"; g.fillText(fit(g, h.s, tw - vw - 28), x + 25 + vw, HT + 45); }); }
+      let fz = 13; do g.font = `500 ${fz}px ${FONT}`; while (g.measureText(h.s).width > tw - vw - 28 && --fz > 10); g.fillStyle = "rgba(200,214,240,.85)"; g.fillText(fit(g, h.s, tw - vw - 28), x + 25 + vw, HT + 45); }); }
   function rightPanel(g, st, next, frac){ const x = PR + 20, w = PW - 40; let y = PT + 30; panel(g, PR, PT, PW, PB - PT); g.textAlign = "left";
     // clocks
     const d = new Date(); head(g, "TIME ZONES", x, y); y += 8;
-    TZS.forEach(([n, z], i) => { const cx = x + (i % 3) * (w / 3), cy = y + 26 + Math.floor(i / 3) * 50; g.font = `800 22px ${FONT}`; g.fillStyle = "#fff"; g.fillText(clock(z, d), cx, cy);
+    TZS.forEach(([n, z], i) => { const cx = x + (i % 3) * (w / 3), cy = y + 26 + Math.floor(i / 3) * 50; let fz = 22; do g.font = `800 ${fz}px ${FONT}`; while (g.measureText(clock(z, d)).width > w / 3 - 8 && --fz > 16); g.fillStyle = "#fff"; g.fillText(clock(z, d), cx, cy);
       g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText(n.toUpperCase(), cx, cy + 17); });
     if (window.ELWATCH) { const EW = ELWATCH, cx = x + 2 * (w / 3), cy = y + 76;   // preview pages only (they load engine/watching.js): watching now + most in the past 24 h
       if (EW.now > 0) { g.font = `800 22px ${FONT}`; g.fillStyle = "#ff6b6b"; g.fillText(String(EW.now), cx, cy); g.font = `600 13px ${FONT}`; g.fillStyle = "rgba(170,190,225,.85)"; g.fillText("WATCHING NOW", cx, cy + 17); }
@@ -465,10 +465,12 @@ const DESK = (() => {
     y += 6;
     if (st.dots) { for (const [c, t] of st.dots.slice(0, 4)) { g.fillStyle = c; g.beginPath(); g.arc(x + 7, y - 6, 6, 0, 7); g.fill(); g.font = `600 17px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(fit(g, t, w - 22), x + 22, y); y += 26; } }
     else for (const [k, v] of (st.rows || []).slice(0, 4)) { if (y > PT + 128 + 310 - 50) break; g.font = `700 13px ${FONT}`; g.fillStyle = "rgba(180,195,225,.8)"; g.fillText(k.toUpperCase(), x, y); g.font = `700 19px ${FONT}`; g.fillStyle = "#fff";
-      if ((/\(NWS\)$/.test(k) || k === "In effect until") && g.measureText(v).width > w) { g.font = `600 16px ${FONT}`; const ls = /\(NWS\)$/.test(k) && !/ · /.test(v) ? wrap(g, v, w) : wrapT(g, v, w), nl = 2; ls.slice(0, nl).forEach((l, i) => g.fillText(i === nl - 1 && ls.length > nl ? fit(g, l + " · …", w) : l, x, y + 21 + i * 20)); y += 26 + Math.min(nl, ls.length) * 20; }
+      if ((/\(NWS\)$/.test(k) || k === "In effect until") && g.measureText(v).width > w) { g.font = `600 16px ${FONT}`; const ls = /\(NWS\)$/.test(k) && !/ · /.test(v) ? wrap(g, v, w) : wrapT(g, v, w), nl = 2; ls.slice(0, nl).forEach((l, i) => g.fillText(i === nl - 1 && ls.length > nl ? fit(g, l + (/ · /.test(v) ? " · …" : "…"), w) : l, x, y + 21 + i * 20)); y += 26 + Math.min(nl, ls.length) * 20; }
       else { g.fillText(fit(g, v, w), x, y + 22); y += 46; } }
     const by = PT + 128 + 310;
-    if (st.means) { g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(220,230,250,.85)"; for (const l of wrap(g, st.means, w)) { if (y + 21 > by - 12) break; y += 21; g.fillText(l, x, y); } } g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(x, by, w, 3); g.fillStyle = st.col; g.fillRect(x, by, w * Math.min(1, frac), 3);
+    if (st.means) { g.font = `500 16px ${FONT}`; g.fillStyle = "rgba(220,230,250,.85)"; const room = Math.floor((by - 12 - y) / 21), said = st.means.match(/[^.]+(?:\.(?!\s|$)[^.]*)*\.?\s*/g) || [];   // whole sentences only: advice is never cut off halfway
+      while (said.length && wrap(g, said.join("").trim(), w).length > room) said.pop();
+      if (said.length) for (const l of wrap(g, said.join("").trim(), w)) { y += 21; g.fillText(l, x, y); } } g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(x, by, w, 3); g.fillStyle = st.col; g.fillRect(x, by, w * Math.min(1, frac), 3);
     g.font = `500 14px ${FONT}`; g.fillStyle = "rgba(180,195,225,.7)"; g.fillText(fit(g, "Source: " + st.src, w), x, by + 22); if (next) g.fillText(fit(g, "Next: " + next.title, w), x, by + 42);
     // the list under the card follows the weather: the strongest storms, snow totals, biggest reports, wildfires, city temperatures. The one that fits the stop comes first, then they take turns
     y = by + 80; const L = lists(), it = Math.floor((performance.now() - S.t0) / 9000), i0 = Math.max(0, L.findIndex(q => q.fam.includes(st.fam))), q = L.length ? L[(i0 + it + (L.some(z => z.fam.includes(st.fam)) ? 0 : S.n || 0)) % L.length] : null;
