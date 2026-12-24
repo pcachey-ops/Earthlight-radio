@@ -42,13 +42,17 @@ python3 src/tools/wx_extra.py new $PARTS || echo "::warning::weather extras fail
 for f in wx/glm.json wx/ptype.png wx/ptype.json wx/wind.bin wx/wind.json wx/wind_g.bin wx/wind_g.json; do [ -f "new/$f" ] || keep "$f"; done
 fetch wx/spc_day1.geojson https://www.spc.noaa.gov/products/outlook/day1otlk_cat.nolyr.geojson
 python3 src/tools/wx_canada.py new || { echo "::warning::Canada not updated"; keep wx/ca_alerts.json wx/ca_cities.json; }
+# Earth Watch: weather anywhere on Earth from the GFS model (now + 3 days), once an hour
+if [ "$HOURLY" = 1 ] || [ ! -f old/wx/world.json ]; then
+  python3 src/tools/gfs_world.py new || { echo "::warning::world weather not updated"; keep wx/world.bin wx/world.json; }
+else keep wx/world.bin wx/world.json; fi
 # Earth Watch: volcanoes worldwide (Smithsonian/USGS weekly report + USGS HANS) and GDACS disaster alerts
 python3 src/tools/world_hazards.py new || { echo "::warning::world hazards not updated"; keep hazards/world.json; }
 # space data: hourly (api.nasa.gov limits how often it may be asked)
 if [ "$HOURLY" = 1 ] || [ ! -f old/space/now.json ]; then
 python3 src/tools/space_now.py new || { echo "::warning::space data not updated"; keep space/now.json; }
 else keep space/now.json; fi
-printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NOAA NCEP GFS via NOMADS (nomads.ncep.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135); NOAA GFS / GOES GLM / MRMS on AWS Open Data, NOAA SPC; Environment and Climate Change Canada (MSC GeoMet, Open Government Licence - Canada); Smithsonian Global Volcanism Program / USGS Weekly Volcanic Activity Report, USGS HANS, GDACS. Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
+printf 'Mirror of public U.S. government data for earthlightradio.com. Sources: NOAA National Hurricane Center (nhc.noaa.gov), NOAA NCEP GFS via NOMADS (nomads.ncep.noaa.gov), NSIDC Sea Ice Index G02135 (nsidc.org/data/g02135); NOAA GFS / GOES GLM / MRMS on AWS Open Data, NOAA SPC; Environment and Climate Change Canada (MSC GeoMet, Open Government Licence - Canada); NOAA GFS 1 degree world weather (wx/world); Smithsonian Global Volcanism Program / USGS Weekly Volcanic Activity Report, USGS HANS, GDACS. Written by .github/workflows/data-mirror.yml on main.\n' > new/README.md
 if [ -d old/.git ] && diff -rq --exclude=.git old new >/dev/null; then echo "No change"; exit 0; fi
 if [ -n "${DRY_RUN:-}" ]; then echo "Dry run: not published"; exit 0; fi
 cd new
