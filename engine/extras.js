@@ -12,7 +12,7 @@ if (!(Q.has("stream") || Q.has("extras")) || Q.has("noextras")) return;
 const DIR = (document.currentScript && document.currentScript.src || "").replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 const TZ = Q.get("tz") || "America/New_York";
 const HERE = "/" + (location.pathname.split("/").filter(Boolean)[0] || "") + "/";
-const ALWAYS = [["Weather","/storm/"],["Earth Watch","/pulse/"],["Launch & Sky","/sky/"],["Christmas","/christmas/"]];   // the 4 streams on YouTube since 12/17 (Space Station, Night, Abyss and Space are off air)
+const ALWAYS = [["Weather","/storm/"],["Earth Watch","/pulse/"]];   // the 24/7 streams on YouTube; add Sky & Space when its stream starts
 const SUB = "Subscribe and turn on notifications for new streams";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));

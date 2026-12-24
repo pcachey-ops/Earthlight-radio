@@ -6,14 +6,14 @@
     {
       "id": "sky",
       "name": "Launch & Sky",
-      "path": "/sky/",
+      "path": "/sky/station.html",
       "title": "Rocket Launches · Countdowns, Meteor Showers & Eclipses",
       "about": "Upcoming rocket launches worldwide with live countdowns (Launch Library 2), the next meteor shower and eclipses, with NASA launch footage."
     },
     {
       "id": "volcano",
       "name": "Volcano",
-      "path": "/volcano/",
+      "path": "/volcano/station.html",
       "title": "Kīlauea Eruption Tracker · Lava Fountain Episodes, USGS Data",
       "about": "Kīlauea's lava fountain episodes tracked with USGS data: every episode since December 2024, pauses between them, alert level, summit earthquakes and USGS lava footage.",
       "notice": "⚠️ Not an official warning service. For hazards follow official sources: USGS Hawaiian Volcano Observatory (volcanoes.usgs.gov), weather.gov/alerts and local emergency officials."

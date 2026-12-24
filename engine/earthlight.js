@@ -925,7 +925,7 @@ async function checkUpdate(){
 /* ============================================================
    PAGE: build the shared layout
    ============================================================ */
-const STATIONS = [["Home","/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"],["Weather","/storm/"],["Space","/sun/"],["Earth Watch","/pulse/"],["Launch & Sky","/sky/"],["Wild","/wild/"],["Aurora","/aurora/"],["Moon","/moon/"],["Mars","/mars/"],["Volcano","/volcano/"],["Train","/train/"],["Ship","/ship/"],["Motivation","/motivation/"],["Sunrise","/sunrise/"],["Deep Space","/deepspace/"],["Christmas","/christmas/"],["New Year","/newyear/"],["Wildfire","/wildfire/"],["Rivers","/rivers/"],["Ice","/ice/"],["Snow","/snow/"],["Planets","/solarsystem/"],["Atlas","/atlas/"],["History","/history/"],["Spanish","/spanish/"],["Air","/air/"],["Launch","/launch/"],["Floods","/floods/"],["Hurricanes","/hurricanes/"],["Tornadoes","/tornadoes/"],["Vintage","/vintage/"]];   // the 7 on-air stations first
+const STATIONS = [["Home","/"],["Weather","/storm/"],["Earth Watch","/pulse/"],["Sky & Space","/space/"],["Space Station","/iss/"],["Night","/night/"],["Abyss","/abyss/"]];
 function layout(){
   const progOpts = Object.entries(CFG.programs).map(([k,p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
   const here = location.pathname.replace(/index\.html$/,"");

@@ -585,7 +585,7 @@ const comingView = { secs: 60, credit:"Forecast maps: NOAA NWS Weather Predictio
    and the river maps (/rivers/). The weather map comes around more often while a tornado or tropical storm is active. */
 COMBO.init([
   { key:"satellite", page:"../satellite/station.html", panels:["loopCard"] },
-  { key:"snow", page:"../snow/", panels:["snowCard", "coldCard"], footage:true },
+  { key:"snow", page:"../snow/station.html", panels:["snowCard", "coldCard"], footage:true },
   ]);
 const HOT = () => HY.warn.some(w => w.t.k === "tor" || w.t.k === "tro") || HY.storms.length > 0;
 const hotHybrid = Object.create(hybridView); Object.defineProperty(hotHybrid, "off", { get: () => !HOT() });
