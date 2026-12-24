@@ -232,9 +232,9 @@ async function ticker(){
 }
 
 COMBO.init([
-  { key:"volcano", page:"../../volcano/", panels:["noticeCard", "quakeNearCard"], footage:false },   // volcano data, cards and map only: its footage and grey USGS webcams stay on /volcano/
-  { key:"wildfire", page:"../../wildfire/", panels:["largestCard", "redCard"], footage:true },
-  { key:"ice", page:"../../ice/", panels:["globalCard", "recordCard"], footage:true }]);
+  { key:"volcano", page:"../../volcano/station.html", panels:["noticeCard", "quakeNearCard"], footage:false },   // volcano data, cards and map only: its footage and grey USGS webcams stay on /volcano/
+  { key:"wildfire", page:"../../wildfire/station.html", panels:["largestCard", "redCard"], footage:true },
+  { key:"ice", page:"../../ice/station.html", panels:["globalCard", "recordCard"], footage:true }]);
 const SHOW = [hybridView, quakeView];
 COMBO.ready.then(() => { const v = COMBO.seg("volcano").views || [], w = COMBO.seg("wildfire").views || [];
   SHOW.length = 0; const ice = COMBO.seg("ice").views || [];

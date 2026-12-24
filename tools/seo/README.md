@@ -10,7 +10,7 @@ python3 tools/seo/gen.py   . tools/seo/stations.json   # <head> tags between <!-
 node    tools/seo/img.js   "$PWD"                      # og/<id>.jpg share cards and icons
 ```
 
-Also add a card for it to the static list inside `<div id="homeGrid">` on the home page, so search engines see the link before JavaScript runs.
+The home page (`index.html`) keeps its own `LINEUP` list. The station picker is `engine/stations.js`. Change both. `about.py` writes files that have since been edited by hand (the About introduction, robots.txt, the app shortcuts), so check its diff before you commit.
 
 ## Station icons
 
@@ -21,4 +21,4 @@ python3 tools/icons/from_art.py <folder>   # brand/icons/png/<id>-512|180|128|48
 python3 tools/icons/sheet.py               # brand/icons/preview.png
 ```
 
-`gen.py` then points that station's favicon and apple-touch icon at them, and `img.js` puts the icon on its share card. The Stations menu and home grid load `/brand/icons/png/<id>-128.png` by id, so nothing else needs editing.
+`gen.py` then points that station's favicon and apple-touch icon at them, and `img.js` puts the icon on its share card. The Stations menu and home page load `/brand/icons/png/<id>-128.png` by id, so nothing else needs editing.

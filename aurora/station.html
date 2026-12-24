@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earthlight Aurora · Live aurora forecast and ambient music, 24/7</title>
+<meta name="description" content="Earthlight Aurora: NOAA's live aurora forecast and geomagnetic data, NASA night time-lapses from the International Space Station, and ambient music generated live.">
+<!-- seo:start -->
+<link rel="canonical" href="https://earthlightradio.com/space/">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/brand/icons/png/aurora-180.png">
+<meta property="og:site_name" content="Earthlight Radio">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earthlightradio.com/aurora/">
+<meta property="og:title" content="Earthlight Aurora · Live aurora forecast and ambient music, 24/7">
+<meta property="og:description" content="Earthlight Aurora: NOAA&#x27;s live aurora forecast and geomagnetic data, NASA night time-lapses from the International Space Station, and ambient music generated live.">
+<meta property="og:image" content="https://earthlightradio.com/og/aurora.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Earthlight Radio Aurora station card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Earthlight Aurora · Live aurora forecast and ambient music, 24/7">
+<meta name="twitter:description" content="Earthlight Aurora: NOAA&#x27;s live aurora forecast and geomagnetic data, NASA night time-lapses from the International Space Station, and ambient music generated live.">
+<meta name="twitter:image" content="https://earthlightradio.com/og/aurora.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://earthlightradio.com/aurora/#page","url":"https://earthlightradio.com/aurora/","name":"Earthlight Aurora · Live aurora forecast and ambient music, 24/7","description":"Earthlight Aurora: NOAA's live aurora forecast and geomagnetic data, NASA night time-lapses from the International Space Station, and ambient music generated live.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en","primaryImageOfPage":"https://earthlightradio.com/og/aurora.jpg","isBasedOn":[{"@type":"Organization","name":"NOAA Space Weather Prediction Center","url":"https://www.swpc.noaa.gov/"},{"@type":"Organization","name":"NASA","url":"https://www.nasa.gov/"},{"@type":"Organization","name":"Wikimedia Commons","url":"https://commons.wikimedia.org/"}],"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Earthlight Radio","item":"https://earthlightradio.com/"},{"@type":"ListItem","position":2,"name":"Aurora","item":"https://earthlightradio.com/aurora/"}]}}]}</script>
+<link rel="icon" href="/brand/icons/png/aurora-48.png" type="image/png" sizes="48x48">
+<!-- seo:end -->
+<meta name="theme-color" content="#020806">
+<link rel="stylesheet" href="../engine/earthlight.css?v=64">
+<script src="/engine/count.js?v=1" defer></script>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="../engine/earthlight.js?v=71"></script>
+<script src="../engine/feeds.js?v=64"></script>
+<script src="../engine/commons.js?v=64"></script>
+<script>
+"use strict";
+/* Earthlight Aurora.
+   Footage: NASA Crew Earth Observations night time-lapses from the ISS (public domain), listed live from
+   Wikimedia Commons, with a fixed fallback list. Files whose names mention an aurora play first, mixed with freely
+   licensed ground footage of aurora from Wikimedia Commons (credited on screen).
+   Images: NOAA SWPC OVATION aurora forecast maps (latest), shown between clips.
+   Live data: NOAA SWPC (OVATION model, planetary K-index). */
+const SWPC = "https://services.swpc.noaa.gov/";
+
+const C = "https://upload.wikimedia.org/wikipedia/commons/";
+const FALLBACK = [["7/7d/ISS074-E-853388-855572-20260723-Both_-_2026-07-23_ISS074_2185_Day_and_Night.webm",87],["4/4b/ISS074-E-873824-877321-20260723-Night_-_2026-07-23_ISS074_3498_Night.webm",140],["a/af/ISS074-E-888643-891942-20260719-Night_-_2026-07-19_ISS074_3300_Night.webm",132],["2/2a/ISS074-E-835537-838250-20260715-Night_-_2026-07-15_ISS074_2714_Night.webm",109],["d/dc/ISS074-E-850088-853387-20260717-Night_-_2026-07-17_ISS074_3300_Night.webm",132],["8/87/ISS074-E-763858-766857-20260620-Night_-_2026-06-20_ISS074_3000_Night.webm",120],["f/fe/ISS074-E-772670-774669-20260614-Night_-_2026-06-14_ISS074_2000_Night.webm",80],["8/81/ISS074-E-732189-735475-20260606-Night_-_2026-06-06_ISS074_3287_Night.webm",131],["6/68/ISS074-E-748919-750815-20260611-Night_-_2026-06-11_ISS074_1897_Night.webm",76],["2/2f/ISS074-E-774677-776341-20260614-Night_-_2026-06-14_ISS074_1665_Night.webm",67],["5/57/ISS074-E-729823-732068-20260606-Night_-_2026-06-06_ISS074_2246_Night.webm",90],["3/31/ISS074-E-699457-700991-20260605-Night_-_2026-06-05_ISS074_1535_Night.webm",61],["3/3a/ISS074-E-696799-699456-20260605-Night_-_2026-06-05_ISS074_2658_Night.webm",106],["3/32/ISS074-E-707385-710071-20260605-Night_-_2026-06-05_ISS074_2687_Night.webm",107],["9/99/ISS074-E-693499-695971-20260605-Night_-_2026-06-05_ISS074_2473_Night.webm",99],["9/92/ISS074-E-724073-727572-20260605-Night_-_2026-06-05_ISS074_3500_Night.webm",140],["7/78/ISS074-E-737403-739678-20260605-Night_-_2026-06-05_ISS074_2276_Night.webm",91]];
+
+// "ISS074-E-729823-732068-20260606-Night - 2026-06-06 ISS074 2246 Night.webm" -> factual label
+function describe(name){
+  const m = name.match(/ISS0*(\d+)-E-.*?(\d{4})-?(\d{2})-?(\d{2})-(Night|Day|Both).*?(\d{3,5})\s*(?:Night|Day)/i);
+  if (!m) return { label: name.replace(/\.(webm|ogv)$/,""), when: null };
+  const when = new Date(Date.UTC(+m[2], +m[3]-1, +m[4]));
+  const kind = /both/i.test(m[5]) ? "Day and night time-lapse" : "Night time-lapse";
+  return { label: `${kind} · ISS Expedition ${m[1]} · photographed ${when.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"})} · ${(+m[6]).toLocaleString()} photos`, when, kind };
+}
+function item(url, name){ const d = describe(name); return { src:url, credit:"NASA Crew Earth Observations", label:d.label, kind:d.kind, when:d.when }; }
+
+async function playlist(){
+  let list = [];
+  try {
+    const files = [...await EL.commonsCategory("Time-lapse videos of 2026 from ISS", 3), ...await EL.commonsCategory("Time-lapse videos of 2025 from ISS", 3)];
+    const night = files.filter(f => f.type === "VIDEO" && /Night|Aurora/i.test(f.title) && f.dur >= 40 && f.w >= 1280);
+    const aur = night.filter(f => /aurora/i.test(f.title)), rest = night.filter(f => !/aurora/i.test(f.title));
+    // aurora from the station first; plain night passes (the same ones Night and Space Station play) only to fill out a short list
+    list = [...aur, ...aur, ...rest.slice(0, Math.max(0, 6 - aur.length))].map(f => item(f.url, f.title));
+  } catch(e) {}
+  // aurora filmed from the ground, freely licensed on Wikimedia Commons, mixed in between the station clips
+  let ground = [];
+  try { ground = await COMMONS.videos(["filetype:video aurora borealis", "filetype:video northern lights timelapse", "filetype:video aurora australis", "filetype:video aurora time-lapse"],
+    { must: /aurora|northern lights|nordlicht|revontul|norðurljós|nordlys|norrsken|zorza/i, skip: /\bISS\d|space station|expedition|simulation|animation|model|we asked|expert|interview|how can i|witchcraft|taxi|airport|aircraft|perseid/i }); } catch(e) {}   // 12/14 review: no explainers, no aircraft at Aurora airports, no other sky events
+  if (ground.length) { const mixed = []; for (let i = 0; i < Math.max(list.length, ground.length); i++) { if (ground[i]) mixed.push(ground[i]); if (list[i]) mixed.push(list[i]); } list = mixed; }
+  if (list.length < 6) list = list.concat(FALLBACK.map(([p]) => item(C + p, decodeURIComponent(p.split("/").pop()).replace(/_/g," "))));
+  for (const hemi of ["north", "south"]) list.push({ img:true, secs:60, credit:"NOAA Space Weather Prediction Center",
+    label:`Latest OVATION aurora forecast · ${hemi === "north" ? "northern" : "southern"} hemisphere`,
+    get src(){ return `${SWPC}images/animations/ovation/${hemi}/latest.jpg?t=${Math.floor(Date.now() / 300000)}`; } });
+  return list;
+}
+
+/* ---- live: OVATION aurora probability on a polar map ---- */
+const A = { cells:[], at:null, kp:[], land:null, hemi:"north" };
+async function loadAurora(){
+  try {
+    const o = await EL.getJSON(SWPC + "json/ovation_aurora_latest.json");
+    A.cells = o.coordinates.filter(c => c[2] >= 3); A.at = new Date(o["Forecast Time"]);
+    A.maxN = Math.max(0, ...o.coordinates.filter(c => c[1] > 0).map(c => c[2]));
+    A.maxS = Math.max(0, ...o.coordinates.filter(c => c[1] < 0).map(c => c[2]));
+  } catch(e) {}
+  try { A.kp = FEEDS.rows(await FEEDS.get(SWPC + "products/noaa-planetary-k-index.json", 600)).slice(-8)
+      .map(r => [FEEDS.utc(r.time_tag), FEEDS.num(r.Kp, r.kp, r.estimated_kp)]).filter(r => isFinite(r[1]) && !isNaN(r[0])); } catch(e) {}
+  drawSide();
+}
+function drawSide(){
+  const cv = EL.$("map"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.fillStyle = "#03100c"; g.fillRect(0, 0, W, H);
+  [["north", W * .27], ["south", W * .73]].forEach(([hemi, cx]) => {
+    const proj = d3.geoOrthographic().rotate([0, hemi === "north" ? -90 : 90]).scale(H * .46).translate([cx, H / 2]).clipAngle(90);
+    const path = d3.geoPath(proj, g);
+    g.beginPath(); path({ type:"Sphere" }); g.fillStyle = "#061a26"; g.fill();
+    if (A.land) { g.beginPath(); path(A.land); g.fillStyle = "#123044"; g.fill(); }
+    for (const [lon, lat, p] of A.cells) {
+      if ((hemi === "north") !== (lat > 0)) continue;
+      const xy = proj([lon > 180 ? lon - 360 : lon, lat]); if (!xy) continue;
+      g.fillStyle = `rgba(90,255,160,${Math.min(.9, p / 60)})`; g.fillRect(xy[0] - 2, xy[1] - 2, 5, 5);
+    }
+    g.fillStyle = "rgba(200,255,225,.75)"; g.font = "24px sans-serif"; g.textAlign = "center";
+    g.fillText(hemi === "north" ? "Northern" : "Southern", cx, H - 10);
+  });
+  const kp = A.kp.length ? A.kp[A.kp.length - 1][1] : null;
+  EL.$("sideMain").textContent = A.at ? `Highest aurora chance: ${A.maxN}% north · ${A.maxS}% south` : "Waiting for NOAA data";
+  EL.$("sideStats").innerHTML = kp != null ? `<span>Planetary K-index <b>${kp.toFixed(2)}</b></span>` + (kp >= 5 ? `<span><b>Geomagnetic storm G${Math.min(5, Math.floor(kp) - 4)}</b></span>` : "") : "";
+  EL.$("sideSrc").textContent = `OVATION aurora forecast${A.at ? " for " + EL.fmtTime(A.at, "UTC") + " UTC" : ""} · Source: NOAA Space Weather Prediction Center`;
+}
+
+async function kpCard(){
+  if (!A.kp.length) return null;
+  const rows = A.kp.slice(-4).map(([t, k]) => `<span>${EL.fmtTime(t, "UTC")} UTC: <b>${k.toFixed(2)}</b></span>`).join("");
+  return `<small class="k">Planetary K-index · last 24 hours</small><h3>Latest 3-hour values</h3><div class="facts">${rows}</div><div class="src">Source: NOAA Space Weather Prediction Center</div>`;
+}
+const VIEW = [["Fairbanks, Alaska",64.84,-147.72],["Yellowknife, Canada",62.45,-114.37],["Reykjavík, Iceland",64.15,-21.94],["Tromsø, Norway",69.65,18.96],
+  ["Rovaniemi, Finland",66.50,25.73],["Anchorage, Alaska",61.22,-149.90],["Edinburgh, Scotland",55.95,-3.19],["Hobart, Tasmania",-42.88,147.33],["Queenstown, New Zealand",-45.03,168.66]];
+async function citiesCard(){ // OVATION probability at the grid cell nearest each place (needs the full grid, so it is fetched again here)
+  const o = await FEEDS.get(SWPC + "json/ovation_aurora_latest.json", 300), g = {};
+  for (const [lon, lat, p] of o.coordinates) g[lon + "," + lat] = p;
+  const rows = VIEW.map(([n, la, lo]) => [n, g[((Math.round(lo) + 360) % 360) + "," + Math.round(la)] || 0]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return `<small class="k">Aurora chance by place · NOAA OVATION</small><h3>Best right now: ${EL.esc(rows[0][0])}, ${rows[0][1]}%</h3>` +
+    `<table>${rows.slice(1).map(([n, p]) => `<tr><td>${EL.esc(n)}</td><td>${p}%</td></tr>`).join("")}</table>` +
+    `<div class="src">Source: NOAA SWPC OVATION model, forecast for ${EL.fmtTime(new Date(o["Forecast Time"]), "UTC")} UTC; darkness and clouds not included</div>`;
+}
+
+const FACTS = [
+  ["What an aurora is", "Auroras happen when charged particles from the Sun reach Earth's upper atmosphere and make its gases glow.", "NOAA Space Weather Prediction Center"],
+  ["Colors", "In auroras, oxygen gives off green and red light, and nitrogen gives off blue and purple light.", "NOAA Space Weather Prediction Center"],
+  ["Height", "Most auroras glow between about 60 and 400 miles (100 to 640 km) above the ground.", "NOAA Space Weather Prediction Center"],
+  ["North and south", "The northern lights are the aurora borealis. The southern lights are the aurora australis.", "NOAA"],
+  ["The K-index", "The planetary K-index measures geomagnetic activity on a scale from 0 to 9. A value of 5 or more is a geomagnetic storm.", "NOAA Space Weather Prediction Center"],
+  ["The OVATION model", "NOAA's OVATION model forecasts where auroras are likely in the next 30 to 90 minutes, using solar wind measured upstream of Earth.", "NOAA Space Weather Prediction Center"],
+  ["Seen from orbit", "Astronauts on the International Space Station often photograph auroras, because the station's orbit passes near the auroral zones.", "NASA"]
+];
+
+const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, to, root, mode,
+  progs:[[0,5,2,6],[0,3,5,4],[0,6,5,3],[0,2,5,6]], chord:[24,36], cut:[380,900], bell:[18,36], bellVol:.018, hum:.015, video:.9,
+  dim:true, drone:.045 }, extra||{});
+
+EL.start({
+  id:"aurora", name:"AURORA", tagline:"Live · aurora forecast from NOAA · ambient music",
+  gateLines:["NOAA's live aurora forecast, with aurora seen from space and from the ground."],
+  footageSummary:"NASA and NOAA, public domain",
+  footer:"Music generated live by Earthlight · footage NASA · data NOAA SWPC · not affiliated with or endorsed by NASA or NOAA",
+  orb:["#1f8f63","#031510"], accent:"#9dffd0",
+  programs:{
+    night:   PROG("Night", 22, 6, 38, "aeolian", { video:.82, bellVol:.014 }),
+    morning: PROG("Morning", 6, 12, 41, "dorian", { dim:false }),
+    day:     PROG("Afternoon", 12, 18, 43, "dorian", { dim:false }),
+    evening: PROG("Evening", 18, 22, 40, "aeolian")
+  },
+  maxView: 5, minView: 45, minVideoWidth: 1280, // HD only
+  playlist,
+  factLabel:"Aurora fact", facts: FACTS,
+  cards: [], cardEvery: 240, firstCard: 60000,
+  panels: [kpCard, citiesCard, () => PANELS.kpOutlook(), () => PANELS.solarWind(), () => PANELS.scales(), () => PANELS.alert()], panelEvery: 22,
+  belowEvery: 120,
+  async below(){
+    if (!A.at) return null;
+    const kp = A.kp.length ? A.kp[A.kp.length - 1][1] : null;
+    return `<small class="k">Aurora forecast now</small><h3>${A.maxN}% highest chance in the north</h3>` +
+      `<div class="facts"><span>South: <b>${A.maxS}%</b></span>${kp != null ? `<span>Kp: <b>${kp.toFixed(2)}</b></span>` : ""}</div>` +
+      `<div class="src">OVATION forecast for ${EL.fmtTime(A.at, "UTC")} UTC · Source: NOAA SWPC</div>`;
+  },
+  sideHTML:`<small class="k">Aurora forecast · live</small><canvas id="map" width="1024" height="512"></canvas><div id="sideMain">Loading NOAA data</div><div id="sideStats"></div><div id="sideSrc">Source: NOAA SWPC</div>`,
+  async mood(){ const k = await FEEDS.kpNow(); return k && { level: k.k / 7, label: `the K-index (Kp ${k.k.toFixed(2)})` }; },
+  async countdowns(){ const se = EL.nextSeason(), nm = EL.nextPhase(0), out = [];
+    if (nm) out.push({ label:"New moon (darkest skies)", at: nm, approx:true });
+    if (se.name === "December solstice") out.push({ label:"December solstice: longest night in the north", at: se.at, approx:true });
+    else if (se.name === "June solstice") out.push({ label:"June solstice: longest night in the south", at: se.at, approx:true });
+    else out.push({ label: se.name, at: se.at, approx:true });
+    return out; },
+  async onCheckin(p){ // the OVATION chance at the grid cell nearest the place
+    const o = await FEEDS.get(SWPC + "json/ovation_aurora_latest.json", 300), lo = (Math.round(p.lon) + 360) % 360, la = Math.round(p.lat);
+    const c = o.coordinates.find(x => x[0] === lo && x[1] === la); if (!c) return "";
+    return `NOAA's aurora forecast gives ${EL.esc(p.name)} a ${c[2]}% chance right now (darkness and clouds not included).`; },
+  async boot(el){
+    window.EL_MAP_ONCE = () => drawSide();
+    FEEDS.watch.kp(el);
+    try { const w = await EL.worldMap(); A.land = w.land; } catch(e) {}
+    await loadAurora(); setInterval(loadAurora, 5 * 60 * 1000);
+  }
+});
+</script>
+</body>
+</html>

@@ -173,7 +173,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
   progs:[[0,5,3,4],[0,3,5,0],[0,4,5,3]], chord:[38,54], cut:[700,1500], bell:[40,80], bellVol:.008, hum:0, video:.5, dim:true, drone:.04 }, extra||{});
 
 /* Aurora joins Night as a segment: its station and ground aurora footage and its forecast cards; /aurora/ keeps running on its own */
-COMBO.init([{ key:"aurora", page:"../aurora/", panels:["kpCard", "citiesCard"], footage:true }]);
+COMBO.init([{ key:"aurora", page:"../aurora/station.html", panels:["kpCard", "citiesCard"], footage:true }]);
 const NIGHT_PANELS = [async () => darkCard(), async () => moonCard(), auroraCard];
 COMBO.ready.then(() => { const a = COMBO.seg("aurora").panels; if (a[0]) NIGHT_PANELS.splice(1, 0, a[0]); if (a[1]) NIGHT_PANELS.push(a[1]); });
 

@@ -222,7 +222,7 @@ const PROG = (name, from, to, root, mode, extra) => Object.assign({ name, from, 
 
 /* Launch & Sky: rocket launches join meteor showers and eclipses as one 24/7 show. /launch/ joins as a segment
    (its countdown map, its cards, its footage and its launch takeovers) and keeps running on its own URL. */
-COMBO.init(EVENT ? [] : [{ key:"launch", page:"../../launch/", panels:["nextCard", "missionCard", "recentCard"], footage:false }]);   // event night: no launch segment
+COMBO.init(EVENT ? [] : [{ key:"launch", page:"../../launch/station.html", panels:["nextCard", "missionCard", "recentCard"], footage:false }]);   // event night: no launch segment
 const SHOW = [radiantView];
 /* Preview 12/17 (Peter: "go in hard on this last one"; launch control first, footage as support): the globe turns to each upcoming
    launch pad with NASA's satellite view of it and a live countdown card, then the launch schedule, the ISS, the next meteor shower

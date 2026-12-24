@@ -16,28 +16,20 @@
  ],
  "shortcuts": [
   {
-   "name": "Space Station",
-   "url": "/iss/"
-  },
-  {
-   "name": "Night",
-   "url": "/night/"
-  },
-  {
-   "name": "Abyss",
-   "url": "/abyss/"
-  },
-  {
    "name": "Weather",
    "url": "/storm/"
   },
   {
-   "name": "Aurora",
-   "url": "/aurora/"
+   "name": "Earth Watch",
+   "url": "/pulse/"
   },
   {
-   "name": "Deep Space",
-   "url": "/deepspace/"
+   "name": "Sky & Space",
+   "url": "/space/"
+  },
+  {
+   "name": "Space Station",
+   "url": "/iss/"
   }
  ],
  "icons": [
