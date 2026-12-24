@@ -89,6 +89,7 @@
       }
     },
     "storm": {
+      "headline": "🔴 Live Weather Radar USA 24/7 · Storm Tracker",
       "name": "Weather",
       "color": "#5c6f86",
       "path": "/storm/",
@@ -231,6 +232,7 @@
       "longform": null
     },
     "pulse": {
+      "headline": "🔴 Live Earthquake Map 24/7 · Earth Watch",
       "name": "Earth Watch",
       "color": "#c4542e",
       "path": "/pulse/",

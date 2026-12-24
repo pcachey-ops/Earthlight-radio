@@ -15,7 +15,7 @@ Every 10 seconds it
 In "review" mode (the default) nothing at all is sent to YouTube: every title, retitle and video is written
 to the outbox and the review log so it can be checked first."""
 import os, glob, json, time, shutil, signal, subprocess, threading, datetime as dt
-from . import events as EV, media, titles as T, youtube as YT, sky, desk as DESK
+from . import events as EV, media, titles as T, youtube as YT, sky, desk as DESK, highlight as HL
 from .util import (CONTENT, VAR, REC, UTC, REPO_CONTENT, ETC, settings, catalog, tz, now, iso, parse_time, nice_utc, nice_date,
                    State, load_json, save_json, log)
 
@@ -521,6 +521,31 @@ class Pipeline:
             except Exception as e: review("thumbnail refresh failed", station=stream, error=str(e)[:200])
             return                                             # one per pass, so a slow ffmpeg never holds up the loop
 
+    def highlight_tick(self):
+        """Every few hours: the same stream name, a fresh highlight after it, the details in the description."""
+        c = self.cfg.get("highlights") or {}
+        hrs = float(c.get("hours") or 0)
+        if hrs <= 0 or not YT.linked(): return
+        done = self.s.get("highlight_at", {}) or {}
+        for stream in c.get("streams") or []:
+            blk = ((self.s.get("blocks", {}) or {}).get(stream) or {}).get("current")
+            sid = self.station_of(stream, now()) or stream
+            head = (self.st(stream) or {}).get("headline")
+            if not blk or not blk.get("bid") or not head or sid not in HL.MAKERS: continue
+            if blk.get("retitle_until") and parse_time(blk["retitle_until"]) > now(): continue
+            last = done.get(stream) or {}
+            if last.get("bid") == blk["bid"] and now() - parse_time(last["at"]) < TD(hours=hrs): continue
+            # noted before trying, so a failing feed or YouTube error costs one try per period, not one every 10 seconds
+            self.s.update("highlight_at", lambda m: dict(m or {}, **{stream: {"bid": blk["bid"], "at": iso(now())}}), {})
+            try:
+                short, detail = HL.MAKERS[sid](hrs)
+                title = HL.title(head, short)
+                desc = HL.describe(YT.broadcast(blk["bid"], "snippet")["snippet"].get("description", ""), detail, now())
+                YT.set_video_meta(blk["bid"], title, desc)
+            except Exception as e: review("highlight failed", station=stream, error=str(e)[:300]); continue
+            blk["title"] = title; self.save_block(stream, "current", blk)
+            review("highlight updated", station=stream, title=title, detail=detail)
+
     # ---------------- 4. 12-hour restarts ----------------
     def save_block(self, stream, which, blk):
         def f(m):
@@ -724,7 +749,7 @@ class Pipeline:
         evs = sorted((e for e in self.events(t0) if e["stream"] == stream and e["at"] <= t1), key=lambda e: e["at"])
         try:
             snip = YT.broadcast(blk["bid"], "snippet")["snippet"]
-            live_title, desc = snip["title"], drop_section(snip.get("description", ""), "REPLAYS")
+            live_title, desc = snip["title"], HL.strip(drop_section(snip.get("description", ""), "REPLAYS"))
             title = T.event_replay_title(st, t0, t1, tz(), evs, self.cfg["replays"].get("label", "Live Replay"), live_title)
             lines = T.chapters(evs, t0, t1) if not blk.get("adopted") else []   # an adopted block's start is not known
             watch = f"🔴 Watch live now: https://www.youtube.com/@EarthlightRadio/live"
@@ -1050,7 +1075,7 @@ class Pipeline:
         while not self.stop:
             for fn in (self.read_logs, self.rot_tick, self.desk_tick, self.revert_titles, self.rotations, self.event_tick, self.chat_tick,
                        self.check_rotation_pages,
-                       self.longform_tick, self.recap_tick, self.daily_fill, self.thumbs_tick):
+                       self.longform_tick, self.recap_tick, self.daily_fill, self.thumbs_tick, self.highlight_tick):
                 try: fn()
                 except Exception as e: review("step failed", step=fn.__name__, error=repr(e)[:400])
             if not up.is_alive():

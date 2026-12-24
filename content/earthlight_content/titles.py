@@ -67,7 +67,10 @@ def replay_title(st, start, end, zone, top_event=None):
     return check(fit([subject(st, start), block_date(start, end, zone), event_phrase(top_event) if top_event else None]))
 
 def short_name(live_title):
-    """The show's own name from its live title: "🔴 Earth Watch · Live Global ..." -> "Earth Watch"."""
+    """The show's own name from its live title: "🔴 Earth Watch · Live Global ..." -> "Earth Watch", and
+    "🔴 Live Earthquake Map 24/7 · Earth Watch: M5.4 ..." -> "Earth Watch"."""
+    m = re.search(r" · ([^·:]+): ", live_title or "")
+    if m: return m.group(1).strip()
     t = re.sub(r"^[^A-Za-z0-9]+", "", live_title or "").replace("LIVE:", "").strip()
     return re.split(r"\s+[·|–-]\s+", t)[0].strip() or "Earthlight"
 
