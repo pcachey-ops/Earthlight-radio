@@ -71,14 +71,22 @@ def short_name(live_title):
     t = re.sub(r"^[^A-Za-z0-9]+", "", live_title or "").replace("LIVE:", "").strip()
     return re.split(r"\s+[·|–-]\s+", t)[0].strip() or "Earthlight"
 
+def replay_top(evs):
+    """The event a replay is named after. A volcano that simply stays at WATCH or ADVISORY is on the desk every day, so it
+    only leads when nothing else happened (otherwise a week of replays all carry the same name)."""
+    fresh = [e for e in evs or [] if not (e["key"] == "volcano" and e["fields"].get("level") != "WARNING")]
+    return max(fresh or evs, key=lambda e: (e["score"], e["at"])) if evs else None
+
 def event_replay_title(st, start, end, zone, evs, label="Live Replay", live_title=""):
     """'M6.1 Earthquake, Near Attu Station, Alaska – Earth Watch Live Replay': the biggest event the desk showed,
     else the show and the date. Only facts the page itself put on screen."""
     name = short_name(live_title) if live_title else st["name"]
-    top = max(evs, key=lambda e: (e["score"], e["at"])) if evs else None
-    if top and top["score"] >= 30:
+    top = replay_top(evs)
+    if top and (top["score"] >= 30 or top["key"] == "quake"):
         head = event_phrase(top)
-        for cand in (f"{head} – {name} {label}", f"{head} – {label}"):
+        a, b = start.astimezone(zone), end.astimezone(zone)
+        day = f"{a:%b} {a.day}" + ("" if a.date() == b.date() else f"–{b.day}" if a.month == b.month else f" – {b:%b} {b.day}")
+        for cand in (f"{head} – {name} {label}, {day}", f"{head} – {name} {label}", f"{head} – {label}"):
             if len(cand) <= MAX_TITLE: return check(cand)
         return check(fit([head[:MAX_TITLE - len(label) - 3].rsplit(" ", 1)[0].rstrip(" ,") + " – " + label]))
     return check(f"{name} {label} · {block_date(start, end, zone)}"[:MAX_TITLE])

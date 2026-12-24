@@ -744,8 +744,8 @@ class Pipeline:
         "REPLAY · DEC 18" badge and the biggest event in place of the bottom caption, so replays match each other."""
         art = os.path.join(REPO_CONTENT, "thumbs", f"{stream}.jpg")
         if not os.path.exists(art): return review("replay thumbnail skipped", station=stream, why=f"no artwork {art}")
-        top = max(evs, key=lambda e: (e["score"], e["at"])) if evs else None
-        subject = T.replay_subject(top) if top and top["score"] >= 30 else "12 hours of live data"
+        top = T.replay_top(evs)
+        subject = T.replay_subject(top) if top and (top["score"] >= 30 or top["key"] == "quake") else "12 hours of live data"
         day = t0.astimezone(tz()).strftime("%b %-d").upper()
         out = os.path.join(CONTENT, "thumbs", f"replay-{stream}-{now():%Y%m%d-%H%M%S}.jpg")
         os.makedirs(os.path.dirname(out), exist_ok=True)
