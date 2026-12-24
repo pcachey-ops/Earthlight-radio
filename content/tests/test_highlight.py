@@ -4,18 +4,18 @@ from earthlight_content.util import UTC, now, iso, catalog
 
 def al(event, hours): return {"properties": {"event": event, "ends": iso(now() + dt.timedelta(hours=hours))}}
 def q(mag, place, ago=1): return {"properties": {"mag": mag, "place": place, "type": "earthquake", "time": (now() - dt.timedelta(hours=ago)).timestamp() * 1000}}
-HEAD = "🔴 U.S. Weather LIVE 24/7 · Real-Time Radar Monitoring"
+HEAD = "🔴 U.S. Weather Radar 24/7 · Real-Time Live Monitoring System"
 
 def test_weather_keeps_only_alerts_that_last():
     s, d = HL.weather(3, {"features": [al("Blizzard Warning", 9), al("Winter Storm Warning", 9), al("Flood Warning", 40), al("Flash Flood Warning", 1)]})
-    assert s == "Blizzard, Winter Storm & Flood Warnings" and "1 Blizzard Warning," in d and "Flash" not in d
+    assert s[0] == "Blizzard, Winter Storm & Flood Warnings" and HL.title(HEAD, s) == HEAD + ": Blizzard & Winter Storm Warnings" and "1 Blizzard Warning," in d and "Flash" not in d
     s, d = HL.weather(3, {"features": [al("Tornado Watch", 5), al("Tornado Watch", 5), al("High Wind Warning", 9)]})
-    assert s == "Tornado Watch, High Wind Warnings" and "2 Tornado Watches" in d
+    assert s[0] == "Tornado Watch, High Wind Warnings" and "2 Tornado Watches" in d
     assert HL.weather(3, {"features": []}) == ("Rain, Snow, Wind & Lightning Map", "")
 
 def test_earth_names_the_largest_recent_quake():
     s, d = HL.earth(3, {"features": [q(5.4, "Pacific-Antarctic Ridge"), q(6.9, "5 km S of X, Peru", 23), q(5.1, "88 km SE of Shinmachi, Japan")]})
-    assert s == "M5.4 Pacific-Antarctic Ridge Quake, Volcanoes & Storms" and "M5.1 88 km SE of Shinmachi, Japan" in d and "Peru" not in d
+    assert s[0] == "M5.4 Pacific-Antarctic Ridge Quake, Volcanoes & Storms" and s[2] == "M5.4 Pacific-Antarctic Ridge Quake" and "M5.1 88 km SE of Shinmachi, Japan" in d and "Peru" not in d
 
 def test_every_headline_stays_whole():
     for k, st in catalog()[0].items():
@@ -29,8 +29,8 @@ def test_description_paragraph_is_replaced_and_removed():
     assert a.split("\n\n")[0] == "Live weather radar." and b.count(HL.MARK) == 1 and "one" not in b and HL.strip(b) == base
 
 def test_replay_name():
-    assert T.short_name(HEAD + ": Flood Warnings") == "U.S. Weather"
-    assert T.short_name("🔴 Earth Watch LIVE 24/7 · Real-Time Planetary Monitoring: M5.4 Japan Quake") == "Earth Watch"
+    assert T.short_name(HEAD + ": Flood Warnings") == "U.S. Weather Radar"
+    assert T.short_name("🔴 Earth LIVE 24/7 · Global Real-Time Planetary Monitoring System: M5.4 Japan Quake") == "Earth"
 
 def test_tick_sets_title_once_per_period(monkeypatch, tmp_path):
     sent = []
@@ -46,4 +46,4 @@ def test_tick_sets_title_once_per_period(monkeypatch, tmp_path):
     monkeypatch.setattr(D, "review", lambda *a, **k: None)
     monkeypatch.setitem(HL.MAKERS, "pulse", lambda h: ("M5.4 Japan Quake", "Detail."))
     p.highlight_tick(); p.highlight_tick()
-    assert len(sent) == 1 and sent[0][1] == "🔴 Earth Watch LIVE 24/7 · Real-Time Planetary Monitoring: M5.4 Japan Quake" and "Detail." in sent[0][2]
+    assert len(sent) == 1 and sent[0][1] == "🔴 Earth LIVE 24/7 · Global Real-Time Planetary Monitoring System: M5.4 Japan Quake" and "Detail." in sent[0][2]

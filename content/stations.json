@@ -89,7 +89,7 @@
       }
     },
     "storm": {
-      "headline": "🔴 U.S. Weather LIVE 24/7 · Real-Time Radar Monitoring",
+      "headline": "🔴 U.S. Weather Radar 24/7 · Real-Time Live Monitoring System",
       "name": "Weather",
       "color": "#5c6f86",
       "path": "/storm/",
@@ -232,7 +232,7 @@
       "longform": null
     },
     "pulse": {
-      "headline": "🔴 Earth Watch LIVE 24/7 · Real-Time Planetary Monitoring",
+      "headline": "🔴 Earth LIVE 24/7 · Global Real-Time Planetary Monitoring System",
       "name": "Earth Watch",
       "color": "#c4542e",
       "path": "/pulse/",

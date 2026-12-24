@@ -1,7 +1,7 @@
 """The changing half of a live title. Peter's naming rule (2026-12-24): every stream keeps one clear, searchable name
 for good, a short highlight after it changes with the news, and the details go in the description.
 
-  🔴 U.S. Weather LIVE 24/7 · Real-Time Radar Monitoring: Blizzard, Winter Storm & Flood Warnings
+  🔴 U.S. Weather Radar 24/7 · Real-Time Live Monitoring System: Blizzard & Flood Warnings
   "headline" in stations.json, never changes ............ : highlight
 
 Highlights come straight from the National Weather Service and the U.S. Geological Survey."""
@@ -35,8 +35,8 @@ def weather(hours, data=None):
     else: shown = warn
     lead = watch[0][1] if watch else ""
     k = 2 if lead else 3
-    short = (lead + (", " if lead and shown else "") + (join([s for _, s in shown[:k]]) + " Warnings" if shown else "")) \
-        or "Rain, Snow, Wind & Lightning Map"
+    short = [lead + (", " if lead else "") + join([s for _, s in shown[:i]]) + " Warnings" for i in range(min(k, len(shown)), 0, -1)] \
+        + ([lead] if lead else []) or "Rain, Snow, Wind & Lightning Map"
     lines = [f"{n[e]} {e}{'' if n[e] == 1 else 'es' if e.endswith('Watch') else 's'}" for e, _ in watch + warn]
     return short, ("National Weather Service alerts in effect: " + ", ".join(lines) + ".") if lines else ""
 
@@ -45,15 +45,18 @@ def earth(hours, data=None):
     t0 = (now() - dt.timedelta(hours=24 - hours)).timestamp() * 1000      # still inside 24 hours at the next refresh
     qs = sorted((f["properties"] for f in d.get("features", []) if f["properties"].get("mag") and f["properties"].get("place")
                  and f["properties"].get("type", "earthquake") == "earthquake" and f["properties"]["time"] >= t0), key=lambda p: -p["mag"])
-    if not qs: return "Volcanoes, Wildfires & Storms Worldwide", ""
+    if not qs: return "Volcanoes, Wildfires & Storms", ""
     where = re.sub(r"\s+[Rr]egion$", "", qs[0]["place"].split(",")[-1].strip())
-    return (f"M{qs[0]['mag']:.1f} {where} Quake, Volcanoes & Storms",
+    quake = f"M{qs[0]['mag']:.1f} {where} Quake"
+    return ([f"{quake}, Volcanoes & Storms", f"{quake} & Volcanoes", quake, "Quakes, Volcanoes & Storms"],
             "Largest earthquakes of the past 24 hours (USGS): " + "; ".join(f"M{q['mag']:.1f} {q['place']}" for q in qs[:5]) + ".")
 
 MAKERS = {"storm": weather, "pulse": earth}
 
 def title(headline, short):
-    """The permanent name is never cut: a highlight that doesn't fit is shortened at a comma, or left out."""
+    """The permanent name is never cut. short is one highlight, or a list from longest to shortest: the first that fits is
+    used, and one that doesn't fit is shortened at a comma, or left out."""
+    if not isinstance(short, str): short = next((s for s in short if len(f"{headline}: {s}") <= T.MAX_TITLE), "")
     while short and len(f"{headline}: {short}") > T.MAX_TITLE:
         short = short.rsplit(",", 1)[0] if "," in short else ""
     return T.check(f"{headline}: {short}" if short else headline)
