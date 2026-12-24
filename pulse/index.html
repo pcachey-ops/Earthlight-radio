@@ -39,7 +39,7 @@
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
 <script src="../engine/watching.js?v=1"></script>
-<script src="../engine/ewdesk2.js?v=10"></script>
+<script src="../engine/ewdesk3.js?v=3"></script>
 <style>
 body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}
 @media (max-width:1400px){body.globeOn .vLine{display:none!important}}
@@ -252,6 +252,12 @@ async function ticker(){
     const TT = EL_EW.temps, f = c => `${Math.round(c)}°C (${Math.round(c * 9 / 5 + 32)}°F)`;
     if (TT.hi && TT.lo) out.push({ k:"Temperature · NOAA GFS", t:`Hottest on land ${f(TT.hi.c)} · coldest on land ${f(TT.lo.c)}`, c:"#ff8a5a" });
     if (D.storms.length) out.push({ k:"Tropical cyclones · NHC", t: D.storms.map(x => x.name).join(" · "), c:"#e8f2ff", hot: true }); } catch(e) {}
+  try { const f = c => `${Math.round(c)}°C (${Math.round(c * 9 / 5 + 32)}°F)`, C = EL_EW.cities, at = n => { const c = C.find(x => x[0] === n), m = c && EL_EW.wx(c[1], c[2]); return m && m.text ? `${n} ${f(m.c)}, ${m.text.toLowerCase()}` : null; };
+    for (const L of [["New York", "Los Angeles", "Mexico City", "São Paulo", "London", "Paris"], ["Cairo", "Lagos", "Delhi", "Beijing", "Tokyo", "Sydney"]]) { const w = L.map(at).filter(Boolean); if (w.length > 2) out.push({ k:"World weather · NOAA GFS", t: w.join(" · "), c:"#9fc6ff" }); }
+    const wet = C.map(c => ({ n: c[0], v: EL_EW.grid("pr0", c[1], c[2]) })).filter(x => x.v >= 5).sort((a, b) => b.v - a.v).slice(0, 4);
+    if (wet.length) out.push({ k:"Wettest big cities, next 24 hours · NOAA GFS", t: wet.map(x => `${x.n} ${Math.round(x.v)} mm (${(x.v / 25.4).toFixed(1)} in)`).join(" · "), c:"#5fb4ff" }); } catch(e) {}
+  try { const by = {}; for (const w of EL_EW.data.warnings) if (!/flood/i.test(w.event)) by[w.event] = (by[w.event] || 0) + 1; const l = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (l.length) out.push({ k:"U.S. weather warnings · NWS", t: l.map(([k, n]) => `${n} ${k}${n > 1 ? "s" : ""}`).join(" · "), c:"#ffd23f" }); } catch(e) {}
   return out;
 }
 
@@ -332,7 +338,7 @@ EL.start({
   gateLines:["Earthquakes, volcanoes, wildfires and sea ice as USGS, NASA, NIFC and NSIDC report them. Not an official warning source."],
   footageSummary:"USGS lava footage from the Kīlauea eruption (public domain), credited per clip",
   records,
-  footer:"Not a warning service: for official alerts go to USGS (earthquake.usgs.gov, volcanoes.usgs.gov), tsunami.gov, the National Hurricane Center (nhc.noaa.gov) and weather.gov/alerts, and follow local emergency officials · music: public domain Christmas jazz by U.S. military jazz bands, via Wikimedia Commons · footage USGS (public domain), shown with its date · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
+  footer:"Not a warning service: for official alerts go to USGS (earthquake.usgs.gov, volcanoes.usgs.gov), tsunami.gov, the National Hurricane Center (nhc.noaa.gov) and weather.gov/alerts, and follow local emergency officials · music: public domain Christmas jazz by U.S. military jazz bands, via Wikimedia Commons · footage USGS, National Park Service and NASA (public domain), shown with its date · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
   orb:["#c4542e","#1a0804"], accent:"#ffae8a",
   programs:{
     night:   PROG("Night", 22, 6, 38, "phrygian", { dim:true, video:.72, bellVol:.012 }),
