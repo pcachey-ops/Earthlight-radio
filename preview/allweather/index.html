@@ -40,7 +40,7 @@
 <script src="../../engine/combo.js?v=64"></script>
 <script src="../../engine/goesloops.js?v=64"></script>
 <script src="../../engine/globe-preview.js?v=7"></script>
-<script src="../../engine/wxall.js?v=2"></script>
+<script src="../../engine/wxall2.js?v=1"></script>
 <script>
 "use strict";
 /* Earthlight Weather, all seasons: PREVIEW ONLY (Peter 12/23: one weather stream that has everything the Weather and Winter pages have and catches
@@ -427,7 +427,7 @@ async function loadWarnings(){ try {
     const ev = p.event === "Flash Flood Warning" && /CATASTROPHIC/i.test(one(p, "flashFloodDamageThreat")) ? "Flash Flood Emergency" : p.event, end = p.ends || p.expires, d = p.description, fd = one(p, "tornadoDetection"), wt = one(p, "windThreat");
     if (!TYPE_OF[ev] || seen.has(p.id)) return null; seen.add(p.id);
     return { t: TYPE_OF[ev], ev, geo: f.geometry, ugc: (p.geocode && p.geocode.UGC) || [], id: p.id, area: p.areaDesc || "", sent: p.sent ? new Date(p.sent) : null, onset: p.onset ? new Date(p.onset) : null, ends: end ? new Date(end) : null,
-      what: nwsPart(d, "WHAT"), impacts: nwsPart(d, "IMPACTS"), gust: num(one(p, "maxWindGust")), hail: num(one(p, "maxHailSize")), mot: one(p, "eventMotionDescription"),
+      what: nwsPart(d, "WHAT"), where: nwsPart(d, "WHERE"), desc: d || "", impacts: nwsPart(d, "IMPACTS"), gust: num(one(p, "maxWindGust")), hail: num(one(p, "maxHailSize")), mot: one(p, "eventMotionDescription"),
       seen: ev === "Tornado Warning" ? (fd ? "Tornado: " + fd.toLowerCase() : "") : wt ? tidy(wt) + (/POSSIBLE/i.test(fd) ? " · tornado possible" : "") : "" }; }).filter(Boolean);
   HY.at.warn = new Date();
   if (!zoneRun) zoneRun = loadZones().finally(() => zoneRun = null);
@@ -721,7 +721,7 @@ EL.start({
 </script>
 <style>
 /* phone ?stream: the stream time line blew up over the header (same fix as Earth Watch PR 160) */
-@media (max-width:1400px){.vLine{display:none!important}}#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}html{--vdim:0!important;--vb:1!important}   /* the picture is a map, not footage: never dimmed */
+@media (max-width:1400px){.vLine{display:none!important}}#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}.shade{background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,.1) 17%,transparent 20%,transparent 87%,rgba(0,0,0,.75) 90%)!important}html{--vdim:0!important;--vb:1!important}   /* the picture is a map, not footage: never dimmed */
 </style>
 <script>if(!new URLSearchParams(location.search).has("stream")){const b=document.createElement("div");b.id="pvBar";b.textContent="PREVIEW · not on the live streams";document.body.appendChild(b);}</script>
 </body>
