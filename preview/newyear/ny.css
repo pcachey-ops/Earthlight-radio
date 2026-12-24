@@ -101,6 +101,9 @@ body.dropping .tally,body:has(#seg.on[data-s=practice]) .tally{visibility:hidden
 #pip video{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#111}#pip figcaption{color:#0b1230;font-size:3.7rem;font-weight:800;line-height:1.05;padding:.6rem .4rem 1.1rem;white-space:nowrap;overflow:hidden}
 #gala{position:absolute;inset:0 0 var(--band) 0;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}#gala.on{opacity:1;visibility:visible;transition:opacity .4s}#gala video{width:100%;height:100%;object-fit:cover;object-position:50% 38%}#gala::after{content:"";position:absolute;inset:0;background:#050a1840}#gala span{position:absolute;z-index:1;left:3.2rem;bottom:1.6rem;font-size:3rem;font-weight:600;text-shadow:0 0 1rem #000,0 0 .3rem #000}
 
+/* the server draws in software: film moves by itself there, and a photo grows in small steps */
+body.stream #seg video{animation:none}body.stream #shot.on,body.stream #seg .photo.on{animation-timing-function:steps(90)}
+
 /* website only */
 .k-priv{display:none}
 body:not(.stream) #bub p{font-size:4.4rem}body:not(.stream) #bub.s p{font-size:6.4rem}body:not(.stream) #bub.l p{font-size:3.5rem}body:not(.stream) #bub.count p{font-size:12rem}

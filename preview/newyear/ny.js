@@ -79,9 +79,10 @@ function moveCam(dt){ if (!to) { if (focus) { cam.s *= 1 + .006 * dt; } else cam
 const XY = (lon, lat) => { let d = lon - cam.lon; d = ((d + 540) % 360 + 360) % 360 - 180; return [W / 2 + d * cam.s, H / 2 - (lat - cam.lat) * cam.s]; };
 function put(x, img, a){ x.globalAlpha = a; const w = 360 * cam.s, h = 180 * cam.s, y = H / 2 - (90 - cam.lat) * cam.s; for (let k = -2; k <= 2; k++) { const l = W / 2 + (-180 + 360 * k - cam.lon) * cam.s; if (l < W && l + w > 0) x.drawImage(img, l, y, w + .5, h); } x.globalAlpha = 1; }
 const FONT = s => `700 ${s}px "Barlow C","Arial Narrow",Arial,sans-serif`;
-let focus = null; const big = $("big");
-function draw(dt){ if (!cam) return; const t = now(); drawBase(t); if (SHOW.covers()) return; moveCam(dt);
-  const k = `${ver}|${cam.lon.toFixed(3)}|${cam.lat.toFixed(3)}|${cam.s.toFixed(4)}`, still = !to;
+let focus = null, lag = 0, shotAt = 0; const big = $("big");
+function draw(dt){ if (!cam) return; const t = now(); drawBase(t); if (SHOW.covers()) return; if (K.STREAM) { lag += dt; if (shot.classList.contains("on") && performance.now() - shotAt > 1200) return; if (!to && lag < .12) return; dt = lag; lag = 0; }   // on the server: nothing drawn under a full-screen photo, 8 frames a second while the map only drifts
+  moveCam(dt);
+  const k = `${ver}|${cam.lon.toFixed(3)}|${cam.lat.toFixed(3)}|${cam.s.toFixed(4)}`, still = !to && focus && !K.STREAM;
   const paint = x => { x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#050a18"; x.fillRect(0, 0, W, H); if (zi) put(x, base, 1); };
   if (still) { if (k !== lkey) { paint(layer.getContext("2d")); lkey = k; } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); } else { lkey = ""; paint(g); }
   if (!zi) return;
@@ -146,7 +147,7 @@ function fillCard(){ const c = focus; if (!c) return; const t = now(), on = t >=
   set(card, `${c.who ? `<div class="who">${c.who === "You" ? "Your city" : esc(c.who) + " checked in from"}</div>` : ""}<h2 class="${nm.length > 22 ? "s" : nm.length > 15 ? "m" : ""}">${esc(nm)}</h2><p>${utcTime(t + c.off * MIN, { weekday: "long" }).replace(" at ", " ")}${c.wx ? ` \u00b7 ${esc(c.wx)}` : ""}</p><p>${on ? `<b>In 2027</b> since ${ago(t - c.at)}`.replace("since just now", "right now").replace(/since (.*) ago/, "for $1") : `2027 begins in <b>${left(c.at - t)}</b>`}</p>` + (shot.classList.contains("on") ? `<div class="cr">From the Space Station, ${esc(ph)} \u00b7 NASA</div>` : "")); }
 const shotOff = () => { shot.classList.remove("on"); };
 async function open(c, secs, still){ focus = c; shotOff(); fly(near(c), secs || 3); weather(c).then(w => { c.wx = w; if (focus === c) fillCard(); }).catch(() => {}); const my = ++cardT; setTimeout(() => { if (my === cardT) { fillCard(); card.classList.add("on"); } }, (secs || 3) * 700);
-  if (c.photo && !still) { const i = new Image(); i.onload = () => setTimeout(() => { if (my !== cardT || !card.classList.contains("on")) return; shot.style.backgroundImage = `url(${i.src})`; shot.classList.add("on"); fillCard(); }, 4200); i.src = `photos/${c.photo}.jpg`; } }
+  if (c.photo && !still) { const i = new Image(); i.onload = () => setTimeout(() => { if (my !== cardT || !card.classList.contains("on")) return; shot.style.backgroundImage = `url(${i.src})`; shot.classList.add("on"); shotAt = performance.now(); fillCard(); }, 4200); i.src = `photos/${c.photo}.jpg`; } }
 function close(){ cardT++; card.classList.remove("on"); shotOff(); focus = null; fly(wide(now()), 3); }
 
 /* ---- what happens when ---- */
