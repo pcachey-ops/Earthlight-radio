@@ -1,4 +1,4 @@
-/* Earthlight Earth Watch world desk 3 (preview 12/24, /preview/earthwatch/ only; /pulse/, the live stream, uses ewdesk2.js).
+/* Earthlight Earth Watch world desk 3 (12/24): used by /pulse/ (the live stream) and /preview/earthwatch/.
    New in 3: the weather at every event (nearest airport's report, else NOAA GFS, and the next three days), short real footage in the event card
    (volcano, flood, fire, storm, ...; public domain, always labelled), the place seen from space as a loop, earthquake history from the USGS catalogue,
    weather around the world, and the newest earthquake and warning with a running clock.
@@ -640,7 +640,7 @@
     if (D.at.warnings || D.at.alerts) { const fl = floods(), wf = D.wfloods || []; rows.push(["flood", wf.length, "floods worldwide", [wf.slice(0, 3).map(f => f.area).join(", "), fl.length ? `+ ${fl.length} U.S. warnings` : ""].filter(Boolean).join(" ") || "none reported (GDACS)", 1]); }
     if (D.at.alerts) { const ev = {}; for (const a of D.alerts) ev[a.event] = (ev[a.event] || 0) + 1; const rd = D.alerts.filter(a => a.sev === "Extreme").length; const ty = {}; for (const a of D.alerts) ty[a.event] = (ty[a.event] || 0) + 1;
       rows.push(["alert", D.alerts.length, "other disaster alerts worldwide", D.alerts.length ? Object.entries(ty).map(([k, n]) => `${n} ${k.toLowerCase()}${n > 1 ? "s" : ""}`).join(", ") + ` · ${rd} red · GDACS` : "none orange or red (GDACS)", 1]); }
-    if (X.glm) rows.push(["bolt", X.glm.flashes.length, "lightning flashes, past 15 min", "the Americas · NOAA GOES", 1]);
+    if (X.glm) rows.push(["bolt", X.glm.flashes.length, "lightning flashes, 15 min", "the Americas · NOAA GOES", 1]);
     const gap = rows.length > 6 ? 37 : 40; for (const [k, n, lab, sub, mx] of rows) { y += gap; sym(g, k, L + 9, y - 9, 1.15);
       g.font = `800 28px ${FONT}`; g.fillStyle = "#fff"; g.fillText(String(n), L + 28, y); const nw = g.measureText(String(n)).width;
       g.font = `600 16px ${FONT}`; g.fillStyle = "rgba(225,234,255,.92)"; g.fillText(fitT(g, lab, Wd - 36 - nw), L + 36 + nw, y - 2);
@@ -821,7 +821,7 @@
     g.drawImage(f.im, 0, (288 - sh) / 2, 512, sh, L, y, Wd, ih); g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 1; g.strokeRect(L, y, Wd, ih); const cx = L + Wd / 2, cy = y + ih / 2; g.strokeStyle = EWC[st.kind] || "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, 11, 0, 7); g.stroke();
     g.font = `600 12px ${FONT}`; const cap = r.name + (r.geo ? "" : " · one a day") + " · NASA GIBS", cw = g.measureText(cap).width; g.fillStyle = "rgba(4,8,16,.72)"; g.fillRect(L, y + ih - 20, cw + 12, 20); g.fillStyle = "#e8f0ff"; g.fillText(cap, L + 6, y + ih - 6); }
   const WCITY = ["New York","London","Tokyo","Delhi","Sydney","São Paulo","Lagos","Los Angeles","Paris","Beijing","Cairo","Mexico City","Singapore","Moscow","Johannesburg","Buenos Aires","Istanbul","Mumbai","Seoul","Toronto","Bangkok","Nairobi","Madrid","Jakarta","Chicago","Berlin","Dubai","Manila","Reykjavík","Auckland"];
-  function worldWxBlock(g, L, Wd, y, nows, s){ if (!TT.grid) return y; const per = 5, pg = Math.floor(nows / 8e3) % (WCITY.length / per); secHead(g, "WORLD WEATHER NOW", L, y, Wd, "rain, 24 h"); y += 6;
+  function worldWxBlock(g, L, Wd, y, nows, s){ if (!TT.grid) return y; const per = 5, pg = Math.floor(nows / 8e3) % (WCITY.length / per); secHead(g, "WORLD WEATHER NOW", L, y, Wd, WW.m ? "rain, 24 h" : ""); y += 6;
     for (const n of WCITY.slice(pg * per, pg * per + per)) { const c = CITIES.find(x => x[0] === n), m = c && wxModel(c[1], c[2]); if (!m) continue; y += 30; if (m.text) drawWx(g, wxIcon(m.text), L + 13, y - 6, .72, sunAlt(c[1], c[2], s) > -.8);
       g.font = `600 17px ${FONT}`; g.fillStyle = "#eef3ff"; g.fillText(fitT(g, n, 124), L + 34, y); g.font = `800 17px ${FONT}`; g.fillStyle = tcss(m.c); g.textAlign = "right"; g.fillText(cf(m.c), L + 214, y); g.fillStyle = "#fff"; g.font = `600 15px ${FONT}`; g.fillText(ff(m.c), L + 262, y);
       g.fillStyle = "#9fc6ff"; const mm = ww("pr0", c[1], c[2]); if (mm != null) g.fillText(mmTxt(mm), L + Wd, y); g.textAlign = "left"; }
