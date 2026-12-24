@@ -3,6 +3,7 @@
 (function(){
   "use strict";
   const S = window.EARTHLIGHT_STATIONS = [
+    { id:"space", air:true, name:"Sky & Space", path:"/space/", line:"The solar system live on one ride: tonight's sky, the next rocket launch, the aurora, the space station, the Moon, asteroids, the Sun, the planets and Voyager 1", src:"NOAA · NASA · Launch Library 2 · CelesTrak · computed in the page", c:["#5aa5ff","#050a1c"] },
     { id:"iss", air:true, name:"Space Station", path:"/iss/", line:"Earth from the International Space Station, with its position live", src:"NASA · CelesTrak", c:["#3d7bd9","#0a1a36"] },
     { id:"night", air:true, name:"Night", path:"/night/", line:"The night side of Earth live: city lights wherever the Sun is down, night skies, the aurora forecast and slow music for sleep", src:"Computed in the page · Wikimedia Commons · NASA · NOAA SWPC", c:["#4b5fa8","#070b1c"] },
     { id:"abyss", air:true, name:"Abyss", path:"/abyss/", line:"Deep-sea footage, live ocean temperatures and tides", src:"NOAA Ocean Exploration · NOAA CO-OPS · USGS", c:["#1f6f8b","#02121a"] },
