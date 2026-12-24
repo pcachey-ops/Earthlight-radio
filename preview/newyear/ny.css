@@ -11,7 +11,7 @@ header span{display:block;font-size:4.4rem;font-weight:700;line-height:1.1}
 .brand b{color:var(--gold)}.tally{text-align:right}
 
 /* the band: the clock, what Tick says (or the chat), Tick */
-#band{position:absolute;inset:auto 0 0 0;height:var(--band);z-index:5;background:#0a1233;border-top:.6rem solid var(--gold);display:grid;grid-template-columns:auto 1fr 33rem}
+#band{position:absolute;inset:auto 0 0 0;height:var(--band);z-index:8;background:#0a1233;border-top:.6rem solid var(--gold);display:grid;grid-template-columns:auto 1fr 33rem}
 #hero{padding:1.4rem 0 0 3.2rem;min-width:88rem;white-space:nowrap}
 .lead{font-size:4.8rem;font-weight:700;line-height:1.05}.lead b{font-weight:800;color:var(--next)}
 .digits{display:flex;gap:2.6rem;margin-top:.8rem}
@@ -64,7 +64,7 @@ header span{display:block;font-size:4.4rem;font-weight:700;line-height:1.1}
 @keyframes pop{0%{transform:scale(1.09)}100%{transform:none}}
 body.inseg header .brand b,body.inseg header .brand span{display:none}
 #seg .kick{position:absolute;left:0;top:2.4rem;z-index:4;background:var(--gold);color:#0b1020;font-size:6rem;font-weight:800;line-height:1;padding:1rem 3.2rem 1.3rem;animation:slide .5s both}
-body.inseg header{background:radial-gradient(circle at 100% 0,#050a18d0,#050a1800 60rem)}
+body.inseg header{background:radial-gradient(ellipse 70rem 18rem at 100% 0,#050a18d8,#050a1800)}
 body.dropping .tally,body:has(#seg.on[data-s=practice]) .tally{visibility:hidden}
 #seg .cap{position:absolute;left:0;bottom:0;right:0;padding:12rem 3.2rem 2.4rem;background:linear-gradient(#050a1800,#050a18d8 60%,#050a18f5);text-shadow:0 .2rem 1.2rem #000}
 #seg .cap.in>*{animation:slide .55s .1s both}#seg .cap.in>p{animation-delay:.2s}#seg .cap.in>span{animation-delay:.3s}
