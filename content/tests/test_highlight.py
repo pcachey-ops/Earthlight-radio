@@ -4,7 +4,7 @@ from earthlight_content.util import UTC, now, iso, catalog
 
 def al(event, hours): return {"properties": {"event": event, "ends": iso(now() + dt.timedelta(hours=hours))}}
 def q(mag, place, ago=1): return {"properties": {"mag": mag, "place": place, "type": "earthquake", "time": (now() - dt.timedelta(hours=ago)).timestamp() * 1000}}
-HEAD = "🔴 Live Weather Radar USA 24/7 · Storm Tracker"
+HEAD = "🔴 U.S. Weather LIVE 24/7 · Real-Time Radar Monitoring"
 
 def test_weather_keeps_only_alerts_that_last():
     s, d = HL.weather(3, {"features": [al("Blizzard Warning", 9), al("Winter Storm Warning", 9), al("Flood Warning", 40), al("Flash Flood Warning", 1)]})
@@ -29,8 +29,8 @@ def test_description_paragraph_is_replaced_and_removed():
     assert a.split("\n\n")[0] == "Live weather radar." and b.count(HL.MARK) == 1 and "one" not in b and HL.strip(b) == base
 
 def test_replay_name():
-    assert T.short_name(HEAD + ": Flood Warnings") == "Storm Tracker"
-    assert T.short_name("🔴 Live Earthquake Map 24/7 · Earth Watch: M5.4 Japan Quake") == "Earth Watch"
+    assert T.short_name(HEAD + ": Flood Warnings") == "U.S. Weather"
+    assert T.short_name("🔴 Earth Watch LIVE 24/7 · Real-Time Planetary Monitoring: M5.4 Japan Quake") == "Earth Watch"
 
 def test_tick_sets_title_once_per_period(monkeypatch, tmp_path):
     sent = []
@@ -46,4 +46,4 @@ def test_tick_sets_title_once_per_period(monkeypatch, tmp_path):
     monkeypatch.setattr(D, "review", lambda *a, **k: None)
     monkeypatch.setitem(HL.MAKERS, "pulse", lambda h: ("M5.4 Japan Quake", "Detail."))
     p.highlight_tick(); p.highlight_tick()
-    assert len(sent) == 1 and sent[0][1] == "🔴 Live Earthquake Map 24/7 · Earth Watch: M5.4 Japan Quake" and "Detail." in sent[0][2]
+    assert len(sent) == 1 and sent[0][1] == "🔴 Earth Watch LIVE 24/7 · Real-Time Planetary Monitoring: M5.4 Japan Quake" and "Detail." in sent[0][2]
