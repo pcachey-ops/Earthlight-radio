@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Earthlight Radio · Live weather, Earth and space, 24/7 (preview)</title>
+<meta name="description" content="Live weather, Earth events and space, 24 hours a day, from public data. See what is on now and watch it here or on YouTube.">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<style>
+:root{--ink:#eef3ff;--dim:#b4c0da;--faint:#8792ae;--edge:rgba(255,255,255,.12);--red:#ff4d5e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);background:#05070d radial-gradient(ellipse at 50% -10%,#14305a 0%,#070b16 55%,#05070d 100%) no-repeat;
+  font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:clamp(22px,5vw,52px) 18px calc(36px + env(safe-area-inset-bottom))}
+a{color:#bcd3ff}
+.logo{display:flex;align-items:center;gap:12px;font-size:clamp(20px,4.4vw,38px);letter-spacing:.18em;font-weight:300}
+.logo b{font-weight:700}
+.orb{flex:none;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 120%,#3d7bd9 0 55%,transparent 56%),radial-gradient(circle at 50% 30%,#ffd9a0,#5a3a14 70%)}
+.intro{margin:14px 0 0;font-size:clamp(17px,2.2vw,20px);line-height:1.45;color:var(--dim);max-width:44em}
+h2{font-size:clamp(20px,2.6vw,24px);font-weight:700;margin:30px 0 12px}
+.card{position:relative;background:rgba(255,255,255,.05);border:1px solid var(--edge);border-radius:18px;overflow:hidden}
+.card:hover{border-color:rgba(255,255,255,.35)}
+.pic{display:block;position:relative;aspect-ratio:16/9;background:#0a1222}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;padding:4px 9px;border-radius:7px;background:var(--red);color:#fff}
+.tag.soon{background:#ffc24a;color:#141002}
+.txt b .tag{vertical-align:3px;margin-left:10px}
+.txt{padding:14px 16px 16px}
+.txt b{display:block;font-size:22px;line-height:1.2}
+.txt p{margin:6px 0 0;font-size:16px;line-height:1.4;color:var(--dim)}
+.txt small{display:block;margin-top:6px;font-size:14px;color:#ffd58a}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.go a{flex:1 1 auto;text-align:center;font-size:16px;font-weight:600;text-decoration:none;padding:12px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.28);color:var(--ink);white-space:nowrap}
+.go a:first-child{background:#eef3ff;color:#0a1222;border-color:#eef3ff}
+#hero .card{display:grid;grid-template-columns:3fr 2fr}
+#hero .txt{padding:24px;align-self:center}#hero b{font-size:clamp(24px,3.4vw,36px)}#hero p{font-size:clamp(16px,1.8vw,19px)}
+#air{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+#air .card{display:flex;flex-direction:column}#air .txt{flex:1;display:flex;flex-direction:column}#air .go{margin-top:auto;padding-top:14px}
+#quiet{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#quiet a{display:flex;gap:14px;align-items:center;padding:14px;color:inherit;text-decoration:none}
+#quiet img{flex:none;width:54px;height:54px;border-radius:50%}
+#quiet b{display:block;font-size:19px}#quiet span{display:block;font-size:15px;line-height:1.35;color:var(--dim);margin-top:2px}
+.notes{margin-top:30px;font-size:15px;line-height:1.55;color:var(--faint);max-width:52em}
+@media (max-width:640px){
+  .orb{width:28px;height:28px}
+  #hero .card{display:block}#hero .txt{padding:14px 16px 16px}
+  #air{grid-template-columns:1fr;gap:10px}
+  #air .card{display:grid;grid-template-columns:118px 1fr}
+  #air .pic{aspect-ratio:auto;height:100%}#air .pic img{position:absolute;inset:0}#air .pic img[src*=winter],#air .pic img[src*=newyear]{object-position:100% 0}
+  #air .txt{padding:12px 14px}#air .txt b{font-size:20px}#air .txt p{font-size:15px}
+  #air .go{gap:8px;padding-top:10px}#air .go a{padding:11px 10px;font-size:15px}
+  #quiet{grid-template-columns:1fr;gap:8px}#quiet a{padding:10px 14px}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>RADIO</b></div>
+  <p class="intro">Live weather, Earth events and space, 24 hours a day, drawn from public data.</p>
+  <h2>On now</h2>
+  <div id="hero"></div>
+  <div id="air"></div>
+  <h2>Quiet stations</h2>
+  <div id="quiet"></div>
+  <p class="notes">Earthlight is not a warning service. For official warnings go to <a href="https://www.weather.gov/alerts">weather.gov/alerts</a>. Pictures on this page are stills; open a station to see it live, and tap Start for sound.</p>
+  <p class="notes"><a href="/about/">About and data sources</a> · <a href="/apps/">Apps</a> · <a href="https://www.youtube.com/@EarthlightRadio">YouTube</a> · <a href="https://ko-fi.com/earthlightradio">Support on Ko-fi</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a><br>Earthlight Radio is not affiliated with or endorsed by NASA, NOAA, USGS or any other source. © 2026 Earthlight Radio.</p>
+</main>
+<script>
+"use strict";
+/* The whole lineup lives in this list. until = when a card comes off by itself. ?at=2027-01-02T12:00:00Z shows the page at that moment. */
+const YT = "https://www.youtube.com/@EarthlightRadio/streams";
+const LINEUP = [
+  { id:"weather", name:"Weather", path:"/storm/", live:true, line:"Radar, warnings, lightning and snow totals across the United States. The map zooms in on the most serious weather first." },
+  { id:"earthwatch", name:"Earth Watch", path:"/pulse/", live:true, line:"Earthquakes, volcanoes, wildfires and storms on a live globe." },
+  { id:"skyspace", name:"Sky & Space", path:"/preview/skyspace/", live:false, tag:"New", line:"The space station, launches, aurora and planets where they are right now.", note:"Coming to YouTube soon" },
+  { id:"winter", name:"Winter Storms", path:"/winter/", live:true, until:"2026-12-26T15:00:00Z", line:"Snow totals and winter warnings on one map.", note:"Moving into Weather on December 26" },
+  { id:"newyear", name:"New Year", path:"/preview/newyear/", live:true, until:"2027-01-01T12:00:00Z", line:"A countdown to midnight in every time zone.", note:"Through January 1" }
+];
+const QUIET = [
+  { id:"iss", name:"Space Station", path:"/iss/", line:"Earth from orbit, with the station’s live position" },
+  { id:"night", name:"Night", path:"/night/", line:"City lights and slow music for sleep" },
+  { id:"abyss", name:"Abyss", path:"/abyss/", line:"Deep-sea footage and ocean data" }
+];
+const at = Date.parse(new URLSearchParams(location.search).get("at") || ""), now = isNaN(at) ? Date.now() : at;
+const esc = s => s.replace(/&/g, "&amp;");
+const card = s => `<div class="card"><a class="pic" href="${s.path}" tabindex="-1" aria-hidden="true"><img src="img/${s.id}.jpg" alt=""></a>` +
+  `<div class="txt"><b>${esc(s.name)}<span class="tag${s.live ? "" : " soon"}">${s.live ? "LIVE" : s.tag}</span></b><p>${s.line}</p>${s.note ? `<small>${s.note}</small>` : ""}<div class="go"><a href="${s.path}">Watch here</a>${s.live ? `<a href="${YT}">YouTube</a>` : ""}</div></div></div>`;
+const on = LINEUP.filter(s => !s.until || now < Date.parse(s.until));
+document.getElementById("hero").innerHTML = card(on[0]);
+document.getElementById("air").innerHTML = on.slice(1).map(card).join("");
+document.getElementById("quiet").innerHTML = QUIET.map(s => `<a class="card" href="${s.path}"><img src="../../brand/icons/png/${s.id}-128.png" alt=""><div><b>${s.name}</b><span>${s.line}</span></div></a>`).join("");
+/* Viewed from an unmerged branch (githack), the station links still open the real site. */
+if (/githack/.test(location.host)) document.querySelectorAll('a[href^="/"]').forEach(a => { a.href = "https://earthlightradio.com" + a.getAttribute("href"); });
+</script>
+</body>
+</html>
