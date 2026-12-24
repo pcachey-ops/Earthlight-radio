@@ -14,7 +14,14 @@ def test_replay_title_uses_biggest_event_and_show_name():
     evs = [ev("Earthquake", "M5.2 52 km ENE of Ossora, Russia", 5), ev("Earthquake", "M6.4 Near Attu Station, Alaska", 90), ev("Flood", "Flood · Malaysia", 30)]
     t = T.event_replay_title(ST, T0, T0 + dt.timedelta(hours=12), UTC, evs, "Live Replay", "🔴 Earth Watch · Live Global Events Tracker · Earthquakes")
     assert t.startswith("M6.4 Earthquake, Near Attu Station, Alaska")
-    assert t.endswith("Earth Watch Live Replay") and len(t) <= 100
+    assert "Earth Watch Live Replay, " in t and len(t) <= 100
+
+def test_steady_volcano_does_not_name_every_replay():
+    evs = [ev("USGS volcano alert level", "Great Sitkin: WATCH", 1), ev("Earthquake", "M4.8 2 km WNW of Agrón, Spain", 40)]
+    assert evs[0]["key"] == "volcano"
+    t = T.event_replay_title(ST, T0, T0 + dt.timedelta(hours=2), UTC, evs, "Live Replay", "🔴 Earth Watch · Live Earthquake Map")
+    assert t.startswith("M4.8 Earthquake") and "Earth Watch Live Replay" in t
+    assert "Great Sitkin" in T.event_replay_title(ST, T0, T0 + dt.timedelta(hours=2), UTC, evs[:1], "Live Replay", "🔴 Earth Watch · Live")
 
 def test_replay_title_without_events():
     t = T.event_replay_title(ST, T0, T0 + dt.timedelta(hours=12), UTC, [], "Live Replay", "🔴 Live Weather Radar USA 24/7 · Storm Tracker")
