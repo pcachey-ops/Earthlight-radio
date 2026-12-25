@@ -512,8 +512,8 @@
   function deskMark(kind, title, id, score){ if (!MARK_ON || !title) return;
     try { console.log("EL_MARK " + JSON.stringify({ at: new Date().toISOString(), station: (window.EL && EL.cfg && EL.cfg.id) || "", kind, title: String(title).slice(0, 140), id: id || "", desk: 1, score: score || 0 })); } catch(e) {} }
   /* ================= Earth Watch: the 24-hour news desk view ================= */
-  const EWC = { chat:"#7ff0dc", quake:"#ff6a3d", flood:"#2fd06a", volcano:"#ff3b3b", fire:"#ff9a2e", storm:"#e8f2ff", alert:"#ffd23f", hot:"#ff4a3a", cold:"#a07aff", world:"#7fd0ff" };
-  const KIND = { chat:"CHAT CHECK-IN · !here", quake:"EARTHQUAKE", flood:"FLOOD", volcano:"VOLCANO", fire:"FIRES SEEN FROM SPACE", storm:"TROPICAL CYCLONE", alert:"DISASTER ALERT", hot:"HOTTEST ON LAND RIGHT NOW", cold:"COLDEST ON LAND RIGHT NOW", world:"EARTH RIGHT NOW" };
+  const EWC = { santa:"#ff5a5f", chat:"#7ff0dc", quake:"#ff6a3d", flood:"#2fd06a", volcano:"#ff3b3b", fire:"#ff9a2e", storm:"#e8f2ff", alert:"#ffd23f", hot:"#ff4a3a", cold:"#a07aff", world:"#7fd0ff" };
+  const KIND = { santa:"SANTA TRACKER · CHRISTMAS EVE", chat:"CHAT CHECK-IN · !here", quake:"EARTHQUAKE", flood:"FLOOD", volcano:"VOLCANO", fire:"FIRES SEEN FROM SPACE", storm:"TROPICAL CYCLONE", alert:"DISASTER ALERT", hot:"HOTTEST ON LAND RIGHT NOW", cold:"COLDEST ON LAND RIGHT NOW", world:"EARTH RIGHT NOW" };
   const fmtC = c => `${Math.round(c)} °C · ${Math.round(c * 9 / 5 + 32)} °F`;
   const llTxt = (la, lo) => `${Math.abs(la).toFixed(1)}° ${la >= 0 ? "N" : "S"}, ${Math.abs(lo).toFixed(1)}° ${lo >= 0 ? "E" : "W"}`;
   const local = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: (window.EL && EL.TZ) || "America/New_York", timeZoneName:"short" }).format(d);
@@ -909,10 +909,11 @@
       if (cp && S.to) { S.chatT = cp.t; let lt = ""; try { lt = new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", timeZone: cp.tz, timeZoneName:"short" }).format(nows); } catch(e) {}
         st = { kind:"chat", lat: cp.lat, lon: cp.lon, zoom: 1300, title: cp.label, place: `${cp.user} said hello from here · live chat`, rows: lt ? [["Local time", lt]] : [],
           means: "Type !here and your city in the live chat and the globe flies to you.", src: "City: GeoNames · live chat" }; }
-      else if (GO.want) { const k = GO.want; GO.want = null; st = k === "world" ? null : ev.find(x => goFit(x, k)); if (!st) st = { kind:"world", lat: 14, lon: S.lon, zoom: 0, hold: WORLD, title: "Earth right now", place: "" }; }
+      else if (GO.want) { const k = GO.want; GO.want = null; st = k === "santa" && window.EL_SANTA ? EL_SANTA.stop() : k === "world" ? null : ev.find(x => goFit(x, k)); if (!st) st = { kind:"world", lat: 14, lon: S.lon, zoom: 0, hold: WORLD, title: "Earth right now", place: "" }; }
       else if (fr) { const it = fr[0], q = it.kind === "quake" && D.quakes.find(x => x.id === it.id); st = ev.find(x => x.it && x.it.id === it.id) || (q && { kind:"quake", lat:q.lat, lon:q.lon, it:q, zoom:1700,
           title:`M${q.mag.toFixed(1)} earthquake`, place:q.place || "location not named", rows:[["When", `${ago(q.at)} · ${local(q.at)}`], ["Depth", isFinite(q.depth) ? `${Math.round(q.depth)} km below the surface` : "not given"], ["Where", llTxt(q.lat, q.lon)]],
           means:"Each whole step on the magnitude scale releases about 32 times more energy.", src:"U.S. Geological Survey" }) || Object.assign({ kind: it.kind, lat: it.lat, lon: it.lon, it, zoom: 1700, title: it.title, place: it.sub, rows: [], src: "" }); st = Object.assign({}, st, { isNew: true }); }
+      else if (S.zooms === 2 && window.EL_SANTA && EL_SANTA.now()) { st = EL_SANTA.stop(); S.zooms++; }   // Christmas Eve: every third stop, so the whole Earth that follows shows his trail (engine/santa.js)
       else if (!S.to || S.to.kind !== "world" && (S.zooms >= 3 || !ev.length)) {
         S.zooms = 0; S.worlds++; const c3 = S.worlds % 3, temp = c3 === 0, geo = !temp && geoOn ? (c3 === 1 ? "E" : "W") : null;
         st = { kind:"world", lat: 14, lon: S.lon, temp, geo, zoom: 0, hold: S.worlds === 1 ? WORLD1 : WORLD, title: temp ? "Air temperature right now" : "Earth right now",
@@ -928,6 +929,7 @@
         else if (st.kind === "alert" && it.level) deskMark("Disaster alert", `${it.level} ${it.event} Alert, ${it.area}`, it.id, it.sev === "Extreme" ? 45 : 30);
         else if (st.kind === "alert") deskMark("Severe weather", `${st.title}, ${st.place}`, it.id, 25);
         else if (st.kind === "storm") deskMark("Tropical cyclone", st.title, it.id, 55);
+        else if (st.kind === "santa") deskMark("Santa tracker", `Santa tracker: ${st.title}`, "", 15);
         else if (st.kind === "fire") deskMark("Fires", `${st.title} ${st.place}`, "", 15);
         else deskMark(KIND[st.kind] || st.kind, `${KIND[st.kind] ? KIND[st.kind].charAt(0) + KIND[st.kind].slice(1).toLowerCase() : ""}: ${st.title}`, "", 15);
       } catch(e) {}
@@ -995,6 +997,7 @@
         g.fillStyle = /warning/i.test(v.level) ? "#ff3b3b" : /watch/i.test(v.level) ? "#ff8c1a" : "#ffd23f"; g.fill(); g.strokeStyle = "rgba(0,0,0,.7)"; g.lineWidth = 1.5; g.stroke(); }
       for (const s2 of D.storms) { const p = proj(s2.lat, s2.lon); if (!on(p)) continue; g.save(); g.translate(p.x, p.y); g.rotate(-ms / 900); g.strokeStyle = EWC.storm; g.lineWidth = 4;
         for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(0, 0, 14 * sc, i * Math.PI, i * Math.PI + 2.2); g.stroke(); } g.restore(); dot(p, 5, EWC.storm); }
+      if (window.EL_SANTA) EL_SANTA.trail(g, proj, sc);
       // city air temperatures (GFS), largest-first so labels never overlap
       if (TT.grid) { const boxes = []; const fs = Rq > 600 ? 17 : 14; g.textAlign = "left";
         for (const [n, la, lo] of CITIES) { const p = proj(la, lo); if (p.z < .3 || p.x < PL + PW + 6 || p.x > PR - 6 || p.y < PT || p.y > PB) continue; const c = tempAt(la, lo); if (c == null) continue;
@@ -1013,8 +1016,9 @@
           g.font = `800 24px ${FONT}`; let lab = st.kind === "quake" ? st.title.replace(" earthquake", "") + " · " + shortPlace(st.place) : st.title; lab = fitT(g, lab, 600);
           const lw = g.measureText(lab).width, lx = tall ? p.x - lw / 2 : Math.max(PL + PW + 16, Math.min(p.x - lw / 2, CARD.x - 24 - lw)), ly = p.y - (tall ? 62 : 92); g.fillStyle = "rgba(6,10,18,.72)"; rr(g, lx - 10, ly - 26, lw + 20, 36, 8); g.fill();
           g.fillStyle = "#fff"; g.fillText(lab, lx, ly); } }
+      if (window.EL_SANTA) EL_SANTA.draw(g, proj, sc, ms, world);
       leftPanel(g); const evs = S0.list.filter(x => x.kind !== "world");
-      const nx = S.to.kind !== "world" && S.zooms >= 3 ? { kind:"world", title:"" } : (S.nx && S.nxFor === S.t0 ? S.nx : (S.nxFor = S.t0, S.nx = peekNext(evs)));
+      const nx = S.to.kind !== "world" && S.zooms >= 3 ? { kind:"world", title:"" } : S.to.kind !== "world" && S.zooms === 2 && window.EL_SANTA && EL_SANTA.now() ? { kind:"santa", title:"where he is now" } : (S.nx && S.nxFor === S.t0 ? S.nx : (S.nxFor = S.t0, S.nx = peekNext(evs)));
       if (!world) popCard(g, st, Math.min(1, Math.max(0, (t - TURN - ZIN * .8) / 500)) * (1 - Math.min(1, Math.max(0, (t - TURN - ZIN - (st.hold || HOLD)) / 400))), nows, t - TURN - ZIN); else { pipPlace(g.canvas, VID, 0); latest(g); }
       rightPanel(g, st, nx, t / dur(st), nows, ms);
       return true; };

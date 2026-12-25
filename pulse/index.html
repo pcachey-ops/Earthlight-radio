@@ -39,7 +39,8 @@
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
 <script src="../engine/watching.js?v=1"></script>
-<script src="../engine/ewdesk3.js?v=3"></script>
+<script src="../engine/santa.js?v=1"></script>
+<script src="../engine/ewdesk3.js?v=4"></script>
 <style>
 body.globeOn .card{opacity:0 !important;pointer-events:none;transition:opacity .8s}
 @media (max-width:1400px){body.globeOn .vLine{display:none!important}}
@@ -236,6 +237,7 @@ const hybridView = { secs:50, label:"", credit:"USGS · NASA FIRMS · USGS Volca
 /* ---- newsreel ticker along the bottom: the latest earthquakes, fires and volcano alerts, each with its source ---- */
 async function ticker(){
   const out = [], now = Date.now(), ago = d => { const m = Math.round((now - d) / 60000); return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  if (window.EL_SANTA) out.push(...EL_SANTA.ticker());   // Christmas Eve only
   const big = Q.list.filter(q => q.mag >= 4.5).sort((a, b) => b.time - a.time).slice(0, 5);
   for (const q of big) out.push({ k:`M${q.mag.toFixed(1)} earthquake`, t:`${q.place} · ${ago(q.time)}`, c: q.mag >= 6 ? "#ff5a4a" : "#7cc8ff", hot: q.mag >= 6 });
   if (Q.at) out.push({ k:"Earthquakes · USGS", t:`${Q.list.length} of magnitude 2.5 or more in the past 24 hours` + (Q.list.length ? `, largest M${Math.max(...Q.list.map(q => q.mag)).toFixed(1)}` : ""), c:"#7cc8ff" });
