@@ -1,0 +1,59 @@
+/* 1rem = 10px on a 1920x1080 screen (kit.css). The slate blue comes from Voyager 1's 1990 picture of Earth, the gold from NASA's photo of the record. */
+body{background:#0f1d28;color:#eef0ea}
+#c{position:fixed;inset:0}
+#photo{position:fixed;inset:0;opacity:0;transition:opacity 2.4s;overflow:hidden;background:#17242f}
+#photo i{position:absolute;background:url(img/pale-blue-dot-pia23645.webp) center/100% 100%;will-change:transform}
+.on-dot #photo{opacity:1}
+.sc{position:fixed;left:113rem;width:71rem;top:8rem;bottom:27rem;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s}
+.sc.on{opacity:1;visibility:visible}
+h1,h2{font-weight:800;font-size:9.6rem;line-height:.9;letter-spacing:-.01em;text-wrap:balance}
+.lead{font-size:3.1rem;font-weight:500;line-height:1.22;margin-top:1.8rem;color:#c4ced2;text-wrap:pretty}
+.now{margin-top:3.2rem;min-height:27.5rem}
+.now .t{font-size:5.6rem;font-weight:800;line-height:1;text-wrap:balance}
+.now .w{font-size:3.3rem;font-weight:600;line-height:1.15;margin-top:.9rem;color:#dfe5e3}
+.now .d{font-size:3.3rem;font-weight:500;line-height:1.2;margin-top:1.4rem;color:#c4ced2;text-wrap:pretty}
+.now .d b{color:#f2cd62;font-weight:700}
+.now.new .t,.now.new .w,.now.new .d{animation:in .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(1.2rem)}}
+.past{list-style:none;margin-top:1rem}
+.past li{display:grid;grid-template-columns:12.5rem 1fr;gap:1.6rem;align-items:baseline;font-size:2.7rem;font-weight:500;line-height:1.2;padding:.55rem 0;color:#a9b7bd}
+.past li span{color:#d9b356;font-weight:600;white-space:nowrap}
+.past li em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{position:fixed;left:113rem;width:71rem;bottom:8.4rem;transition:opacity 1s}
+#vg{display:flex;flex-wrap:wrap;gap:0 1.2rem;align-items:baseline;font-size:3rem;font-weight:600}
+#vg .l{flex:0 0 100%}
+#vg b{font-size:6rem;font-weight:800;line-height:1;color:#f2cd62;letter-spacing:.005em}
+#alt{font-size:2.7rem;font-weight:500;line-height:1.2;color:#c4ced2;margin-top:.8rem;min-height:6.6rem;text-wrap:pretty}
+#src{position:fixed;left:113rem;width:57rem;bottom:2.4rem;font-size:1.9rem;line-height:1.2;font-weight:500;color:#93a3aa}
+#hello{top:0;bottom:0;left:107rem;width:78rem;display:flex;flex-direction:column;justify-content:center;padding-bottom:4rem}
+.kick{font-size:3.6rem;font-weight:700;color:#f2cd62}
+.orig{font-family:"Greet","Greet SC","Greet JP",serif;font-weight:600;font-size:6.6rem;line-height:1.42;margin:1.4rem 0 2rem;text-wrap:balance}
+.orig.s{font-size:9.6rem}.orig.l{font-size:5.2rem}.orig:empty{display:none}
+.eng{font-size:5rem;font-weight:600;line-height:1.14;text-wrap:balance}
+.foot{font-size:2.7rem;font-weight:500;line-height:1.25;color:#a9b7bd;margin-top:4.4rem;text-wrap:pretty;max-width:66rem}
+#hello .kick,#hello .orig,#hello .eng{transition:opacity .7s}#hello.sw .kick,#hello.sw .orig,#hello.sw .eng{opacity:0}
+#dot{left:9rem;width:66rem;top:auto;bottom:9rem}#dot h2{font-size:8rem}#dot .lead{color:#eef0ea}
+.on-dot #bar,.on-hello #bar{opacity:0}.on-dot #src{left:9rem;color:#d7dee0}.on-hello #src{left:107rem}
+#bday{position:fixed;left:3rem;bottom:2.4rem;z-index:30;font-size:2.1rem;font-weight:600;line-height:1.15}
+#bday label{display:block;max-width:19rem;text-wrap:balance}
+#bday div{display:flex;gap:.8rem;margin-top:.8rem}
+#bday input,#bday button{font:inherit;height:4.6rem;padding:0 1.2rem;border-radius:.4rem;border:.15rem solid #6f828c;background:#0f1d28;color:inherit;color-scheme:dark}
+#bday button{background:#eef0ea;color:#0f1d28;border-color:#eef0ea}
+#bday button:focus-visible,#bday input:focus-visible{outline:.3rem solid #f2cd62;outline-offset:.2rem}
+.on-dot #bday,.on-hello #bday{display:none}
+.k-sound{--sound-b:2.4rem}
+.stream #src{width:71rem}
+/* a phone held sideways */
+@media (orientation:landscape) and (max-height:520px){
+  .sc,#bar,#src{left:71.5rem;width:67rem}.sc{top:4.4rem;bottom:19rem}h1{font-size:6.6rem}.lead{font-size:2.6rem;margin-top:1rem}
+  .now{margin-top:1.6rem;min-height:0}.now .t{font-size:4.6rem}.now .w,.now .d{font-size:2.8rem;margin-top:.5rem}.past{display:none}
+  #bar{bottom:6.6rem}#vg{font-size:2.6rem}#vg b{font-size:4.6rem}#alt{font-size:2.4rem;min-height:0;margin-top:.3rem}#src{display:none}
+  #hello{left:69.5rem;width:70rem;top:0;bottom:0}.orig{font-size:5rem}.orig.s{font-size:7.4rem}.orig.l{font-size:4rem}.eng{font-size:4rem}.foot{font-size:2.4rem;margin-top:2.4rem}
+  #dot{left:6rem;bottom:4rem;top:auto;width:60rem}#dot h2{font-size:6rem}#bday{display:none}.k-sound{--sound-b:1.4rem;font-size:2.2rem;height:4.4rem}}
+/* a phone held upright: the record on top, words below */
+@media (orientation:portrait){
+  .sc,#bar,#src{left:3.4rem;width:55rem}.sc{top:63rem;bottom:auto}h1{font-size:6.8rem}.lead{font-size:2.7rem;margin-top:1rem}
+  .now{margin-top:1.8rem;min-height:21rem}.now .t{font-size:4.5rem}.now .w,.now .d{font-size:2.9rem;margin-top:.6rem}.past{display:none}
+  #bar{bottom:11rem}#vg{font-size:2.6rem}#vg b{font-size:4.4rem}#alt{font-size:2.5rem}#src{display:none}
+  #hello{left:3.4rem;width:55rem;top:61.5rem;bottom:auto;padding:0}.kick{font-size:3.2rem}.orig{font-size:4.6rem;margin:.6rem 0 1rem}.orig.s{font-size:7rem}.orig.l{font-size:3.7rem}.eng{font-size:3.8rem}.foot{font-size:2.5rem;margin-top:2.4rem}
+  #dot{left:3.4rem;width:55rem;top:auto;bottom:12rem}#dot h2{font-size:6rem}#bday{display:none}}
