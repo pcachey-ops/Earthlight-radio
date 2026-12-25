@@ -5,7 +5,7 @@
 "use strict";
 window.DATA = (() => {
   const SW = "https://services.swpc.noaa.gov/", RAW = "https://raw.githubusercontent.com/pcachey-ops/earthlight-radio/data/";
-  const D = { kp: null, fc: [], wind: null, mag: null, dens: null, ov: null, alert: null, flare: null, xr: [], spots: null, launches: [], crew: null, tle: null, tleAt: null, space: null, sun: null, goes: null, goesAt: null };
+  const D = { kp: null, fc: [], wind: null, mag: null, dens: null, ov: null, alert: null, flare: null, xr: [], spots: null, launches: [], crew: null, tle: null, tleAt: null, space: null, sun: null, goes: null, goesAt: null, cor: [] };
   const get = async u => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw r.status; return r.json(); };
   const utc = s => new Date(String(s).replace(" ", "T").replace(/Z?$/, "Z"));
   const every = (f, min) => { const g = () => Promise.resolve().then(f).catch(() => {}); g(); setInterval(g, min * 60e3); };
@@ -39,6 +39,15 @@ window.DATA = (() => {
   const pic = (u, k) => new Promise(res => { const im = new Image(); im.onload = () => { D[k] = im; D[k + "At"] = new Date(); res(); }; im.onerror = res; im.src = u + "?t=" + Math.floor(Date.now() / 6e5); });
   every(() => pic(SW + "images/animations/suvi/primary/304/latest.png", "sun304"), 15);
   every(() => pic(SW + "images/animations/suvi/primary/171/latest.png", "sun171"), 15);
+  every(() => pic(SW + "images/animations/suvi/primary/195/latest.png", "sun195"), 20);
+  every(() => pic(SW + "images/animations/suvi/primary/284/latest.png", "sun284"), 20);
+  /* the grey ordinary-light picture gets a warm colour and more contrast, so the spots show */
+  every(async () => { await pic(SW + "images/animations/sdo-hmii/latest.jpg", "hmi0"); const im = D.hmi0; if (!im) return; const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d"); g.filter = "contrast(1.35) brightness(1.75)"; g.drawImage(im, 0, 0, 1024, 1024); g.filter = "none"; g.globalCompositeOperation = "multiply"; g.fillStyle = "#ffc45e"; g.fillRect(0, 0, 1024, 1024); D.hmi = c; }, 30);
+  /* NOAA's coronagraph: the last 24 hours, one picture every 45 minutes, cut to a round picture around the Sun; only new pictures are loaded */
+  every(async () => { const B = SW + "images/animations/ccor1/", l = [...new Set((await (await fetch(B, { cache: "no-store" })).text()).match(/\d{8}_\d{4}_ccor1_1024by960\.jpg/g) || [])].sort().map(f => ({ f, at: utc(`${f.slice(0, 4)}-${f.slice(4, 6)}-${f.slice(6, 8)}T${f.slice(9, 11)}:${f.slice(11, 13)}:00`) })), out = []; let last = 0; const from = l.length ? +l[l.length - 1].at - 24 * 36e5 : 0;
+    for (const x of l.filter(x => +x.at >= from)) { if (+x.at - last < 44 * 60e3) continue; last = +x.at; const old = D.cor.find(o => o.f === x.f); if (old) { out.push(old); continue; }
+      await new Promise(res => { const im = new Image(); im.onload = () => { const S = 640, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), k = im.width / 1204; g.drawImage(im, (597 - 490) * k, (597 - 490) * k, 980 * k, 980 * k, 0, 0, S, S); g.globalCompositeOperation = "destination-in"; const r = g.createRadialGradient(S / 2, S / 2, S * .4, S / 2, S / 2, S * .5); r.addColorStop(0, "#000"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, S, S); out.push({ f: x.f, at: x.at, c }); res(); }; im.onerror = res; im.src = B + x.f; }); }
+    if (out.length) D.cor = out; }, 30);
   every(() => pic("https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/1808x1808.jpg", "goes"), 15);
   return D;
 })();

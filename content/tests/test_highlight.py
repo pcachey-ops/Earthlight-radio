@@ -17,6 +17,13 @@ def test_earth_names_the_largest_recent_quake():
     s, d = HL.earth(3, {"features": [q(5.4, "Pacific-Antarctic Ridge"), q(6.9, "5 km S of X, Peru", 23), q(5.1, "88 km SE of Shinmachi, Japan")]})
     assert s[0] == "M5.4 Pacific-Antarctic Ridge Quake, Volcanoes & Storms" and s[2] == "M5.4 Pacific-Antarctic Ridge Quake" and "M5.1 88 km SE of Shinmachi, Japan" in d and "Peru" not in d
 
+def test_space_leads_with_what_is_happening():
+    t = lambda h: iso(now() + dt.timedelta(hours=h))
+    l = lambda h, name, st="Go": {"net": t(h), "name": name + " | X", "status": {"abbrev": st}, "rocket": {"configuration": {"name": name}}, "mission": {"name": "Starlink"}}
+    s, d = HL.space(3, {"results": [l(1, "Too Soon"), l(20, "Electron", "TBD"), l(30, "Falcon 9")]}, [{"time_tag": t(12), "kp": 6.33}], [{"max_time": t(-5), "max_class": "X1.2"}, {"max_time": t(-30), "max_class": "X9.0"}])
+    assert s.startswith("X1.2 Solar Flare, Aurora Forecast Kp 6.3, Falcon 9 Launch ") and s.endswith(", Sun & Planets") and "Electron" not in d and "Falcon 9, Starlink" in d
+    assert HL.space(3, {}, [], []) == ("Planets, Sun, Space Station & Aurora", "")
+
 def test_every_headline_stays_whole():
     for k, st in catalog()[0].items():
         if st.get("headline"):
