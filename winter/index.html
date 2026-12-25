@@ -366,9 +366,12 @@ const W_TYPES = [   // NWS hazard map colours, a few brightened to read on the d
   { k:"wwa", n:"Winter weather advisory", c:"#8a7bff", ev:["Winter Weather Advisory"] },
   { k:"cwa", n:"Cold weather advisory", c:"#8fd8e8", ev:["Cold Weather Advisory", "Wind Chill Advisory"] }];
 const TYPE_OF = Object.fromEntries(W_TYPES.flatMap(t => t.ev.map(e => [e, t])));
-const RW = new WeakMap();   // d3 wants clockwise rings; GeoJSON (RFC 7946) is often counterclockwise, which d3 would fill as "the whole world minus this area"
+const RW = new WeakMap();   // d3 wants clockwise outlines; GeoJSON (RFC 7946) is often counterclockwise, which d3 would fill as "the whole world minus this area"
+// each piece is turned the right way round on its own: some NWS zones (Lake Michigan shore, 12/24) are collections of pieces drawn in mixed directions, and one wrong piece washes the whole map in its colour
 function ring(geo){ if (!geo || RW.has(geo)) return RW.get(geo) || geo; let out = geo;
-  try { if (/Polygon/.test(geo.type) && d3.geoArea(geo) > 2 * Math.PI) out = { type: geo.type, coordinates: geo.type === "Polygon" ? geo.coordinates.map(r => r.slice().reverse()) : geo.coordinates.map(p => p.map(r => r.slice().reverse())) }; } catch(e) {}
+  try { const polys = [], walk = q => { if (!q) return; if (q.type === "GeometryCollection") q.geometries.forEach(walk); else if (q.type === "Polygon") polys.push(q.coordinates); else if (q.type === "MultiPolygon") polys.push(...q.coordinates); }; walk(geo);
+    const turn = (r, hole) => (d3.geoArea({ type:"Polygon", coordinates:[r] }) > 2 * Math.PI) !== hole ? r.slice().reverse() : r;
+    if (polys.length) out = { type:"MultiPolygon", coordinates: polys.map(p => p.map((r, i) => turn(r, i > 0))) }; } catch(e) {}
   RW.set(geo, out); return out; }
 const HY = { warn: [], zones: {}, gauges: [], storms: [], cone: {}, track: {}, at: {} };
 // a part of the NWS alert text, e.g. "* WHAT...Heavy snow. Total snow accumulations up to 11 inches." (the forecaster's own words)
@@ -651,7 +654,7 @@ EL.start({
 </script>
 <style>#pvBar{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#ffd23f;color:#000;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;padding:4px 10px;border-radius:6px}
 /* phone ?stream: the stream time line blew up over the header (same fix as Earth Watch PR 160) */
-@media (max-width:1400px){.vLine{display:none!important}}</style>
+@media (max-width:1400px){.vLine{display:none!important}}html{--vdim:0!important;--vb:1!important}</style>
 
 <style>
 /* Christmas countdown (Peter 12/19: the countdown from the Christmas stream, on the winter tracker; same clock, boxes and colours as christmas/show.js) */
