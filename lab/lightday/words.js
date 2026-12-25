@@ -24,14 +24,15 @@ GREETINGS: [
   ["German", "Herzliche Grüße an alle", "Heartfelt greetings to all."],
   ["Spanish", "Hola y saludos a todos", "Hello and greetings to all."]],
 HELLO: ["English", "Hello from the children of planet Earth.", ""],
-YEARS: [
-  ["1928-09-03", "Alexander Fleming notices penicillin"], ["1930-02-18", "Clyde Tombaugh discovers Pluto"], ["1932-05-21", "Amelia Earhart completes her solo Atlantic flight"],
-  ["1937-05-27", "The Golden Gate Bridge opens"], ["1945-10-24", "The United Nations is founded"], ["1947-12-16", "The first transistor works, at Bell Labs"],
-  ["1950-10-01", "Alan Turing’s paper asks, “Can machines think?”"], ["1953-05-29", "Hillary and Norgay reach the top of Everest"], ["1957-10-04", "Sputnik 1, the first satellite, is launched"],
-  ["1961-04-12", "Yuri Gagarin orbits the Earth"], ["1969-07-20", "Apollo 11 lands on the Moon"], ["1974-11-16", "The Arecibo telescope sends a radio message to a star cluster"],
-  ["1977-09-05", "Voyager 1 is launched"], ["1980-05-08", "Smallpox is declared eradicated"], ["1986-01-24", "Voyager 2 flies past Uranus"], ["1990-02-14", "Voyager 1 photographs Earth from beyond Neptune’s orbit"],
-  ["1995-10-06", "The first planet around a Sun-like star is announced"], ["2000-11-02", "The first crew moves into the International Space Station"], ["2012-08-25", "Voyager 1 enters interstellar space"],
-  ["2015-07-14", "New Horizons flies past Pluto"], ["2021-12-25", "The James Webb Space Telescope is launched"]],
+YEARS: [   // written as someone far away would see them happen
+  ["1928-09-28", "Alexander Fleming is noticing penicillin"], ["1930-02-18", "Clyde Tombaugh is discovering Pluto"], ["1932-05-21", "Amelia Earhart is finishing her solo flight across the Atlantic"],
+  ["1937-05-27", "The Golden Gate Bridge is opening"], ["1945-10-24", "The United Nations is being founded"], ["1947-12-23", "The first transistor is being shown at Bell Labs"],
+  ["1953-05-29", "Hillary and Norgay are standing on top of Everest"], ["1957-10-04", "Sputnik 1, the first satellite, is being launched"],
+  ["1961-04-12", "Yuri Gagarin is becoming the first person in space"], ["1969-07-20", "Apollo 11 is landing on the Moon"], ["1977-09-05", "Voyager 1 is being launched"], ["1980-05-08", "Smallpox is being declared eradicated"],
+  ["2000-11-02", "The first crew is moving into the International Space Station"], ["2015-07-14", "New Horizons is flying past Pluto"], ["2021-12-25", "The James Webb Space Telescope is being launched"]],
+/* stars the needle stops at, and what they are */
+STOPS: { "Mizar": "a star in the handle of the Big Dipper", "Castor": "one of the two bright stars of Gemini, the Twins", "Capella": "the brightest star in Auriga", "Arcturus": "the brightest star in Boötes", "Pollux": "one of the two bright stars of Gemini, the Twins",
+  "Vega": "the brightest star in Lyra", "Altair": "the brightest star in Aquila", "Sirius": "the brightest star in the night sky", "Alpha Centauri": "the closest star system to our own" },
 STARS: [
   ["Alpha Centauri", "Centaurus", 4.3, 14.661, -60.834], ["Barnard’s Star", "Ophiuchus", 5.9, 17.963, 4.693], ["Sirius", "Canis Major", 8.6, 6.752, -16.716], ["Procyon", "Canis Minor", 11.5, 7.655, 5.225],
   ["Altair", "Aquila", 16.7, 19.846, 8.868], ["Vega", "Lyra", 25.0, 18.616, 38.784], ["Fomalhaut", "Piscis Austrinus", 25.1, 22.961, -29.622], ["Pollux", "Gemini", 33.8, 7.755, 28.026],

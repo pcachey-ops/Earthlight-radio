@@ -3,41 +3,41 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>One Light-Day · Earthlight test channel</title><meta name="theme-color" content="#0f1d28">
-<link rel="stylesheet" href="../kit.css?v=1"><link rel="stylesheet" href="greet.css?v=1"><link rel="stylesheet" href="lightday.css?v=1">
+<title>Looking Back at Earth · Earthlight test channel</title><meta name="theme-color" content="#0f1d28">
+<link rel="stylesheet" href="../kit.css?v=1"><link rel="stylesheet" href="greet.css?v=1"><link rel="stylesheet" href="lightday.css?v=2">
 </head>
 <body>
 <canvas id="c" aria-label="A gold record. Each ring is light that left Earth in the past 24 hours."></canvas>
 <div id="photo"></div>
 <section id="day" class="sc">
-  <h1>One light-day</h1>
-  <p class="lead">Each ring is light that left Earth when something happened here. The edge of the record is as far away as Voyager&nbsp;1.</p>
+  <h1>Looking back at Earth</h1>
+  <p class="lead">Light takes time to travel, so from far away you would see Earth as it used to be.</p>
+  <div class="clock" id="dClock"></div>
   <div class="now" id="dNow"></div>
-  <ol class="past" id="dPast"></ol>
 </section>
 <section id="hello" class="sc">
   <p class="kick" id="hLang"></p><p class="orig" id="hOrig"></p><p class="eng" id="hEng"></p>
   <p class="foot">One of 55 recorded greetings on the Golden Record, a gold-plated copper disc carried by Voyager&nbsp;1 and Voyager&nbsp;2 since 1977.</p>
 </section>
 <section id="years" class="sc">
-  <h1>100 light-years</h1>
-  <p class="lead">Now each ring is a day from the past century, drawn at the distance its light has traveled since.</p>
+  <h1>Looking back at Earth</h1>
+  <p class="lead">From the distance of the stars, you would be looking back years.</p>
+  <div class="clock y" id="yClock"></div>
   <div class="now" id="yNow"></div>
-  <ol class="past" id="yPast"></ol>
 </section>
 <section id="dot" class="sc">
-  <h2>Earth, seen by Voyager&nbsp;1</h2>
-  <p class="lead">February 14, 1990, from about 3.8 billion miles away. Earth is the small bright speck in the band of light, less than one pixel wide in the original picture.</p>
-  <p class="lead">Voyager&nbsp;1 is now <b id="dotKm"></b> miles from Earth.</p>
+  <h2>Voyager&nbsp;1 did look&nbsp;back</h2>
+  <p class="lead">On February 14, 1990, it turned its camera toward home and took this picture. The small bright speck in the band of light is Earth, about 3.8 billion miles away.</p>
+  <p class="lead">Voyager&nbsp;1 is now <b id="dotKm"></b> miles away, and its cameras are off.</p>
 </section>
-<footer id="bar"><div id="vg"><span class="l">Voyager&nbsp;1 is now</span><b id="vgKm"></b><span>miles from Earth</span></div><div id="alt"></div></footer>
-<form id="bday" class="web"><label for="bd">Where is the light from the day you were born?</label><div><input id="bd" type="date" min="1900-01-01" required><button>Show me</button></div></form>
+<footer id="bar"><div id="vg"><span class="l">From Voyager&nbsp;1, it is still</span><b id="vgKm"></b><span id="vgDay"></span></div><div id="alt"></div></footer>
+<form id="bday" class="web"><label for="bd">Find the star where you are just being born</label><div><input id="bd" type="date" min="1900-01-01" required><button>Show me</button></div></form>
 <p id="src"></p>
 <script src="../kit.js?v=2"></script>
 <script src="../../space/astronomy.js?v=1"></script>
-<script src="words.js?v=1"></script>
+<script src="words.js?v=2"></script>
 <script src="sound.js?v=1"></script>
-<script src="lightday.js?v=1"></script>
+<script src="lightday.js?v=2"></script>
 <noscript><p>This page needs JavaScript.</p></noscript>
 </body>
 </html>
