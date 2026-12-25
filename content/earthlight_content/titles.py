@@ -67,9 +67,11 @@ def replay_title(st, start, end, zone, top_event=None):
     return check(fit([subject(st, start), block_date(start, end, zone), event_phrase(top_event) if top_event else None]))
 
 def short_name(live_title):
-    """The show's own name from its live title: "🔴 Earth Watch · Live Global ..." -> "Earth Watch"."""
+    """The show's own name from its live title: "🔴 Earth Watch · Live Global ..." -> "Earth Watch", and
+    "🔴 Earth LIVE 24/7 · Global Real-Time Planetary Monitoring System: M5.4 ..." -> "Earth"."""
     t = re.sub(r"^[^A-Za-z0-9]+", "", live_title or "").replace("LIVE:", "").strip()
-    return re.split(r"\s+[·|–-]\s+", t)[0].strip() or "Earthlight"
+    t = re.split(r"\s+[·|–-]\s+", t)[0].strip()
+    return re.sub(r"(\s+live)?\s+24/7$", "", t, flags=re.I).strip() or "Earthlight"
 
 def replay_top(evs):
     """The event a replay is named after. A volcano that simply stays at WATCH or ADVISORY is on the desk every day, so it

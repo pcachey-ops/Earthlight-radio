@@ -26,6 +26,9 @@ DEFAULTS = {
     # a new one with the same title, description and thumbnail, even in review mode. The finished broadcast stays up as a
     # replay titled after the biggest event the desk showed in it, with chapter timestamps for every event.
     "replays": {"streams": [], "label": "Live Replay"},
+    # Peter 12/24: a stream's name never changes, the highlight after it does. Streams listed here get a fresh highlight in
+    # the live title and description every few hours, even in review mode (about 51 quota units each time).
+    "highlights": {"streams": [], "hours": 3},
     "timezone": "America/New_York",
     "rotation_hours": [6, 18],         # local start times of the 12-hour blocks
     "rotation_stagger_min": 7,         # stations restart a few minutes apart, never all at once

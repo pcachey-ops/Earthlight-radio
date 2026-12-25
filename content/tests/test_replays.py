@@ -25,7 +25,7 @@ def test_steady_volcano_does_not_name_every_replay():
 
 def test_replay_title_without_events():
     t = T.event_replay_title(ST, T0, T0 + dt.timedelta(hours=12), UTC, [], "Live Replay", "🔴 Live Weather Radar USA 24/7 · Storm Tracker")
-    assert t.startswith("Live Weather Radar USA 24/7 Live Replay ·")
+    assert t.startswith("Live Weather Radar USA Live Replay ·")
 
 def test_chapters():
     evs = [ev("Earthquake", "M5.2 52 km ENE of Ossora, Russia", 2), ev("Volcano", "Kilauea", 2.05), ev("Flood", "Flood · Malaysia", 75), ev("Earthquake", "M5.2 52 km ENE of Ossora, Russia", 200)]
