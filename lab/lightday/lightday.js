@@ -1,14 +1,14 @@
-/* One Light-Day. Light leaving Earth spreads out as a growing sphere. Cut through the middle, everything that happened here in the past day is a ring:
+/* Looking Back at Earth (first version: One Light-Day). Light takes time to travel, so from far away you would see Earth as it used to be. The needle is the place you look from:
+   it stops at each ring and the clock beside it shows what time it still is on Earth, seen from there. Light leaving Earth spreads out as a growing sphere. Cut through the middle, everything that happened here in the past day is a ring:
    the older, the farther out. Voyager 1 is a little more than one light-day away, so it marks the edge. A needle plays the rings from the edge (a day ago) to the
    center (now), the way the Golden Record on Voyager is played, from the outside in.
-   Scenes: day (24 hours) > hello (greetings) > years (100 light-years) > dot (Voyager 1's picture of Earth) and round again.
+   Scenes: day (24 hours) > dot (Voyager 1's picture of Earth) > hello (greetings) > years (100 light-years) and round again.
    ?scene=years starts there, &hold stays, &skip=40 starts 40 seconds in, ?stream = no buttons. */
 "use strict";
 (() => {
 const A = Astronomy, $ = K.$, esc = K.esc, nf = K.nf, mix = K.mix, clamp = K.clamp, ease = K.ease;
 const AU = 149597870.7, C = 299792.458, MI = .621371, RAD = Math.PI / 180, HR = 36e5, YR = 365.25 * 864e5, ET = "America/New_York", TAU = Math.PI * 2;
 const INK = { sun: "#fff3cf", quake: "#3a1206", wx: "#0d3b4a", launch: "#9c1c0c", year: "#3a1206", you: "#fff" };
-const LIST = { sun: "sunrise", quake: "earthquake", wx: "weather report", launch: "rocket launch" };
 
 /* ---------- where the spacecraft and planets are ---------- */
 const memo = {}, keep = (k, ms, f) => { const c = memo[k], n = Date.now(); if (c && n - c.t < ms) return c.v; const v = f(); memo[k] = { t: n, v }; return v; };
@@ -34,29 +34,30 @@ const place = p => String(p || "").replace(/^(\d+) km ([NSEW]{1,3}) of /, (_, k,
 const ST = { AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming" };
 K.every(5 * 6e4, async () => { const j = await K.json("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson", { cache: "no-store" });
   F.quakes = j.features.filter(f => f.properties.type === "earthquake" && Date.now() - f.properties.time < 26 * HR).sort((a, b) => b.properties.mag - a.properties.mag).slice(0, 18)
-    .map(f => ({ kind: "quake", t: f.properties.time, mag: f.properties.mag, title: `Magnitude ${f.properties.mag.toFixed(1)} earthquake`, where: place(f.properties.place) })); build(); });
+    .map(f => ({ kind: "quake", t: f.properties.time, mag: f.properties.mag, title: `A magnitude ${f.properties.mag.toFixed(1)} earthquake is striking`, where: place(f.properties.place) })); build(); });
 /* National Weather Service local storm reports: from each third of the day the deepest snow, the strongest wind gust and the heaviest rain, each state at most twice */
 K.every(10 * 6e4, async () => { const j = await K.json("https://mesonet.agron.iastate.edu/geojson/lsr.geojson?hours=25"), out = [], used = {}, n = Date.now();
   const R = j.features.map(f => f.properties).map(p => ({ p, t: Date.parse(p.valid), m: +p.magnitude })).filter(r => r.m > 0 && ST[r.p.st] && r.t < n);
-  const kinds = [[/^SNOW$/, r => r.m <= 60, 3, r => `${+r.m.toFixed(1)} ${r.m === 1 ? "inch" : "inches"} of snow reported`], [/WND GST$/, r => r.m <= 150, 50, r => `${Math.round(r.m)} mph wind gust`], [/^RAIN$|HEAVY RAIN/, r => r.m <= 25, 2, r => `${+r.m.toFixed(1)} inches of rain reported`], [/^HAIL$/, r => r.m <= 6, 1, r => `${+r.m.toFixed(2)}-inch hail`]];
+  const kinds = [[/^SNOW$/, r => r.m <= 60, 3, r => `${+r.m.toFixed(1)} ${r.m === 1 ? "inch" : "inches"} of snow ${r.m === 1 ? "is" : "are"} being reported`], [/WND GST$/, r => r.m <= 150, 50, r => `A wind gust is hitting ${Math.round(r.m)} mph`], [/^RAIN$|HEAVY RAIN/, r => r.m <= 25, 2, r => `${+r.m.toFixed(1)} inches of rain are being reported`], [/^HAIL$/, r => r.m <= 6, 1, r => `${+r.m.toFixed(2)}-inch hail is falling`]];
   for (let k = 0; k < 3; k++) for (const [re, ok, min, say] of kinds) { const l = R.filter(r => re.test(r.p.typetext) && ok(r) && r.m >= min && n - r.t >= k * 8 * HR && n - r.t < (k + 1) * 8 * HR && (used[r.p.st] || 0) < 2).sort((a, b) => b.m - a.m)[0]; if (!l) continue; used[l.p.st] = (used[l.p.st] || 0) + 1;
     out.push({ kind: "wx", t: l.t, title: say(l), where: `${/^\d+(\.\d+)?\s+[NSEW]{1,3}\s/.test(l.p.city) ? "Near " : ""}${l.p.city.replace(/^\d+(\.\d+)?\s+[NSEW]{1,3}\s+/, "")}, ${ST[l.p.st]}` }); }
   F.wx = out; build(); });
 /* Launch Library 2 allows few calls an hour: at most one per 30 minutes, kept in the browser */
 K.every(30 * 6e4, async () => { const key = "el_ll_lightday"; let c = null; try { c = JSON.parse(localStorage.getItem(key)); } catch(e) {}
   if (!c || Date.now() - c.t > 29 * 6e4) { let l = c ? c.l : []; try { l = (await K.json("https://ll.thespacedevs.com/2.2.0/launch/previous/?limit=8&mode=list")).results.map(r => ({ name: r.name, net: r.net, st: (r.status || {}).id, loc: r.location || "" })); } catch(e) {} c = { t: Date.now(), l }; try { localStorage.setItem(key, JSON.stringify(c)); } catch(e) {} }
-  F.launches = c.l.filter(r => (r.st === 3 || r.st === 4 || r.st === 7) && Date.now() - Date.parse(r.net) < 26 * HR).map(r => ({ kind: "launch", t: Date.parse(r.net), title: r.name.split("|")[0].trim() + " rocket launch", where: String(r.loc || r.name.split("|")[1] || "").replace(/, USA$/, "").trim() })); build(); });
+  F.launches = c.l.filter(r => (r.st === 3 || r.st === 4 || r.st === 7) && Date.now() - Date.parse(r.net) < 26 * HR).map(r => ({ kind: "launch", t: Date.parse(r.net), title: `A ${r.name.split("|")[0].trim()} rocket is lifting off`, where: String(r.loc || r.name.split("|")[1] || "").replace(/, USA$/, "").trim() })); build(); });
 K.every(10 * 6e4, async () => { const j = await K.json(RAW + "space/now.json", { cache: "no-store" }); F.dsn = Date.now() - Date.parse(j.at) < 3 * HR ? { at: new Date(j.at), l: [...new Set((j.dsn || []).filter(d => d.up || d.down).flatMap(d => d.targets.map(t => t.name)))] } : null; });
 function sunrises(){ const n = Date.now(); return keep("suns", 10 * 6e4, () => WORDS.CITIES.map(([name, la, lo, tz]) => { try { const e = A.SearchRiseSet("Sun", new A.Observer(la, lo, 0), 1, new Date(n - 24.2 * HR), 1.1); if (!e || +e.date > n) return null;
-  return { kind: "sun", t: +e.date, lat: la, title: "Sunrise in " + name, where: `${K.time(e.date, tz)} local time` }; } catch(x) { return null; } }).filter(Boolean)); }
+  return { kind: "sun", t: +e.date, lat: la, title: "The sun is coming up in " + name, where: "" }; } catch(x) { return null; } }).filter(Boolean)); }
 let DAY = [], RIM = 24.06;
-function build(){ RIM = craft("v1").h; const n = Date.now(); DAY = [...sunrises(), ...F.quakes, ...F.wx, ...F.launches].filter(e => n - e.t > 0 && n - e.t < RIM * HR).sort((a, b) => a.t - b.t); inkDirty = true; }
+function build(){ RIM = craft("v1").h; const n = Date.now(); DAY = [...sunrises(), ...F.quakes, ...F.wx, ...F.launches].filter(e => n - e.t > 0 && n - e.t < RIM * HR).sort((a, b) => a.t - b.t); inkDirty = true; if (t0 !== null && SC[si].id === "day" && stop === -1) plan("day"); }
 
 /* ---------- the century ---------- */
 const STARS = WORDS.STARS.map(([n, con, ly, ra, de]) => ({ n, con, ly, lon: lonOf(unit(ra * 15, de)) }));
 const YEARS = WORDS.YEARS.map(([d, title], i) => { const t = Date.parse(d + "T12:00:00Z"); return { kind: "year", i, t, date: d, title }; });
+const STARSTOP = Object.entries(WORDS.STOPS).map(([n, what], i) => { const s = STARS.find(x => x.n === n); return { kind: "star", i, star: s, what, ly: s.ly }; });
 let mine = null;
-const lyOf = e => (Date.now() - e.t) / YR, starNear = ly => { const s = STARS.reduce((a, b) => Math.abs(b.ly - ly) < Math.abs(a.ly - ly) ? b : a); return Math.abs(s.ly - ly) <= 2.6 ? s : null; };
+const lyOf = e => e.ly || (Date.now() - e.t) / YR, starNear = (ly, w) => { const s = STARS.reduce((a, b) => Math.abs(b.ly - ly) < Math.abs(a.ly - ly) ? b : a); return Math.abs(s.ly - ly) <= w ? s : null; };
 const years = () => (mine && lyOf(mine) < 100 ? [...YEARS, mine] : YEARS).filter(e => lyOf(e) < 100).sort((a, b) => a.t - b.t);
 const longDate = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 
@@ -111,35 +112,49 @@ function starTag(){ const s = cur.star; if (!s) return; const x = CX + s.ly / 10
   g.font = `800 ${2.7 * rem}px "Barlow C","Arial Narrow",sans-serif`; const w = g.measureText(s.n).width, left = x + w + 3.4 * rem > CX + R * .93; const bx = left ? x - w - 3 * rem : x + 1.6 * rem; g.fillStyle = "#0f1d28"; g.beginPath(); g.roundRect(bx, y - 1.8 * rem, w + 1.4 * rem, 3.6 * rem, .4 * rem); g.fill(); g.fillStyle = "#eef0ea"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(s.n, bx + .7 * rem, y + .15 * rem); }
 
 /* ---------- words beside the record ---------- */
-const hm = h => { const m = Math.max(0, Math.floor(h * 60)), a = Math.floor(m / 60); return `${a ? `${a} ${a === 1 ? "hour" : "hours"} ` : ""}${m % 60} min`; };
 const bil = km => { const m = km * MI; return m >= 1e9 ? `${(m / 1e9).toFixed(1)} billion miles` : `${nf(Math.round(m / 1e6))} million miles`; };
 /* 132 million births in 2025 (UN World Population Prospects, via Our World in Data) = about 4.2 a second */
 const births = ms => { const n = ms / 1000 * 132e6 / (365 * 86400); return n > 2e4 ? nf(Math.round(n / 1000) * 1000) : nf(Math.round(n / 100) * 100); };
-let cur = { e: null, star: null }, hist = [];
-function dayText(e){ const ms = Date.now() - e.t, far = ["Neptune", "Uranus", "Saturn", "Jupiter"].find(b => planet(b).h < ms / HR);
-  return `<div class="d">That light has been traveling for <b>${hm(ms / HR)}</b>. It is ${bil(ms / 1000 * C)} from Earth${far ? `, farther than ${far}` : ""}. About ${births(ms)} babies have been born since.</div>`; }
-const when = e => e.kind === "sun" ? "" : `, ${K.time(new Date(e.t), ET)} ET`;
-function yearText(e){ const ly = lyOf(e), s = starNear(ly); return `<div class="d">That light is now <b>${ly < 1 ? `${Math.max(1, Math.round(ly * 365.25))} light-days` : `${ly.toFixed(1)} light-years`}</b> from Earth${s ? `, about as far as the star ${esc(s.n)}` : ""}.</div>`; }
-function show(e, side){ const day = side === "day"; if (cur.e) hist.unshift(cur.e); hist = hist.slice(0, 4); cur = { e, star: day ? null : starNear(lyOf(e)) };
-  const el = $(day ? "dNow" : "yNow"); el.classList.remove("new"); void el.offsetWidth; el.innerHTML = `<div class="t">${esc(e.title)}</div><div class="w">${esc(day ? e.where + when(e) : e.kind === "you" ? "" : longDate(e.date))}</div><div class="x"></div>`; el.classList.add("new"); tick(side);
-  $(day ? "dPast" : "yPast").innerHTML = hist.map(h => `<li><span>${day ? K.time(new Date(h.t), ET) : h.date.slice(0, 4)}</span><em>${esc(h.title)}${day && h.kind !== "sun" ? ", " + esc(h.where.replace(/^.* mi \S+ of /, "near ").replace(/^Near /, "near ")) : ""}</em></li>`).join(""); }
-function tick(side){ const x = cur.e && $(side === "day" ? "dNow" : "yNow").querySelector(".x"), h = x && (side === "day" ? dayText(cur.e) : yearText(cur.e)); if (x && x._h !== h) x.innerHTML = x._h = h; }
-function reset(side){ cur = { e: null, star: null }; hist = []; glow = []; $("dPast").innerHTML = $("yPast").innerHTML = "";
-  if (side === "day") { const n = {}; DAY.forEach(e => n[e.kind] = (n[e.kind] || 0) + 1); const l = Object.keys(LIST).filter(k => n[k]).map(k => `${n[k]} ${LIST[k]}${n[k] > 1 ? (k === "launch" ? "es" : "s") : ""}`); const ago = K.time(new Date(Date.now() - RIM * HR), ET);
-    $("dNow").innerHTML = `<div class="t">${l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l[0] || ""}</div><div class="d">The needle starts at the edge, at ${ago} ET yesterday, and reaches the center at the present moment.</div>`; }
-  else if (side === "years") $("yNow").innerHTML = `<div class="t">A light-year is how far light travels in a year: 5.9 trillion miles</div><div class="d">The white dots are stars at their distance from Earth.</div>`; }
+let cur = { e: null, star: null };
+const PLN = ["Jupiter", "Saturn", "Uranus", "Neptune"];
+/* where the needle stands: near a spacecraft (within 20 light-minutes of its distance), or between which planets' distances */
+function spot(h){ for (const [k, n] of [["v1", "Voyager 1"], ["v2", "Voyager 2"], ["nh", "New Horizons"]]) if (Math.abs(craft(k).h - h) < .34) return `as far away as ${n}`; const in_ = PLN.filter(b => planet(b).h < h), out = PLN.filter(b => planet(b).h >= h).sort((a, b) => planet(a).h - planet(b).h); in_.sort((a, b) => planet(a).h - planet(b).h);
+  return !out.length ? "beyond Neptune" : in_.length ? `between ${in_[in_.length - 1]} and ${out[0]}` : `closer than ${out[0]}`; }
+const part = h => h < 12 ? "morning" : h < 17 ? "afternoon" : h < 21 ? "evening" : "night";
+const etHour = d => +d.toLocaleString("en-US", { timeZone: ET, hour: "numeric", hourCycle: "h23" }), etDay = d => d.toLocaleDateString("en-US", { timeZone: ET, weekday: "long" });
+function clock(side, tv, e){ const day = side === "day", el = $(day ? "dClock" : "yClock"), d = new Date(tv), ago = Date.now() - tv; let a, b, c;
+  if (day) { if (ago < 6e4) { a = "Back on Earth, it is"; b = K.time(d, ET); c = "right now, Eastern time"; } else { a = `From ${spot(ago / HR)}, it is still`; b = K.time(new Date(Math.round(tv / 6e4) * 6e4), ET); c = `${etDay(d)} ${part(etHour(d))}, Eastern time`; } }
+  else { const own = e && e.kind === "you" && ago > 0, ly = own ? lyOf(e) : ago / YR, away = Math.max(1, Math.round(ly)), s = e && (e.star || starNear(ly, 1.2)); a = ly < .5 ? "Back on Earth, it is" : e && e.kind === "star" ? `From the star ${s.n}, it is still about` : s && e ? `From as far away as the star ${s.n}, it is still` : `From ${away} light-year${away > 1 ? "s" : ""} away, it is still`; b = own ? e.date.slice(0, 4) : d.getUTCFullYear(); c = ""; }
+  const h = `<span>${a}</span><b>${b}</b><i>${c}</i>`; if (el._h !== h) el.innerHTML = el._h = h; }
+/* how old someone born on that day would look from the nearer stars */
+function ages(e){ const ly = lyOf(e), l = ["Mizar", "Castor", "Capella", "Arcturus", "Vega", "Altair", "Sirius"].map(n => STARS.find(s => s.n === n)).filter(s => ly - s.ly >= 1.5); const pick = l.length > 3 ? [l[0], l[Math.floor(l.length / 2)], l[l.length - 1]] : l; return pick.map(s => `From ${s.n}, you are about ${Math.floor(ly - s.ly)}.`).join(" "); }
+function show(e, side){ const day = side === "day"; cur = { e, star: day ? null : e.star || starNear(lyOf(e), e.kind === "you" ? 2.6 : 1.2) }; const el = $(day ? "dNow" : "yNow"); let t = e.title, w = "", d = "";
+  if (day) { const ms = Date.now() - e.t; w = e.where; d = `You would be looking from ${bil(ms / 1000 * C)} away. The ${births(ms)} or so babies born since then are not here yet.`; }
+  else if (e.kind === "star") { t = `Nobody under ${Math.floor(e.ly)} has been born yet`; w = `${e.star.n} is ${e.what}`; d = `Its light and ours take about ${e.ly < 10 ? e.ly.toFixed(1) : Math.round(e.ly)} years to cross the space between us.`; }
+  else if (e.kind === "you") { t = "You are just being born"; w = longDate(e.date); d = `${cur.star ? `That is what someone about as far away as the star ${esc(cur.star.n)} would see, looking at Earth today.` : lyOf(e) < 4 ? "No star other than the Sun is close enough to see that day yet: the light has not reached one." : `That is what someone ${Math.round(lyOf(e))} light-years away would see, looking at Earth today.`} ${ages(e)}`; }
+  else w = longDate(e.date);
+  el.classList.remove("new"); void el.offsetWidth; el.innerHTML = `<div class="t">${esc(t)}</div>${w ? `<div class="w">${esc(w)}</div>` : ""}<div class="d">${d}</div>`; el.classList.add("new"); }
+const say = (side, t, d) => { cur = { e: null, star: null }; $(side === "day" ? "dNow" : "yNow").innerHTML = `<div class="t">${t}</div><div class="d">${d}</div>`; };
+function reset(side){ glow = []; if (side === "day") say(side, "At Voyager 1, today has not arrived yet", "Each ring is light from something that happened on Earth in the past day. The needle is where you are looking from.");
+  else say(side, "The white dots are stars", "Now each ring is a day from the past 100 years. The needle is where you are looking from."); }
 
-let altN = 0; function bar(){ const km = v1km(), s = km / C; $("vgKm").textContent = `${(km * MI / 1e9).toFixed(3)} billion`; $("dotKm").textContent = `${(km * MI / 1e9).toFixed(1)} billion`; const mph = memo.v1km.v.k * HR * MI;
-  const arr = new Date(Date.now() + s * 1000), p = [`It is getting about ${nf(Math.round(Math.abs(mph) / 1000) * 1000)} miles ${mph > 0 ? "farther from" : "closer to"} Earth every hour${mph > 0 ? "" : ", because Earth’s own orbit is carrying it that way"}.`, `At the speed of light, a message sent to it now arrives ${arr.toLocaleDateString("en-US", { timeZone: ET, weekday: "long" })} at ${K.time(arr, ET)} ET.`];
-  if (F.dsn && F.dsn.l.length) p.push(`NASA’s Deep Space Network at ${K.time(F.dsn.at, ET)} ET: in contact with ${F.dsn.l.slice(0, 3).map(n => esc(n.replace(/ \(Curiosity\)/, "").replace(/^Mars Science Laboratory$/, "Curiosity"))).join(", ")}${F.dsn.l.length > 3 ? ` and ${F.dsn.l.length - 3} more` : ""}.`);
+let altN = 0; function bar(){ const km = v1km(), s = km / C, then = new Date(Date.now() - s * 1000); $("vgKm").textContent = K.time(then, ET); $("vgDay").textContent = `${etDay(then)}, Eastern time`; $("dotKm").textContent = `${(km * MI / 1e9).toFixed(1)} billion`;
+  const arr = new Date(Date.now() + s * 1000), p = [`Voyager 1 is ${(km * MI / 1e9).toFixed(2)} billion miles away, so a hello sent now gets there ${etDay(arr)} at ${K.time(arr, ET)}.`];
+  if (F.dsn && F.dsn.l.length) p.push(`NASA’s Deep Space Network at ${K.time(F.dsn.at, ET)} ET: in contact with ${F.dsn.l.slice(0, 3).map(n => esc(n.replace(/^Mars Science Laboratory.*/, "Curiosity"))).join(", ")}${F.dsn.l.length > 3 ? ` and ${F.dsn.l.length - 3} more` : ""}.`);
   const h = p[Math.floor(altN / 14) % p.length]; if ($("alt")._h !== h) $("alt").innerHTML = $("alt")._h = h; altN++; }
-setInterval(() => { if (!K.paused) { bar(); if (cur.e) tick(SC[si].id); } }, 1000);
-const SRC = { day: "Data: USGS, National Weather Service, Launch Library 2, NASA/JPL, UN population estimates. Sunrises and planets computed. Directions as seen from above the solar system.", hello: "Greetings: NASA/JPL, Voyager Golden Record.", years: "Star distances: Hipparcos catalogue (HYG database). Directions as seen from above the solar system.", dot: "Picture: NASA/JPL-Caltech (PIA23645), Voyager 1, 1990, processed again in 2020." };
+setInterval(() => { if (!K.paused) bar(); }, 1000);
+const SRC = { day: "Data: USGS, National Weather Service, Launch Library 2, NASA/JPL, UN population estimates. Sunrises and planet positions are computed.", hello: "Greetings: NASA/JPL, Voyager Golden Record.", years: "Star distances: Hipparcos catalogue (HYG database). Directions as seen from above the solar system.", dot: "Picture: NASA/JPL-Caltech (PIA23645), Voyager 1, 1990, processed again in 2020." };
 
 /* ---------- scenes ---------- */
-const LEAD = 7, SC = [{ id: "day", s: 172 }, { id: "hello", s: 58 }, { id: "years", s: 112 }, { id: "dot", s: 26 }]; let si = 0, t0 = null, lastP = 1, hi = -1, hb = Math.floor(Date.now() / 6e5) * 5;
-const needle = (s, t) => 1 - clamp((t - LEAD) / (SC[s].s - LEAD - 7), 0, 1);
-function enter(i, T, skip){ si = i; t0 = T - (skip || 0); const id = SC[i].id; if (id === "day") build(); lastP = needle(i, skip || 0); hi = -1; ["day", "hello", "years", "dot"].forEach(k => { $(k).classList.toggle("on", k === id); document.body.classList.toggle("on-" + k, k === id); }); $("src").textContent = SRC[id]; if (id === "day" || id === "years") { ink[id] = null; reset(id); } bar(); }
+const LEAD = 7, STEP = 5.4, GLIDE = 1.5, OWN = 17, HOME = 8, SC = [{ id: "day", s: 172 }, { id: "dot", s: 26 }, { id: "hello", s: 58 }, { id: "years", s: 150 }]; let si = 0, t0 = null, hi = -1, hb = Math.floor(Date.now() / 6e5) * 5;
+/* the needle glides to a ring, rests there while its words are read, and goes on; last it comes home to Earth and to now */
+let PLAN = [], stop = -1;
+function plan(id){ stop = -1; if (id !== "day" && id !== "years") { PLAN = []; return; } const n = Date.now(), L = (id === "day" ? DAY.map(e => ({ e, t: e.t })) : [...years(), ...STARSTOP].map(e => ({ e, t: n - lyOf(e) * YR }))).sort((a, b) => a.t - b.t); let at = LEAD;
+  if (id === "years" && mine && lyOf(mine) >= 100) L.unshift({ e: mine, t: n - 100 * YR }); PLAN = L.map(x => { const o = Object.assign(x, { at }); at += x.e.kind === "you" ? OWN : STEP; return o; }); SC[si].s = at + HOME; }
+function look(t, id){ const n = Date.now(), edge = n - (id === "day" ? RIM * HR : 100 * YR); let i = -1; while (i + 1 < PLAN.length && PLAN[i + 1].at <= t) i++;
+  const home = SC[si].s - HOME, last = PLAN.length ? PLAN[PLAN.length - 1].t : edge; if (t >= home) return { i: PLAN.length, tv: mix(last, n, ease((t - home) / 3)), rest: t > home + 3 }; if (i < 0) return { i, tv: edge, rest: true };
+  const k = ease((t - PLAN[i].at) / GLIDE); return { i, tv: mix(i ? PLAN[i - 1].t : edge, PLAN[i].t, k), rest: k >= 1 }; }
+function enter(i, T, skip){ si = i; t0 = T - (skip || 0); const id = SC[i].id; if (id === "day") build(); plan(id); hi = -1; ["day", "hello", "years", "dot"].forEach(k => { $(k).classList.toggle("on", k === id); document.body.classList.toggle("on-" + k, k === id); }); $("src").textContent = SRC[id]; if (id === "day" || id === "years") { ink[id] = null; reset(id); } bar(); }
 function greet(k){ const G = WORDS.GREETINGS, last = k === 6, w = last ? WORDS.HELLO : G[(hb + k) % G.length], el = $("hello"); el.classList.add("sw"); setTimeout(() => { $("hLang").textContent = w[0]; const o = $("hOrig"); o.textContent = last ? "" : w[1]; o.dir = w[3] || "ltr"; o.className = "orig" + (w[1].length < 26 ? " s" : w[1].length > 62 ? " l" : ""); o.style.fontFamily = w[0] === "Japanese" ? '"Greet JP","Greet",serif' : ""; $("hEng").textContent = last ? w[1] : w[2]; el.classList.remove("sw"); TONE.play({ kind: "hello", i: k }); }, k ? 750 : 0); if (last) hb += 6; }
 function photo(t){ // slow move toward the speck that is Earth (59.5% across, 51.9% down the picture)
   const box = $("photo"); if (!box.firstChild) box.innerHTML = "<i></i>"; const w = innerWidth, h = innerHeight, i = box.firstChild, base = Math.max(w / 1600, h / 1582) * 1.02, z = base * mix(1, 1.45, ease(t / 26)), pw = 1600 * z, ph = 1582 * z, fx = K.portrait() ? .5 : .68, fy = K.portrait() ? .36 : .46;
@@ -148,21 +163,20 @@ function frame(dt, T){ if (t0 === null) { const id = K.Q.get("scene"), i = Math.
   let t = T - t0; if (t > SC[si].s) { enter(K.Q.has("hold") ? si : (si + 1) % SC.length, T); t = 0; }
   const id = SC[si].id, end = SC[si].s - t; if (inkDirty) { ink = {}; inkDirty = false; } if (Date.now() - (ink.at || 0) > 6e4) { ink = { at: Date.now() }; }
   g.globalAlpha = 1; g.fillStyle = "#0f1d28"; g.fillRect(0, 0, W, H);
-  if (id === "day" || id === "years") { const p = needle(si, t), a = clamp((t - LEAD + 4) / 2, 0, 1) * clamp(end / 2, 0, 1);
+  if (id === "day" || id === "years") { const v = look(t, id), p = clamp((Date.now() - v.tv) / (id === "day" ? RIM * HR : 100 * YR), 0, 1), a = clamp((t - LEAD + 5) / 2, 0, 1) * clamp(end / 2, 0, 1), x = PLAN[v.i];
     // the day record shrinks into the middle of the century record: one light-day is 1/36,500 of its width
     if (id === "years" && t < 5) { const q = ease(t / 4.2); record("day", Math.pow(.004, q), 1 - ease((t - 3) / 1.2), T); record("years", mix(1.2, 1, ease(t / 4.6)), ease((t - 1.2) / 2.4), T); } else record(id, 1, id === "day" ? ease(t / 1.6) : 1, T);
-    const L = id === "day" ? DAY : years(), hit = L.filter(e => { const r = rho(e, id); return r <= lastP && r > p; }); if (t > LEAD && hit.length) { const th = armTip(p).th; hit.forEach(e => { glow.push({ e, T, th }); TONE.play(e); }); const own = hit.find(e => e.kind === "you"); if (own || T > holdTo) show(own || hit[hit.length - 1], id); if (own) holdTo = T + 14; }
-    if (t > LEAD) lastP = p; if (K.audio.on) TONE.chord(Math.floor((1 - p) * 3.999)); glows(id, T); if (id === "years") starTag(); arm(p, a); }
+    if (v.rest && v.i !== stop) { stop = v.i; if (x) { if (x.e.kind !== "you" || lyOf(x.e) < 100) glow.push({ e: x.e, T, th: armTip(p).th }); TONE.play(x.e.kind === "star" ? { kind: "hello", i: x.e.i } : x.e); show(x.e, id); } else if (v.i >= PLAN.length) say(id, "You are here", id === "day" ? "All the light from the past day is still on its way out." : "All the light from the past 100 years is still on its way out."); }
+    $(id).classList.toggle("move", !v.rest); document.body.classList.toggle("at-v1", id === "day" && v.i < 0); clock(id, v.tv, v.rest && x ? x.e : null); if (K.audio.on) TONE.chord(Math.floor((1 - p) * 3.999)); glows(id, T); if (id === "years" && v.rest) starTag(); arm(p, a); }
   else if (id === "hello") { record("day", 1 + .05 * ease(t / 58), 1, T); const k = Math.min(6, Math.floor(t / 8.2)); if (k !== hi) { hi = k; greet(k); if (K.audio.on) TONE.chord(k); } }
   else photo(t); }
 
 /* ---------- the visitor's own ring (website only; nothing is stored or sent) ---------- */
 $("bd").max = new Date().toISOString().slice(0, 10);
-$("bday").addEventListener("submit", ev => { ev.preventDefault(); const v = $("bd").value; if (!v) return; const t = Date.parse(v + "T12:00:00Z"); if (!(t < Date.now())) return; mine = { kind: "you", i: 4, t, date: v, title: `Light from ${longDate(v)}` }; inkDirty = true; $("bd").blur();
-  const p = Math.min(1, lyOf(mine) / 100), s = SC[2].s; pending = LEAD + (1 - p) * (s - LEAD - 7) - 3; });
-let pending = null, holdTo = 0;
+$("bday").addEventListener("submit", ev => { ev.preventDefault(); const v = $("bd").value; if (!v) return; const t = Date.parse(v + "T12:00:00Z"); if (!(t < Date.now())) return; mine = { kind: "you", i: 4, t, date: v, title: `Light from ${longDate(v)}` }; inkDirty = true; $("bd").blur(); pending = true; });
+let pending = false;
 K.audio.onstart = () => TONE.build();
 addEventListener("resize", fit); fit(); build(); document.fonts && document.fonts.load('700 20px "Barlow C"').then(() => inkDirty = true);
-K.loop((dt, T) => { if (pending !== null) { const q = Math.max(LEAD - 1, pending); pending = null; enter(2, T, q); lastP = needle(2, q); if (lyOf(mine) >= 100) { show(mine, "years"); holdTo = T + 14; } } frame(dt, T); });
-window.LIGHTDAY = { jump: (id, s) => { K.Q.set("scene", id); K.Q.set("skip", s); t0 = null; }, get day(){ return DAY; }, get state(){ return { id: SC[si].id, cur, RIM, dsn: F.dsn }; } };
+K.loop((dt, T) => { if (pending) { pending = false; enter(3, T, 0); const o = PLAN.find(x => x.e === mine); t0 = T - (o ? o.at - .6 : 0); } frame(dt, T); });
+window.LIGHTDAY = { jump: (id, s) => { K.Q.set("scene", id); K.Q.set("skip", s); t0 = null; }, get day(){ return DAY; }, get state(){ return { id: SC[si].id, cur, RIM, dsn: F.dsn, stop, len: SC[si].s, plan: PLAN.map(x => [x.at, x.e.title || x.e.star.n]) }; } };
 })();
