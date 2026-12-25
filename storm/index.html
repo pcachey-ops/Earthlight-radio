@@ -410,9 +410,12 @@ const W_TYPES = [
   { k:"ha",  n:"Heat advisory", c:"#ff9f6a", fam:"heat", lvl:"a", w:1.2, ev:["Heat Advisory"] },
   { k:"cwa", n:"Cold weather advisory", c:"#8fd8e8", fam:"heat", lvl:"a", w:.8, ev:["Cold Weather Advisory"] }];
 const TYPE_OF = Object.fromEntries(W_TYPES.flatMap(t => t.ev.map(e => [e, t])));
-const RW = new WeakMap();   // d3 wants clockwise rings; GeoJSON (RFC 7946) is often counterclockwise, which d3 would fill as "the whole world minus this area"
+const RW = new WeakMap();   // d3 wants clockwise outlines; GeoJSON (RFC 7946) is often counterclockwise, which d3 would fill as "the whole world minus this area"
+// each piece is turned the right way round on its own: some NWS zones (Lake Michigan shore, 12/24) are collections of pieces drawn in mixed directions, and one wrong piece washes the whole map in its colour
 function ring(geo){ if (!geo || RW.has(geo)) return RW.get(geo) || geo; let out = geo;
-  try { if (/Polygon/.test(geo.type) && d3.geoArea(geo) > 2 * Math.PI) out = { type: geo.type, coordinates: geo.type === "Polygon" ? geo.coordinates.map(r => r.slice().reverse()) : geo.coordinates.map(p => p.map(r => r.slice().reverse())) }; } catch(e) {}
+  try { const polys = [], walk = q => { if (!q) return; if (q.type === "GeometryCollection") q.geometries.forEach(walk); else if (q.type === "Polygon") polys.push(q.coordinates); else if (q.type === "MultiPolygon") polys.push(...q.coordinates); }; walk(geo);
+    const turn = (r, hole) => (d3.geoArea({ type:"Polygon", coordinates:[r] }) > 2 * Math.PI) !== hole ? r.slice().reverse() : r;
+    if (polys.length) out = { type:"MultiPolygon", coordinates: polys.map(p => p.map((r, i) => turn(r, i > 0))) }; } catch(e) {}
   RW.set(geo, out); return out; }
 const HY = { warn: [], zones: {}, gauges: [], storms: [], cone: {}, track: {}, at: {} };
 // a part of the NWS alert text, e.g. "* WHAT...Heavy snow. Total snow accumulations up to 11 inches." (the forecaster's own words)
