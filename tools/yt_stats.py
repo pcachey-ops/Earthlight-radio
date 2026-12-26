@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Records the public counts of every @EarthlightRadio video (views, and viewers watching now on live streams)
+"""Records the public counts of the 50 newest @EarthlightRadio uploads and every stream still live (views, and viewers watching now on live streams)
 into <out>/history.json, appending one point per run and keeping 7 days. Run by .github/workflows/youtube-stats.yml.
 Usage: yt_stats.py <old_dir> <out_dir>   (env YT_API_KEY: a YouTube Data API key; public data only)"""
 import json, os, re, sys, time, urllib.parse, urllib.request
@@ -27,8 +27,11 @@ def main(old_dir, out_dir):
     ch = yt("channels", part="contentDetails,statistics", forHandle=HANDLE)["items"][0]
     uploads = ch["contentDetails"]["relatedPlaylists"]["uploads"]
     ids = [x["contentDetails"]["videoId"] for x in yt("playlistItems", part="contentDetails", playlistId=uploads, maxResults=50).get("items", [])]
-    # live broadcasts are in the uploads list too, but make sure the current ones are included
-    v = yt("videos", part="snippet,statistics,contentDetails,liveStreamingDetails", id=",".join(ids[:50])).get("items", []) if ids else []
+    # a long-running broadcast falls out of the 50 newest uploads, so keep following every one last seen live until it ends
+    ids += [i for i, m in hist["videos"].items() if m.get("type") == "live" and i not in ids]
+    v = []
+    for n in range(0, len(ids), 50):
+        v += yt("videos", part="snippet,statistics,contentDetails,liveStreamingDetails", id=",".join(ids[n:n + 50])).get("items", [])
     now = int(time.time())
     point = {"t": now, "subs": int(ch["statistics"].get("subscriberCount", 0)), "chv": int(ch["statistics"].get("viewCount", 0)), "v": {}}
     for x in v:
