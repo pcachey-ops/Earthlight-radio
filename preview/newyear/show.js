@@ -27,8 +27,6 @@ function yearSeg(from, to){ const list = YEAR.slice(from, to), each = 8.2; retur
   tick(s){ const i = Math.min(list.length - 1, Math.floor(s / each)); [...this.bar.children].forEach((d, k) => { d.style.setProperty("--p", K.clamp(s / each - k, 0, 1)); }); if (i === this.i) return; this.i = i; const [f, d, tx, cr, pos] = list[i], old = this.v, v = this.v = clip(f, pos);
     const on = () => { if (this.v === v) { v.classList.add("on"); drop(old); } }; v.onplaying = on; v.onerror = on; this.cap.classList.remove("in"); void this.cap.offsetWidth; this.cap.innerHTML = `<b>${d}</b><p>${esc(tx)}</p><span>${esc(cr)}</span>`; this.cap.classList.add("in"); } }; }
 S.year1 = yearSeg(0, 5); S.year2 = yearSeg(5, 9);
-S.fireworks = { secs: 13.2, start(){ const v = clip("fireworks", "50% 38%"); v.onplaying = () => v.classList.add("on"); this.n = div("count"); div("credit", "Fireworks over the National Mall, Washington \u00b7 recorded \u00b7 National Park Service"); },
-  tick(){ const { now, nextZone, C, parts, p2 } = N(), t = now(), ny = C.newyork, z = nextZone(t), g = t < ny.at ? ny : z && z.cities[0]; if (!g) return; const p = parts(g.at - t); set(this.n, `<p>2027 begins in ${esc(g.name.split(",")[0])} in</p><div>${[[p.d, "days"], [p.h, "hours"], [p.m, "min"], [p.s, "sec"]].filter((a, i) => i || a[0]).map(([v, k]) => `<b>${p2(v)}<i>${k}</i></b>`).join("")}</div>`); } };
 
 /* ---- a turning Earth, made from the same picture as the map (gold where it is 2027) ---- */
 const TW = 2048, TH = 1024, TILT = 18 * Math.PI / 180; let tex = null, texAt = 0;

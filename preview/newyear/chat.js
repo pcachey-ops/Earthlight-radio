@@ -33,10 +33,11 @@ const FACES = {
   how: () => live || demo ? say(demo ? "Chat preview, made-up names" : "Live chat", "Type <b>!city</b> and your city. I\u2019ll find your midnight") : !K.STREAM ? say("Find your midnight", "Type your city in the box below") : "",
   pin: () => { if (!pins.length) return ""; const q = pins[pi++ % Math.min(6, pins.length)]; return say(`${esc(q.name)} checked in`, `<b>${esc(short(q.p))}</b><br>${when(q.p)}`); },
   poll: () => { if (!reading) return ""; const c = [0, 0, 0, 0]; POLL.votes.forEach(v => c[v]++); const n = POLL.votes.size; return `<div class="fx"><h4>At midnight, I\u2019ll be\u2026 vote in chat</h4><ol>${POLL.a.map((a, i) => `<li style="--p:${n ? c[i] / n : 0}"><b>!${"ABCD"[i]}</b>${a}<em>${n ? Math.round(c[i] / n * 100) + "%" : ""}</em></li>`).join("")}</ol></div>`; },
-  next: () => { const u = NY.upNext(); return u ? say("Coming up", u) : ""; },
-  soon: () => { const t = NY.now(), z = NY.Z.filter(z => z.at > t)[1]; return z ? say(`After ${esc(short(NY.nextZone(t).cities[0]))}`, `<b>${esc(short(z.cities[0]))}</b><br>${NY.ET(z.at, { weekday: "short" })} ET`) : ""; },
+  // before the day: how long until 2027 in one more place
+  mine: () => { const t = NY.now(), c = NY.C[MINE[mi++ % MINE.length]]; return t < c.at ? say("2027 begins in", `${D.FLAG[c.id] ? `<img class="fl" src="flags/${D.FLAG[c.id]}.svg" alt="">` : ""}<b>${esc(short(c))}</b><br>in ${NY.left(c.at - t)}`) : say("Already 2027 in", `<b>${esc(short(c))}</b>`); },
+  soon: () => { const t = NY.now(); if (NY.drops(t)) return ""; const z = NY.Z.filter(z => z.at > t)[1]; return z ? say(`After ${esc(short(NY.nextZone(t).cities[0]))}`, `<b>${esc(short(z.cities[0]))}</b><br>${NY.ET(z.at, { weekday: "short" })} ET`) : ""; },
   fact: () => { const k = fi++, ev = Object.entries(D.EVENTS), t = NY.now(); if (k % 2) { const [id, e] = ev[(k >> 1) % ev.length], c = NY.C[id]; if (t < c.at) return say(`${esc(c.name)}, December 31`, esc(e[0]), esc(e[1])); } const f = D.FACTS[(k >> 1) % D.FACTS.length]; return say("Did you know?", esc(f[0]), esc(f[1])); } };
-const TURN = ["how", "pin", "next", "poll", "fact", "how", "pin", "soon", "poll", "fact"];
+const TURN = ["mine", "how", "pin", "mine", "fact", "mine", "poll", "pin", "soon", "mine", "fact"], MINE = ["chicago", "losangeles", "london", "delhi", "denver", "toronto", "manila", "mexicocity", "sydney", "houston", "paris", "lagos"]; let mi = 0;
 /* fresh: somebody just wrote. Their city shows at once; a new vote only redraws the poll if it is up */
 function paint(fresh){ if (!window.NY) return; const box = $("chat"), t = Date.now(); if (NYHOST.busy() && !fresh) { faceAt = Math.max(faceAt, t - 6500); return; }
   if (fresh === "pin") { pi = 0; box.innerHTML = FACES.pin(); face = TURN.indexOf("pin"); faceAt = t; return; }
