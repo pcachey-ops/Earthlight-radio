@@ -5,7 +5,7 @@
    ?at=2026-12-31T14:59:30Z   starts the clock at that moment, to rehearse (the page says so on screen)
    ?lead=12       runs the clock 12 seconds early, to make up for YouTube's delay (never used unless set)
    ?city=tokyo    stays on one city
-   ?show=board    repeats one segment (fireworks, year1, year2, traditions, board, trivia, quakes, film1, film2, ball, jan1, practice)
+   ?show=board    repeats one segment (hero, drop, zones, wall, fireworks, year1, year2, traditions, board, trivia, quakes, film1, film2, ball, jan1)
    ?chat=demo     fills the chat panel with made-up names (website only)      ?yt=VIDEO&key=KEY   reads the YouTube chat (chat.js) */
 "use strict";
 (() => {
@@ -130,7 +130,7 @@ const LV = { tune: 1, talk: 1 }; let fadeT = 0, fadeEnd = 0;
 function duck(){ const k = NYHOST.speaking ? .3 : 1; if (k !== LV.talk) { LV.talk = k; if (A.el) fade(LV.tune, k < 1 ? 250 : 1400); } else if (A.el && A.on && performance.now() > fadeEnd) { const v = LV.tune * LV.talk * (A.vol || .5); if (Math.abs(A.el.volume - v) > .02) A.el.volume = v; } }   // the music steps back while Tick talks
 function fade(k, ms){ LV.tune = k; clearInterval(fadeT); const el = A.el; k *= LV.talk; const v0 = el.volume, v1 = k * (A.vol || .5), t0 = performance.now(); fadeEnd = t0 + ms + 100; fadeT = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / ms); el.volume = K.clamp(K.mix(v0, v1, u), 0, 1); if (u >= 1) clearInterval(fadeT); }, 60); }
 A.vol = .42;
-NYMUSIC().then(l => { LIST = l || []; window.NYLIST = LIST; if (LIST.length) A.music(LIST.sort(() => Math.random() - .5)); }).catch(() => {});
+NYMUSIC().then(l => { LIST = l || []; window.NYLIST = LIST; if (LIST.length) A.music(LIST); }).catch(() => {});
 setInterval(() => { if (!LIST.length && Date.now() > tuneUntil + 20e3) tune(); }, 5000);   // no recordings found: the bells play now and then, so the stream is never silent for long
 
 /* ---- live weather from the nearest airport ---- */
@@ -144,19 +144,24 @@ async function weather(c){ if (!c.net) return null; const n = NET[c.net]; let d 
 /* ---- the city card ---- */
 const card = $("card"), shot = $("shot"); let cardT = 0;
 function fillCard(){ const c = focus; if (!c) return; const t = now(), on = t >= c.at, ph = c.photo && D.PHOTOS[c.photo], nm = c.name.split(",")[0]; card.classList.toggle("done", on);
-  set(card, `${c.who ? `<div class="who">${c.who === "You" ? "Your city" : esc(c.who) + " checked in from"}</div>` : ""}<h2 class="${nm.length > 22 ? "s" : nm.length > 15 ? "m" : ""}">${esc(nm)}</h2><p>${utcTime(t + c.off * MIN, { weekday: "long" }).replace(" at ", " ")}${c.wx ? ` \u00b7 ${esc(c.wx)}` : ""}</p><p>${on ? `<b>In 2027</b> since ${ago(t - c.at)}`.replace("since just now", "right now").replace(/since (.*) ago/, "for $1") : `2027 begins in <b>${left(c.at - t)}</b>`}</p>` + (shot.classList.contains("on") ? `<div class="cr">From the Space Station, ${esc(ph)} \u00b7 NASA</div>` : "")); }
+  set(card, `${c.who ? `<div class="who">${c.who === "You" ? "Your city" : esc(c.who) + " checked in from"}</div>` : ""}<h2 class="${nm.length > 22 ? "s" : nm.length > 15 ? "m" : ""}">${D.FLAG[c.id] ? `<img class="fl" src="flags/${D.FLAG[c.id]}.svg" alt="">` : ""}${esc(nm)}</h2><p>${utcTime(t + c.off * MIN, { weekday: "long" }).replace(" at ", " ")}${c.wx ? ` \u00b7 ${esc(c.wx)}` : ""}</p><p>${on ? `<b>In 2027</b> since ${ago(t - c.at)}`.replace("since just now", "right now").replace(/since (.*) ago/, "for $1") : `2027 begins in <b>${left(c.at - t)}</b>`}</p>` + (shot.classList.contains("on") ? `<div class="cr">From the Space Station, ${esc(ph)} \u00b7 NASA</div>` : "")); }
 const shotOff = () => { shot.classList.remove("on"); };
 async function open(c, secs, still){ focus = c; shotOff(); fly(near(c), secs || 3); weather(c).then(w => { c.wx = w; if (focus === c) fillCard(); }).catch(() => {}); const my = ++cardT; setTimeout(() => { if (my === cardT) { fillCard(); card.classList.add("on"); } }, (secs || 3) * 700);
   if (c.photo && !still) { const i = new Image(); i.onload = () => setTimeout(() => { if (my !== cardT || !card.classList.contains("on")) return; shot.style.backgroundImage = `url(${i.src})`; shot.classList.add("on"); shotAt = performance.now(); fillCard(); }, 4200); i.src = `photos/${c.photo}.jpg`; } }
 function close(){ cardT++; card.classList.remove("on"); shotOff(); focus = null; fly(wide(now()), 3); }
 
 /* ---- what happens when ---- */
-const HOLD = C[Q.get("city")]; const ORDER = ["wide", "city", "film1", "city", "practice", "traditions", "city", "jan1", "wide", "city", "trivia", "fireworks", "city", "ball", "city", "board", "year1", "wide", "city", "film2", "traditions", "city", "quakes", "trivia", "wide", "city", "year2", "practice", "city", "trivia"], ONLY = Q.get("show"); let tourN = 0;
+const HOLD = C[Q.get("city")]; const ORDER = ["hero", "wall", "zones", "trivia", "fireworks", "wall", "city", "traditions", "hero", "zones", "wall", "ball", "fireworks", "trivia", "zones", "wall", "city", "wide", "hero", "board", "wall", "zones", "traditions", "fireworks", "trivia", "wall", "hero", "film2", "zones", "city", "wall", "fireworks", "year1"], ONLY = Q.get("show"); let tourN = 0;
+// a practice ball drop on every fifth minute of the clock, until an hour before the first real midnight. PRE = when it takes over the screen
+const DROP = 5 * MIN, PRE = 32e3, drops = t => t < FIRST.at - HR, dropAt = t => Math.ceil(t / DROP) * DROP;
+// the big clock counts to New York until December 31 comes close, then to whichever midnight is next
+const main = t => { const z = nextZone(t); return z && t < FIRST.at - 5 * HR ? C.newyork : z && z.cities[0]; };
+const lenOf = id => id === "city" ? 12.5 : id === "wide" ? 11 : SHOW.secsOf(id); let dropped = 0;
 let partyAt = -1e15, step = 0, stepAt = 0, mode = "tour", zone = null, lastSec = -1, manual = 0, lastDone = doneN(now());
 function tourNext(t){ let ids = D.TOUR.filter(id => C[id].photo); const nz = nextZone(t);
   if (t > FIRST.at - 2 * HR && nz) ids = D.TOUR.filter(id => { const d = C[id].at - t; return d > -3 * HR && d < 5 * HR; });   // on the night itself: places that just celebrated or are about to
   if (HOLD) ids = [HOLD.id]; if (!ids.length) ids = D.TOUR; const c = C[ids[tourN++ % ids.length]]; c.who = ""; return c; }
-const NAMES = { wide: "The world map", city: "Around the world", film1: "From the film vault", film2: "Times Square in the 1940s", practice: "Practice ball drop", traditions: "New Year traditions", jan1: "January 1 in history", trivia: "New Year trivia", fireworks: "Fireworks", ball: "The story of the ball", board: "The midnight board", year1: "2026 in video", year2: "2026 in video", quakes: "2026 earthquake replay" };
+const NAMES = { wide: "The world map", city: "Around the world", film2: "Times Square in the 1940s", traditions: "New Year traditions", trivia: "New Year trivia", fireworks: "Fireworks", ball: "The story of the ball", board: "The midnight board", year1: "2026 in video", year2: "2026 in video", quakes: "2026 earthquake replay" };
 const upNext = () => { for (let i = 0; i < ORDER.length; i++) { const id = ORDER[(step + i) % ORDER.length]; if (id !== "wide" && id !== "city") return NAMES[id]; } };
 // someone checked in: go to their city, say whose it is
 function visit(c, name, own){ const t = now(), nz = nextZone(t); if (mode !== "tour" || (nz && nz.at - t < 125e3)) return; SHOW.stop(); SHOW.pipOff(); cardT++; card.classList.remove("on"); shotOff(); c.who = name; open(c, 2.4); if (own) manual = performance.now() + 26e3; else { stepAt = performance.now() + 12e3; NYHOST.say("thanks", { cool: 1 }); } }
@@ -175,17 +180,21 @@ function direct(){ const t = now(), nz = nextZone(t), dl = nz ? nz.at - t : Infi
   if (mode === "final") { mode = "tour"; stepAt = 0; big.className = ""; }
   if (performance.now() < manual) { SHOW.stop(); return; } if (manual) { manual = 0; stepAt = 0; }
   if (HOLD) { SHOW.stop(); if (focus !== HOLD) open(HOLD, 2); return; }
-  if (performance.now() > stepAt) { const v = !ONLY && ORDER[step % ORDER.length] === "city" && NYCHAT.nextVisit(); if (v) { step++; visit(v.p, v.name); return; }
-    let id = ONLY || ORDER[step++ % ORDER.length], secs = 0; if (id === "practice" && !ONLY && t > FIRST.at - 3 * HR) id = "city";
+  if (!ONLY && drops(t)) { const l = dropAt(t) - t; if (l <= PRE && l > 5e3 && mode === "tour" && dropped !== dropAt(t)) { dropped = NYSHOW.dropAt = dropAt(t); SHOW.stop(); SHOW.pipOff(); const s = SHOW.start("drop"); if (s) { cardT++; card.classList.remove("on"); shotOff(); focus = null; cam = wide(t); to = null; stepAt = performance.now() + l + 14e3; return; } dropped = 0; } }
+  if (performance.now() > stepAt) { if (ONLY === "drop") NYSHOW.dropAt = t + PRE;
+    // what is left before the drop has to hold the next segment; if nothing fits, the stage fills the time
+    const room = !ONLY && drops(t) ? dropAt(t) - t - PRE : Infinity; if (room < 60e3) { let k = 0; while (k < 8 && lenOf(ORDER[(step + k) % ORDER.length]) * 1000 > room + 1500) k++; if (k === 8) { const s = SHOW.start("hero"); SHOW.pipOff(); cardT++; card.classList.remove("on"); shotOff(); focus = null; cam = wide(t); to = null; stepAt = performance.now() + (s ? Math.max(room, room < -PRE + 14e3 ? 13e3 : 1e3) : 2e3); return; } step += k; }
+    const v = !ONLY && ORDER[step % ORDER.length] === "city" && NYCHAT.nextVisit(); if (v) { step++; visit(v.p, v.name); return; }
+    let id = ONLY || ORDER[step++ % ORDER.length], secs = 0;
     if (id !== "wide" && id !== "city") { if (dl > SHOW.secsOf(id) * 1000 + 100e3) secs = SHOW.start(id); if (secs) { SHOW.pipOff(); cardT++; card.classList.remove("on"); shotOff(); focus = null; cam = wide(t); to = null; } else id = "city"; }
     if (id === "wide") { SHOW.stop(); if (focus) close(); NYHOST.wide(); SHOW.pip(10.5); secs = 11; } if (id === "city") { SHOW.stop(); const c = tourNext(t); open(c, 2.4); if (!c.photo) sparkle(); NYHOST.city(); secs = c.photo ? 12.5 : 9.5; } stepAt = performance.now() + secs * 1000; }
 }
 
 /* ---- the clock ---- */
 function panel(){ const t = now(), nz = nextZone(t), n = doneN(t), H4 = $("hDigits");
-  if (nz) { const p = parts(nz.at - t), a = [[p.d, "days"], [p.h, "hours"], [p.m, "min"], [p.s, "sec"]].slice(p.d ? 0 : 1); set($("hLead"), `${n ? "Next midnight" : "First midnight"}: <b>${esc(esc0(nz.cities[0]))}</b>`); H4.className = "digits" + (p.d ? " d4" : ""); set(H4, a.map(([v, k]) => `<div><b>${p2(v)}</b><i>${k}</i></div>`).join(""));
+  const m = main(t); if (nz) { const p = parts(m.at - t), a = [[p.d, "days"], [p.h, "hours"], [p.m, "min"], [p.s, "sec"]].slice(p.d ? 0 : 1); set($("hLead"), m.id === "newyork" ? "2027 begins in <b>New York</b> in" : `${n ? "Next midnight" : "First midnight"}: <b>${esc(esc0(m))}</b>`); H4.className = "digits" + (p.d ? " d4" : ""); set(H4, a.map(([v, k]) => `<div><b>${p2(v)}</b><i>${k}</i></div>`).join(""));
   } else { set($("hLead"), "It is 2027 everywhere on Earth"); H4.className = "digits d1"; set(H4, `<div><b>${Y}</b></div>`); }
-  const ny = C.newyork; set($("tally"), (n === 0 ? `<b>${left(ny.at - t)}</b><span>to midnight in New York</span>` : `<b>${n} of ${Z.length}</b><span>time zones are in 2027</span>`) + (rehearsal ? "<span>Rehearsal clock</span>" : ""));
+  const ny = C.newyork, dr = drops(t) && !HOLD, dl = dropAt(t) - t; $("tally").classList.toggle("pill", dr); set($("tally"), (dr ? (DROP - dl < 14e3 && dropped === dropAt(t) - DROP ? "<span>Ball drop</span><b>2027!</b>" : `<span>Ball drop in</span><b>${Math.floor(Math.ceil(dl / 1000) / 60)}:${p2(Math.ceil(dl / 1000) % 60)}</b>`) : t < ny.at ? `<b>${left(ny.at - t)}</b><span>to midnight in New York</span>${n ? `<span>${n} of ${Z.length} time zones are in 2027</span>` : ""}` : `<b>${n} of ${Z.length}</b><span>time zones are in 2027</span>`) + (rehearsal && !dr ? "<span>Rehearsal clock</span>" : ""));
   if (card.classList.contains("on")) fillCard(); }
 
 /* ---- website only: rehearse a midnight (typing a city is in chat.js) ---- */
@@ -196,13 +205,13 @@ if (!K.STREAM) {
   const back = document.createElement("button"); back.className = "bk0"; back.textContent = "Back to now"; back.hidden = !rehearsal; back.onclick = () => jump(null); reh.appendChild(back);
 }
 
-window.NY = { now, Z, C, nextZone, doneN, parts, p2, left, ET, utcTime, localClock, base, zoneAt, visit, upNext: () => mode === "tour" && !ONLY ? upNext() : "", party: secs => { FW.on = performance.now() + secs * 1000; FW.next = 0; }, ready: () => !!baseKey };
+window.NY = { now, Z, C, nextZone, doneN, parts, p2, left, ET, utcTime, localClock, drops, sparkle, base, zoneAt, visit, upNext: () => mode === "tour" && !ONLY ? upNext() : "", party: secs => { FW.on = performance.now() + secs * 1000; FW.next = 0; }, ready: () => !!baseKey };
 
 /* ---- start; in ?stream mode take a new version of the page when there is one, never within 12 minutes of a midnight ---- */
-if (K.STREAM) { let was = null; const files = ["", "ny.js", "show.js", "data.js", "ny.css", "show2.js", "host.js", "chat.js"]; setInterval(async () => { const nz = nextZone(now()); if (nz && nz.at - now() < 12 * MIN) return; if (mode !== "tour") return;
+if (K.STREAM) { let was = null; const files = ["", "ny.js", "show.js", "data.js", "ny.css", "show2.js", "show3.js", "host.js", "chat.js"]; setInterval(async () => { const nz = nextZone(now()); if (nz && nz.at - now() < 12 * MIN) return; if (mode !== "tour") return;
   try { const s = (await Promise.all(files.map(f => fetch((f || location.pathname) + "?check=" + Date.now(), { cache: "no-store" }).then(r => { if (!r.ok) throw 0; return r.text(); })))).join("|"); if (was && s !== was) { const u = new URL(location.href); u.searchParams.set("r", Date.now().toString(36)); location.replace(u.href); } was = s; } catch(e) {} }, 5 * MIN); }
 addEventListener("resize", () => { size(); cam = wide(now()); to = null; stepAt = 0; step = 0; });
-size(); cam = wide(now()); step = 0; stepAt = performance.now() + (ONLY ? 1500 : 4e3);
+size(); cam = wide(now()); step = 0; stepAt = performance.now() + 600;
 panel(); setInterval(() => { panel(); direct(); SHOW.tick(); NYHOST.tick(); duck(); }, 100); setInterval(() => NYCHAT.paint(), 1000); NYCHAT.paint();
 loadMaps().catch(e => console.warn("[newyear] map", e)); (document.fonts ? document.fonts.load('700 20px "Barlow C"') : Promise.resolve()).then(() => { lkey = ""; });
 K.loop((dt, s) => { draw(dt); SHOW.draw(); fireworks(dt); NYHOST.draw(s, dt); const t = now(), nz = nextZone(t); SHOW.dropDraw(nz ? nz.at - t : Infinity, t - partyAt, s); });

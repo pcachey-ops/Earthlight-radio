@@ -6,6 +6,9 @@ window.NYHOST = (() => {
 const $ = K.$, A = K.audio, L = {
   hello: [10.1, "Hi, I\u2019m Tick, your New Year host! I\u2019m automated, just like this whole show, so I never need a nap. We\u2019re counting down to midnight in every time zone on Earth."],
   hello2: [10.1, "If you just joined us, welcome! The clock at the bottom shows the very next place to reach 2027. When it hits zero, we celebrate. Then we do it all over again."],
+  hello3: [7.4, "Welcome! We\u2019re counting down to 2027, and we practice the ball drop every five minutes. Stick around for the next one!"],
+  soon: [3.8, "Ball drop in thirty seconds! Grab your party hat!"], zones: [5, "Find your time zone! That\u2019s exactly how long you\u2019ve got until 2027."],
+  secs: [5.6, "That\u2019s every single second left until midnight in New York. And there goes another one!"],
   chat: [8.8, "Say hello in the chat! Type !city and then the name of your city. I\u2019ll find your midnight and put you on the board."],
   poll: [7.2, "Quick chat poll! Where will you be at midnight? Type !A, !B, !C or !D."],
   fireworks: [7.3, "Ooh, I love this part. These are fireworks over the National Mall in Washington, from a recorded Fourth of July show."],
@@ -46,11 +49,11 @@ function say(id, o){ o = o || {}; const l = L[id], t = performance.now(); if (!l
   load(id).then(b => { if (cur !== me || !A.on || performance.now() - t > 2500) return; if (!an) { an = A.ctx.createAnalyser(); an.fftSize = 512; an.connect(A.out); } src = A.ctx.createBufferSource(); src.buffer = b; const g = A.ctx.createGain(); g.gain.value = 1.15; src.connect(g).connect(an); src.start(); until = performance.now() + b.duration * 1000 + 250; }).catch(e => { console.warn("[newyear]", e.message); });
   return true; }
 const pick = (...ids) => ids.sort((a, b) => (last[a] || Math.random() - 2) - (last[b] || Math.random() - 2))[0];   // the one heard longest ago
-const intro = { fireworks: ["fireworks", "fireworks2"], year1: ["year1"], year2: ["year2"], traditions: ["trad1", "trad2"], board: ["board1", "board2"], quakes: ["quakes"], trivia: ["trivia1", "trivia2"], film1: ["film1"], film2: ["film2"], ball: ["ball"], jan1: ["jan1"], practice: ["practice"] };
-function segment(id){ if (intro[id]) say(pick(...intro[id])); }
+const intro = { zones: ["zones"], wall: ["zones"], year1: ["year1"], year2: ["year2"], traditions: ["trad1", "trad2"], board: ["board1", "board2"], quakes: ["quakes"], trivia: ["trivia1", "trivia2"], film1: ["film1"], film2: ["film2"], ball: ["ball"], jan1: ["jan1"] };
+function segment(id){ const n = window.NY, t = n.now(); if (id === "hero") { if (n.drops(t)) say("hello3", { cool: 8 }); return; } if (id === "fireworks") { if (t < n.C.newyork.at) say(pick("secs", "fireworks2"), { cool: 10 }); return; } if (intro[id]) say(pick(...intro[id])); }
 let cityN = 0, wideN = 0;
 function city(){ const n = cityN++; if (n % 3 === 1) say(pick("f26", "f1907", "nepal"), { cool: 25 }); else say(pick("go1", "go2", "go3", "go4", "go5", "go6"), { cool: 4 }); }
-function wide(){ const n = wideN++, ask = window.NYCHAT && NYCHAT.live; if (n === 0) say("hello"); else if (n % 4 === 1) say(ask ? "chat" : !K.STREAM ? "webbox" : "wide"); else if (n % 4 === 2) say("wide"); else if (n % 4 === 3) say(ask ? "poll" : "hello2"); else say("hello2"); }
+function wide(){ const n = wideN++, ask = window.NYCHAT && NYCHAT.live; const early = NY.drops(NY.now()); if (n === 0) say(early ? "hello3" : "hello"); else if (n % 4 === 1) say(ask ? "chat" : !K.STREAM ? "webbox" : "wide"); else if (n % 4 === 2) say("wide"); else if (n % 4 === 3) say(ask && !early ? "poll" : early ? "hello3" : "hello2"); else say(early ? "hello" : "hello2"); }
 // his words fill the space beside him while he talks; the chat has it the rest of the time
 function bubble(t, count){ const b = $("bub"); b.firstElementChild.textContent = t; b.className = count ? "count" : t.length < 46 ? "s" : t.length > 112 ? "l" : ""; void b.offsetWidth; b.classList.add("in"); $("talk").classList.add("saying"); }
 function setMood(m, secs){ mood = m; moodTo = performance.now() + secs * 1000; }
@@ -62,7 +65,7 @@ function size(){ cv = cv || $("tick"); const d = K.STREAM ? 1 : Math.min(deviceP
 const line = (w, c, ...p) => { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(p[0], p[1]); if (p.length === 6) x.quadraticCurveTo(p[2], p[3], p[4], p[5]); else x.lineTo(p[2], p[3]); x.stroke(); };
 const disc = (cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 6.3); x.fill(); };
 let held = 0;
-function draw(s, dt){ if (!x || !W) return; if (K.STREAM && mood !== "party" && !busy()) { held += dt; if (held < .078) return; dt = held; } held = 0; const talk = busy() && cur, count = talk && /^n\d/.test(cur.id), party = mood === "party" && performance.now() < moodTo, up = party || count || (talk && /practice|final|newyork/.test(cur.id));
+function draw(s, dt){ if (!x || !W) return; if (K.STREAM && mood !== "party" && !busy()) { held += dt; if (held < .078) return; dt = held; } held = 0; const talk = busy() && cur, count = talk && /^n\d/.test(cur.id), party = mood === "party" && performance.now() < moodTo, up = party || count || (talk && /practice|soon|final|newyork/.test(cur.id));
   let v = 0; if (talk) { if (src && an) { an.getByteFrequencyData(spec); let q = 0; for (let i = 2; i < 40; i++) q += spec[i]; v = K.clamp(q / 38 / 120 - .12, 0, 1); } else if (!cur.aloud) v = Math.max(0, Math.sin(s * 13) * Math.sin(s * 4.3 + 1)) * .7; } amp += (v - amp) * Math.min(1, dt * 22);
   x.clearRect(0, 0, W, H); x.save(); const hop = party ? Math.abs(Math.sin(s * 6)) * 14 : count ? Math.max(0, 1 - (performance.now() - cur.t) / 380) * 12 : Math.sin(s * 1.9) * 2, tilt = party ? Math.sin(s * 6) * .07 : talk ? Math.sin(s * 2.6) * .045 : Math.sin(s * 1.1) * .025;
   x.translate(W / 2, H - 14 * S); x.scale(S, S); x.lineCap = "round"; x.lineJoin = "round";

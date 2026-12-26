@@ -65,7 +65,7 @@ header span{display:block;font-size:4.4rem;font-weight:700;line-height:1.1}
 body.inseg header .brand b,body.inseg header .brand span{display:none}
 #seg .kick{position:absolute;left:0;top:2.4rem;z-index:4;background:var(--gold);color:#0b1020;font-size:6rem;font-weight:800;line-height:1;padding:1rem 3.2rem 1.3rem;animation:slide .5s both}
 body.inseg header{background:radial-gradient(ellipse 70rem 18rem at 100% 0,#050a18d8,#050a1800)}
-body.dropping .tally,body:has(#seg.on[data-s=practice]) .tally{visibility:hidden}
+body.dropping .tally{visibility:hidden}
 #seg .cap{position:absolute;left:0;bottom:0;right:0;padding:12rem 3.2rem 2.4rem;background:linear-gradient(#050a1800,#050a18d8 60%,#050a18f5);text-shadow:0 .2rem 1.2rem #000}
 #seg .cap.in>*{animation:slide .55s .1s both}#seg .cap.in>p{animation-delay:.2s}#seg .cap.in>span{animation-delay:.3s}
 #seg .cap b{display:block;font-size:15rem;font-weight:800;line-height:.88;color:var(--gold)}
@@ -93,7 +93,17 @@ body.dropping .tally,body:has(#seg.on[data-s=practice]) .tally{visibility:hidden
 #seg .pic{position:absolute;right:3.2rem;top:14rem;bottom:3rem;width:66rem;display:flex;align-items:center;justify-content:center}#seg .pic img{max-width:100%;max-height:100%;border:.8rem solid #fff}#seg .pic.in{animation:bub .5s both}#seg .pic.hceres img,#seg .pic.harrokoth img{border:0}#seg .pic.hceres,#seg .pic.harrokoth{mix-blend-mode:lighten}#seg .pic.hellis img,#seg .pic.harrokoth img{width:100%}#seg .pic.hceres img,#seg .pic.heman img{height:100%}
 #seg[data-s=jan1] .say>p{font-size:7.4rem}#seg .say.long>p{font-size:7rem}
 #seg .prac{position:absolute;inset:8rem 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 .4rem 3rem #000}#seg .prac p{font-size:12rem;font-weight:800;line-height:1}#seg .prac b{font-size:62rem;line-height:.8;font-weight:800;color:var(--gold);animation:pop .3s}#seg .prac .yr{font-size:44rem}
-#seg[data-s=practice] video{animation:none}
+
+/* the stage, the clocks by time zone, the practice drop */
+.tally.pill{background:var(--next);color:#fff;border-radius:1.4rem;padding:.6rem 2.2rem 1rem;margin:-.6rem -1rem 0 0;display:flex;align-items:center;gap:1.8rem;text-shadow:none}.tally.pill span{font-size:5.4rem;font-weight:800}.tally.pill b{font-size:9.6rem;line-height:.9;min-width:17rem;text-align:right}
+body:has(#seg.on[data-s=drop]) .tally{visibility:hidden}
+#seg .say.hero{width:120rem}#seg .say.hero h3{font-size:27rem;line-height:.84;white-space:nowrap}#seg .say.hero>p{font-size:8.6rem;max-width:104rem}
+#seg .secs{top:17rem}#seg .secs b{display:block;font-size:44rem;color:#fff;font-variant-numeric:tabular-nums}#seg .secs p{font-size:8.6rem;margin-top:1.4rem}
+#seg .zones{position:absolute;inset:15.5rem 3.2rem 3rem;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1.8rem}
+#seg .z{background:#1b2a66;padding:1.2rem 2.4rem;display:grid;grid-template-columns:1fr auto;align-content:center;animation:slide .5s calc(var(--i)*.12s) both}#seg .z h4{font-size:8rem;font-weight:800;line-height:1}#seg .z b{font-size:15rem;font-weight:800;line-height:.86;color:var(--gold);text-align:right}#seg .z span{order:3;font-size:4.4rem;font-weight:700;line-height:1.1;align-self:center}#seg .z i{order:4;font-style:normal;font-size:6.8rem;font-weight:800;line-height:1;text-align:right}
+.fl{height:.72em;width:auto;border-radius:.06em;margin-right:.28em;vertical-align:-.02em;display:inline-block}
+#seg .wall{position:absolute;inset:15.5rem 3.2rem 3rem;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:1.8rem}#seg .wall .z{display:flex;flex-direction:column;justify-content:center;background:#14205ae6;padding:.6rem 2rem}#seg .wall h4{font-size:7rem;white-space:nowrap}#seg .wall .z b{font-size:11.4rem;margin-top:1.4rem;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}#seg .wall em{font-style:normal;color:#fff}
+#seg .prac h3{font-size:22rem;font-weight:800;line-height:.9;color:var(--gold)}#seg .prac .t{font-size:20rem;color:#fff;animation:none}#seg[data-s=drop] .prac{padding-right:62rem}#seg[data-s=drop] .prac:has(.yr){padding:0 4rem}#seg[data-s=drop] .prac:has(.yr) p{font-size:8.4rem;text-align:center}#seg[data-s=drop] .prac p{font-size:8.4rem}
 
 /* over the map: the ball, a film window, real fireworks at midnight */
 #drop{position:absolute;right:2rem;top:0;width:44rem;height:calc(100% - var(--band));z-index:7;pointer-events:none;opacity:0;transition:opacity .8s}#drop.on{opacity:1}
@@ -129,5 +139,10 @@ body:not(.stream) #bub p{font-size:4.4rem}body:not(.stream) #bub.s p{font-size:6
   #seg .quiz h4{font-size:4.4rem}#seg .quiz ol{margin-top:1rem;gap:.7rem}#seg .quiz li{font-size:3.5rem;padding:.6rem 1.2rem .8rem}#seg .quiz li b{margin-right:1rem}#seg .quiz .bar{height:.9rem;margin-top:1rem}#seg .quiz>p{font-size:3rem}
   #seg .sub{left:2rem;right:2rem;top:9rem;font-size:2.8rem}#seg .date{left:2rem;bottom:1rem}#seg .date b{font-size:10rem}#seg .date span{font-size:3rem}#seg .most{right:2rem;bottom:1rem}#seg .most b{font-size:7rem}#seg .most span,#seg .most p{font-size:2.4rem}
   #seg .pic{left:2rem;right:2rem;width:auto;top:8rem;bottom:27rem}#seg .prac p{font-size:5.4rem}#seg .prac b{font-size:28rem}#seg .prac .yr{font-size:18rem}
-  #drop{width:20rem;right:0}.k-sound{height:5.4rem;font-size:2.6rem;right:1.4rem;left:auto;top:9rem}#seg[data-s=ball] .say{bottom:4.2rem}
+  .tally.pill{padding:.4rem 1.2rem .6rem;gap:.9rem;margin:-.3rem -.6rem 0 0;border-radius:.8rem}.tally.pill span{font-size:2.8rem}.tally.pill b{font-size:4.8rem;min-width:8.8rem}
+  #seg .say.hero{width:auto}#seg .say.hero h3{font-size:12rem}#seg .say.hero>p{font-size:3.8rem}#seg .secs{top:20rem}#seg .secs b{font-size:19rem}#seg .secs p{font-size:4rem}
+  #seg .zones{inset:9rem 2rem 1.4rem;grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);gap:.8rem}#seg .z{padding:.4rem 1.4rem}#seg .z h4{font-size:4rem}#seg .z b{font-size:7rem}#seg .z span{font-size:2.3rem}#seg .z i{font-size:3.2rem}
+  #seg .wall{inset:9rem 2rem 1.4rem;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:.8rem}#seg .wall .z{padding:.4rem 1.2rem}#seg .wall h4{font-size:3.6rem}#seg .wall .z b{font-size:5.2rem;margin-top:.6rem}
+  body.inseg header{background:radial-gradient(ellipse 46rem 14rem at 100% 0,#050a18d8,#050a1800)}#seg[data-s=drop] .prac{padding:0 0 3rem;justify-content:flex-end}#seg[data-s=drop] .prac b:not(.t):not(.yr){font-size:34rem;line-height:.85}#seg[data-s=drop] .prac:has(.yr){padding:0;justify-content:center}#seg .prac h3{font-size:9rem}#seg .prac .t{font-size:12rem}#seg[data-s=drop] .prac p,#seg[data-s=drop] .prac:has(.yr) p{font-size:4rem}
+  #drop{width:20rem;right:0}.k-sound{height:8.4rem;width:15rem;padding:0;justify-content:center;white-space:normal;line-height:1.1;font-size:3.2rem;right:2rem;left:auto;top:auto;bottom:34rem}#seg[data-s=ball] .say{bottom:4.2rem}
 }
