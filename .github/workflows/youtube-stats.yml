@@ -2,7 +2,7 @@
 # every 5 minutes to the "stats" branch (stats/history.json, 7 days), which /analytics/ reads through raw.githubusercontent.com.
 # GitHub often skips frequent schedules, so each run keeps sampling for ~5 h 50 min; the next run queues behind it
 # (concurrency), so one trigger every few hours is enough for continuous coverage.
-# Needs the repo secret YT_API_KEY (YouTube Data API key; ~3 quota units per sample, ~860/day).
+# Needs the repo secret YT_API_KEY (YouTube Data API key; ~4 quota units per sample, ~1,150/day).
 name: YouTube stats
 on:
   schedule:

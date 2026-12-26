@@ -426,10 +426,12 @@ async function loadPulse(){
     vidIds = (pl.items || []).map(x => x.contentDetails.videoId); vidIdsAt = Date.now();
   }
   if (!vidIds.length) { $("allT").querySelector("tbody").innerHTML = '<tr><td colspan="7" class="muted">No videos yet.</td></tr>'; return; }
-  const v = await yt("videos", { part:"snippet,statistics,contentDetails,liveStreamingDetails", id: vidIds.join(",") });
-  const items = v.items || [], now = Date.now(), cur = {};
-  let tot = 0; items.forEach(x => { cur[x.id] = Number(x.statistics.viewCount || 0); tot += cur[x.id]; titles[x.id] = x.snippet.title; });
   await serverHist();
+  // long-running streams fall out of the 50 newest uploads, so add every one the background record last saw live
+  const known = server && server.videos || {}, ids = vidIds.concat(Object.keys(known).filter(k => known[k].type === "live" && !vidIds.includes(k)));
+  const items = [], now = Date.now(), cur = {};
+  for (let i = 0; i < ids.length; i += 50) items.push(...((await yt("videos", { part:"snippet,statistics,contentDetails,liveStreamingDetails", id: ids.slice(i, i+50).join(",") })).items || []));
+  let tot = 0; items.forEach(x => { cur[x.id] = Number(x.statistics.viewCount || 0); tot += cur[x.id]; titles[x.id] = x.snippet.title; });
   let own = snaps().filter(x => x.t > now - 26*3600e3);
   if (!own.length || now - own[own.length-1].t >= 5*60e3) { own.push({ t: now, tot, v: cur }); localStorage.setItem(SNAP, JSON.stringify(own)); }
   // totals must compare the same set of videos, so recompute each point's total over today's videos
