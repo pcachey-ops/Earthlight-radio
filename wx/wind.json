@@ -1,0 +1,1 @@
+{"nx": 241, "ny": 131, "lon0": -170, "lat0": 75, "d": 0.5, "valid": "2026-12-26T21:00Z", "cycle": "2026-12-26T12:00Z", "fhour": 9, "encoding": "U grid then V grid, rows from lat0 southward; m/s = byte / 3 - 40", "source": "NOAA NCEP GFS 0.5 degree 10 m wind (noaa-gfs-bdp-pds)"}

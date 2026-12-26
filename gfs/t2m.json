@@ -1,0 +1,1 @@
+{"valid": "2026-12-26T21:00Z", "cycle": "2026-12-26T12:00Z", "fhour": 9, "grid": "1 degree, row 0 = 90N, column 0 = 0E", "encoding": "(degC + 70) * 2, 255 = none", "source": "NOAA NCEP GFS 1.0 degree, 2 m temperature, via NOMADS"}
