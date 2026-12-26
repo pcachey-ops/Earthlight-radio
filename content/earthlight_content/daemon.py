@@ -209,6 +209,19 @@ class Pipeline:
             if len(out) + len(p) + 1 <= 200: out = (out + " " + p).strip()
         return out
 
+    def live_kw(self, stream):
+        """For live descriptions: live=True, and the seconds between chat reads when on-screen chat is on for this stream."""
+        env = {}
+        try:
+            with open("/etc/earthlight/chat.env") as f:
+                for ln in f:
+                    if "=" in ln and not ln.startswith("#"): k, v = ln.strip().split("=", 1); env[k] = v
+        except OSError: pass
+        on = env.get("YT_API_KEY") and (env.get("CHAT_STATIONS") == "all" or stream in (env.get("CHAT_STATIONS") or "").split(","))
+        try: every = int(env.get("CHAT_EVERY") or 120) if on else None
+        except ValueError: every = 120
+        return {"live": True, "chat_every": every}
+
     def chat_tick(self):
         every = self.cfg.get("chat_schedule_hours") or 0
         if not every: return
@@ -235,7 +248,7 @@ class Pipeline:
         st = self.cat[act]
         title = T.live_title(st, parse_time(blk["start"]), parse_time(blk["end"]), tz())
         try:
-            YT.set_video_meta(blk["bid"], title, T.description(self.catfile, st, self.cfg["site"], extra=self.schedule_text(now())),
+            YT.set_video_meta(blk["bid"], title, T.description(self.catfile, st, self.cfg["site"], extra=self.schedule_text(now()), **self.live_kw(slot)),
                               T.tags(self.catfile, st))
         except Exception as e: review("title update failed", station=slot, error=str(e)[:200]); return
         blk["station"], blk["title"] = act, title; self.save_block(slot, "current", blk)
@@ -447,7 +460,7 @@ class Pipeline:
         end = parse_time(blk["end"]) if blk else now() + TD(hours=12)
         try: title = T.live_title(st, start, end, tz(), ev)
         except T.NotFactual as e: review("retitle skipped", event=ev["title"], why=str(e)); return
-        desc = T.description(self.catfile, st, self.cfg["site"], lead="Now: " + T.event_line(ev))
+        desc = T.description(self.catfile, st, self.cfg["site"], lead="Now: " + T.event_line(ev), **self.live_kw(stream))
         until = ev.get("until") or ev["at"] + TD(hours=HOLD_HOURS.get(ev["key"], 3))
         if not (self.live() and blk):
             review("retitle (review only)", station=stream, title=title, until=until); return
@@ -480,7 +493,7 @@ class Pipeline:
                 if last: self.on_block(stream, last)
                 continue
             try:
-                YT.set_video_meta(blk["bid"], title, T.description(self.catfile, st, self.cfg["site"]))
+                YT.set_video_meta(blk["bid"], title, T.description(self.catfile, st, self.cfg["site"], **self.live_kw(stream)))
                 self.thumb(stream, blk["bid"], T.subject(st), "")
             except Exception as e: review("title revert failed", station=stream, error=str(e)); continue
             blk.pop("retitle_until", None); self.save_block(stream, "current", blk)
@@ -609,7 +622,7 @@ class Pipeline:
         ev = max(cal, key=lambda e: e["score"]) if cal else None
         title = T.live_title(st, start, end, tz(), ev)
         lead = ("Scheduled in this stream: " + T.event_line(ev)) if ev else None
-        b = YT.create_broadcast(title, T.description(self.catfile, st, self.cfg["site"], lead=lead, extra=self.schedule_text(start)), iso(start))
+        b = YT.create_broadcast(title, T.description(self.catfile, st, self.cfg["site"], lead=lead, extra=self.schedule_text(start), **self.live_kw(stream)), iso(start))
         if b.get("status", {}).get("privacyStatus") != "public":
             review("broadcast not public", station=stream, status=b.get("status"))
         YT.bind(b["id"], sid)
