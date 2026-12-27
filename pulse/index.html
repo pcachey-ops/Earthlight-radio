@@ -34,7 +34,7 @@
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script src="../engine/earthlight.js?v=71"></script>
-<script src="../engine/jazz.js?v=1"></script>
+<script src="../engine/ambient.js?v=1"></script>
 <script src="../engine/feeds.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/commons.js?v=64"></script>
@@ -269,15 +269,15 @@ const GLOBE0 = EL_EW.view({ secs: 600 });
 const GLOBE = GLOBE0;
 const pickNext = () => GLOBE.off ? null : GLOBE;
 
-/* Music: the fixed list of public domain jazz by U.S. military bands in engine/jazz.js (from December 26, 2026; before that, Christmas jazz). */
-const records = () => EL_JAZZ.records();
+/* Music: the fixed list of original ambient pieces in engine/ambient.js (from December 27, 2026). */
+const records = () => EL_AMBIENT.records();
 
 EL.start({
   id:"pulse", name:"EARTH WATCH", tagline:"Live events on Earth, 24/7 · quakes · floods · volcanoes · fires · storms · temperature",
   gateLines:["Earthquakes, volcanoes, wildfires and sea ice as USGS, NASA, NIFC and NSIDC report them. Not an official warning source."],
   footageSummary:"USGS, National Park Service and NASA clips (public domain) in the event cards, credited per clip",
   records,
-  footer:"Not a warning service: for official alerts go to USGS (earthquake.usgs.gov, volcanoes.usgs.gov), tsunami.gov, the National Hurricane Center (nhc.noaa.gov) and weather.gov/alerts, and follow local emergency officials · music: public domain and CC0 jazz by U.S. military bands, via Wikimedia Commons · footage USGS, National Park Service and NASA (public domain), shown with its date · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
+  footer:"Not a warning service: for official alerts go to USGS (earthquake.usgs.gov, volcanoes.usgs.gov), tsunami.gov, the National Hurricane Center (nhc.noaa.gov) and weather.gov/alerts, and follow local emergency officials · music: original ambient music by Earthlight Radio · footage USGS, National Park Service and NASA (public domain), shown with its date · data USGS, NASA FIRMS, NIFC, NSIDC · not affiliated with or endorsed by NASA or USGS",
   orb:["#c4542e","#1a0804"], accent:"#ffae8a",
   programs:{
     night:   PROG("Night", 22, 6, 38, "phrygian", { dim:true, video:.72, bellVol:.012 }),
