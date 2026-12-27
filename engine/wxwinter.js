@@ -311,7 +311,7 @@ const DESK = (() => {
   const TZS = [["Eastern", "America/New_York"], ["Central", "America/Chicago"], ["Mountain", "America/Denver"], ["Pacific", "America/Los_Angeles"], ["UTC", "UTC"]];
   const tfm = {}; const clock = (z, d) => (tfm[z] = tfm[z] || new Intl.DateTimeFormat("en-US", { timeZone: z, hour:"numeric", minute:"2-digit" })).format(d);
   const F = c => Math.round(c * 9 / 5 + 32);
-  const caCol = ev => /blizzard/.test(ev) ? "#e6f0ff" : /snow|winter|freezing|squall|ice/.test(ev) ? "#5aa8ff" : /rain|flood/.test(ev) ? "#2fd06a" : /wind/.test(ev) ? "#c9a0ff" : /cold/.test(ev) ? "#7fd4ff" : /heat/.test(ev) ? "#ff9f43" : /thunder|tornado/.test(ev) ? "#ffd23a" : "#ff8f8f";
+  const caCol = ev => /blizzard/.test(ev) ? "#e6f0ff" : /snow|winter|freezing|squall|ice/.test(ev) ? "#ffb3dc" : /rain|flood/.test(ev) ? "#2fd06a" : /wind/.test(ev) ? "#c9a0ff" : /cold/.test(ev) ? "#7fd4ff" : /heat/.test(ev) ? "#ff9f43" : /thunder|tornado/.test(ev) ? "#ffd23a" : "#ff8f8f";
   const caWarn = () => X.caA.filter(a => a.type === "warning");
   const cap = t => String(t).replace(/(^|\s)\w/g, c => c.toUpperCase());
   // warnings grouped by type: count and the states (or provinces) they cover
@@ -346,6 +346,14 @@ const DESK = (() => {
       .concat(X.wind ? [["rgba(255,255,255,.75)", "Wind, 10 m (NOAA GFS)"]] : []);
     let ky = PB - 18 - rows.length * 25; head(g, "MAP KEY", x, ky - 8); g.font = `500 16px ${FONT}`;
     rows.forEach(([c, n], i) => { const yy = ky + 18 + i * 25; g.fillStyle = c; g.fillRect(x, yy - 12, 16, 12); g.fillStyle = "rgba(235,242,255,.92)"; g.fillText(n, x + 26, yy); }); }
+  /* the storm color code, the same as in our Shorts: blue = winter storm watch, pink = winter storm warning (the NWS map colours, brightened).
+     Shown only while one of the two is on the map. Words follow the NWS definitions of a watch and a warning */
+  function codeBar(g, x0, x1, yb, kinds){ const L = [["wsa", "WINTER STORM WATCH", "possible"], ["wsw", "WINTER STORM WARNING", "expected or now"]].filter(q => kinds.has(q[0])); if (!L.length) return;
+    const H0 = 40, gap = 10, w = (x1 - x0 - gap) / 2, y = yb - H0; g.textAlign = "left";
+    let fz = 19; const tw = ([, a, b]) => { g.font = `800 ${fz}px ${FONT}`; const p = g.measureText(a + " ").width; g.font = `600 ${fz}px ${FONT}`; return p + g.measureText(b).width; }; while (L.some(q => tw(q) > w - 62) && --fz > 12);
+    L.forEach(([k, a, b], i) => { const c = W_TYPES.find(t => t.k === k).c, x = x0 + i * (w + gap); g.fillStyle = "rgba(5,9,17,.9)"; g.beginPath(); g.roundRect(x, y, w, H0, 10); g.fill(); g.strokeStyle = c; g.lineWidth = 2; g.stroke();
+      g.fillStyle = c; g.beginPath(); g.roundRect(x + 10, y + 9, 30, H0 - 18, 5); g.fill();
+      g.font = `800 ${fz}px ${FONT}`; g.fillStyle = c; g.fillText(a, x + 50, y + 27); const ax = g.measureText(a + " ").width; g.font = `600 ${fz}px ${FONT}`; g.fillStyle = "#fff"; g.fillText(b, x + 50 + ax, y + 27); }); }
   function rightPanel(g, st, next, frac){ const x = PR + 20, w = PW - 40; let y = PT + 30; panel(g, PR, PT, PW, PB - PT); g.textAlign = "left";
     // clocks
     const d = new Date(); head(g, "TIME ZONES", x, y); y += 8;
@@ -443,7 +451,9 @@ const DESK = (() => {
       // every warning; the one on the card drawn brighter
       const focus = new Set(st.ids || []), pulse = .55 + .35 * Math.sin(ms / 260);
       for (const w of HY.warn) { const f = focus.has(w.id); for (const ge of geosOf(w)) { g.beginPath(); path(ring(ge));
-        g.fillStyle = w.t.c + (f ? "55" : st.kind === "warn" ? "1e" : "38"); g.fill(); g.strokeStyle = w.t.c; g.globalAlpha = f ? (w.t.k === "tor" ? pulse + .1 : 1) : st.kind === "warn" ? .45 : .85;
+        g.fillStyle = w.t.c + (w.t.code ? (f ? "78" : st.kind === "warn" ? "30" : "66") : f ? "55" : st.kind === "warn" ? "1e" : "38"); g.fill(); g.strokeStyle = w.t.c;
+        if (w.t.code) { g.lineJoin = "round"; const lo = st.kind === "warn" && !f; g.globalAlpha = lo ? .1 : .28; g.lineWidth = 9 / k; g.stroke(); g.globalAlpha = lo ? .5 : 1; g.lineWidth = (f ? 3 : 1.8) / k; g.stroke(); g.globalAlpha = 1; continue; }   // blue watch, pink warning: a soft glow and a bright edge
+        g.globalAlpha = f ? (w.t.k === "tor" ? pulse + .1 : 1) : st.kind === "warn" ? .45 : .85;
         g.lineWidth = (f ? 3 : 1.6) / k; g.stroke(); g.globalAlpha = 1; } }
       for (const c of HY.storms) { for (const f of HY.cone[c.id] || []) if (f.geometry) { g.beginPath(); path(ring(f.geometry)); g.fillStyle = "rgba(255,255,255,.1)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5 / k; g.stroke(); }
         for (const f of HY.track[c.id] || []) if (f.geometry) { g.beginPath(); path(f.geometry); g.setLineDash([6 / k, 6 / k]); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2 / k; g.stroke(); g.setLineDash([]); } }
@@ -501,13 +511,14 @@ const DESK = (() => {
         .concat(X.caC.filter(c => c.t != null && c.lat).map(c => [c.name, c.lon, c.lat, c.t]));
       const pip = document.querySelector("#satPip.on"), boxes = pip ? [[1290, 640, 1535, 940]] : [];
       for (const [n, lo, la, tc] of pts) { const [x, y] = at(lo, la), tf = F(tc), s2 = `${n} ${tf}°`, bw = g.measureText(s2).width + 12;
-        if (x < PL + PW + 10 || x + bw > PR - 6 || y < 200 || y > 925) continue;
+        if (x < PL + PW + 10 || x + bw > PR - 6 || y < 254 || y > 925) continue;
         const bx = [x - 6, y - 12, x + bw, y + 12]; if (boxes.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) continue; boxes.push(bx);
         g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fillStyle = tcol(tf); g.fill(); g.lineWidth = 1.2; g.strokeStyle = "rgba(0,0,0,.8)"; g.stroke();
         g.lineWidth = 5; g.lineJoin = "round"; g.strokeText(s2, x + 9, y + 6); g.fillStyle = "#fff"; g.fillText(n, x + 9, y + 6);
         g.fillStyle = tcol(tf); g.fillText(` ${tf}°`, x + 9 + g.measureText(n).width, y + 6); } }
     // a little shade under the page's title
     const tg = g.createLinearGradient(0, 0, 0, 200); tg.addColorStop(0, "rgba(3,6,12,.85)"); tg.addColorStop(1, "rgba(3,6,12,0)"); g.fillStyle = tg; g.fillRect(0, 0, W, 200);
+    if (!/^(wssi|totals|eve)$/.test(st.kind)) codeBar(g, PL + PW + 12, 1280, st.kind === "midwest" ? 304 : 246, new Set(HY.warn.filter(w => w.t.code).map(w => w.t.k)));
     leftPanel(g, st); rightPanel(g, st, S.next && S.next !== st ? S.next : null, Math.max(0, t - MOVE) / S.hold);
   }
   const CITY14 = new Set(["New York", "Boston", "Washington", "Atlanta", "Miami", "Chicago", "Detroit", "Minneapolis", "Dallas-Fort Worth", "Houston", "Denver", "Phoenix", "Los Angeles", "San Francisco", "Seattle", "Salt Lake City", "Kansas City"]);
