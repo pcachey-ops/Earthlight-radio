@@ -39,7 +39,7 @@
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
-<script src="../engine/wxwinter.js?v=3"></script>
+<script src="../engine/wxwinter.js?v=4"></script>
 <script>
 "use strict";
 /* Earthlight Winter Storm & Snow Tracker (Peter approved 12/19 for the site and the stream that had Christmas; preview at /preview/winter/). Built from the Weather page (/storm/), which is the U.S. weather stream.
@@ -316,10 +316,11 @@ const W_TYPES = [   // NWS hazard map colours, a few brightened to read on the d
   { k:"bz",  n:"Blizzard warning", c:"#ff4500", ev:["Blizzard Warning"] },
   { k:"ice", n:"Ice storm warning", c:"#d24bd2", ev:["Ice Storm Warning"] },
   { k:"sq",  n:"Snow squall warning", c:"#ff3fa0", ev:["Snow Squall Warning"] },
-  { k:"wsw", n:"Winter storm warning", c:"#ff69b4", ev:["Winter Storm Warning"] },
+  { k:"wsw", n:"Winter storm warning", c:"#ff5cb8", code:1, ev:["Winter Storm Warning"] },
   { k:"les", n:"Lake effect snow warning", c:"#19c3c3", ev:["Lake Effect Snow Warning"] },
   { k:"xc",  n:"Extreme cold warning", c:"#4f6bff", ev:["Extreme Cold Warning", "Wind Chill Warning"] },
-  { k:"wsa", n:"Winter storm watch", c:"#6aa0d8", ev:["Winter Storm Watch", "Extreme Cold Watch"] },
+  { k:"wsa", n:"Winter storm watch", c:"#4a9bff", code:1, ev:["Winter Storm Watch"] },
+  { k:"xca", n:"Extreme cold watch", c:"#5fb0a8", ev:["Extreme Cold Watch"] },
   { k:"wwa", n:"Winter weather advisory", c:"#8a7bff", ev:["Winter Weather Advisory"] },
   { k:"cwa", n:"Cold weather advisory", c:"#8fd8e8", ev:["Cold Weather Advisory", "Wind Chill Advisory"] }];
 const TYPE_OF = Object.fromEntries(W_TYPES.flatMap(t => t.ev.map(e => [e, t])));

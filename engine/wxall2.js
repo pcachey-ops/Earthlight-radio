@@ -440,7 +440,7 @@ const DESK = (() => {
   const TZS = [["Eastern", "America/New_York"], ["Central", "America/Chicago"], ["Mountain", "America/Denver"], ["Pacific", "America/Los_Angeles"], ["UTC", "UTC"]];
   const tfm = {}; const clock = (z, d) => (tfm[z] = tfm[z] || new Intl.DateTimeFormat("en-US", { timeZone: z, hour:"numeric", minute:"2-digit" })).format(d);
   const F = c => Math.round(c * 9 / 5 + 32);
-  const caCol = ev => /blizzard/.test(ev) ? "#e6f0ff" : /snow|winter|freezing|squall|ice/.test(ev) ? "#5aa8ff" : /rain|flood/.test(ev) ? "#2fd06a" : /wind/.test(ev) ? "#c9a0ff" : /cold/.test(ev) ? "#7fd4ff" : /heat/.test(ev) ? "#ff9f43" : /thunder|tornado/.test(ev) ? "#ffd23a" : "#ff8f8f";
+  const caCol = ev => /blizzard/.test(ev) ? "#e6f0ff" : /snow|winter|freezing|squall|ice/.test(ev) ? "#ffb3dc" : /rain|flood/.test(ev) ? "#2fd06a" : /wind/.test(ev) ? "#c9a0ff" : /cold/.test(ev) ? "#7fd4ff" : /heat/.test(ev) ? "#ff9f43" : /thunder|tornado/.test(ev) ? "#ffd23a" : "#ff8f8f";
   const caWarn = () => X.caA.filter(a => a.type === "warning");
   const cap = t => String(t).replace(/(^|\s)\w/g, c => c.toUpperCase());
   // warnings grouped by type: count and the states (or provinces) they cover
@@ -485,10 +485,11 @@ const DESK = (() => {
     if (st.kind === "wssi") for (const [c, n] of WSSI_LEV) idx.push(["box", c, n.split(":")[0]]);
     if (st.kind === "spc") { const o = SPC.d[st.sd || 1]; if (o) for (const l of SPC_L.slice().reverse()) if (o.f.some(f => f.properties.threshold === l)) idx.push(["box", SPC_C[l], SPC_N[l]]); }
     for (const w of HY.warn) if (!seen.has(w.t) && !(dim && w.t.w < 6) && geosOf(w).some(q => inView(shape(q).b, v))) seen.add(w.t);
+    KY.code = new Set([...seen].filter(t => t.code).map(t => t.k));
     for (const t of W_TYPES) if (seen.has(t)) { if (t.lvl === "w") warn.push(["area", t.c, up(t.n.replace(/ warning$/, ""))]); else wat.push(["area", t.c, t.k === "sps" ? "Strong storm" : t.n.replace("Winter weather advisory", "Winter advisory").replace("Cold weather advisory", "Cold advisory")]); }
     for (const q of watches()) wat.push(["area", q.c, q.name, [6, 4]]);
     if (mds().length && !dim) wat.push(["area", "#ff9fe0", "Severe or flood possible", [1.5, 4]]);
-    if (caWarn().some(a => a.geom && inView(shape(a.geom).b, v))) warn.push(["area", "#5aa8ff", "Canada, by type"]);
+    if (caWarn().some(a => a.geom && inView(shape(a.geom).b, v))) warn.push(["area", "#ffb3dc", "Canada, by type"]);
     if (st.kind !== "spc" && SPC.d[1] && spcTop(1) && (st.kind === "us" || st.fam === "storm")) wat.push(["area", SPC_C[spcTop(1)], "Storm risk today", [4, 3]]);
     radar.push(["scale", "", "Rain, light to heavy"]); if (snowOn() && X.snowMeta.snow_pixels) radar.push(["box", "#dcebff", "Snow"]);
     const F = flashes(); if (F && F.length && !dim) radar.push(["plus", "#fff36a", `Lightning, past ${glMin()} min`]);
@@ -500,6 +501,14 @@ const DESK = (() => {
     const gc = new Set(HY.gauges.filter(r => vis(r.lon, r.lat)).map(r => r.cat)); for (const c of Object.keys(GCAT)) if (gc.has(c)) more.push(["dot", GCAT[c].c, up(GCAT[c].n.replace("River gauge: ", ""))]);
     const fire = X.fires.some(f => vis(f.lon, f.lat)) ? [["flame", "#ff7a2a", "Wildfire, 100+ acres"]] : [], hur = HY.storms.length ? [["area", "#fff", "Hurricane forecast cone"]] : [];
     return [[st.kind === "spc" ? "STORM RISK" : "IMPACTS", idx], ["WARNINGS", warn.concat(hur)], ["ALERTS", wat], ["REPORTS", rep.concat(fire)], ["RIVERS", more], ["RADAR", radar]].filter(q => q[1].length); }
+  /* the storm color code, the same as in our Shorts: blue = winter storm watch, pink = winter storm warning (the NWS map colours, brightened).
+     Shown only while one of the two is on the map. Words follow the NWS definitions of a watch and a warning */
+  function codeBar(g, x0, x1, yb, kinds){ const L = [["wsa", "WINTER STORM WATCH", "possible"], ["wsw", "WINTER STORM WARNING", "expected or now"]].filter(q => kinds.has(q[0])); if (!L.length) return;
+    const H0 = 40, gap = 10, w = (x1 - x0 - gap) / 2, y = yb - H0; g.textAlign = "left";
+    let fz = 19; const tw = ([, a, b]) => { g.font = `800 ${fz}px ${FONT}`; const p = g.measureText(a + " ").width; g.font = `600 ${fz}px ${FONT}`; return p + g.measureText(b).width; }; while (L.some(q => tw(q) > w - 62) && --fz > 12);
+    L.forEach(([k, a, b], i) => { const c = W_TYPES.find(t => t.k === k).c, x = x0 + i * (w + gap); g.fillStyle = "rgba(5,9,17,.9)"; g.beginPath(); g.roundRect(x, y, w, H0, 10); g.fill(); g.strokeStyle = c; g.lineWidth = 2; g.stroke();
+      g.fillStyle = c; g.beginPath(); g.roundRect(x + 10, y + 9, 30, H0 - 18, 5); g.fill();
+      g.font = `800 ${fz}px ${FONT}`; g.fillStyle = c; g.fillText(a, x + 50, y + 27); const ax = g.measureText(a + " ").width; g.font = `600 ${fz}px ${FONT}`; g.fillStyle = "#fff"; g.fillText(b, x + 50 + ax, y + 27); }); }
   function mapKey(g, st, at, moving){ const now = Date.now(), x0 = PL + PW + 12, x1 = 1280;
     if (!moving && (KY.k !== st.key || now - KY.at > 5000) || !KY.it.length) { KY.k = st.key; KY.at = now; KY.it = keyItems(g, st, at); }
     // the kinds of thing follow each other, a kind's name never alone at the end of a line; the text shrinks a little before it takes a sixth line. A short key keeps one kind per line
@@ -648,7 +657,7 @@ const DESK = (() => {
       g.beginPath(); g.arc(x, y, 9, 0, 7); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); if (mph < 5) return;
       for (const [lw, cc] of [[8, "rgba(0,0,0,.75)"], [4, c]]) { g.strokeStyle = cc; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(x + 12 * Math.cos(an), y + 12 * Math.sin(an)); g.lineTo(x2, y2); g.moveTo(x2 - 16 * Math.cos(an - .5), y2 - 16 * Math.sin(an - .5)); g.lineTo(x2, y2); g.lineTo(x2 - 16 * Math.cos(an + .5), y2 - 16 * Math.sin(an + .5)); g.stroke(); g.lineCap = "butt"; }
       g.font = `700 17px ${FONT}`; g.lineWidth = 4; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText("30 min", x2 + 10, y2 + 5); g.fillStyle = "#fff"; g.fillText("30 min", x2 + 10, y2 + 5); };
-    if (st.warn && st.warn.length < 40) { g.save(); g.translate(ox, oy); g.scale(k, k); for (const w of st.warn) for (const ge of geosOf(w)) { const s = shape(ge); g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = 6 / k; g.stroke(s.p); g.strokeStyle = w.t.c; g.lineWidth = 3.4 / k; g.globalAlpha = st.tor ? .55 + .45 * Math.sin(ms / 260) : 1; g.stroke(s.p); g.globalAlpha = 1; } g.restore(); }   // the warned area's own outline, on top of the lightning
+    if (st.warn && st.warn.length < 40) { g.save(); g.lineJoin = "round"; g.translate(ox, oy); g.scale(k, k); for (const w of st.warn) for (const ge of geosOf(w)) { const s = shape(ge); g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = 6 / k; g.stroke(s.p); g.strokeStyle = w.t.c; g.lineWidth = 3.4 / k; g.globalAlpha = st.tor ? .55 + .45 * Math.sin(ms / 260) : 1; g.stroke(s.p); g.globalAlpha = 1; } g.restore(); }   // the warned area's own outline, on top of the lightning
     if (!moving && st.warn) { const used = []; for (const w of st.warn.slice(0, 6)) { const m = motion(w); if (!m) continue; const q = at(...m.pts[Math.floor(m.pts.length / 2)]); if (used.some(u => Math.hypot(u[0] - q[0], u[1] - q[1]) < 90)) continue; used.push(q); arrow(m.pts[Math.floor(m.pts.length / 2)], m.from, m.mph, "#fff"); } }
     // storms on radar: a small ring on each one with lightning; the one on the card with its heading
     for (const c of CE.list) { const [x, y] = at(c.lon, c.lat); if (x < PL + PW || x > PR || y < 260 || y > H) continue; if (st.cell && st.cell.lon === c.lon) continue; g.beginPath(); g.arc(x, y, 5 + c.vil / 6, 0, 7); g.strokeStyle = "rgba(255,225,74,.9)"; g.lineWidth = 2; if (st.fam === "storm" || st.fam === "tor" || k > 3) g.stroke(); }
@@ -674,7 +683,7 @@ const DESK = (() => {
         g.fillStyle = tcol(tf); g.fillText(` ${tf}°`, x + 9 + g.measureText(n).width, y + 6); } }
     // a little shade under the page's title
     const tg = g.createLinearGradient(0, 0, 0, 200); tg.addColorStop(0, "rgba(3,6,12,.85)"); tg.addColorStop(1, "rgba(3,6,12,0)"); g.fillStyle = tg; g.fillRect(0, 0, W, 200);
-    leftPanel(g, st); mapKey(g, st, at, moving); strip(g, st); rightPanel(g, st, S.next && S.next !== st ? S.next : null, Math.max(0, t - MOVE) / S.hold);
+    leftPanel(g, st); mapKey(g, st, at, moving); if (!/^(wssi|spc|totals)$/.test(st.kind)) codeBar(g, PL + PW + 12, 1280, PB - (KY.h || 0) - 8, KY.code || new Set()); strip(g, st); rightPanel(g, st, S.next && S.next !== st ? S.next : null, Math.max(0, t - MOVE) / S.hold);
   }
   const LY = (() => { const cv = document.createElement("canvas"); cv.width = 1920; cv.height = 1080; return { cv, g: cv.getContext("2d"), k:"", at:0 }; })();
   const inView = (b, v) => b && b[1][0] > v[0] && b[0][0] < v[2] && b[1][1] > v[1] && b[0][1] < v[3];
@@ -698,7 +707,9 @@ const DESK = (() => {
       // every alert: warnings filled, watches and advisories lighter, the one on the card brightest. Least serious first, so a tornado warning is never covered
       const focus = new Set(st.ids || []), one = st.kind === "warn", dim = /^(wssi|spc|totals)$/.test(st.kind);
       for (const w of HY.warn.slice().sort((a, b) => focus.has(a.id) - focus.has(b.id) || a.t.w - b.t.w)) { const f = focus.has(w.id), hi = w.t.lvl === "w"; if (dim && w.t.w < 6) continue;
-        for (const ge of geosOf(w)) { const s = shape(ge); if (!inView(s.b, view)) continue; g.fillStyle = w.t.c + (f ? "50" : one ? (hi ? "1e" : "0c") : hi ? "38" : "16"); g.fill(s.p, "evenodd"); g.strokeStyle = w.t.c; g.globalAlpha = f ? 1 : one ? (hi ? .5 : .2) : hi ? .85 : .35; g.lineWidth = (f ? 3 : w.t.w >= 5 ? 2.4 : hi ? 1.4 : .8) / k; g.stroke(s.p); } g.globalAlpha = 1; }
+        for (const ge of geosOf(w)) { const s = shape(ge); if (!inView(s.b, view)) continue; g.fillStyle = w.t.c + (w.t.code ? (f ? "78" : one ? "30" : "66") : f ? "50" : one ? (hi ? "1e" : "0c") : hi ? "38" : "16"); g.fill(s.p, "evenodd"); g.strokeStyle = w.t.c;
+          if (w.t.code) { g.lineJoin = "round"; g.globalAlpha = one && !f ? .1 : .28; g.lineWidth = 9 / k; g.stroke(s.p); g.globalAlpha = one && !f ? .5 : 1; g.lineWidth = (f ? 3 : 1.8) / k; g.stroke(s.p); continue; }   // blue watch, pink warning: a soft glow and a bright edge
+          g.globalAlpha = f ? 1 : one ? (hi ? .5 : .2) : hi ? .85 : .35; g.lineWidth = (f ? 3 : w.t.w >= 5 ? 2.4 : hi ? 1.4 : .8) / k; g.stroke(s.p); } g.globalAlpha = 1; }
       // watch areas are dashed and discussions dotted, so they never look like a warning
       for (const q of watches()) { const s = shape(q.shape), f = st.kind === "watch" && st.wk === q.k; g.fillStyle = q.c + (f ? "2e" : "18"); g.fill(s.p, "evenodd"); dash([12, 7]); g.strokeStyle = q.c; g.lineWidth = (f ? 3.6 : 2.4) / k; g.globalAlpha = dim ? .4 : 1; g.stroke(s.p); g.setLineDash([]); g.globalAlpha = 1; }
       for (const m of mds()) { const s = shape(m.geo), f = st.md === m; if (!f && dim) continue; const c = m.k === "spc" ? "#ff9fe0" : "#5be0a0"; if (f) { g.fillStyle = c + "26"; g.fill(s.p, "evenodd"); } dash([2, 7]); g.lineCap = "round"; g.strokeStyle = c; g.lineWidth = (f ? 4.5 : 2.4) / k; g.stroke(s.p); g.setLineDash([]); g.lineCap = "butt"; }
