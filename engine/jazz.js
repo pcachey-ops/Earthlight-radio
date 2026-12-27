@@ -1,4 +1,4 @@
-/* Jazz for Weather and Earth Watch from December 26, 2026 (it follows the Christmas jazz): U.S. military jazz bands on Wikimedia Commons.
+/* Jazz for Weather, Earth Watch and Winter Storms from December 26, 2026 (it follows the Christmas jazz): U.S. military jazz bands on Wikimedia Commons.
    A fixed list, no live search. Each recording is public domain (U.S. government work) or CC0, and each tune is traditional or was
    published before 1931, so the composition is public domain in the United States too. License and file names checked December 26, 2026.
    Left out on purpose: the bands' newer originals and later standards, whose composers' rights could not be confirmed. */
