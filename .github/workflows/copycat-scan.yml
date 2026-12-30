@@ -1,0 +1,17 @@
+# One-off research run (thread "Study Earthlight copycat channels"): prints public data for a competitor channel. Not on main.
+name: Copycat scan
+on:
+  push:
+    branches: [claude/project-thread-ihvo9b]
+    paths: [tools/copycat_scan.py, .github/workflows/copycat-scan.yml]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: python3 tools/copycat_scan.py
