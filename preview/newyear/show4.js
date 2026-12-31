@@ -1,7 +1,7 @@
 /* The one-timer look (12/31, Peter: "Go look at competitors and make ours better"). The countdowns with the most viewers that morning showed one place, one
    huge timer and fireworks, the whole time. So: New York's timer over moving fireworks, with the next midnight and the other U.S. time zones underneath.
    After New York's midnight the big timer moves on to the next midnight. The last 20 seconds and the party at every midnight stay as they were (ny.js).
-   The fireworks are an animation made for this page (tools/newyear/fireworks.py); the small label says so. On with ?look=one. */
+   The fireworks are an animation made for this page (tools/newyear/fireworks.py); the small label says so. The earlier look: ?look=old. */
 "use strict";
 window.NYONE = (() => {
   if (!NYSHOW.ONE) return null;
