@@ -549,12 +549,13 @@ class Pipeline:
     def sponsor_tick(self):
         """The text sponsor message (events/sponsor.json): in the chat every few hours, in the description when it changes."""
         c = self.cfg.get("sponsor") or {}
-        if not c.get("streams") or not YT.linked() or time.time() - getattr(self, "_spon_try", 0) < 900: return
+        ids = c.get("chat_ids") or {}
+        if not (c.get("streams") or ids) or not YT.linked() or time.time() - getattr(self, "_spon_try", 0) < 900: return
         self._spon_try = time.time()
         hrs = float(c.get("chat_hours") or 0)
         try: data = SP.load(self.cfg["site"])
         except Exception as e: review("sponsor file not read", error=str(e)[:200]); return
-        for stream in c["streams"]:
+        for stream in (c.get("streams") or []):
             blk = ((self.s.get("blocks", {}) or {}).get(stream) or {}).get("current")
             if not blk or not blk.get("bid"): continue
             bid, cur = blk["bid"], SP.current(self.station_of(stream, now()) or stream, data)
@@ -573,6 +574,19 @@ class Pipeline:
                     keep(chat=iso(now()))
                     chat = (YT.broadcast(bid, "snippet")["snippet"] or {}).get("liveChatId")
                     if chat: YT.chat_post(chat, text); review("sponsor in chat", station=stream, text=text)
+            except Exception as e: review("sponsor failed", station=stream, error=str(e)[:300])
+        # Broadcasts this service doesn't manage (no saved block), by hand-set id: the chat message only. The title, the
+        # description and the restarts of those streams are never touched.
+        for stream, bid in ids.items():
+            if stream in (c.get("streams") or []): continue
+            last = (self.s.get("sponsor_last", {}) or {}).get(stream) or {}
+            cur = SP.current(stream, data)
+            if not cur or hrs <= 0 or (last.get("bid") == bid and now() - parse_time(last["chat"]) < TD(hours=hrs)): continue
+            self.s.update("sponsor_last", lambda m: dict(m or {}, **{stream: {"bid": bid, "chat": iso(now())}}), {})
+            try:
+                chat = ((YT.broadcast(bid, "snippet") or {}).get("snippet") or {}).get("liveChatId")
+                if chat: YT.chat_post(chat, SP.chat(cur)); review("sponsor in chat", station=stream, text=SP.chat(cur))
+                else: review("sponsor skipped", station=stream, why="this broadcast has no live chat (ended?)")
             except Exception as e: review("sponsor failed", station=stream, error=str(e)[:300])
 
     # ---------------- 4. 12-hour restarts ----------------
