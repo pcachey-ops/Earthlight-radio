@@ -38,3 +38,11 @@ def test_tick_posts_once_per_period(monkeypatch):
     p.sponsor_tick(); p._spon_try = 0; p.sponsor_tick()
     assert len(sent) == 1 and sent[0][1] == "T" and len(chats) == 1 and chats[0][0] == "c"
     cfg["sponsor"]["streams"] = []; p.s.clear(); p._spon_try = 0; p.sponsor_tick(); assert len(chats) == 1
+    # a broadcast the service doesn't manage: chat only, once per period, and again for a new id
+    cfg["sponsor"]["chat_ids"] = {"winter": "w1"}
+    for _ in range(2): p._spon_try = 0; p.sponsor_tick()
+    assert len(chats) == 2 and len(sent) == 1
+    cfg["sponsor"]["chat_ids"] = {"winter": "w2"}; p._spon_try = 0; p.sponsor_tick(); assert len(chats) == 3
+    p.s["sponsor_last"]["winter"]["chat"] = "2026-01-01T00:00:00Z"; p._spon_try = 0; p.sponsor_tick(); assert len(chats) == 4
+    monkeypatch.setattr(D.YT, "broadcast", lambda *a: None); p.s.clear(); p._spon_try = 0; p.sponsor_tick()
+    assert len(chats) == 4 and len(sent) == 1
