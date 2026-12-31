@@ -36,7 +36,7 @@ def test_description_paragraph_is_replaced_and_removed():
     assert a.split("\n\n")[0] == "Live weather radar." and b.count(HL.MARK) == 1 and "one" not in b and HL.strip(b) == base
 
 def test_replay_name():
-    assert T.short_name(HEAD + ": Flood Warnings") == "U.S. Weather Radar"
+    assert T.short_name(HEAD + ": Flood Warnings") == "Live U.S. Weather Radar"
     assert T.short_name("🔴 Earth LIVE 24/7 · Global Real-Time Planetary Monitoring System: M5.4 Japan Quake") == "Earth"
 
 def test_tick_sets_title_once_per_period(monkeypatch, tmp_path):
