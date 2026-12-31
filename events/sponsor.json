@@ -1,0 +1,9 @@
+{
+  "_about": "The text sponsor message, in one place. The scroll bar on Weather, Winter Storms, Earth Watch and Sky & Space reads it from the site; the servers read it for the live chat and the descriptions. 'house' is Peter's own shop and runs whenever no paid sponsor does. A paid sponsor goes in 'sponsors' and replaces it while its dates run; it is always labeled as paid, and 'Paid promotion' must also be ticked on each stream in YouTube Studio. Example: {\"name\": \"Acme Weather Radios\", \"text\": \"Hand-crank radios for power cuts\", \"url\": \"https://example.com\", \"from\": \"2027-01-05\", \"until\": \"2027-02-04\", \"stations\": [\"storm\", \"winter\"]}. Dates are UTC and include the last day; leave out 'stations' to run everywhere. Text only, no video or sound.",
+  "house": {
+    "name": "GoldenKeyMaker, our own Etsy shop",
+    "text": "printable garden calendars, vintage art and wood plans",
+    "url": "https://goldenkeymaker.etsy.com"
+  },
+  "sponsors": []
+}
