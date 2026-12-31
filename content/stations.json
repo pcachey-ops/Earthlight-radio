@@ -89,7 +89,7 @@
       }
     },
     "storm": {
-      "headline": "🔴 U.S. Weather Radar 24/7 · Real-Time Live Monitoring System",
+      "headline": "🔴 Live U.S. Weather Radar 24/7",
       "name": "Weather",
       "color": "#5c6f86",
       "path": "/storm/",
