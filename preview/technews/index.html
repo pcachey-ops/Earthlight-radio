@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI and tech news board (preview)</title>
+<link rel="stylesheet" href="/lab/kit.css">
+<style>
+body{background:#f4f1ea;color:#14130f;display:grid;grid-template-rows:9.6rem 1fr auto 4.4rem}
+header{display:flex;align-items:center;gap:2.4rem;padding:0 4rem;border-bottom:.5rem solid #14130f}
+header h1{font-weight:800;font-size:5.6rem;line-height:1}
+header .live{background:#d7261e;color:#fff;font-weight:700;font-size:3rem;padding:.2rem 1.4rem .4rem}
+header .clk{margin-left:auto;font-weight:700;font-size:4.6rem}
+#lead{position:relative;display:grid;grid-template-columns:58rem 1fr;gap:4rem;align-items:center;padding:0 4rem;overflow:hidden}
+#big{font-weight:800;font-size:22rem;line-height:.9;color:#d7261e;white-space:nowrap}
+#tag{font-weight:700;font-size:3.4rem;color:#d7261e}
+#head{font-weight:800;font-size:7.6rem;line-height:1;text-wrap:balance;margin:.4rem 0 1.4rem}
+#why{font-weight:500;font-size:4.2rem;line-height:1.15;text-wrap:pretty}
+#src{font-weight:500;font-size:3rem;margin-top:1.2rem;color:#5b564a}
+#bar{position:absolute;left:0;bottom:0;height:.8rem;width:100%;background:#d7261e;transform-origin:0 0}
+.lane{display:grid;grid-template-columns:34rem 1fr;height:9.2rem;border-top:.3rem solid #14130f;background:var(--c)}
+.lane h2{font-weight:800;font-size:4rem;display:flex;align-items:center;padding-left:4rem;background:#14130f;color:var(--c);z-index:1;white-space:nowrap}
+.win{overflow:hidden;position:relative}
+.trk{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;white-space:nowrap;font-weight:600;font-size:5rem;will-change:transform}
+.trk span{padding:0 3.4rem}.trk b{font-weight:800}.trk i{font-style:normal;font-weight:500;opacity:.72;font-size:4rem;margin-left:1.4rem}
+.trk span+span{border-left:.4rem solid #14130f}
+footer{background:#14130f;color:#e9e4d8;font-size:2.2rem;font-weight:500;display:flex;align-items:center;justify-content:space-between;padding:0 4rem;white-space:nowrap;overflow:hidden}
+#pv{position:fixed;right:0;top:9.6rem;background:#14130f;color:#fff;font-size:2rem;padding:.2rem 1.2rem .4rem;z-index:5}
+body.stream #pv{display:none}
+@media (orientation:portrait){
+ body{grid-template-rows:9rem 1fr auto 5rem}
+ header{padding:0 2rem;gap:1.4rem}header h1{font-size:4rem}header .live{font-size:2.4rem}header .clk{font-size:3rem}
+ #lead{grid-template-columns:1fr;align-content:center;gap:1.6rem;padding:0 2.4rem}#big{font-size:15rem}#head{font-size:5.4rem}#why{font-size:3.4rem}#tag{font-size:2.8rem}#src{font-size:2.4rem}
+ .lane{grid-template-columns:1fr;grid-template-rows:3.6rem 1fr;height:10.4rem}.lane h2{font-size:2.4rem;padding-left:2.4rem}.trk{font-size:4rem}.trk i{font-size:3.2rem}
+ footer{font-size:1.7rem;padding:0 2rem}footer span+span{display:none}#pv{top:9rem}
+}
+</style></head><body>
+<header><h1>AI + Tech News Board</h1><div class="live">LIVE</div><div class="clk" id="clk"></div></header>
+<section id="lead"><div id="big"></div><div><div id="tag"></div><div id="head"></div><div id="why"></div><div id="src"></div></div><div id="bar"></div></section>
+<main id="lanes"></main>
+<footer><span>Sources: company pages, news reports, Hacker News, Hugging Face, GitHub, public status pages</span><span id="upd"></span></footer>
+<div id="pv">Preview, not on air</div>
+<script src="technews.js?v=1"></script>
+</body></html>
