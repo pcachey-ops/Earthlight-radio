@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Earthlight Radio · Live weather radar, Earth events and space, 24/7">
 <meta name="twitter:description" content="Live weather radar, Earth events and space, 24 hours a day, from public data. See what is on now and watch it here or on YouTube.">
 <meta name="twitter:image" content="https://earthlightradio.com/og/home.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"CollectionPage","@id":"https://earthlightradio.com/#page","url":"https://earthlightradio.com/","name":"Earthlight Radio · Live weather radar, Earth events and space, 24/7","description":"Live weather radar, Earth events and space, 24 hours a day, from public data. See what is on now and watch it here or on YouTube.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"inLanguage":"en","mainEntity":{"@type":"ItemList","name":"Earthlight Radio stations","itemListElement":[{"@type":"ListItem","position":1,"url":"https://earthlightradio.com/storm/","name":"Weather"},{"@type":"ListItem","position":2,"url":"https://earthlightradio.com/pulse/","name":"Earth Watch"},{"@type":"ListItem","position":3,"url":"https://earthlightradio.com/space/","name":"Sky & Space"},{"@type":"ListItem","position":4,"url":"https://earthlightradio.com/iss/","name":"Space Station"},{"@type":"ListItem","position":5,"url":"https://earthlightradio.com/night/","name":"Night"},{"@type":"ListItem","position":6,"url":"https://earthlightradio.com/abyss/","name":"Abyss"}]}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://earthlightradio.com/#org","name":"Earthlight Radio","url":"https://earthlightradio.com/","logo":"https://earthlightradio.com/icons/icon-512.png","sameAs":["https://www.youtube.com/@EarthlightRadio"]},{"@type":"WebSite","@id":"https://earthlightradio.com/#website","name":"Earthlight Radio","url":"https://earthlightradio.com/","publisher":{"@id":"https://earthlightradio.com/#org"},"inLanguage":"en"},{"@type":"CollectionPage","@id":"https://earthlightradio.com/#page","url":"https://earthlightradio.com/","name":"Earthlight Radio · Live weather radar, Earth events and space, 24/7","description":"Live weather radar, Earth events and space, 24 hours a day, from public data. See what is on now and watch it here or on YouTube.","isPartOf":{"@id":"https://earthlightradio.com/#website"},"inLanguage":"en","mainEntity":{"@type":"ItemList","name":"Earthlight Radio stations","itemListElement":[{"@type":"ListItem","position":1,"url":"https://earthlightradio.com/storm/","name":"Weather"},{"@type":"ListItem","position":2,"url":"https://earthlightradio.com/pulse/","name":"Earth Watch"},{"@type":"ListItem","position":3,"url":"https://earthlightradio.com/space/","name":"Sky & Space"},{"@type":"ListItem","position":4,"url":"https://earthlightradio.com/iss/","name":"Space Station"},{"@type":"ListItem","position":5,"url":"https://earthlightradio.com/night/","name":"Night"},{"@type":"ListItem","position":6,"url":"https://earthlightradio.com/abyss/","name":"Abyss"},{"@type":"ListItem","position":7,"url":"https://earthlightradio.com/technews/","name":"Tech News"}]}}]}</script>
 <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
 <!-- seo:end -->
 <style>
@@ -82,7 +82,7 @@ h2{font-size:clamp(20px,2.6vw,24px);font-weight:700;margin:30px 0 12px}
 <body>
 <main>
   <div class="logo"><span class="orb"></span><span>EARTHLIGHT</span><b>RADIO</b></div>
-  <p class="intro">Live weather, Earth events and space, 24 hours a day, drawn from public data.</p>
+  <p class="intro">Live weather, Earth events, space and tech news, 24 hours a day, drawn from public sources.</p>
   <h2>On now</h2>
   <div id="hero"></div>
   <div id="air"></div>
@@ -93,12 +93,13 @@ h2{font-size:clamp(20px,2.6vw,24px);font-weight:700;margin:30px 0 12px}
 </main>
 <script>
 "use strict";
-/* The whole lineup lives in this list. until = when a card comes off by itself. ?at=2027-01-02T12:00:00Z shows the page at that moment. */
+/* The whole lineup lives in this list. until = when a card comes off by itself. site = on the website only, not on YouTube. ?at=2027-01-02T12:00:00Z shows the page at that moment. */
 const YT = "https://www.youtube.com/@EarthlightRadio/streams";
 const LINEUP = [
   { id:"weather", name:"Weather", path:"/storm/", live:true, line:"Radar, warnings, lightning and snow totals across the United States. The map zooms in on the most serious weather first." },
   { id:"earthwatch", name:"Earth Watch", path:"/pulse/", live:true, line:"Earthquakes, volcanoes, wildfires and storms on a live globe." },
   { id:"skyspace", name:"Sky & Space", path:"/space/", live:true, line:"The space station, launches, aurora and planets where they are right now." },
+  { id:"technews", name:"Tech News", path:"/technews/", live:true, site:true, line:"AI and tech news on one screen: the big story, what developers are discussing, top AI models, outages and dates coming up." },
   { id:"winter", name:"Winter Storms", path:"/winter/", live:true, line:"Snow totals and winter warnings on one map." },
   { id:"newyear", name:"New Year", path:"/preview/newyear/", live:true, until:"2027-01-01T12:00:00Z", line:"A countdown to midnight in every time zone.", note:"Through January 1" }
 ];
@@ -110,7 +111,7 @@ const QUIET = [
 const at = Date.parse(new URLSearchParams(location.search).get("at") || ""), now = isNaN(at) ? Date.now() : at;
 const esc = s => s.replace(/&/g, "&amp;");
 const card = s => `<div class="card"><a class="pic" href="${s.path}" tabindex="-1" aria-hidden="true"><img src="/img/home/${s.id}.jpg" alt=""></a>` +
-  `<div class="txt"><b>${esc(s.name)}<span class="tag${s.live ? "" : " soon"}">${s.live ? "LIVE" : s.tag}</span></b><p>${s.line}</p>${s.note ? `<small>${s.note}</small>` : ""}<div class="go"><a href="${s.path}">Watch here</a>${s.live ? `<a href="${YT}">YouTube</a>` : ""}</div></div></div>`;
+  `<div class="txt"><b>${esc(s.name)}<span class="tag${s.live ? "" : " soon"}">${s.live ? "LIVE" : s.tag}</span></b><p>${s.line}</p>${s.note ? `<small>${s.note}</small>` : ""}<div class="go"><a href="${s.path}">Watch here</a>${s.live && !s.site ? `<a href="${YT}">YouTube</a>` : ""}</div></div></div>`;
 const on = LINEUP.filter(s => !s.until || now < Date.parse(s.until));
 document.getElementById("hero").innerHTML = card(on[0]);
 document.getElementById("air").innerHTML = on.slice(1).map(card).join("");
