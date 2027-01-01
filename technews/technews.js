@@ -1,4 +1,4 @@
-/* AI + tech news board (preview). Top stories and dates: stories.json, written in our own words and checked by hand.
+/* AI + tech news board. Top stories and dates: stories.json, written in our own words and checked by hand.
    The other bars are read live by the browser; a source that is down says so, old data is never shown as new. */
 (function(){
 "use strict";
@@ -12,7 +12,7 @@ var LANES=[
  {id:"status",name:"Is it down?",   c:"#9be3b0", px:110},
  {id:"dates", name:"Coming up",     c:"#d9c2ff", px:110}
 ];
-var data={};
+var data={},HN=[]; // HN: most discussed headlines, mixed in with the hand-checked stories so the top never runs dry
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function item(a,b){return "<span><b>"+esc(a)+"</b>"+(b?"<i>"+esc(b)+"</i>":"")+"</span>"}
 function num(n){return n>=1e6?(n/1e6).toFixed(1)+" million":n>=1e3?Math.round(n/1e3)+" thousand":String(n)}
@@ -43,6 +43,7 @@ var SKIP=/\b(nsfw|porn|sex|suicide|murder|shooting|bomb|piracy|torrent)\b|anna.s
 function hn(){return get("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40").then(function(j){
  var r=j.hits.filter(function(h){return h.points>=20&&TECH.test(h.title)&&!SKIP.test(h.title)}).sort(function(a,b){return b.points-a.points}).slice(0,12);
  if(!r.length)throw 0;
+ HN=r.slice(0,4).map(function(h){return {t:"Most discussed",big:String(h.points),head:h.title,why:h.points+" votes and "+h.num_comments+" comments from developers on Hacker News"+(h.url?", linking to "+new URL(h.url).hostname.replace(/^www\./,""):"")+".",src:"Hacker News, headline as posted"}});
  data.talk=r.map(function(h){return item(h.title,h.points+" points on Hacker News")})})}
 var KIND={"automatic-speech-recognition":"speech to text","any-to-any":"text, sound and pictures","image-text-to-text":"reads text and pictures","text-to-video":"makes video","image-to-video":"turns pictures into video","text-to-speech":"text to speech","text-generation":"writes text","text-to-image":"makes pictures","image-to-image":"edits pictures","audio-to-audio":"edits sound"};
 function hf(){return get("https://huggingface.co/api/models?sort=trendingScore&limit=15").then(function(j){
@@ -69,10 +70,14 @@ function dates(j){var today=Date.parse(new Date().toLocaleDateString("en-CA",{ti
  var a=j.dates.map(function(d){return {d:Math.round((Date.parse(d.at)-today)/864e5),x:d}}).filter(function(o){return o.d>=0});
  data.dates=a.length?a.map(function(o){return item(o.d===0?"Today":o.d===1?"Tomorrow":"In "+o.d+" days",o.x.text)}):[item("No dates listed")]}
 function stories(){return get("stories.json").then(function(j){S=j.stories;dates(j)})}
-function show(){if(S.length){var s=S[si++%S.length];
-  $("big").textContent=s.big;$("big").style.fontSize=s.big.length>5?"17rem":"";$("tag").textContent=s.tag;$("head").textContent=s.head;$("why").textContent=s.why;$("src").textContent="Source: "+s.src;
+/* hand-checked stories stay up for 5 days; then only the live ones are left */
+function line(){var cut=Date.now()-5*864e5,a=S.filter(function(s){return Date.parse(s.on)>cut}),o=[];
+ for(var i=0;i<Math.max(a.length,HN.length);i++){if(a[i])o.push(a[i]);if(HN[i])o.push(HN[i])}return o}
+function day(d){return new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"})}
+function show(){var L=line();if(L.length){var s=L[si++%L.length];
+  $("big").textContent=s.big;$("big").className=s.big.length>5?"long":"";$("tag").textContent=s.t||day(s.on);$("head").textContent=s.head;$("head").className=s.head.length>70?"long":"";$("why").textContent=s.why;$("src").textContent="Source: "+s.src;
   if(!still)$("bar").animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:HOLD,easing:"linear"})}
- setTimeout(show,S.length?HOLD:500)}
+ setTimeout(show,L.length?HOLD:500)}
 stories().catch(function(){}).then(show);setInterval(function(){stories().catch(function(){})},6e5);
 function clk(){$("clk").textContent=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"})+" ET"}
 clk();setInterval(clk,1000);
