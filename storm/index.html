@@ -34,7 +34,7 @@
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script src="../engine/earthlight.js?v=72"></script>
-<script src="../engine/jazz.js?v=1"></script>
+<script src="../engine/ambient.js?v=1"></script>
 <script src="../engine/feeds.js?v=64"></script>
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
@@ -195,9 +195,9 @@ async function loadObs(){
   OBS.list = res.filter(Boolean); OBS.ok = OBS.list.length; OBS.wet = OBS.list.filter(s => s.wet).length; OBS.at = new Date();
   applySound(); drawSide(); drawRadar();
 }
-/* Music: the fixed list of public domain jazz by U.S. military bands in engine/jazz.js (from December 26, 2026; before that, Christmas jazz). */
+/* Music: the fixed list of original ambient pieces in engine/ambient.js (from December 27, 2026). */
 function applySound(){ OBS.storm = OBS.list.some(s => s.thunder); }
-const records = () => EL_JAZZ.records();
+const records = () => EL_AMBIENT.records();
 function drawSide(){
   const m = miniMode(), K = EL.$("sideK"), main = EL.$("sideMain"), st = EL.$("sideStats"), src = EL.$("sideSrc"); if (!main) return;
   const rows = l => l.length ? `<div class="rows">${l.map(([a, b, hot]) => `<div class="${hot ? "hot" : ""}"><span>${EL.esc(a)}</span><b>${EL.esc(b)}</b></div>`).join("")}</div>` : "";
@@ -622,10 +622,10 @@ COMBO.ready.then(() => { for (const k of ["rivers", "snow", "satellite"]) PANELS
 
 EL.start({
   id:"storm", name:"WEATHER", tagline:"Live U.S. storm tracker · thunderstorms, tornadoes, floods, snow, wind and heat",
-  gateLines:["The live U.S. weather radar, with public domain jazz by U.S. military bands."],
+  gateLines:["The live U.S. weather radar, with calm original ambient music."],
   records,
   footageSummary:"National Park Service and NOAA GOES-19, public domain",
-  footer:"Not a warning service: for official warnings go to weather.gov/alerts or your local National Weather Service office, and follow local emergency officials · music: public domain and CC0 jazz by U.S. military bands, via Wikimedia Commons · footage NPS and NOAA, public domain · winter impacts: NOAA WPC Winter Storm Severity Index · not affiliated with or endorsed by NOAA, NWS or NPS",
+  footer:"Not a warning service: for official warnings go to weather.gov/alerts or your local National Weather Service office, and follow local emergency officials · music: original ambient music by Earthlight Radio · footage NPS and NOAA, public domain · winter impacts: NOAA WPC Winter Storm Severity Index · not affiliated with or endorsed by NOAA, NWS or NPS",
   orb:["#2b4466","#080f1a"], accent:"#b9d4ff",
   liveTextures:[],
   streamNoTextures: true,   // Peter 12/14: rain/static too loud on the Weather stream; the website keeps it
