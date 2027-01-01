@@ -1,7 +1,7 @@
 """The changing half of a live title. Peter's naming rule (2026-12-24): every stream keeps one clear, searchable name
 for good, a short highlight after it changes with the news, and the details go in the description.
 
-  🔴 U.S. Weather Radar 24/7 · Real-Time Live Monitoring System: Blizzard & Flood Warnings
+  🔴 Live U.S. Weather Radar 24/7: Blizzard & Flood Warnings
   "headline" in stations.json, never changes ............ : highlight
 
 Highlights come straight from the National Weather Service, the U.S. Geological Survey, NOAA's Space Weather Prediction

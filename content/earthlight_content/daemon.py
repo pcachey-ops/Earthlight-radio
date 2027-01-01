@@ -15,7 +15,7 @@ Every 10 seconds it
 In "review" mode (the default) nothing at all is sent to YouTube: every title, retitle and video is written
 to the outbox and the review log so it can be checked first."""
 import os, glob, json, time, shutil, signal, subprocess, threading, datetime as dt
-from . import events as EV, media, titles as T, youtube as YT, sky, desk as DESK, highlight as HL
+from . import events as EV, media, titles as T, youtube as YT, sky, desk as DESK, highlight as HL, sponsor as SP
 from .util import (CONTENT, VAR, REC, UTC, REPO_CONTENT, ETC, settings, catalog, tz, now, iso, parse_time, nice_utc, nice_date,
                    State, load_json, save_json, log)
 
@@ -546,6 +546,49 @@ class Pipeline:
             blk["title"] = title; self.save_block(stream, "current", blk)
             review("highlight updated", station=stream, title=title, detail=detail)
 
+    def sponsor_tick(self):
+        """The text sponsor message (events/sponsor.json): in the chat every few hours, in the description when it changes."""
+        c = self.cfg.get("sponsor") or {}
+        ids = c.get("chat_ids") or {}
+        if not (c.get("streams") or ids) or not YT.linked() or time.time() - getattr(self, "_spon_try", 0) < 900: return
+        self._spon_try = time.time()
+        hrs = float(c.get("chat_hours") or 0)
+        try: data = SP.load(self.cfg["site"])
+        except Exception as e: review("sponsor file not read", error=str(e)[:200]); return
+        for stream in (c.get("streams") or []):
+            blk = ((self.s.get("blocks", {}) or {}).get(stream) or {}).get("current")
+            if not blk or not blk.get("bid"): continue
+            bid, cur = blk["bid"], SP.current(self.station_of(stream, now()) or stream, data)
+            last = (self.s.get("sponsor_last", {}) or {}).get(stream) or {}
+            if last.get("bid") != bid: last = {"bid": bid}
+            def keep(**k):                                       # noted before trying: an error costs one try per period
+                last.update(k); self.s.update("sponsor_last", lambda m: dict(m or {}, **{stream: dict(last)}), {})
+            text = SP.chat(cur) if cur else ""
+            try:
+                if last.get("desc") != text and now() - parse_time(last.get("desc_try", "2026-01-01T00:00:00Z")) > TD(hours=3):
+                    keep(desc_try=iso(now()))
+                    sn = YT.broadcast(bid, "snippet")["snippet"]; desc = SP.describe(sn.get("description", ""), cur)
+                    if desc != sn.get("description", ""): YT.set_video_meta(bid, sn["title"], desc)
+                    keep(desc=text); review("sponsor in description", station=stream, text=text)
+                if text and hrs > 0 and now() - parse_time(last.get("chat", "2026-01-01T00:00:00Z")) >= TD(hours=hrs):
+                    keep(chat=iso(now()))
+                    chat = (YT.broadcast(bid, "snippet")["snippet"] or {}).get("liveChatId")
+                    if chat: YT.chat_post(chat, text); review("sponsor in chat", station=stream, text=text)
+            except Exception as e: review("sponsor failed", station=stream, error=str(e)[:300])
+        # Broadcasts this service doesn't manage (no saved block), by hand-set id: the chat message only. The title, the
+        # description and the restarts of those streams are never touched.
+        for stream, bid in ids.items():
+            if stream in (c.get("streams") or []): continue
+            last = (self.s.get("sponsor_last", {}) or {}).get(stream) or {}
+            cur = SP.current(stream, data)
+            if not cur or hrs <= 0 or (last.get("bid") == bid and now() - parse_time(last["chat"]) < TD(hours=hrs)): continue
+            self.s.update("sponsor_last", lambda m: dict(m or {}, **{stream: {"bid": bid, "chat": iso(now())}}), {})
+            try:
+                chat = ((YT.broadcast(bid, "snippet") or {}).get("snippet") or {}).get("liveChatId")
+                if chat: YT.chat_post(chat, SP.chat(cur)); review("sponsor in chat", station=stream, text=SP.chat(cur))
+                else: review("sponsor skipped", station=stream, why="this broadcast has no live chat (ended?)")
+            except Exception as e: review("sponsor failed", station=stream, error=str(e)[:300])
+
     # ---------------- 4. 12-hour restarts ----------------
     def save_block(self, stream, which, blk):
         def f(m):
@@ -1075,7 +1118,7 @@ class Pipeline:
         while not self.stop:
             for fn in (self.read_logs, self.rot_tick, self.desk_tick, self.revert_titles, self.rotations, self.event_tick, self.chat_tick,
                        self.check_rotation_pages,
-                       self.longform_tick, self.recap_tick, self.daily_fill, self.thumbs_tick, self.highlight_tick):
+                       self.longform_tick, self.recap_tick, self.daily_fill, self.thumbs_tick, self.highlight_tick, self.sponsor_tick):
                 try: fn()
                 except Exception as e: review("step failed", step=fn.__name__, error=repr(e)[:400])
             if not up.is_alive():

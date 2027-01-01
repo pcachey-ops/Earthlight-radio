@@ -29,6 +29,10 @@ DEFAULTS = {
     # Peter 12/24: a stream's name never changes, the highlight after it does. Streams listed here get a fresh highlight in
     # the live title and description every few hours, even in review mode (about 51 quota units each time).
     "highlights": {"streams": [], "hours": 3},
+    # The text sponsor (events/sponsor.json) in the live chat and the description of the streams listed here, even in review
+    # mode. A chat message costs 50 quota units; the description is only rewritten when the message changes (51 units).
+    # chat_ids: {"name": "VIDEO_ID"} for a live broadcast this service doesn't manage: the chat message only.
+    "sponsor": {"streams": [], "chat_hours": 6, "chat_ids": {}},
     "timezone": "America/New_York",
     "rotation_hours": [6, 18],         # local start times of the 12-hour blocks
     "rotation_stagger_min": 7,         # stations restart a few minutes apart, never all at once
