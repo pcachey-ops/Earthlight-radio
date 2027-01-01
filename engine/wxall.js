@@ -301,6 +301,7 @@ const DESK = (() => {
     "snow":"Snow total reported by a spotter, the public or a weather station, since the snow began.",
     "Wind damage reported":"Trees, branches or power lines down from wind, reported to the National Weather Service." };
   async function loadLsr(){ try { const j = await EL.getJSON("https://iem.weather.im/geojson/lsr.geojson?hours=24");
+      if (!(j.features || []).length) { setTimeout(loadLsr, 30000); return; }   // a whole day with no reports anywhere is an empty answer, not news: keep what we have, ask again
       LSR.list = (j.features || []).map(f => f.properties).filter(p => rtype(p.typetext) && isFinite(+p.lat) && isFinite(+p.lon))
         .map(p => ({ id: p.product_id + "|" + p.lat + "|" + p.lon + "|" + p.typetext, type: p.typetext, mag: p.magnitude, unit: p.unit, city: p.city, st: p.st || p.state,
           county: p.county, src: p.source, remark: p.remark || "", t: new Date(p.valid.endsWith("Z") ? p.valid : p.valid + "Z"), lat: +p.lat, lon: +p.lon }))
