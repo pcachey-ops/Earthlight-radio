@@ -141,7 +141,7 @@ const DESK = (() => {
   const FIPS = Object.fromEntries("01AL 02AK 04AZ 05AR 06CA 08CO 09CT 10DE 11DC 12FL 13GA 15HI 16ID 17IL 18IN 19IA 20KS 21KY 22LA 23ME 24MD 25MA 26MI 27MN 28MS 29MO 30MT 31NE 32NV 33NH 34NJ 35NM 36NY 37NC 38ND 39OH 40OK 41OR 42PA 44RI 45SC 46SD 47TN 48TX 49UT 50VT 51VA 53WA 54WV 55WI 56WY 72PR".split(" ").map(s => [s.slice(0, 2), s.slice(2)]));
   /* Every storm the NEXRAD radars are tracking: strength, height, hail estimate and motion (NWS radar storm tracks via Iowa Environmental Mesonet) */
   const CE = { all:[], list:[], at:null, st:[], nst:0 };
-  async function loadCells(){ try { const j = await EL.getJSON("https://mesonet.agron.iastate.edu/geojson/nexrad_attr.geojson"), now = Date.now();
+  async function loadCells(){ try { const j = await EL.getJSON("https://iem.weather.im/geojson/nexrad_attr.geojson"), now = Date.now();
       const l = (j.features || []).map(f => { const p = f.properties, [lon, lat] = f.geometry.coordinates; return { lon, lat, dbz: +p.max_dbz, top: +p.top, vil: +p.vil, poh: +p.poh, posh: +p.posh, hail: +p.max_size, rot: parseInt(p.meso, 10) || 0, tvs: /TVS/.test(p.tvs), dir: +p.drct, mph: Math.round(+p.sknt * 1.15078), t: new Date(p.valid), radar: p.nexrad }; })
         .filter(c => now - c.t < 20 * 60000 && c.dbz >= 45 && c.lon > -128 && c.lon < -62 && c.lat > 22 && c.lat < 52).sort((a, b) => b.vil - a.vil);
       const keep = []; for (const c of l) if (!keep.some(k => Math.abs(k.lat - c.lat) < .22 && Math.abs(k.lon - c.lon) < .26)) keep.push(c);   // two radars often track the same storm
@@ -165,7 +165,7 @@ const DESK = (() => {
     SPC_C = { TSTM:"#7fcf7f", MRGL:"#3fae4a", SLGT:"#ffe066", ENH:"#ffa347", MDT:"#ff5a5a", HIGH:"#ff6bff" };
   const SPC = { d:{} };
   async function loadSpc(){ const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), now = Date.now();
-    const get = async (d, valid, cyc) => { try { const j = await EL.getJSON(`https://mesonet.agron.iastate.edu/api/1/nws/spc_outlook.geojson?day=${d}&valid=${valid}&cycle=${cyc}`), f = (j.features || []).filter(x => x.properties.category === "CATEGORICAL" && SPC_C[x.properties.threshold] && x.geometry);
+    const get = async (d, valid, cyc) => { try { const j = await EL.getJSON(`https://iem.weather.im/api/1/nws/spc_outlook.geojson?day=${d}&valid=${valid}&cycle=${cyc}`), f = (j.features || []).filter(x => x.properties.category === "CATEGORICAL" && SPC_C[x.properties.threshold] && x.geometry);
         return f.length ? { d, f: f.sort((a, b) => SPC_L.indexOf(a.properties.threshold) - SPC_L.indexOf(b.properties.threshold)), sent: new Date(f[0].properties.product_issue), from: new Date(f[0].properties.issue), to: new Date(f[0].properties.expire) } : null; } catch(e) { return null; } };
     // the newest of the day's updates that covers this moment; between midnight and 12 UTC the outlook still belongs to yesterday's date
     const l1 = (await Promise.all([[day(0), 20], [day(0), 16], [day(0), 13], [day(0), 6], [day(-1), 1], [day(-1), 20]].map(q => get(1, ...q)))).filter(o => o && o.to > now && o.from - now < 864e5).sort((a, b) => b.sent - a.sent);
@@ -176,7 +176,7 @@ const DESK = (() => {
   /* SPC mesoscale discussions (severe storms) and WPC precipitation discussions (heavy rain, flash flooding): forecasters' areas to watch in the next hours */
   const MD = { list:[] };
   async function loadMd(){ const out = []; let ok = 0;
-    for (const [k, u, who] of [["spc", "spc_mcd", "SPC mesoscale discussion"], ["wpc", "wpc_mpd", "WPC precipitation discussion"]]) { try { const j = await EL.getJSON(`https://mesonet.agron.iastate.edu/api/1/nws/${u}.geojson`); ok++;
+    for (const [k, u, who] of [["spc", "spc_mcd", "SPC mesoscale discussion"], ["wpc", "wpc_mpd", "WPC precipitation discussion"]]) { try { const j = await EL.getJSON(`https://iem.weather.im/api/1/nws/${u}.geojson`); ok++;
       for (const f of j.features || []) { const p = f.properties; if (!f.geometry || new Date(p.expire) < Date.now()) continue; const t = String(p.concerning || "").replace(/\s*\.\.\.\s*/g, ": ").toLowerCase().replace(/^\w/, c => c.toUpperCase());
         out.push({ k, who, num: p.num, t, geo: f.geometry, sent: new Date(p.issue), to: new Date(p.expire) }); } } catch(e) {} }
     if (ok) MD.list = out; }
@@ -207,8 +207,8 @@ const DESK = (() => {
   const TC = new Map();
   function tile(layer, z, x, y, stamp){ const key = [layer, z, x, y, stamp].join("/"); let t = TC.get(key);
     if (!t) { t = new Image(); t.onerror = () => { t.bad = true; };
-      t.src = layer === "c" ? `https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/uscounties/${z}/${x}/${y}.png`
-        : `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${z}/${x}/${y}.png?_=${stamp}`;
+      t.src = layer === "c" ? `https://iem.weather.im/c/tile.py/1.0.0/uscounties/${z}/${x}/${y}.png`
+        : `https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/${z}/${x}/${y}.png?_=${stamp}`;
       TC.set(key, t); if (TC.size > 260) TC.delete(TC.keys().next().value); }
     return t; }
   const fitZ = v => { for (let z = 8; z > 4; z--) { const s = 256 * Math.pow(2, 4 - z); if ((Math.ceil((v[2] - v[0]) / s) + 1) * (Math.ceil((v[3] - v[1]) / s) + 1) <= 48) return z; } return 4; };   // the sharpest zoom level whose tiles stay within the limit below
@@ -300,7 +300,8 @@ const DESK = (() => {
     "hail":"Hail one inch across (quarter size) or larger counts as severe.",
     "snow":"Snow total reported by a spotter, the public or a weather station, since the snow began.",
     "Wind damage reported":"Trees, branches or power lines down from wind, reported to the National Weather Service." };
-  async function loadLsr(){ try { const j = await EL.getJSON("https://mesonet.agron.iastate.edu/geojson/lsr.geojson?hours=24");
+  async function loadLsr(){ try { const j = await EL.getJSON("https://iem.weather.im/geojson/lsr.geojson?hours=24");
+      if (!(j.features || []).length) { setTimeout(loadLsr, 30000); return; }   // a whole day with no reports anywhere is an empty answer, not news: keep what we have, ask again
       LSR.list = (j.features || []).map(f => f.properties).filter(p => rtype(p.typetext) && isFinite(+p.lat) && isFinite(+p.lon))
         .map(p => ({ id: p.product_id + "|" + p.lat + "|" + p.lon + "|" + p.typetext, type: p.typetext, mag: p.magnitude, unit: p.unit, city: p.city, st: p.st || p.state,
           county: p.county, src: p.source, remark: p.remark || "", t: new Date(p.valid.endsWith("Z") ? p.valid : p.valid + "Z"), lat: +p.lat, lon: +p.lon }))

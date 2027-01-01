@@ -39,7 +39,7 @@
 <script src="../engine/commons.js?v=64"></script>
 <script src="../engine/combo.js?v=64"></script>
 <script src="../engine/goesloops.js?v=64"></script>
-<script src="../engine/wxwinter.js?v=4"></script>
+<script src="../engine/wxwinter.js?v=232"></script>
 <script>
 "use strict";
 /* Earthlight Winter Storm & Snow Tracker (Peter approved 12/19 for the site and the stream that had Christmas; preview at /preview/winter/). Built from the Weather page (/storm/), which is the U.S. weather stream.
@@ -129,7 +129,7 @@ function loadRadar(){
   for (let x = 2; x <= 5; x++) for (let y = 5; y <= 6; y++) {
     const im = new Image();
     im.onload = drawRadar; im.onerror = () => { im.bad = true; };
-    im.src = `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/${x}/${y}.png?_=${stamp}`;
+    im.src = `https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/4/${x}/${y}.png?_=${stamp}`;
     imgs.push({ im, x, y });
   }
   R.tiles = imgs; R.at = new Date();
@@ -436,7 +436,7 @@ const LOOP = { frames: [], at: 0 };
 function loadLoop(){ const stamp = Math.floor(Date.now() / 300000);
   LOOP.frames = [50, 40, 30, 20, 10, 0].map(m => { const tiles = [];
     for (let x = 2; x <= 5; x++) for (let y = 5; y <= 6; y++) { const im = new Image(); im.onerror = () => { im.bad = true; };
-      im.src = `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? "-m" + String(m).padStart(2, "0") + "m" : ""}/4/${x}/${y}.png?_=${stamp}`; tiles.push({ im, x, y }); }
+      im.src = `https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? "-m" + String(m).padStart(2, "0") + "m" : ""}/4/${x}/${y}.png?_=${stamp}`; tiles.push({ im, x, y }); }
     return { m, tiles }; });
   LOOP.at = Date.now(); }
 const radarLoopView = { secs:45, credit:"NWS NEXRAD mosaic via Iowa Environmental Mesonet · loop built in this page", label:"Radar, the past 50 minutes",

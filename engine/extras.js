@@ -116,8 +116,8 @@ const PIP = {
   "/abyss/": [GOES_FD],
   "/night/": [{ src:"https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg", label:"Aurora forecast · northern hemisphere", by:"NOAA SWPC", sq:true }],
   "/aurora/":[{ src:"https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0193.jpg", label:"The Sun now · 19.3 nm", by:"NASA SDO", sq:true }],
-  "/wild/":  [{ src:"https://mesonet.agron.iastate.edu/GIS/radmap.php?layers[]=nexrad&layers[]=uscounties&width=480&height=360&bbox=-116.5,33.2,-111.0,37.4", label:"Radar · Grand Canyon to Joshua Tree", by:"NWS NEXRAD via Iowa Environmental Mesonet" }],
-  "/train/": [{ src:"https://mesonet.agron.iastate.edu/GIS/radmap.php?layers[]=nexrad&layers[]=uscounties&width=480&height=300&sector=conus", label:"U.S. radar now", by:"NWS NEXRAD via Iowa Environmental Mesonet" }],
+  "/wild/":  [{ src:"https://iem.weather.im/GIS/radmap.php?layers[]=nexrad&layers[]=uscounties&width=480&height=360&bbox=-116.5,33.2,-111.0,37.4", label:"Radar · Grand Canyon to Joshua Tree", by:"NWS NEXRAD via Iowa Environmental Mesonet" }],
+  "/train/": [{ src:"https://iem.weather.im/GIS/radmap.php?layers[]=nexrad&layers[]=uscounties&width=480&height=300&sector=conus", label:"U.S. radar now", by:"NWS NEXRAD via Iowa Environmental Mesonet" }],
   "/ship/":  [GOES_FD],
 };
 let PIP_I = 0;

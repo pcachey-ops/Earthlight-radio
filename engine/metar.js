@@ -19,7 +19,7 @@
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
   async function net(n){
     const c = cache[n]; if (c && Date.now() - c.at < 15 * 60000) return c.data;
-    const r = await fetch("https://mesonet.agron.iastate.edu/api/1/currents.json?network=" + n); if (!r.ok) throw new Error(r.status);
+    const r = await fetch("https://iem.weather.im/api/1/currents.json?network=" + n); if (!r.ok) throw new Error(r.status);
     const data = ((await r.json()).data || []); cache[n] = { at: Date.now(), data }; return data;
   }
   window.EL_metar = async function(lat, lon, a2){

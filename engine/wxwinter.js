@@ -114,8 +114,8 @@ const DESK = (() => {
   const TC = new Map();
   function tile(layer, z, x, y, stamp){ const key = [layer, z, x, y, stamp].join("/"); let t = TC.get(key);
     if (!t) { t = new Image(); t.onerror = () => { t.bad = true; };
-      t.src = layer === "c" ? `https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/uscounties/${z}/${x}/${y}.png`
-        : `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${z}/${x}/${y}.png?_=${stamp}`;
+      t.src = layer === "c" ? `https://iem.weather.im/c/tile.py/1.0.0/uscounties/${z}/${x}/${y}.png`
+        : `https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/${z}/${x}/${y}.png?_=${stamp}`;
       TC.set(key, t); if (TC.size > 260) TC.delete(TC.keys().next().value); }
     return t; }
   function tiles(g, layer, z, view, stamp, load, alpha){ const s = 256 * Math.pow(2, 4 - z), n = Math.pow(2, z); let c = 0;
@@ -185,7 +185,8 @@ const DESK = (() => {
     "snow":"Snow total reported by a spotter, the public or a weather station, since the snow began.", "Ice reported":"Ice from freezing rain or sleet, reported to the National Weather Service.",
     "Blizzard reported":"Blizzard conditions reported to the National Weather Service.", "Snow squall reported":"A snow squall reported to the National Weather Service.",
     "Wind damage reported":"Trees, branches or power lines down from wind, reported to the National Weather Service." };
-  async function loadLsr(){ try { const j = await EL.getJSON("https://mesonet.agron.iastate.edu/geojson/lsr.geojson?hours=24");
+  async function loadLsr(){ try { const j = await EL.getJSON("https://iem.weather.im/geojson/lsr.geojson?hours=24");
+      if (!(j.features || []).length) { setTimeout(loadLsr, 30000); return; }   // a whole day with no reports anywhere is an empty answer, not news: keep what we have, ask again
       LSR.list = (j.features || []).map(f => f.properties).filter(p => rtype(p.typetext) && isFinite(+p.lat) && isFinite(+p.lon))
         .map(p => ({ id: p.product_id + "|" + p.lat + "|" + p.lon + "|" + p.typetext, type: p.typetext, mag: p.magnitude, unit: p.unit, city: p.city, st: p.st || p.state,
           county: p.county, src: p.source, remark: p.remark || "", t: new Date(p.valid.endsWith("Z") ? p.valid : p.valid + "Z"), lat: +p.lat, lon: +p.lon }))
