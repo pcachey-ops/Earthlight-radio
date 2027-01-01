@@ -57,7 +57,7 @@
     const one = async back => { const c = document.createElement("canvas"); c.width = RD.w; c.height = RD.h; const g = c.getContext("2d"), lay = "nexrad-n0q-900913" + (back ? `-m${String(back).padStart(2, "0")}m` : "");
       const jobs = []; for (let x = RD.x0; x <= RD.x1; x++) for (let y = RD.y0; y <= RD.y1; y++) jobs.push(new Promise(res => { const im = new Image(); im.crossOrigin = "anonymous";
         im.onload = () => { g.drawImage(im, (x - RD.x0) * 256, (y - RD.y0) * 256); res(1); }; im.onerror = () => res(0);
-        im.src = `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${lay}/${RD.z}/${x}/${y}.png?_=${stamp}`; }));
+        im.src = `https://iem.weather.im/cache/tile.py/1.0.0/${lay}/${RD.z}/${x}/${y}.png?_=${stamp}`; }));
       return (await Promise.all(jobs)).some(Boolean) ? { px: g.getImageData(0, 0, RD.w, RD.h).data, at: new Date((stamp - back / 5) * 300000) } : null; };
     const frames = (await Promise.all(backs.map(one))).filter(Boolean); if (!frames.length || frames[frames.length - 1].at.getTime() !== stamp * 300000) throw 0;
     RD.frames = frames; RD.load = (RD.load || 0) + 1; RD.px = frames[frames.length - 1].px; RD.at = frames[frames.length - 1].at; RD.ver = RD.load * 100 + frames.length - 1;
@@ -690,7 +690,7 @@
     const t = /TS/.test(w) ? "Thunderstorm" : /FZ(RA|DZ)/.test(w) ? h + "freezing rain" : /SN|SG|PL/.test(w) ? h + "snow" : /RA/.test(w) ? h + "rain" : /DZ/.test(w) ? "Drizzle" : /VA/.test(w) ? "Volcanic ash" : /FG/.test(w) ? "Fog" : /BR/.test(w) ? "Mist" : /HZ/.test(w) ? "Haze" : /FU/.test(w) ? "Smoke" : /DU|SA/.test(w) ? "Dust" : SKYC[x.skyc1] || "";
     return t.charAt(0).toUpperCase() + t.slice(1); }
   async function obsNear(lat, lon, city){ if (!city || city.km > 700) return null; const net = city.cc === "US" ? city.a1 + "_ASOS" : city.cc === "CA" ? `CA_${CA_PROV[city.a1] || "ON"}_ASOS` : city.cc + "__ASOS";
-    const j = await getJSON("https://mesonet.agron.iastate.edu/api/1/currents.json?network=" + net, 600); let best = null;
+    const j = await getJSON("https://iem.weather.im/api/1/currents.json?network=" + net, 600); let best = null;
     for (const x of j.data || []) { if (x.tmpf == null || x.lat == null || !x.utc_valid) continue; const at = Date.parse(x.utc_valid), mins = (Date.now() - at) / 60000; if (mins > 120 || mins < -10) continue;
       const km = kmBetween({ lat, lon }, x); if (km <= 120 && (!best || km < best.km)) best = { x, km, at }; }
     if (!best) return null; const x = best.x; let nm = String(x.name || x.station).replace(/_/g, " ").replace(/\s*\(.*\)\s*/, " ").trim(); if (nm === nm.toUpperCase()) nm = nm.toLowerCase().replace(/(^|[\s\/(-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
